@@ -1,0 +1,173 @@
+/* مُعين المعلّم — الإصدار الأول: النسخ الاحتياطي والاستعادة، وحماية البيانات، والدرس النموذجي، والتثبيت والتحديث، وعن التطبيق */
+'use strict';
+const REL=(()=>{
+ /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
+ const VER=/*VER*/{v:'1.0',b:'dev',date:'',site:''};
+ const el=id=>document.getElementById(id);
+ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+ const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
+ /* بيانات التطبيق في التخزين: مفاتيح مُعين والتجويد، دون مفاتيح النسخ الاحتياطي نفسها */
+ const OURS=k=>/^(muin-|ts-)/.test(k)&&!/^muin-bk-/.test(k);
+ const LKEY=/^ts-lesson-(?!v1$)/;
+ const ORG0='حلقة تحفيظ القرآن الكريم';
+ const C0=(n,zero,...f)=>n?cnt(n,...f):zero;
+ const nLessons=n=>C0(n,'لا دروس','درس واحد','درسان','دروس','درسًا');
+ const nMedia=n=>C0(n,'لا ملفات وسائط','ملف وسائط واحد','ملفا وسائط','ملفات وسائط','ملف وسائط');
+ const MB=b=>{const n=b/1048576;return n<1?'أقل من ميغابايت':AR(n<10?n.toFixed(1):String(Math.round(n))).replace('.','٫')+' ميغابايت'};
+ const dateAr=t=>{try{return new Date(t).toLocaleDateString('ar-u-nu-arab-ca-gregory',{day:'numeric',month:'long',year:'numeric'})}catch(e){return String(t)}};
+ const vAr=()=>AR(VER.v).replace('.','٫');
+ const flush=()=>{try{if(typeof flushSave==='function')flushSave();else if(typeof save==='function')save()}catch(e){}};
+ if(!ls.get('muin-bk-first'))ls.set('muin-bk-first',String(Date.now()));
+
+ /* ---------- ما في التطبيق الآن ---------- */
+ function keys(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&OURS(k))a.push(k)}}catch(e){}return a}
+ function refs(lessonJsons,fxJson){const ids=new Set();
+  for(const j of lessonJsons){const L=J(j);if(!L)continue;(L.slides||[]).forEach(s=>{if(s.audio&&s.audio.id)ids.add(s.audio.id);if(s.img&&s.img.id)ids.add(s.img.id);if(s.media)Object.values(s.media).forEach(m=>m&&m.id&&ids.add(m.id))})}
+  const fx=J(fxJson);if(fx&&fx.mine)Object.values(fx.mine).forEach(m=>m&&m.id&&ids.add(m.id));return ids}
+ function stats(){const ks=keys(),L=ks.filter(k=>LKEY.test(k));return{ks,lessons:L.length,ids:refs(L.map(k=>ls.get(k)),ls.get('ts-fx'))}}
+ const lastBk=()=>+ls.get('muin-bk-last')||0;
+
+ /* ---------- حفظ نسخة احتياطية ---------- */
+ let busy=false;
+ async function backup(){if(busy)return false;busy=true;const btns=['bkSave','bkRemindBtn'].map(el).filter(Boolean);btns.forEach(b=>b.disabled=true);let ok=false;
+  try{flush();announce('جارٍ تجهيز النسخة الاحتياطية…');
+   const st=stats(),store={};st.ks.forEach(k=>store[k]=ls.get(k));
+   const z=new JSZip();let n=0,miss=0,size=0;
+   for(const id of st.ids){const m=await DB.get(id);if(!m||!m.blob){miss++;continue}z.file('media/'+id,m.blob);z.file('media/'+id+'.json',JSON.stringify({name:m.name||'',type:m.type||m.blob.type||''}));n++;size+=m.blob.size}
+   const idx=J(store[IDX])||{list:[]};
+   const meta={app:'muin',kind:'backup',v:1,created:Date.now(),ver:VER.b,lessons:st.lessons,media:n,names:(idx.list||[]).map(m=>m.name||'')};
+   z.file('backup.json',JSON.stringify(meta,null,1),{compression:'DEFLATE'});
+   z.file('storage.json',JSON.stringify(store),{compression:'DEFLATE'});
+   z.file('اقرأني.txt','هذه نسخة احتياطية من تطبيق «مُعين المعلّم»، فيها دروسك وتسجيلاتك وهويتك وإعداداتك.\nلاستعادتها: افتح التطبيق، ثم «المزيد»، ثم «النسخ الاحتياطي»، ثم «اختر ملف النسخة».\nلا تفكّ هذا الملف ولا تعدّل فيه.\n',{compression:'DEFLATE'});
+   let lastP=0;const blob=await z.generateAsync({type:'blob'},u=>{if(size>3e7&&u.percent-lastP>=25){lastP=u.percent;announce('جارٍ التجهيز: '+AR(Math.round(u.percent))+'٪')}});
+   const d=new Date(),p2=x=>String(x).padStart(2,'0'),name=`مُعين المعلّم - نسخة احتياطية ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.zip`;
+   const r=await Files.save(name,blob);ok=r==='saved'||r==='downloaded';
+   if(ok){ls.set('muin-bk-last',String(Date.now()));announce(`حُفظت النسخة الاحتياطية: فيها ${nLessons(st.lessons)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss?' تنبيه: '+cnt(miss,'ملف واحد','ملفان','ملفات','ملفًا')+' من الوسائط لم يُعثر عليه.':''}`)}
+   else announce(Files.say(r,name))}
+  catch(e){announce('تعذّر حفظ النسخة الاحتياطية. حاول مرة أخرى.')}
+  finally{busy=false;btns.forEach(b=>b.disabled=false);refresh()}return ok}
+
+ /* ---------- الاستعادة ---------- */
+ let pend=null;
+ function resetInfo(){pend=null;el('bkInfo').hidden=true;const b=el('bkReplace');b.dataset.sure='';b.textContent='استبدل كل ما عندي بما في النسخة'}
+ async function pick(f){resetInfo();
+  try{const z=await JSZip.loadAsync(f),mj=z.file('backup.json');
+   if(!mj){announce(z.file('lesson.json')?'هذا ملف درس واحد، وليس نسخة احتياطية. افتحه من «ملف الدرس» في قسم التجويد.':'هذا الملف ليس نسخة احتياطية من مُعين المعلّم.');return}
+   const meta=J(await mj.async('string'));if(!meta||meta.app!=='muin'||meta.kind!=='backup'||!z.file('storage.json'))throw 0;
+   if(meta.v>1){announce('هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.');return}
+   const store=J(await z.file('storage.json').async('string'));if(!store||typeof store!=='object')throw 0;
+   const media=Object.keys(z.files).filter(p=>/^media\/[^/]+$/.test(p)&&!/\.json$/.test(p)),nl=Object.keys(store).filter(k=>LKEY.test(k)).length;
+   pend={z,meta,store,media};
+   const t=`نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${nLessons(nl)} و${nMedia(media.length)}${store['muin-id']?'، والهوية':''}. اختر: الاستعادة مع الإبقاء على دروسك الحالية، أو استبدال كل شيء.`;
+   el('bkInfoTxt').textContent=t;el('bkInfo').hidden=false;announce(t)}
+  catch(e){announce('هذا الملف ليس نسخة احتياطية من مُعين المعلّم، أو أنه تالف.')}}
+
+ async function apply(mode){if(!pend)return;const{z,meta,store,media}=pend;const rb=el('bkReplace');
+  if(mode==='replace'&&rb.dataset.sure!=='1'){rb.dataset.sure='1';rb.textContent='تأكيد: احذف ما عندي واستبدله بالنسخة';announce('سيُحذف كل ما في التطبيق الآن ويُستبدل بما في النسخة. اضغط الزر نفسه مرة أخرى للتأكيد، أو اضغط «إلغاء».');return}
+  const bs=['bkMerge','bkReplace','bkCancel','bkPick'].map(el);bs.forEach(b=>b.disabled=true);announce('جارٍ الاستعادة…');
+  /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
+  window.__exp=true;window.__restoring=true;
+  try{
+   /* ١) الوسائط أولًا */
+   let mOk=0,mFail=0;if(mode==='replace')await DB.clear();
+   for(const p of media){const id=p.slice(6);const mf=z.file(p+'.json'),m2=mf?J(await mf.async('string'))||{}:{};
+    const blob=new Blob([await z.file(p).async('arraybuffer')],{type:m2.type||''});
+    try{if(!DB.db)throw 0;await DB.tx('readwrite',s=>s.put({blob,name:m2.name||id,type:m2.type||''},id));mOk++}catch(e){mFail++}}
+   /* ٢) الدروس والإعدادات */
+   const rep={added:0,updated:0,kept:0};let wFail=0;const put=(k,v)=>{if(!ls.set(k,v))wFail++};
+   if(mode==='replace'){keys().forEach(k=>ls.del(k));for(const[k,v]of Object.entries(store))if(OURS(k)&&typeof v==='string')put(k,v);rep.added=Object.keys(store).filter(k=>LKEY.test(k)).length}
+   else{const loc=J(ls.get(IDX))||{cur:null,list:[]},bk=J(store[IDX])||{cur:null,list:[]};loc.list=loc.list||[];const byId=new Map(loc.list.map(m=>[m.id,m]));
+    for(const m of bk.list||[]){const k=lkey(m.id);if(typeof store[k]!=='string')continue;const l=byId.get(m.id);
+     if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{loc.list.push(m);byId.set(m.id,m)}rep.added++}
+     else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep.updated++}else rep.kept++}
+    if(!loc.cur&&bk.cur)loc.cur=bk.cur;put(IDX,JSON.stringify(loc));
+    /* الهوية: يُكمَل الناقص فقط */
+    if(store['muin-id']){const a=J(ls.get('muin-id'))||{},b=J(store['muin-id'])||{};for(const k in b)if(a[k]==null||a[k]==='')a[k]=b[k];put('muin-id',JSON.stringify(a))}
+    for(const k of['muin-id-logo','muin-id-sig'])if(typeof store[k]==='string'&&ls.get(k)==null)put(k,store[k]);
+    /* السلاسل: تُضاف الناقصة. والمؤثرات: تُكمَل أصواتك الخاصة الناقصة */
+    if(store['ts-series']){const a=J(ls.get('ts-series'))||[],b=J(store['ts-series'])||[],have=new Set(a.map(x=>x&&x.id));b.forEach(x=>{if(x&&!have.has(x.id))a.push(x)});put('ts-series',JSON.stringify(a))}
+    if(store['ts-fx']){const a=J(ls.get('ts-fx')),b=J(store['ts-fx'])||{};if(!a)put('ts-fx',store['ts-fx']);else{a.mine=a.mine||{};for(const k in(b.mine||{}))if(!a.mine[k]&&b.mine[k])a.mine[k]=b.mine[k];put('ts-fx',JSON.stringify(a))}}
+    /* اسمك واسم حلقتك في التصميم: يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي) */
+    if(typeof store['muin-v1']==='string'){const a=J(ls.get('muin-v1')),b=J(store['muin-v1'])||{};if(!a)put('muin-v1',store['muin-v1']);else{for(const k of['signer','org'])if(b[k]&&(!a[k]||(k==='org'&&a[k]===ORG0)))a[k]=b[k];put('muin-v1',JSON.stringify(a))}}
+    for(const[k,v]of Object.entries(store)){if(!OURS(k)||LKEY.test(k)||k===IDX||/^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k)||typeof v!=='string')continue;if(ls.get(k)==null)put(k,v)}}
+   if((meta.created||0)>lastBk())ls.set('muin-bk-last',String(meta.created));
+   const parts=[];if(rep.added)parts.push('أُضيف '+nLessons(rep.added));if(rep.updated)parts.push('وحُدّث '+nLessons(rep.updated)+' إلى نسخته الأحدث');if(rep.kept)parts.push('وبقي '+nLessons(rep.kept)+' كما هو لأن نسختك أحدث');
+   let msg=`اكتملت الاستعادة${mode==='replace'?' واستُبدل كل شيء':''}: ${parts.join('، ')||'لم يتغير شيء من الدروس'}، و${nMedia(mOk)}.`;
+   if(mFail||wFail)msg+=` تعذّر حفظ ${cnt(mFail+wFail,'عنصر واحد','عنصرين','عناصر','عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
+   ls.set('muin-bk-msg',msg);location.reload()}
+  catch(e){window.__exp=false;window.__restoring=false;bs.forEach(b=>b.disabled=false);announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.')}}
+
+ /* ---------- التذكير وحماية البيانات ---------- */
+ function remind(){const c=el('bkRemind');if(!c)return;const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
+  const show=st.lessons>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
+  if(show)el('bkRemindTxt').textContent=last?`آخر نسخة احتياطية حفظتها ${ago(last)}. احفظ نسخة جديدة حتى لا يضيع شيء من عملك.`:'لم تحفظ نسخة احتياطية من عملك بعد. احفظها حتى لا يضيع شيء إن تغيّر جهازك أو مُسحت بيانات المتصفح.'}
+ function refresh(){const st=stats(),last=lastBk();
+  const t=`عندك ${nLessons(st.lessons)} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
+  if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';remind()}
+ async function persistUI(){const t=el('bkPersistTxt'),b=el('bkPersist');const S=navigator.storage;
+  if(!S||!S.persisted){t.textContent='هذا المتصفح لا يتيح حماية البيانات من الحذف، فاحفظ نسخة احتياطية بانتظام.';b.hidden=true}
+  else{const p=await S.persisted().catch(()=>false);t.textContent=p?'بياناتك محمية: لن يحذفها المتصفح تلقائيًا عند امتلاء ذاكرة الجهاز.':'قد يحذف المتصفح بيانات التطبيق إذا امتلأت ذاكرة الجهاز. اطلب الحماية، واحفظ نسخة احتياطية بانتظام.';b.hidden=!!p}
+  if(S&&S.estimate){const e=await S.estimate().catch(()=>null);if(e&&e.usage!=null)el('bkUse').textContent='المساحة التي يستعملها التطبيق على هذا الجهاز: '+MB(e.usage)+'.'}}
+
+ /* ---------- الدرس النموذجي ---------- */
+ const DEMO='درس نموذجي: الإظهار الحلقي';
+ /* الأمثلة منقولة حرفيًا من مصحف المجمع: الفاتحة ٧، والرعد ٣٣، والبقرة ٦٢ */
+ const EX=[['أَنۡعَمۡتَ',1,7],['مِنۡ هَادࣲ',13,33],['مَنۡ ءَامَنَ',2,62]];
+ async function demo(){const ex=lib.list.find(m=>m.name===DEMO),L0=ex&&loadLesson(ex.id);
+  if(L0){switchTo(L0);App.go('t-hub');announce(`فُتح «${DEMO}» الذي أنشأته من قبل.`);return}
+  let verse='',qsrc=null;try{await Q.load();const r=Q.find('الفاتحة 7');if(r&&r.items&&r.items.length){verse=Q.text(r.items);qsrc={verse:{ref:Q.ref(r.items),text:verse}}}}catch(e){}
+  const S=(k,v,notes,x)=>Object.assign(newSlide(k,v),{notes:notes||''},x||{});
+  const slides=[
+   S('غلاف الدرس',{title:'الإظهار الحلقي',sub:'درس نموذجي: جرّبه وعدّله كما تشاء'},'رحّب بالطلاب واذكر عنوان الدرس.'),
+   S('أهداف الدرس',{title:'أهداف الدرس',body:'أن تعرف حروف الإظهار الستة\nأن تنطق النون الساكنة والتنوين واضحة قبلها\nأن تميّز الإظهار في الآيات'},'اقرأ الأهداف واحدًا بعد واحد.'),
+   S('لغةً واصطلاحًا',{title:'الإظهار',lugha:'البيان والوضوح',istilah:'إخراج كل حرف من مخرجه من غير غنة في الحرف المُظهَر'},'اقرأ المعنى اللغوي، ثم المعنى الاصطلاحي.'),
+   S('الحروف',{title:'حروف الإظهار',letters:'ء هـ ع ح غ خ',caption:'تُسمّى الحروف الحلقية لأنها تخرج من الحلق'},'انطق الحروف الستة واحدًا بعد واحد، ثم ليرددها الطلاب.'),
+   S('متن للحفظ',{title:'من تحفة الأطفال',matn:'فالأول الإظهار قبل أحرف | للحلق ست رتبت فلتعرف\nهمز فهاء ثم عين حاء | مهملتان ثم غين خاء',source:'متن تحفة الأطفال للجمزوري'},'اقرأ البيتين مرتين، ثم ليرددهما الطلاب.'),
+   S('ثلاثة أمثلة',{title:'أمثلة من القرآن',ex1:EX[0][0],ex2:EX[1][0],ex3:EX[2][0],caption:'النون الساكنة قبل حرف الحلق تُنطق واضحة من غير غنة'},'اقرأ كل مثال، وبيّن حرف الحلق الذي بعد النون.'),
+   S('تطبيق على آية',{title:'تطبيق على آية',verse,target:'أنعمت',caption:'النون الساكنة في «أنعمت» بعدها عين: إظهار حلقي'},'اقرأ الآية، ثم بيّن موضع الإظهار فيها.',qsrc?{qsrc}:{}),
+   S('اختبار سريع',{title:'اختبار سريع',question:'ما حكم النون الساكنة في «مَنْ آمَنَ»؟',opta:'إظهار حلقي',optb:'إدغام',optc:'إقلاب',optd:'إخفاء',ans:'1'},'اقرأ السؤال والخيارات، ثم اسكت حتى تظهر الإجابة.'),
+   S('صح أم خطأ متعدد',{title:'صح أم خطأ؟',stmts:'حروف الإظهار ستة | صح\nالباء من حروف الإظهار | خطأ\nالإظهار يكون في النون الساكنة والتنوين | صح'},'اقرأ كل عبارة، ثم اسكت حتى يظهر حكمها.'),
+   S('أحسنتم',{title:'أحسنتم!',body:'بارك الله فيكم'},'ادعُ للطلاب واختم الدرس.')];
+  switchTo(normalize({v:1,id:uid(),demo:true,sfx:true,name:DEMO,world:'buds',palette:'sky',defDur:6,slides}));App.go('t-hub');
+  announce(`أُنشئ «${DEMO}»: ${cnt(slides.length,'شريحة واحدة','شريحتان','شرائح','شريحة')} بأنماط مختلفة، وفي ملاحظات كل شريحة ما تقوله في تسجيلها. جرّب فيه ما تشاء؛ دروسك الأخرى محفوظة كما هي.`)}
+
+ /* ---------- التثبيت والتحديث (في رابط التطبيق المستقل فقط) ---------- */
+ const hosted=!!document.querySelector('link[rel="manifest"]')&&/^https?:$/.test(location.protocol);
+ const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ let bip=null;
+ function instUI(){const c=el('instCard'),t=el('instTxt'),b=el('instBtn');if(!c)return;c.hidden=false;b.hidden=true;
+  if(standalone()){t.textContent='التطبيق مثبّت على هذا الجهاز ويعمل دون إنترنت.';return}
+  if(bip){t.textContent='ثبّته فيظهر في شاشتك الرئيسية ويفتح كأي تطبيق، ويعمل دون إنترنت.';b.hidden=false;return}
+  if(hosted){t.textContent=ios?'في سفاري: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». بعدها يفتح من شاشتك ويعمل دون إنترنت.':'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». بعدها يفتح من شاشتك ويعمل دون إنترنت.';return}
+  if(VER.site){t.textContent='';t.append('للتثبيت على الجوال أو الحاسوب افتح رابط التطبيق: ');const a=document.createElement('a');a.href=VER.site;a.target='_blank';a.rel='noopener';a.textContent=VER.site.replace(/^https?:\/\//,'').replace(/\/$/,'');t.append(a);return}
+  c.hidden=true}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;instUI()});
+ addEventListener('appinstalled',()=>{bip=null;instUI();announce('ثُبّت التطبيق على جهازك. تجده في الشاشة الرئيسية باسم «مُعين المعلّم».')});
+ if(hosted&&'serviceWorker'in navigator){let had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),36e5)}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){el('updList').hidden=false;announce('وصل تحديث جديد للتطبيق. يعمل حين تعيد فتحه، أو اضغط «حدّث التطبيق الآن» في قسم المزيد.')}had=true})}
+ if(standalone()&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+ /* ---------- عن التطبيق ---------- */
+ function about(){el('abVer').textContent=`الإصدار ${vAr()}${VER.date?'، بتاريخ '+dateAr(VER.date):''}.`;el('abSub').textContent='الإصدار '+vAr();
+  const s=el('abSite');if(VER.site){s.hidden=false;s.textContent='';s.append('رابط التطبيق: ');const a=document.createElement('a');a.href=VER.site;a.target='_blank';a.rel='noopener';a.textContent=VER.site.replace(/^https?:\/\//,'').replace(/\/$/,'');s.append(a)}else s.hidden=true}
+
+ /* ---------- الأزرار ---------- */
+ el('bkSave').onclick=backup;el('bkRemindBtn').onclick=backup;
+ el('bkPick').onclick=()=>el('bkFile').click();
+ el('bkFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pick(f)};
+ el('bkMerge').onclick=()=>apply('merge');el('bkReplace').onclick=()=>apply('replace');
+ el('bkCancel').onclick=()=>{resetInfo();announce('أُلغيت الاستعادة، ولم يتغير شيء.');el('bkPick').focus()};
+ el('bkPersist').onclick=async()=>{const ok=await navigator.storage.persist().catch(()=>false);await persistUI();announce(ok?'تمّت الحماية: لن يحذف المتصفح بياناتك تلقائيًا.':'لم يوافق المتصفح على الحماية الآن، ويوافق عادة بعد تثبيت التطبيق على الجهاز. احفظ نسخة احتياطية بانتظام.')};
+ el('guideSample').onclick=demo;
+ el('instBtn').onclick=async()=>{if(!bip)return;const e=bip;e.prompt();const r=await e.userChoice.catch(()=>null);bip=null;instUI();if(!r||r.outcome!=='accepted')announce('لم يُثبَّت التطبيق. يمكنك تثبيته لاحقًا من هنا.')};
+ el('updBtn').onclick=()=>{flush();location.reload()};
+ App.on('s-home',remind);App.on('s-more',()=>{refresh();instUI()});App.on('s-backup',()=>{refresh();persistUI()});App.on('s-about',about);
+ refresh();instUI();about();
+
+ /* بعد الاستعادة يُعاد فتح التطبيق، ثم يُعلن ما تم */
+ const msg=ls.get('muin-bk-msg');if(msg){ls.del('muin-bk-msg');const go=()=>setTimeout(()=>announce(msg),700);
+  if(document.body.dataset.ready)go();else new MutationObserver((m,o)=>{if(document.body.dataset.ready){o.disconnect();go()}}).observe(document.body,{attributes:true,attributeFilter:['data-ready']})}
+
+ return{ver:VER,backup,pick,apply,demo,instUI,persistUI,remind,refresh,stats,DEMO,EX,hosted}})();

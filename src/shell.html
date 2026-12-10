@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5a43">
+<title>مُعين المعلّم</title>
+<meta name="generator" content="MUIN-APP">
+<style data-app>/*FONTS*/</style>
+<style data-app>
+:root{color-scheme:light dark;
+ --bg:light-dark(#efe9dc,#0c1311);--surface:light-dark(#fffdf8,#16211d);--surface2:light-dark(#f7f2e7,#1d2a25);--ink:light-dark(#1b2420,#ecE6d8);--mute:light-dark(#56615b,#a9b3ad);
+ --main:light-dark(#0f5a43,#6cc9a3);--onmain:light-dark(#ffffff,#0a1512);--gold:light-dark(#9a6f12,#d9b25a);--line:light-dark(#e2d9c6,#2a3832);--focus:light-dark(#b8521a,#ffb36b);
+ --bar:#0f5a43;--onbar:#fbf6e9;--danger:light-dark(#a3361a,#ff9a7a);--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.07);--tabh:68px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:17px/1.65 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:680px;margin:0 auto;overflow-x:clip;min-height:100vh;background:var(--bg);position:relative;padding-bottom:calc(var(--tabh) + 70px + env(safe-area-inset-bottom))}
+@media(min-width:720px){.app{box-shadow:0 0 0 1px var(--line),0 10px 40px rgb(0 0 0/.08)}}
+.skip{position:absolute;right:8px;top:-80px;z-index:50;background:var(--focus);color:#fff;padding:10px 14px;border-radius:10px}.skip:focus{top:8px}
+/* شريط التطبيق العلوي */
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;min-height:60px;padding:6px 8px calc(6px);padding-top:max(6px,env(safe-area-inset-top));background:var(--bar);color:var(--onbar);box-shadow:0 2px 8px rgb(0 0 0/.18)}
+.appbar h1{flex:1;margin:0;font:700 21px/1.25 "IBM Plex Sans Arabic",sans-serif;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar h1:focus{outline:none}.appbar h1:focus-visible{outline:3px solid #ffcf8a;border-radius:6px}
+.iconbtn{min-width:48px;min-height:48px;border-radius:50%;border:0;background:transparent;color:inherit;display:inline-grid;place-items:center;cursor:pointer;padding:0}
+.iconbtn:hover{background:rgb(255 255 255/.12)}
+.iconbtn svg{width:26px;height:26px}
+/* الشاشات */
+.screen{padding:14px 14px 8px;animation:in .18s ease-out}
+@keyframes in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}}
+.card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin:0 0 14px}
+.card>h2,.sec-title{font:700 15px/1.4 "IBM Plex Sans Arabic",sans-serif;color:var(--mute);margin:18px 6px 8px;letter-spacing:0}
+.card>h2{margin:0 0 10px;color:var(--main);font-size:18px}
+h3{font-size:17px;margin:14px 0 6px}
+p{margin:6px 0}
+.hint{color:var(--mute);font-size:15px;margin:4px 0 0}
+/* القوائم بأسلوب الجوال */
+.list{list-style:none;margin:0 0 14px;padding:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.list>li+li{border-top:1px solid var(--line)}
+.item{width:100%;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;text-align:right;cursor:pointer}
+.item:hover{background:var(--surface2)}
+.item .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--main) 13%,transparent);color:var(--main)}
+.item .ic svg{width:24px;height:24px}
+.item .tx{flex:1;display:flex;flex-direction:column;line-height:1.35}
+.item .tx b{font-weight:600}.item .tx small{color:var(--mute);font-size:14px;margin-top:2px}
+.item .chev{flex:none;color:var(--mute);width:20px;height:20px}
+.item[aria-current=true]{background:color-mix(in srgb,var(--main) 10%,transparent)}
+.item[aria-current=true] .tx b{color:var(--main)}
+.thumb{flex:none;width:96px;aspect-ratio:16/9;border-radius:8px;background:var(--surface2);object-fit:cover;box-shadow:0 0 0 1px var(--line)}
+/* الصفحة الرئيسية */
+.hello{background:linear-gradient(135deg,#0f5a43,#14785a);color:#fbf6e9;border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hello h2{margin:0 0 4px;font:700 26px/1.3 Amiri,serif}.hello p{margin:0;opacity:.95}
+.hello::after{content:"";position:absolute;left:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;border:16px solid rgb(201 154 58/.35)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px;padding:0;list-style:none}
+.tile{width:100%;min-height:128px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px;border-radius:20px;border:0;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);font:inherit;text-align:right;cursor:pointer}
+.tile .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff}.tile .ic svg{width:28px;height:28px}
+.tile b{font-size:17px}.tile small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:96px}
+/* النماذج */
+label.f,.card label:not(.opt):not(.chk){display:block;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--main)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button{font:600 17px/1.2 "IBM Plex Sans Arabic",sans-serif;min-height:52px;padding:12px 18px;border-radius:14px;border:2px solid var(--main);background:var(--main);color:var(--onmain);cursor:pointer}
+button.alt{background:transparent;color:var(--main)}
+button.tonal{background:color-mix(in srgb,var(--main) 13%,transparent);border-color:transparent;color:var(--main)}
+button.danger{background:transparent;border-color:var(--danger);color:var(--danger)}
+button[aria-pressed=true]{background:#b8521a;border-color:#b8521a;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.row>button{flex:1 1 auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.opts.one{grid-template-columns:1fr}.unit{padding:6px 0 12px}.unit+.unit{border-top:1px solid var(--line)}.unit legend{margin-top:8px}.unit .grid2{margin-top:4px}.unit select,.unit input{margin-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.block{width:100%;margin-top:12px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin:12px 0 8px;padding:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.chips .opt{flex:none}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.opt{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:52px;cursor:pointer;background:var(--surface);font-weight:500;margin:0}
+.opt:has(input:checked){border-color:var(--main);background:color-mix(in srgb,var(--main) 12%,transparent);font-weight:700;color:var(--main)}
+.opt input{width:22px;height:22px;accent-color:var(--main);margin:0;flex:none}
+.sw{width:22px;height:22px;border-radius:50%;flex:none;border:3px solid}
+.chk{display:flex!important;align-items:center;gap:10px;font-weight:500!important;min-height:52px;margin:6px 0!important}.chk input{width:24px;height:24px;accent-color:var(--main)}
+/* المعاينة */
+.preview canvas,#gal canvas,#vars canvas{width:100%;height:auto;border-radius:12px;display:block;background:#fff;box-shadow:0 1px 6px rgb(0 0 0/.15)}
+#gal{display:grid;gap:12px}
+#gal canvas:nth-child(n+4){display:none}
+.more{color:var(--mute);font-size:15px}
+#warn{font-weight:600;color:#fff;background:#a3361a;border-radius:12px;padding:10px 14px;margin:10px 0 0}
+#vars{display:grid;gap:12px;margin-top:12px}#vars>div{border:2px solid var(--line);border-radius:14px;padding:10px}#vars h3{margin:0 0 4px}#vars p{margin:0 0 8px;font-size:15px;color:var(--mute)}
+#eyeOut{margin-top:12px;white-space:pre-line}#eyeOut:empty{display:none}#eyeOut ul{padding-inline-start:22px;margin:6px 0}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+progress{width:100%;height:14px;accent-color:var(--main)}
+details{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:4px 16px;margin:0 0 14px}
+details>summary{cursor:pointer;font-weight:700;color:var(--main);min-height:56px;display:flex;align-items:center}
+details[open]{padding-bottom:16px}
+.prose ul,.prose ol{margin:6px 0;padding-inline-start:22px}.prose ol{list-style-type:arabic-indic}.prose li{margin:7px 0;line-height:1.7}
+kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--surface2)}
+/* زر الإضافة العائم */
+.fab{position:fixed;z-index:15;bottom:calc(var(--tabh) + 70px + env(safe-area-inset-bottom));inset-inline-start:max(18px,calc(50vw - 340px + 18px));min-height:60px;border-radius:20px;padding:0 22px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgb(0 0 0/.25);border:0}
+.fab svg{width:24px;height:24px}
+/* شريط الإعلانات */
+.status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
+.status:empty,.status.gone{display:none}
+/* شريط التبويب السفلي */
+.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
+.tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;padding:4px}
+.tabbar button svg{width:26px;height:26px;padding:2px 14px;box-sizing:content-box;border-radius:14px}
+.tabbar button[aria-current=page]{color:var(--main)}
+.tabbar button[aria-current=page] svg{background:color-mix(in srgb,var(--main) 16%,transparent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
+<div class="app">
+<header class="appbar">
+ <button class="iconbtn" id="backBtn" type="button" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <h1 id="scrTitle" tabindex="-1">مُعين المعلّم</h1>
+</header>
+<main id="main">
+
+<!-- ================= الرئيسية ================= -->
+<section class="screen" id="s-home" data-title="مُعين المعلّم" data-tab="home" data-root>
+ <div class="hello"><h2>أهلًا بك</h2><p>ماذا تريد أن تصنع اليوم؟</p></div>
+ <div class="card" id="bkRemind" hidden><h2>احفظ نسخة احتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="block" id="bkRemindBtn">احفظ نسخة احتياطية الآن</button></div>
+ <ul class="tiles" aria-label="ابدأ تصميمًا">
+  <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true">__I_award__</span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
+  <li><button class="tile" data-new="card"><span class="ic" style="background:#c0841a" aria-hidden="true">__I_star__</span><span><b>بطاقة تشجيع</b><small>مربعة للواتساب</small></span></button></li>
+  <li><button class="tile" data-new="letter"><span class="ic" style="background:#1d4e7a" aria-hidden="true">__I_mail__</span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
+  <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
+  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
+ </ul>
+ <h2 class="sec-title">تابع عملك</h2>
+ <ul class="list">
+  <li><button class="item" data-go="d-hub"><span class="ic" aria-hidden="true">__I_brush__</span><span class="tx"><b>آخر تصميم</b><small id="homeDoc"></small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-hub"><span class="ic" aria-hidden="true">__I_video__</span><span class="tx"><b>آخر درس تجويد</b><small id="homeLesson"></small></span>__I_chev__</button></li>
+ </ul>
+ <ul class="list">
+  <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true">__I_help__</span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<!-- ================= التصميم (مُعين) ================= -->
+<section class="screen" id="d-hub" data-title="التصميم" data-tab="design" data-root hidden>
+ <fieldset class="card"><legend>نوع المستند</legend><div class="opts two" id="types"></div></fieldset>
+ <div class="card preview">
+  <div id="gal" aria-live="off"></div>
+  <p id="warn" hidden></p>
+  <div class="grid2"><button type="button" id="sumBtn" class="tonal">راجع المحتوى</button><button type="button" class="tonal" id="ttsBtn" hidden>استمع إليه</button></div>
+ </div>
+ <ul class="list">
+  <li><button class="item" data-go="d-content"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>المحتوى</b><small>العنوان والأسماء والنص والتاريخ</small></span>__I_chev__</button></li>
+  <li id="aiSec" hidden><button class="item" data-go="d-ai"><span class="ic" aria-hidden="true">__I_spark__</span><span class="tx"><b>صِف ما تريد وأنا أصوغه</b><small>اكتب أو أمْلِ طلبك بكلماتك</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="d-look"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>الشكل والألوان</b><small id="lookSub">النمط والألوان والخطوط والزخرفة</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="d-edit"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعديل العناصر</b><small>كبّر وحرّك وغيّر خط أي عنصر</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="d-eye"><span class="ic" aria-hidden="true">__I_eye__</span><span class="tx"><b>عين التصميم</b><small>افحص التصميم واسمع وصفه</small></span>__I_chev__</button></li>
+ </ul>
+ <div class="card"><h2>تنزيل</h2>
+  <div class="grid2" id="dl"><button type="button" id="pngBtn">تنزيل صورة</button><button type="button" id="pdfBtn" class="alt">PDF للطباعة</button><button type="button" id="pptBtn" class="alt" hidden>عرض PowerPoint</button></div>
+ </div>
+</section>
+
+<section class="screen" id="d-content" data-title="المحتوى" data-tab="design" hidden>
+ <div class="card">
+  <div data-for="certificate card letter slides"><label class="f" for="title" id="l-title">العنوان</label><input type="text" id="title"></div>
+  <div data-for="certificate card letter"><label class="f" for="intro" id="l-intro">سطر قبل الاسم</label><input type="text" id="intro"></div>
+  <div data-for="certificate card letter"><label class="f" for="names" id="l-names">أسماء الطلاب</label>
+   <textarea id="names" style="min-height:80px" aria-describedby="h-names"></textarea><p class="hint" id="h-names">اكتب كل اسم في سطر مستقل، فيُصنع مستند لكل طالب.</p></div>
+  <div data-for="certificate card letter"><label class="f" for="body" id="l-body">النص</label><textarea id="body"></textarea>
+   <div class="row"><button type="button" class="alt mic" data-t="body" hidden aria-pressed="false">إملاء صوتي للنص</button></div></div>
+  <div data-for="slides"><label class="f" for="slides">الشرائح</label><textarea id="slides" style="min-height:220px" aria-describedby="h-sl"></textarea>
+   <p class="hint" id="h-sl">السطر الأول من كل شريحة هو عنوانها، وما تحته نقاطها، وافصل بين الشرائح بسطر فارغ.</p>
+   <div class="row"><button type="button" class="alt mic" data-t="slides" hidden aria-pressed="false">إملاء صوتي للشرائح</button></div></div>
+  <div data-for="certificate card letter"><label class="f" for="date">التاريخ</label><input type="text" id="date"></div>
+  <div data-for="certificate card letter slides"><label class="f" for="signer">اسم المعلّم</label><input type="text" id="signer" autocomplete="name"></div>
+  <div data-for="certificate card letter slides"><label class="f" for="org">اسم الحلقة أو المسجد</label><input type="text" id="org"></div>
+ </div>
+ <button type="button" class="block" data-back>تم</button>
+</section>
+
+<section class="screen" id="d-ai" data-title="صِف ما تريد" data-tab="design" hidden>
+ <div class="card">
+  <label class="f" for="desc">اكتب أو أمْلِ طلبك بكلماتك</label>
+  <textarea id="desc" placeholder="مثال: شهادة لأحمد ويوسف لأنهما أتمّا حفظ جزء عمّ"></textarea>
+  <p class="hint">بعد الصياغة تُملأ حقول المحتوى، فراجعها وعدّل ما شئت.</p>
+  <div class="row"><button type="button" id="aiBtn">صُغه لي</button><button type="button" class="alt mic" data-t="desc" hidden aria-pressed="false">إملاء صوتي</button></div>
+ </div>
+</section>
+
+<section class="screen" id="d-look" data-title="الشكل والألوان" data-tab="design" hidden>
+ <div class="card"><fieldset><legend>النمط</legend><div class="opts" id="styles"></div></fieldset><p class="hint" id="styleDesc"></p></div>
+ <div class="card"><fieldset><legend>الألوان</legend><div class="opts" id="themes"></div></fieldset></div>
+ <div class="card">
+  <label class="f" for="tf">خط العناوين</label><select id="tf"></select>
+  <label class="f" for="bf">خط النصوص</label><select id="bf"></select>
+  <label class="f" for="decor">الزخرفة</label><select id="decor" aria-describedby="h-decor"></select>
+  <p class="hint" id="h-decor">تظهر الزخرفة في الشهادة والبطاقة، وللخطاب والشرائح تصميم ثابت بألوانك وخطوطك.</p>
+ </div>
+ <div class="card"><h2>اقتراحات</h2><button type="button" class="alt block" id="varBtn">اقترح عليّ ثلاثة تصاميم</button><div id="vars" aria-live="off"></div></div>
+</section>
+
+<section class="screen" id="d-edit" data-title="تعديل العناصر" data-tab="design" hidden>
+ <div class="card" id="cmdBox" hidden>
+  <label class="f" for="cmd">اطلب تعديلًا بكلماتك</label>
+  <textarea id="cmd" style="min-height:70px" placeholder="مثال: كبّر اسم الطالب وارفع العنوان قليلًا واجعل الخط رقعة"></textarea>
+  <div class="row"><button type="button" id="cmdBtn">نفّذ التعديل</button><button type="button" class="alt mic" data-t="cmd" hidden aria-pressed="false">إملاء صوتي</button></div>
+ </div>
+ <div class="card">
+  <h2 id="h-el">عدّل عنصرًا بعينه</h2>
+  <label class="f" for="elSel">العنصر</label><select id="elSel"></select>
+  <div class="grid3" role="group" aria-labelledby="h-el">
+   <button type="button" class="tonal" data-op="up">أعلى</button><button type="button" class="tonal" data-op="bigger">أكبر</button><button type="button" class="tonal" data-op="smaller">أصغر</button>
+   <button type="button" class="tonal" data-op="right">يمين</button><button type="button" class="tonal" data-op="down">أسفل</button><button type="button" class="tonal" data-op="left">يسار</button>
+  </div>
+  <label class="f" for="elFont">خط العنصر</label><select id="elFont"></select>
+  <label class="f" for="elColor">لون العنصر</label><select id="elColor"></select>
+  <label class="f" for="elAlign">محاذاة العنصر</label><select id="elAlign"><option value="">كما هي</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
+  <div class="row"><button type="button" class="alt" id="elState">ما حال هذا العنصر؟</button><button type="button" class="alt" id="elHide">إخفاء العنصر</button><button type="button" class="alt" id="elReset">أعده كما كان</button></div>
+ </div>
+ <div class="card"><div class="grid2"><button type="button" id="undoBtn" disabled>تراجع</button><button type="button" class="alt" id="redoBtn" disabled>إعادة</button></div>
+  <button type="button" class="alt block" id="resetAll">أعد كل العناصر لأماكنها</button></div>
+</section>
+
+<section class="screen" id="d-eye" data-title="عين التصميم" data-tab="design" hidden>
+ <div class="card"><div class="grid2"><button type="button" id="checkBtn">افحص التصميم</button><button type="button" class="alt" id="layoutBtn">اقرأ أماكن العناصر</button></div>
+  <div id="eyeAi" hidden>
+   <div class="grid2"><button type="button" id="descBtn">صِف لي التصميم</button><button type="button" class="alt" id="critBtn">قيّمه واقترح تحسينات</button></div>
+   <label class="f" for="askQ">اسأل عن تصميمك</label>
+   <textarea id="askQ" style="min-height:60px" placeholder="مثال: هل اسم الطالب واضح؟ هل الألوان مناسبة للأطفال؟"></textarea>
+   <div class="row"><button type="button" id="askBtn">اسأل</button><button type="button" class="alt mic" data-t="askQ" hidden aria-pressed="false">إملاء صوتي</button></div>
+  </div>
+  <div id="eyeOut" aria-live="polite"></div>
+  <div class="row"><button type="button" class="alt" id="eyeTts" hidden>استمع لهذا</button></div>
+ </div>
+</section>
+
+<!-- ================= التجويد ================= -->
+<section class="screen" id="t-lessons" data-title="دروس التجويد" data-tab="tajweed" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px">عندك <span id="t-lessonCount"></span>. اختر درسًا لفتحه، أو أنشئ درسًا جديدًا.</p>
+ <ol class="list" id="t-lessonList" aria-label="دروسي"></ol>
+ <button type="button" class="fab" data-go="t-new">__I_plus__ درس جديد</button>
+</section>
+
+<section class="screen" id="t-new" data-title="درس جديد" data-tab="tajweed" hidden>
+ <div class="card"><label for="t-newName">اسم الدرس</label><input type="text" id="t-newName" autocomplete="off" placeholder="مثل: الإدغام بغنة"></div>
+ <div class="card"><fieldset class="opts" id="t-newWorld"><legend>الفئة العمرية</legend></fieldset></div>
+ <div class="card"><fieldset class="opts one" id="t-newStart"><legend>ابدأ الدرس بـ</legend>
+  <label class="opt"><input type="radio" name="nstart" value="skel" checked aria-describedby="t-skelHint"> هيكل درس كامل تملؤه</label>
+  <label class="opt"><input type="radio" name="nstart" value="cover"> شريحة غلاف فقط</label></fieldset>
+  <p class="hint" id="t-skelHint">الهيكل تسع شرائح: غلاف، أهداف، قاعدة، أمثلة، بطاقة تفكير، اختبار، ملخص، واجب، ختام.</p></div>
+ <button type="button" class="block" id="t-create">أنشئ الدرس</button>
+</section>
+
+<section class="screen" id="t-hub" data-title="درس التجويد" data-tab="tajweed" hidden>
+ <div class="card"><h2 id="t-lessonName"></h2><p id="t-lessonInfo"></p>
+  <div class="grid2"><button type="button" class="tonal" id="t-playAll">شغّل الدرس</button><button type="button" class="tonal" data-go="t-export">صدّر الدرس</button></div></div>
+ <h2 class="sec-title" id="t-hSlides">الشرائح</h2>
+ <p class="hint" id="t-slidesHint" style="margin:0 8px 8px">اختر شريحة لتحريرها.</p>
+ <ol class="list" id="t-slides" aria-labelledby="t-hSlides" aria-describedby="t-slidesHint"></ol>
+ <h2 class="sec-title">الدرس</h2>
+ <ul class="list">
+  <li><button class="item" data-go="t-settings"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>اسم الدرس وعالمه</b><small id="t-worldSub"></small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-bulk"><span class="ic" aria-hidden="true">__I_mic__</span><span class="tx"><b>إرفاق التسجيلات دفعة واحدة</b><small>توزَّع على الشرائح بترتيب أسمائها</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-export"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>التصدير</b><small>فيديو أو PowerPoint أو صور</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-outs"><span class="ic" aria-hidden="true">__I_slides__</span><span class="tx"><b>مخرجات إضافية من الدرس</b><small>ورقة عمل، وصف يوتيوب، مقاطع الأسئلة</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-series"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>السلسلة والمقدمة والخاتمة</b><small id="t-serSub"></small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-file"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>ملف الدرس</b><small>حفظ وفتح ونسخ وحذف وكتابة الدرس نصًا</small></span>__I_chev__</button></li>
+ </ul>
+ <button type="button" class="fab" data-go="t-add">__I_plus__ شريحة جديدة</button>
+</section>
+
+<section class="screen" id="t-add" data-title="أضف شريحة" data-tab="tajweed" hidden>
+ <p class="hint" style="margin:0 8px 10px">تُضاف بعد الشريحة الحالية، ثم تنتقل إلى تحريرها.</p>
+ <div id="t-addList"></div>
+</section>
+
+<section class="screen" id="t-slide" data-title="الشريحة" data-tab="tajweed" hidden>
+ <div class="card preview">
+  <canvas id="t-cv" width="960" height="540" role="img" aria-label="معاينة الشريحة"></canvas>
+  <button type="button" class="block" id="t-stopPlay" hidden>أوقف التشغيل</button>
+  <p class="hint" id="t-stepInfo"></p>
+  <div class="grid3"><button type="button" class="tonal" id="t-stepPrev">الخطوة السابقة</button><button type="button" class="tonal" id="t-stepNext">الخطوة التالية</button><button type="button" class="tonal" id="t-descBtn">صفها وافحصها</button></div>
+ </div>
+ <div class="card" id="t-edit">
+  <label for="t-layout">نمط الشريحة</label><select id="t-layout"></select>
+  <div id="t-fields"></div>
+ </div>
+ <div class="card"><h2>التسجيل</h2>
+  <p id="t-audioInfo">لا يوجد تسجيل.</p>
+  <div class="grid2">
+   <button type="button" id="t-audioPick">أرفق ملف تسجيل</button><input type="file" id="t-audioFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="ملف التسجيل">
+   <button type="button" class="alt" id="t-recBtn">ابدأ التسجيل</button>
+   <button type="button" class="tonal" id="t-playBtn" disabled>استمع</button>
+   <button type="button" class="danger" id="t-rmAudio" disabled>احذف التسجيل</button>
+  </div>
+ </div>
+ <ul class="list">
+  <li><button class="item" data-go="t-seq"><span class="ic" aria-hidden="true">__I_slides__</span><span class="tx"><b>الظهور والاختفاء والمهلات</b><small id="t-seqSub"></small></span>__I_chev__</button></li>
+  <li id="t-hlRow"><button class="item" data-go="t-hl"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>التظليل</b><small id="t-hlSub"></small></span>__I_chev__</button></li>
+ </ul>
+ <details><summary>ملاحظات المتحدث</summary>
+  <label class="f" for="t-notes">ملاحظات المتحدث (لا تظهر في الشريحة)</label><textarea id="t-notes"></textarea>
+ </details>
+ <div class="card"><h2 id="t-hArr">ترتيب الشريحة</h2>
+  <div class="grid2" role="group" aria-labelledby="t-hArr"><button type="button" class="tonal" id="t-upBtn">انقلها للأمام</button><button type="button" class="tonal" id="t-downBtn">انقلها للخلف</button>
+   <button type="button" class="tonal" id="t-dupBtn">انسخها</button><button type="button" class="danger" id="t-delBtn">احذفها</button></div>
+  <button type="button" class="alt block" id="t-undoBtn" disabled>تراجع</button></div>
+ <div class="grid2"><button type="button" class="alt" id="t-prevSlide">الشريحة السابقة</button><button type="button" id="t-nextSlide">الشريحة التالية</button></div>
+</section>
+
+<section class="screen" id="t-seq" data-title="الظهور والاختفاء" data-tab="tajweed" hidden>
+ <div class="card"><p id="t-seqSum"></p>
+  <label class="chk"><input type="checkbox" id="t-reveal"> إظهار المحتوى على خطوات</label>
+  <p class="hint" id="t-revealHint"></p></div>
+ <h2 class="sec-title" id="t-hUnits">العناصر</h2>
+ <p class="hint" style="margin:0 8px 8px">لكل عنصر اختر متى يظهر ومتى يختفي. «خطوة جديدة بعد الأخيرة» تضيف خطوة.</p>
+ <div class="card" id="t-units" role="group" aria-labelledby="t-hUnits"></div>
+ <h2 class="sec-title" id="t-hSteps">الخطوات والمهلات</h2>
+ <p class="hint" id="t-tmHint" style="margin:0 8px 8px">اترك الوقت فارغًا ليُحسب تلقائيًا. المهلة توقف الفيديو وتعرض عدًّا تنازليًا، ويتوقف معها صوتك ثم يكمل.</p>
+ <div class="card" id="t-stepsBox" role="group" aria-labelledby="t-hSteps"></div>
+ <div class="card"><h2>ضبط الأوقات بالاستماع</h2><p class="hint" id="t-tapHint"></p>
+  <button type="button" class="block" id="t-tapTimes">ابدأ الاستماع والضبط</button>
+  <button type="button" class="block" id="t-tapNow" hidden>الخطوة الآن</button>
+  <button type="button" class="alt block" id="t-tapStop" hidden>أنهِ واحفظ ما ضبطته</button></div>
+ <div class="card"><label for="t-dur">مدة الشريحة إن لم يكن لها تسجيل (بالثواني، دون المهلات)</label><input type="number" id="t-dur" min="1" max="600" step="0.5">
+  <button type="button" class="alt block" id="t-resetSeq">أعد الترتيب والمهلات الافتراضية</button></div>
+ <button type="button" class="block" data-back>تم</button>
+</section>
+
+<section class="screen" id="t-quran" data-title="أدرج من المصحف" data-tab="tajweed" hidden>
+ <div class="card"><p id="t-qFor"></p>
+  <label for="t-qq">السورة والآية، أو كلمات من الآية</label><p class="hint" id="t-qqh">أمثلة: البقرة ٢٥٥، أو: الإخلاص ١ إلى ٤، أو: ٢:٢٥٥، أو كلمات تذكرها من الآية.</p>
+  <input type="text" id="t-qq" autocomplete="off" aria-describedby="t-qqh" enterkeyhint="search">
+  <button type="button" class="block" id="t-qGo">ابحث</button>
+  <label class="chk"><input type="checkbox" id="t-qNum" checked> ضع علامة رقم الآية بعد كل آية</label>
+  <label class="chk"><input type="checkbox" id="t-qAppend"> أضفها بعد النص الموجود بدل أن تستبدله</label>
+ </div>
+ <h2 class="sec-title" id="t-hQres">النتائج</h2>
+ <p id="t-qMsg" class="hint"></p>
+ <ul class="list" id="t-qRes" aria-labelledby="t-hQres"></ul>
+ <p class="hint" style="margin:0 8px 12px">النص من مصحف مجمع الملك فهد لطباعة المصحف الشريف (الخط العثماني، رواية حفص، الإصدار ٣٫٠)، محفوظ داخل التطبيق ويعمل دون إنترنت.</p>
+</section>
+
+<section class="screen" id="t-hl" data-title="التظليل" data-tab="tajweed" hidden>
+ <div class="card preview"><canvas id="t-hlcv" width="960" height="540" role="img" aria-label="معاينة التظليل"></canvas></div>
+ <h2 class="sec-title" id="t-hHlList">التظليلات في هذه الشريحة</h2>
+ <ul class="list" id="t-hlList" aria-labelledby="t-hHlList"></ul>
+ <div class="card" id="t-hlForm"><h2 id="t-hlFormT">تظليل جديد</h2>
+  <label for="t-hlPreset">ابدأ من قالب جاهز (اختياري)</label><select id="t-hlPreset"></select>
+  <div id="t-hlFieldW"><label for="t-hlField">في أي نص؟</label><select id="t-hlField"></select></div>
+  <label for="t-hlKind">ما الذي تظلّله؟</label><select id="t-hlKind"></select>
+  <div data-k="ayah"><label for="t-hlAyah">رقم الآية، أو أكثر من رقم (مثل: ١، ٣)</label><input type="text" id="t-hlAyah" inputmode="numeric" autocomplete="off"></div>
+  <div data-k="word"><label for="t-hlWord">الكلمة أو العبارة (يكفي دون تشكيل)</label><input type="text" id="t-hlWord" autocomplete="off"><label for="t-hlOcc">أي المواضع؟</label><select id="t-hlOcc"></select></div>
+  <div data-k="wordn"><label for="t-hlWordn">رقم الكلمة في النص، أو أكثر من رقم (مثل: ٢، ٥)</label><input type="text" id="t-hlWordn" inputmode="numeric" autocomplete="off"></div>
+  <div data-k="letter"><label for="t-hlLetters">الحرف أو الحروف (مثل: ن، أو: قطبجد)</label><input type="text" id="t-hlLetters" autocomplete="off"><label for="t-hlHar">حركته</label><select id="t-hlHar"></select>
+   <label class="chk"><input type="checkbox" id="t-hlTan"> واعتبر كل تنوين معه (التنوين نون ساكنة)</label></div>
+  <div data-k="mark"><label for="t-hlMark">الحركة أو العلامة</label><select id="t-hlMark"></select></div>
+  <details data-k="letter mark" id="t-hlMore"><summary>شروط إضافية: ما بعده وما قبله وموضعه</summary>
+   <label for="t-hlNext">الحرف الذي بعده (اتركه فارغًا لأي حرف)</label><input type="text" id="t-hlNext" autocomplete="off">
+   <label class="chk"><input type="checkbox" id="t-hlCross"> ابحث عن الحرف الذي بعده في الكلمة التالية أيضًا</label>
+   <label for="t-hlNextHar">حركة الحرف الذي بعده</label><select id="t-hlNextHar"></select>
+   <label for="t-hlPrev">الحرف الذي قبله (اختياري)</label><input type="text" id="t-hlPrev" autocomplete="off">
+   <label for="t-hlPos">موضعه في الكلمة</label><select id="t-hlPos"></select>
+   <label for="t-hlIn">في كلمة معيّنة فقط (اختياري)</label><input type="text" id="t-hlIn" autocomplete="off">
+   <label for="t-hlScope">ما الذي يُظلَّل عند التطابق؟</label><select id="t-hlScope"></select></details>
+  <label for="t-hlStyle">طريقة التظليل</label><select id="t-hlStyle"></select>
+  <label for="t-hlColor">اللون</label><select id="t-hlColor"></select>
+  <p id="t-hlRes"></p>
+  <div class="grid2"><button type="button" id="t-hlSave">أضف التظليل</button><button type="button" class="alt" id="t-hlCancel" hidden>ألغِ التعديل</button></div>
+ </div>
+ <p class="hint" style="margin:0 8px 12px">إذا كان «إظهار المحتوى على خطوات» مفعّلًا يظهر كل تظليل في خطوة خاصة، وتغيّر توقيته من شاشة «الظهور والاختفاء».</p>
+ <button type="button" class="block" data-back>تم</button>
+</section>
+
+<section class="screen" id="t-settings" data-title="اسم الدرس وعالمه" data-tab="tajweed" hidden>
+ <div class="card"><label for="t-lname">اسم الدرس</label><input type="text" id="t-lname" autocomplete="off"></div>
+ <div class="card"><fieldset class="opts" id="t-worlds"><legend>العالم (الفئة العمرية)</legend></fieldset>
+  <label for="t-palette">ألوان العالم</label><select id="t-palette"></select></div>
+ <div class="card"><label for="t-defdur">مدة الشريحة التي ليس لها تسجيل (بالثواني)</label><input type="number" id="t-defdur" min="2" max="120" step="1" value="6">
+  <label class="chk"><input type="checkbox" id="t-sfx" checked> مؤثرات صوتية في هذا الدرس مع المهلات</label></div>
+ <div class="card" id="t-fxCard"><h2>المؤثرات الصوتية (لكل الدروس)</h2>
+  <fieldset class="opts one" id="t-fxStyle"><legend>نوع المؤثرات</legend>
+   <label class="opt"><input type="radio" name="fxstyle" value="soft"> هادئة: أجراس ناعمة ودقات خشبية خفيفة</label>
+   <label class="opt"><input type="radio" name="fxstyle" value="fun"> مرحة: نغمات إكسيليفون للأطفال</label>
+   <label class="opt"><input type="radio" name="fxstyle" value="mine"> أصواتي: ملفات صوتية أختارها بنفسي</label></fieldset>
+  <div id="t-fxMineBox" hidden>
+   <p class="hint" id="t-fxMineSum" aria-live="polite"></p>
+   <button type="button" class="block" id="t-fxPickReveal">اختر صوت ظهور الإجابة</button>
+   <button type="button" class="block" id="t-fxPickRepeat">اختر صوت «ردّد»</button>
+   <button type="button" class="block" id="t-fxClearMine">احذف أصواتي</button>
+   <input type="file" id="t-fxFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="ملف صوت المؤثر"></div>
+  <label for="t-fxTicks">دقات العدّ التنازلي</label><select id="t-fxTicks"><option value="last3">في آخر ثلاث ثوانٍ فقط</option><option value="all">مع كل ثانية</option><option value="none">بلا دقات</option></select>
+  <label for="t-fxVol">مستوى صوت المؤثرات</label><select id="t-fxVol"><option value="low">منخفض</option><option value="mid">متوسط</option><option value="high">مرتفع</option></select>
+  <button type="button" class="block" id="t-fxTry">استمع: مهلة تفكير ثم ظهور الإجابة</button>
+  <button type="button" class="block" id="t-fxTryRep">استمع: نغمة «ردّد»</button></div>
+ <button type="button" class="block" data-back>تم</button>
+</section>
+
+<section class="screen" id="t-bulk" data-title="التسجيلات دفعة واحدة" data-tab="tajweed" hidden>
+ <div class="card"><p>اختر عدة ملفات صوتية، فتُوزَّع على الشرائح بترتيب أسمائها (١، ٢، ٣…) ابتداءً من الشريحة التي تحددها.</p>
+  <label for="t-bulkFrom">ابدأ من الشريحة رقم</label><input type="number" id="t-bulkFrom" min="1" value="1">
+  <button type="button" class="block" id="t-bulkPick">اختر الملفات</button><input type="file" id="t-bulkFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" multiple hidden aria-label="ملفات التسجيلات"></div>
+</section>
+
+<section class="screen" id="t-export" data-title="التصدير" data-tab="tajweed" hidden>
+ <div class="card"><h2>فيديو</h2><p id="t-exportInfo" class="hint"></p>
+  <label for="t-vorient">الاتجاه</label><select id="t-vorient"><option value="h">أفقي ١٦:٩ (يوتيوب والعرض)</option><option value="v">عمودي ٩:١٦ (حالة واتساب والمقاطع القصيرة)</option></select>
+  <label class="chk" id="t-serIOW" hidden><input type="checkbox" id="t-serIO" checked> <span id="t-serIOL">أضف مقدمة السلسلة وخاتمتها</span></label>
+  <label for="t-vq">الجودة</label><select id="t-vq"><option value="1080">عالية ١٠٨٠</option><option value="720" selected>متوسطة ٧٢٠ (أسرع وأصغر)</option></select>
+  <button type="button" class="block" id="t-vidBtn">صدّر الفيديو</button><button type="button" class="alt block" id="t-vidCancel" hidden>أوقف التصدير</button>
+  <progress id="t-prog" max="100" value="0" hidden aria-label="تقدم التصدير"></progress></div>
+ <div class="card"><h2>PowerPoint</h2>
+  <label for="t-pmode">طريقة الإخراج</label><select id="t-pmode"><option value="img">صور مطابقة للتصميم (الأدق)</option><option value="edit">نصوص قابلة للتعديل فوق الخلفية</option></select>
+  <label class="chk"><input type="checkbox" id="t-psteps" checked> اجعل كل خطوة إظهار شريحة مستقلة</label>
+  <button type="button" class="block" id="t-pptBtn">صدّر PowerPoint</button></div>
+ <div class="card"><h2>صور</h2><div class="grid2"><button type="button" class="alt" id="t-pngBtn">صورة الشريحة الحالية</button><button type="button" class="alt" id="t-zipBtn">كل الشرائح صورًا</button></div></div>
+</section>
+
+<section class="screen" id="t-outs" data-title="مخرجات إضافية" data-tab="tajweed" hidden>
+ <div class="card"><h2>ورقة عمل للطباعة</h2><p class="hint" id="t-wsInfo"></p>
+  <label class="chk"><input type="checkbox" id="t-wsShuffle" checked> اخلط ترتيب عناصر التوصيل والترتيب</label>
+  <div class="grid2"><button type="button" id="t-wsPdf">ورقة العمل PDF</button><button type="button" class="alt" id="t-wsKey">ورقة الإجابات PDF</button></div>
+  <button type="button" class="tonal block" id="t-wsText">اعرض نص ورقة العمل والإجابات</button>
+  <label for="t-wsOut">نص ورقة العمل</label><textarea id="t-wsOut" readonly></textarea></div>
+ <div class="card"><h2>وصف يوتيوب بالفصول</h2><p class="hint">فصول بأوقاتها من عناوين الشرائح، تلصقها في وصف الفيديو على يوتيوب.</p>
+  <button type="button" class="block" id="t-ytBtn">اكتب الوصف</button>
+  <label for="t-ytOut">الوصف</label><textarea id="t-ytOut" readonly></textarea>
+  <div class="grid2"><button type="button" class="alt" id="t-ytCopy">انسخه</button><button type="button" class="alt" id="t-ytSave">نزّله ملفًا نصيًا</button></div></div>
+ <div class="card"><h2>مقطع لكل سؤال</h2><p class="hint" id="t-clipsInfo"></p>
+  <label for="t-clOrient">الاتجاه</label><select id="t-clOrient"><option value="v">عمودي ٩:١٦ (حالة واتساب)</option><option value="h">أفقي ١٦:٩</option></select>
+  <label class="chk"><input type="checkbox" id="t-clTitle" checked> ابدأ كل مقطع بشريحة عنوان الدرس</label>
+  <button type="button" class="block" id="t-clipsBtn">صدّر مقاطع الأسئلة في ملف مضغوط</button><progress id="t-clProg" max="100" value="0" hidden aria-label="تقدم تصدير المقاطع"></progress></div>
+</section>
+
+<section class="screen" id="t-series" data-title="السلسلة" data-tab="tajweed" hidden>
+ <div class="card"><h2>هذا الدرس</h2>
+  <label for="t-serSel">السلسلة</label><select id="t-serSel"></select>
+  <div id="t-serNW"><label for="t-serN">رقم الدرس في السلسلة</label><input type="text" id="t-serN" inputmode="numeric" autocomplete="off"></div>
+  <p class="hint" id="t-serInfo"></p></div>
+ <h2 class="sec-title" id="t-hSerList">سلاسلي</h2>
+ <ul class="list" id="t-serList" aria-labelledby="t-hSerList"></ul>
+ <div class="card" id="t-serForm"><h2 id="t-serFormT">سلسلة جديدة</h2>
+  <label for="t-serName">اسم السلسلة</label><input type="text" id="t-serName" autocomplete="off" placeholder="مثل: أحكام النون الساكنة والتنوين">
+  <label for="t-serTotal">عدد دروسها</label><input type="text" id="t-serTotal" inputmode="numeric" autocomplete="off">
+  <label for="t-serIntro">درس المقدمة (يُضاف قبل كل درس عند التصدير)</label><select id="t-serIntro"></select>
+  <label for="t-serOutro">درس الخاتمة (يُضاف بعد كل درس عند التصدير)</label><select id="t-serOutro"></select>
+  <label class="chk"><input type="checkbox" id="t-serTag" checked> اكتب «الدرس ٣ من ١٠» على أول شريحة في الدرس</label>
+  <div class="grid2"><button type="button" id="t-serSave">أنشئ السلسلة</button><button type="button" class="alt" id="t-serCancel" hidden>ألغِ التعديل</button></div>
+  <h3>مقدمة وخاتمة جاهزتان</h3>
+  <p class="hint">تُنشئ درسًا فيه عبارات مثل [اسم الدرس] و[رقم الدرس] و[اسم المعلم]، تُستبدل تلقائيًا في كل درس. تستطيع تعديله وتسجيل صوتك فيه كأي درس.</p>
+  <div class="grid2"><button type="button" class="tonal" id="t-serMkIntro">أنشئ درس مقدمة</button><button type="button" class="tonal" id="t-serMkOutro">أنشئ درس خاتمة</button></div></div>
+ <p class="hint" style="margin:0 8px 12px">العبارات المتاحة في أي حقل: [اسم الدرس] [رقم الدرس] [عدد الدروس] [اسم السلسلة] [اسم المعلم] [اسم الحلقة].</p>
+</section>
+
+<section class="screen" id="s-id" data-title="هويتي" data-tab="more" hidden>
+ <div class="card"><p id="s-idSum"></p>
+  <label for="s-idName">اسم المعلّم</label><input type="text" id="s-idName" autocomplete="name">
+  <label for="s-idOrg">اسم الحلقة أو الجهة</label><input type="text" id="s-idOrg" autocomplete="organization">
+  <p class="hint">الاسمان مشتركان مع خانتي «المعلّم» و«الحلقة» في التصميم.</p></div>
+ <div class="card"><h2>الشعار</h2><p id="s-idLogo"></p>
+  <div class="grid2"><button type="button" id="s-idLogoPick">اختر صورة الشعار</button><button type="button" class="danger" id="s-idLogoRm">احذف الشعار</button></div></div>
+ <div class="card"><h2>التوقيع</h2><p id="s-idSig"></p><p class="hint">صورة توقيعك على ورق أبيض، ويُفضَّل أن تكون بخلفية شفافة.</p>
+  <div class="grid2"><button type="button" id="s-idSigPick">اختر صورة التوقيع</button><button type="button" class="danger" id="s-idSigRm">احذف التوقيع</button></div></div>
+ <input type="file" id="s-idFile" accept="image/*" hidden aria-label="ملف الصورة">
+ <div class="card"><h2>أين تظهر؟</h2>
+  <label class="chk"><input type="checkbox" id="s-idDocs" checked> الشعار والتوقيع في الشهادات والبطاقات والخطابات</label>
+  <label for="s-idWm">في الشرائح والفيديو</label><select id="s-idWm"><option value="none">لا شيء</option><option value="logo">الشعار في الزاوية</option><option value="name">الاسم والحلقة في الزاوية</option><option value="both">الشعار والاسم في الزاوية</option></select>
+  <label for="s-idPos">الزاوية</label><select id="s-idPos"><option value="tl">أعلى اليسار</option><option value="tr">أعلى اليمين</option><option value="bl">أسفل اليسار</option><option value="br">أسفل اليمين</option></select></div>
+</section>
+
+<section class="screen" id="t-file" data-title="ملف الدرس" data-tab="tajweed" hidden>
+ <div class="card"><p class="hint">يُحفظ عملك تلقائيًا في هذا المتصفح. احفظ ملف الدرس لتنقله إلى جهاز آخر أو تحتفظ بنسخة، وفيه التسجيلات والصور.</p>
+  <button type="button" class="block" id="t-saveProj">احفظ ملف الدرس</button><button type="button" class="alt block" id="t-openPick">افتح ملف درس</button><input type="file" id="t-openFile" accept=".zip,.tajweed" hidden aria-label="ملف الدرس">
+  <button type="button" class="alt block" id="t-dupLesson">انسخ هذا الدرس</button>
+  <button type="button" class="danger block" id="t-delLesson">احذف هذا الدرس</button></div>
+ <div class="card"><h2>كتابة الدرس كاملًا نصًا</h2>
+  <p class="hint" id="t-txtHint">ابدأ كل شريحة بسطر فيه علامة # ثم اسم النمط، وتحته الحقول بصيغة «الاسم: القيمة». السطور التي بعد الحقل تتبعه. استعمل «ملاحظات:» لملاحظات المتحدث.</p>
+  <label for="t-txt">نص الدرس</label><textarea id="t-txt" rows="12" aria-describedby="t-txtHint"></textarea>
+  <div class="grid2"><button type="button" class="alt" id="t-txtOut">انسخ الدرس الحالي إلى المربع</button><button type="button" id="t-txtIn">أنشئ الشرائح من النص</button></div></div>
+</section>
+
+<!-- ================= المزيد ================= -->
+<section class="screen" id="s-more" data-title="المزيد" data-tab="more" data-root hidden>
+ <ul class="list" id="updList" hidden><li><button type="button" class="item" id="updBtn"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>حدّث التطبيق الآن</b><small>وصلت نسخة أحدث، اضغط لتشغيلها</small></span>__I_chev__</button></li></ul>
+ <div class="card"><fieldset><legend>مظهر التطبيق</legend><div class="opts" id="appTheme">
+  <label class="opt"><input type="radio" name="apptheme" value="auto" checked> تلقائي</label><label class="opt"><input type="radio" name="apptheme" value="light"> فاتح</label><label class="opt"><input type="radio" name="apptheme" value="dark"> داكن</label></div></fieldset></div>
+ <ul class="list">
+  <li><button class="item" data-go="s-id"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>هويتي</b><small id="s-idSub">الاسم والحلقة والشعار والتوقيع</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="s-backup"><span class="ic" aria-hidden="true">__I_shield__</span><span class="tx"><b>النسخ الاحتياطي</b><small id="bkSub">احفظ كل عملك في ملف واحد</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true">__I_help__</span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="s-about"><span class="ic" aria-hidden="true">__I_info__</span><span class="tx"><b>عن التطبيق</b><small id="abSub">الإصدار ١٫٠</small></span>__I_chev__</button></li>
+ </ul>
+ <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
+ <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
+ <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+</section>
+
+<section class="screen" id="s-backup" data-title="النسخ الاحتياطي" data-tab="more" hidden>
+ <div class="card"><h2>احفظ نسخة احتياطية</h2>
+  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
+  <p class="hint" id="bkStat"></p>
+  <button type="button" class="block" id="bkSave">احفظ نسخة احتياطية الآن</button></div>
+ <div class="card"><h2>استعد من نسخة</h2>
+  <p>اختر ملف نسخة احتياطية حفظته من قبل، فأخبرك بما فيه قبل أن يتغير أي شيء.</p>
+  <button type="button" class="block tonal" id="bkPick">اختر ملف النسخة</button><input type="file" id="bkFile" accept=".zip,application/zip" hidden aria-label="ملف النسخة الاحتياطية">
+  <div id="bkInfo" hidden>
+   <p id="bkInfoTxt"></p>
+   <button type="button" class="block" id="bkMerge">استعد مع الإبقاء على دروسي الحالية</button>
+   <p class="hint">تُضاف دروس النسخة إلى دروسك، والدرس الموجود في الجهتين يبقى بأحدث نسخة منه.</p>
+   <button type="button" class="block danger" id="bkReplace">استبدل كل ما عندي بما في النسخة</button>
+   <button type="button" class="block alt" id="bkCancel">إلغاء</button>
+  </div></div>
+ <div class="card"><h2>حماية البيانات</h2>
+  <p id="bkPersistTxt"></p>
+  <button type="button" class="block tonal" id="bkPersist" hidden>احمِ بياناتي من الحذف التلقائي</button>
+  <p class="hint" id="bkUse"></p></div>
+</section>
+
+<section class="screen" id="s-guide" data-title="كيف أبدأ" data-tab="more" hidden>
+ <div class="card prose"><h2>أهلًا بك في مُعين المعلّم</h2>
+  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
+  <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
+  <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
+ <div class="card prose"><h2>التنقل</h2><ul>
+  <li>في أسفل الشاشة أربعة أقسام: الرئيسية، والتصميم، والتجويد، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٤.</li>
+  <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
+  <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
+ <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
+  <li>من الرئيسية اختر «شهادة تقدير».</li>
+  <li>افتح «المحتوى»، واكتب أسماء الطلاب، كل اسم في سطر، ثم النص.</li>
+  <li>اضغط «راجع المحتوى» لتسمع وصف الشهادة كاملًا.</li>
+  <li>اضغط «تنزيل صورة» أو «PDF للطباعة».</li></ol></div>
+ <div class="card prose"><h2>أول درس تجويد</h2><ol>
+  <li>من قسم التجويد اضغط «درس جديد»، واكتب اسمه واختر الفئة العمرية، ثم «أنشئ الدرس».</li>
+  <li>اضغط «شريحة جديدة» واختر النمط، ثم اكتب حقوله.</li>
+  <li>في شاشة الشريحة: «ابدأ التسجيل» لتسجّل صوتك، أو «أرفق ملف تسجيل».</li>
+  <li>من «الظهور والاختفاء والمهلات» حدّد متى يظهر كل عنصر، واضبط الأوقات بالاستماع.</li>
+  <li>اضغط «صفها وافحصها» لتطمئن على الشريحة، ثم «شغّل الدرس» لتسمعه كاملًا.</li>
+  <li>من «التصدير» اضغط «صدّر الفيديو» أو «صدّر PowerPoint».</li></ol></div>
+ <div class="card prose"><h2>المصحف والتظليل</h2><ol>
+  <li>في الشرائح التي فيها آية اضغط «أدرج من المصحف»، واكتب اسم السورة ورقم الآية، مثل: الفاتحة ٧، أو كلمات من الآية.</li>
+  <li>تُدرج الآية بالرسم العثماني من مصحف مجمع الملك فهد كما هي دون تعديل.</li>
+  <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li></ol></div>
+ <div class="card prose"><h2>احفظ عملك</h2>
+  <p>دروسك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
+  <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
+ <div class="card prose"><h2>ثبّت التطبيق على جوالك</h2><ul>
+  <li>أندرويد: افتح رابط التطبيق في كروم، ثم قائمة المتصفح، ثم «تثبيت التطبيق».</li>
+  <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
+  <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
+ <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+</section>
+
+<section class="screen" id="s-about" data-title="عن التطبيق" data-tab="more" hidden>
+ <div class="card prose"><h2>مُعين المعلّم</h2>
+  <p id="abVer"></p>
+  <p>صُنع لمعلمي القرآن المكفوفين ليصنعوا بأنفسهم ما يحتاجونه من تصاميم ودروس. يعمل كاملًا دون إنترنت ودون أي خدمة خارجية. وميزات الصياغة ووصف التصميم والإملاء والقراءة الصوتية تظهر حين تفتحه داخل Claude.</p>
+  <p id="abSite" hidden></p></div>
+ <div class="card prose"><h2>خصوصيتك</h2>
+  <p>كل ما تكتبه وتسجّله يبقى على جهازك، ولا يُرسَل إلى أي جهة. وحين تفتح التطبيق داخل Claude، لا يُرسَل إليه إلا ما تطلب أنت صياغته أو وصفه.</p></div>
+ <div class="card prose"><h2>المصادر والرخص</h2><ul>
+  <li><b>نص المصحف:</b> إصدار مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الإصدار ٣٫٠) كما هو دون تعديل، من تجميع <bdi>quran.ws</bdi> المنشور برخصة <bdi>CC BY 4.0</bdi>.</li>
+  <li><b>خط المصحف:</b> «<bdi>KFGQPC HAFS Uthmanic Script</bdi>» ملك مجمع الملك فهد، يُستعمل كما هو دون تعديل ودون بيع وفق رخصته.</li>
+  <li><b>الخطوط العربية:</b> <bdi>IBM Plex Sans Arabic</bdi>، و<bdi>Baloo Bhaijaan 2</bdi>، و<bdi>Lalezar</bdi>، و<bdi>Cairo</bdi>، و<bdi>Readex Pro</bdi>، و<bdi>Amiri</bdi>، و<bdi>Amiri Quran</bdi>، و<bdi>Noto Naskh Arabic</bdi>، و<bdi>Reem Kufi</bdi>، و<bdi>Aref Ruqaa</bdi>، و<bdi>Marhey</bdi>، كلها برخصة <bdi>SIL Open Font License 1.1</bdi>.</li>
+  <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div>
+</section>
+
+</main>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<nav class="tabbar" aria-label="الأقسام">
+ <button type="button" data-tab="home">__I_home__<span>الرئيسية</span></button>
+ <button type="button" data-tab="design">__I_brush__<span>التصميم</span></button>
+ <button type="button" data-tab="tajweed">__I_video__<span>التجويد</span></button>
+ <button type="button" data-tab="more">__I_dots__<span>المزيد</span></button>
+</nav>
+</div>
+<script data-app>/*LIBS*/</script>
+<script data-app>/*CORE*/</script>
+<script data-app>/*MUIN*/</script>
+<script data-app>/*QURAN*/</script>
+<script data-app>/*TJRENDER*/</script>
+<script data-app>/*TJHL*/</script>
+<script data-app>/*TJAPP*/</script>
+<script data-app>/*TJMORE*/</script>
+<script data-app>/*REL*/</script>
+</body>
+</html>

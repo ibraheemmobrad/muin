@@ -1,0 +1,11 @@
+node_modules/
+dist/
+site/
+tests/.fixtures/
+tests/.*.log
+*.zip
+/index.html
+/مُعين المعلّم.html
+/عينات المؤثرات/
+/tests/run.js
+/tests/results.md
