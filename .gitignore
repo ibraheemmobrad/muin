@@ -9,3 +9,4 @@ tests/.*.log
 /عينات المؤثرات/
 /tests/run.js
 /tests/results.md
+tests/.plans-fx/

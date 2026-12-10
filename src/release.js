@@ -8,10 +8,10 @@ const REL=(()=>{
  const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
  /* بيانات التطبيق في التخزين: مفاتيح مُعين والتجويد، دون مفاتيح النسخ الاحتياطي نفسها */
  const OURS=k=>/^(muin-|ts-)/.test(k)&&!/^muin-bk-/.test(k);
- const LKEY=/^ts-lesson-(?!v1$)/;
+ const LKEY=/^ts-lesson-(?!v1$)/,PKEY=/^muin-plan-/,PIDX='muin-plans';
  const ORG0='حلقة تحفيظ القرآن الكريم';
  const C0=(n,zero,...f)=>n?cnt(n,...f):zero;
- const nLessons=n=>C0(n,'لا دروس','درس واحد','درسان','دروس','درسًا');
+ const nLessons=n=>C0(n,'لا دروس','درس واحد','درسان','دروس','درسًا'),nPlansR=n=>C0(n,'لا خطط','خطة واحدة','خطتان','خطط','خطة');
  const nMedia=n=>C0(n,'لا ملفات وسائط','ملف وسائط واحد','ملفا وسائط','ملفات وسائط','ملف وسائط');
  const MB=b=>{const n=b/1048576;return n<1?'أقل من ميغابايت':AR(n<10?n.toFixed(1):String(Math.round(n))).replace('.','٫')+' ميغابايت'};
  const dateAr=t=>{try{return new Date(t).toLocaleDateString('ar-u-nu-arab-ca-gregory',{day:'numeric',month:'long',year:'numeric'})}catch(e){return String(t)}};
@@ -24,7 +24,7 @@ const REL=(()=>{
  function refs(lessonJsons,fxJson){const ids=new Set();
   for(const j of lessonJsons){const L=J(j);if(!L)continue;(L.slides||[]).forEach(s=>{if(s.audio&&s.audio.id)ids.add(s.audio.id);if(s.img&&s.img.id)ids.add(s.img.id);if(s.media)Object.values(s.media).forEach(m=>m&&m.id&&ids.add(m.id))})}
   const fx=J(fxJson);if(fx&&fx.mine)Object.values(fx.mine).forEach(m=>m&&m.id&&ids.add(m.id));return ids}
- function stats(){const ks=keys(),L=ks.filter(k=>LKEY.test(k));return{ks,lessons:L.length,ids:refs(L.map(k=>ls.get(k)),ls.get('ts-fx'))}}
+ function stats(){const ks=keys(),L=ks.filter(k=>LKEY.test(k));return{ks,lessons:L.length,plans:ks.filter(k=>PKEY.test(k)).length,ids:refs(L.map(k=>ls.get(k)),ls.get('ts-fx'))}}
  const lastBk=()=>+ls.get('muin-bk-last')||0;
 
  /* ---------- حفظ نسخة احتياطية ---------- */
@@ -35,14 +35,14 @@ const REL=(()=>{
    const z=new JSZip();let n=0,miss=0,size=0;
    for(const id of st.ids){const m=await DB.get(id);if(!m||!m.blob){miss++;continue}z.file('media/'+id,m.blob);z.file('media/'+id+'.json',JSON.stringify({name:m.name||'',type:m.type||m.blob.type||''}));n++;size+=m.blob.size}
    const idx=J(store[IDX])||{list:[]};
-   const meta={app:'muin',kind:'backup',v:1,created:Date.now(),ver:VER.b,lessons:st.lessons,media:n,names:(idx.list||[]).map(m=>m.name||'')};
+   const meta={app:'muin',kind:'backup',v:1,created:Date.now(),ver:VER.b,lessons:st.lessons,plans:st.plans,media:n,names:(idx.list||[]).map(m=>m.name||'')};
    z.file('backup.json',JSON.stringify(meta,null,1),{compression:'DEFLATE'});
    z.file('storage.json',JSON.stringify(store),{compression:'DEFLATE'});
    z.file('اقرأني.txt','هذه نسخة احتياطية من تطبيق «مُعين المعلّم»، فيها دروسك وتسجيلاتك وهويتك وإعداداتك.\nلاستعادتها: افتح التطبيق، ثم «المزيد»، ثم «النسخ الاحتياطي»، ثم «اختر ملف النسخة».\nلا تفكّ هذا الملف ولا تعدّل فيه.\n',{compression:'DEFLATE'});
    let lastP=0;const blob=await z.generateAsync({type:'blob'},u=>{if(size>3e7&&u.percent-lastP>=25){lastP=u.percent;announce('جارٍ التجهيز: '+AR(Math.round(u.percent))+'٪')}});
    const d=new Date(),p2=x=>String(x).padStart(2,'0'),name=`مُعين المعلّم - نسخة احتياطية ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.zip`;
    const r=await Files.save(name,blob);ok=r==='saved'||r==='downloaded';
-   if(ok){ls.set('muin-bk-last',String(Date.now()));announce(`حُفظت النسخة الاحتياطية: فيها ${nLessons(st.lessons)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss?' تنبيه: '+cnt(miss,'ملف واحد','ملفان','ملفات','ملفًا')+' من الوسائط لم يُعثر عليه.':''}`)}
+   if(ok){ls.set('muin-bk-last',String(Date.now()));announce(`حُفظت النسخة الاحتياطية: فيها ${nLessons(st.lessons)}${st.plans?' و'+nPlansR(st.plans):''} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss?' تنبيه: '+cnt(miss,'ملف واحد','ملفان','ملفات','ملفًا')+' من الوسائط لم يُعثر عليه.':''}`)}
    else announce(Files.say(r,name))}
   catch(e){announce('تعذّر حفظ النسخة الاحتياطية. حاول مرة أخرى.')}
   finally{busy=false;btns.forEach(b=>b.disabled=false);refresh()}return ok}
@@ -56,9 +56,9 @@ const REL=(()=>{
    const meta=J(await mj.async('string'));if(!meta||meta.app!=='muin'||meta.kind!=='backup'||!z.file('storage.json'))throw 0;
    if(meta.v>1){announce('هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.');return}
    const store=J(await z.file('storage.json').async('string'));if(!store||typeof store!=='object')throw 0;
-   const media=Object.keys(z.files).filter(p=>/^media\/[^/]+$/.test(p)&&!/\.json$/.test(p)),nl=Object.keys(store).filter(k=>LKEY.test(k)).length;
+   const media=Object.keys(z.files).filter(p=>/^media\/[^/]+$/.test(p)&&!/\.json$/.test(p)),nl=Object.keys(store).filter(k=>LKEY.test(k)).length,np=Object.keys(store).filter(k=>PKEY.test(k)).length;
    pend={z,meta,store,media};
-   const t=`نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${nLessons(nl)} و${nMedia(media.length)}${store['muin-id']?'، والهوية':''}. اختر: الاستعادة مع الإبقاء على دروسك الحالية، أو استبدال كل شيء.`;
+   const t=`نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${nLessons(nl)}${np?' و'+nPlansR(np):''} و${nMedia(media.length)}${store['muin-id']?'، والهوية':''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك الحالية، أو استبدال كل شيء.`;
    el('bkInfoTxt').textContent=t;el('bkInfo').hidden=false;announce(t)}
   catch(e){announce('هذا الملف ليس نسخة احتياطية من مُعين المعلّم، أو أنه تالف.')}}
 
@@ -81,6 +81,12 @@ const REL=(()=>{
      if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{loc.list.push(m);byId.set(m.id,m)}rep.added++}
      else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep.updated++}else rep.kept++}
     if(!loc.cur&&bk.cur)loc.cur=bk.cur;put(IDX,JSON.stringify(loc));
+    /* الخطط: تُدمج القائمتان، والأحدث يغلب */
+    if(store[PIDX]){const lp=J(ls.get(PIDX))||{cur:null,list:[]},bp=J(store[PIDX])||{cur:null,list:[]};lp.list=lp.list||[];const by=new Map(lp.list.map(m=>[m.id,m]));
+     for(const m of bp.list||[]){const k='muin-plan-'+m.id;if(typeof store[k]!=='string')continue;const l=by.get(m.id);
+      if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{lp.list.push(m);by.set(m.id,m)}rep.padd=(rep.padd||0)+1}
+      else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep.pupd=(rep.pupd||0)+1}}
+     if(!lp.cur&&bp.cur)lp.cur=bp.cur;put(PIDX,JSON.stringify(lp))}
     /* الهوية: يُكمَل الناقص فقط */
     if(store['muin-id']){const a=J(ls.get('muin-id'))||{},b=J(store['muin-id'])||{};for(const k in b)if(a[k]==null||a[k]==='')a[k]=b[k];put('muin-id',JSON.stringify(a))}
     for(const k of['muin-id-logo','muin-id-sig'])if(typeof store[k]==='string'&&ls.get(k)==null)put(k,store[k]);
@@ -89,10 +95,11 @@ const REL=(()=>{
     if(store['ts-fx']){const a=J(ls.get('ts-fx')),b=J(store['ts-fx'])||{};if(!a)put('ts-fx',store['ts-fx']);else{a.mine=a.mine||{};for(const k in(b.mine||{}))if(!a.mine[k]&&b.mine[k])a.mine[k]=b.mine[k];put('ts-fx',JSON.stringify(a))}}
     /* اسمك واسم حلقتك في التصميم: يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي) */
     if(typeof store['muin-v1']==='string'){const a=J(ls.get('muin-v1')),b=J(store['muin-v1'])||{};if(!a)put('muin-v1',store['muin-v1']);else{for(const k of['signer','org'])if(b[k]&&(!a[k]||(k==='org'&&a[k]===ORG0)))a[k]=b[k];put('muin-v1',JSON.stringify(a))}}
-    for(const[k,v]of Object.entries(store)){if(!OURS(k)||LKEY.test(k)||k===IDX||/^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k)||typeof v!=='string')continue;if(ls.get(k)==null)put(k,v)}}
+    for(const[k,v]of Object.entries(store)){if(!OURS(k)||LKEY.test(k)||k===IDX||k===PIDX||PKEY.test(k)||/^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k)||typeof v!=='string')continue;if(ls.get(k)==null)put(k,v)}}
    if((meta.created||0)>lastBk())ls.set('muin-bk-last',String(meta.created));
-   const parts=[];if(rep.added)parts.push('أُضيف '+nLessons(rep.added));if(rep.updated)parts.push('وحُدّث '+nLessons(rep.updated)+' إلى نسخته الأحدث');if(rep.kept)parts.push('وبقي '+nLessons(rep.kept)+' كما هو لأن نسختك أحدث');
-   let msg=`اكتملت الاستعادة${mode==='replace'?' واستُبدل كل شيء':''}: ${parts.join('، ')||'لم يتغير شيء من الدروس'}، و${nMedia(mOk)}.`;
+   const parts=[];if(rep.added)parts.push('أُضيف '+nLessons(rep.added));if(rep.updated)parts.push('حُدّث '+nLessons(rep.updated)+' إلى نسخته الأحدث');if(rep.kept)parts.push('بقي '+nLessons(rep.kept)+' كما هو لأن نسختك أحدث');
+   if(rep.padd)parts.push('أُضيفت '+nPlansR(rep.padd));if(rep.pupd)parts.push('حُدّثت '+nPlansR(rep.pupd)+' إلى نسختها الأحدث');
+   let msg=`اكتملت الاستعادة${mode==='replace'?' واستُبدل كل شيء':''}: ${parts.join('، و')||'لم يتغير شيء من الدروس والخطط'}، و${nMedia(mOk)}.`;
    if(mFail||wFail)msg+=` تعذّر حفظ ${cnt(mFail+wFail,'عنصر واحد','عنصرين','عناصر','عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
    ls.set('muin-bk-msg',msg);location.reload()}
   catch(e){window.__exp=false;window.__restoring=false;bs.forEach(b=>b.disabled=false);announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.')}}
@@ -102,7 +109,7 @@ const REL=(()=>{
   const show=st.lessons>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
   if(show)el('bkRemindTxt').textContent=last?`آخر نسخة احتياطية حفظتها ${ago(last)}. احفظ نسخة جديدة حتى لا يضيع شيء من عملك.`:'لم تحفظ نسخة احتياطية من عملك بعد. احفظها حتى لا يضيع شيء إن تغيّر جهازك أو مُسحت بيانات المتصفح.'}
  function refresh(){const st=stats(),last=lastBk();
-  const t=`عندك ${nLessons(st.lessons)} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
+  const t=`عندك ${nLessons(st.lessons)}${st.plans?' و'+nPlansR(st.plans):''} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
   if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';remind()}
  async function persistUI(){const t=el('bkPersistTxt'),b=el('bkPersist');const S=navigator.storage;
   if(!S||!S.persisted){t.textContent='هذا المتصفح لا يتيح حماية البيانات من الحذف، فاحفظ نسخة احتياطية بانتظام.';b.hidden=true}

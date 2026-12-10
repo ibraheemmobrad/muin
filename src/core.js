@@ -2,7 +2,7 @@
 'use strict';
 const App=(()=>{
  const q=id=>document.getElementById(id);
- const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',more:'s-more'};
+ const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',plans:'p-list',more:'s-more'};
  let stack=['s-home'];const hooks={};
  function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);
   q('scrTitle').textContent=s.dataset.title;document.title=s.dataset.title==='مُعين المعلّم'?'مُعين المعلّم':s.dataset.title+' — مُعين المعلّم';
@@ -22,7 +22,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
  if(b.dataset.go){e.preventDefault();App.go(b.dataset.go)}else if(b.hasAttribute('data-back'))App.back();else if(b.dataset.tab&&b.closest('.tabbar'))App.tab(b.dataset.tab)});
 document.getElementById('backBtn').onclick=()=>App.back();
 window.addEventListener('popstate',()=>{App.back()});
-document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-4]$/.test(e.key)){e.preventDefault();App.tab(['home','design','tajweed','more'][e.key-1])}
+document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-5]$/.test(e.key)){e.preventDefault();App.tab(['home','design','tajweed','plans','more'][e.key-1])}
  else if((e.altKey&&e.key==='ArrowLeft')||(e.key==='Escape'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){if(App.back())e.preventDefault()}});
 
 /* ---------- التنزيل: داخل Claude بخدمته، وخارجه من المتصفح مباشرة ---------- */

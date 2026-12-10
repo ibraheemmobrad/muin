@@ -79,6 +79,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin:12px 0 8px;pa
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
 .chips .opt{flex:none}
 .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+ol.plain{margin:12px 0;padding-inline-start:28px;line-height:1.8}ol.plain li{margin:2px 0}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .opt{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:52px;cursor:pointer;background:var(--surface);font-weight:500;margin:0}
 .opt:has(input:checked){border-color:var(--main);background:color-mix(in srgb,var(--main) 12%,transparent);font-weight:700;color:var(--main)}
@@ -107,9 +108,9 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
 .status:empty,.status.gone{display:none}
 /* شريط التبويب السفلي */
-.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
+.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;padding:4px}
-.tabbar button svg{width:26px;height:26px;padding:2px 14px;box-sizing:content-box;border-radius:14px}
+.tabbar button svg{width:26px;height:26px;padding:2px 10px;box-sizing:content-box;border-radius:14px}
 .tabbar button[aria-current=page]{color:var(--main)}
 .tabbar button[aria-current=page] svg{background:color-mix(in srgb,var(--main) 16%,transparent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -135,11 +136,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li><button class="tile" data-new="letter"><span class="ic" style="background:#1d4e7a" aria-hidden="true">__I_mail__</span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
   <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
+  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true">__I_table__</span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
  </ul>
  <h2 class="sec-title">تابع عملك</h2>
  <ul class="list">
   <li><button class="item" data-go="d-hub"><span class="ic" aria-hidden="true">__I_brush__</span><span class="tx"><b>آخر تصميم</b><small id="homeDoc"></small></span>__I_chev__</button></li>
   <li><button class="item" data-go="t-hub"><span class="ic" aria-hidden="true">__I_video__</span><span class="tx"><b>آخر درس تجويد</b><small id="homeLesson"></small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="p-list" id="homePlanBtn"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>آخر خطة</b><small id="homePlan"></small></span>__I_chev__</button></li>
  </ul>
  <ul class="list">
   <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true">__I_help__</span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span>__I_chev__</button></li>
@@ -485,6 +488,178 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <div class="grid2"><button type="button" class="alt" id="t-txtOut">انسخ الدرس الحالي إلى المربع</button><button type="button" id="t-txtIn">أنشئ الشرائح من النص</button></div></div>
 </section>
 
+<!-- ================= الخطط ================= -->
+<section class="screen" id="p-list" data-title="الخطط" data-tab="plans" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-listHint"></p>
+ <ol class="list" id="p-planList" aria-label="خططي"></ol>
+ <button type="button" class="fab" data-go="p-new">__I_plus__ خطة جديدة</button>
+</section>
+
+<section class="screen" id="p-new" data-title="خطة جديدة" data-tab="plans" hidden>
+ <div class="card"><h2>اكتب الخطة في سطر</h2>
+  <label for="p-quick">الخطة المطلوبة</label>
+  <input type="text" id="p-quick" autocomplete="off" placeholder="مثل: تثبيت الحزب ٥٣" aria-describedby="p-quickHint">
+  <p class="hint" id="p-quickHint">أمثلة: «تثبيت الحزب ٥٣»، «مراجعة المستوى ٨»، «مراجعة الأحزاب ٥٧ و٥٩ و٦٠ في ١٠ دروس»، «حفظ جزء عم صفحة لكل درس من الناس». وبعدها تعدّل ما تشاء.</p>
+  <button type="button" class="block" id="p-quickGo">أنشئ الخطة</button></div>
+ <h2 class="sec-title" id="p-tplH">أو ابدأ من قالب</h2>
+ <ul class="list" aria-labelledby="p-tplH">
+  <li><button type="button" class="item" data-tpl="madd"><span class="ic" aria-hidden="true">__I_wave__</span><span class="tx"><b>خطة تثبيت</b><small>بطريقة المد والجزر: مقاطع تُربط ذهابًا وإيابًا</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-tpl="split"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>خطة مراجعة</b><small>المقرر مقسوم على عدد الدروس بالتساوي</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-tpl="amount"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>خطة حفظ بمقدار ثابت</b><small>صفحة أو آيات أو سورة لكل درس</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-tpl="blank"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>خطة فارغة</b><small>أعمدة الخطط المعتادة، وتكتب الصفوف بنفسك</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-tpl="free"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>جدول حر</b><small>أعمدة تسمّيها بنفسك: كشف متابعة، جدول أسبوعي، وغيرها</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="p-openFile"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>افتح خطة من ملف</b><small>ملف خطة حفظته من مُعين المعلّم، على هذا الجهاز أو غيره</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<section class="screen" id="p-hub" data-title="الخطة" data-tab="plans" hidden>
+ <div class="card preview"><h2 id="p-name"></h2><p id="p-info"></p>
+  <canvas id="p-cv" width="827" height="1170" role="img" aria-label="معاينة الخطة"></canvas>
+  <div class="grid3"><button type="button" class="tonal" id="p-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="p-pdf">نزّل PDF</button><button type="button" class="tonal" id="p-undo">تراجع</button></div>
+  <p class="hint" id="p-descOut" hidden></p></div>
+ <h2 class="sec-title">المحتوى</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="p-rows"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>الصفوف</b><small id="p-rowsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-gen"><span class="ic" aria-hidden="true">__I_spark__</span><span class="tx"><b>املأ الصفوف تلقائيًا</b><small>المد والجزر، أو التقسيم بالتساوي، أو مقدار ثابت</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-head"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="p-headSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-cols"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>الأعمدة</b><small id="p-colsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-sched"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>التواريخ وأيام الدراسة</b><small id="p-schedSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-text"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>كتابة الصفوف نصًا</b><small>كل صف في سطر</small></span>__I_chev__</button></li>
+ </ul>
+ <h2 class="sec-title">الشكل والإخراج</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="p-look"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>الهوية والشكل</b><small id="p-lookSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-export"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>التنزيل والمشاركة</b><small>PDF، صورة، Word، نص للواتساب، خطط كثيرة دفعة واحدة</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-file"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>ملف الخطة</b><small>الاسم والنسخ والحذف والحفظ ملفًا</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
+ <ol class="list" id="p-rowList" aria-label="صفوف الخطة" aria-describedby="p-rowsHint"></ol>
+ <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="p-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="p-undo2">تراجع</button></div>
+ <button type="button" class="fab" id="p-addRow">__I_plus__ صف جديد</button>
+</section>
+
+<section class="screen" id="p-row" data-title="الصف" data-tab="plans" hidden>
+ <div class="card"><h2 id="p-rowTitle"></h2><p class="hint" id="p-rowSum"></p>
+  <div id="p-rowFields"></div></div>
+ <div class="card"><div class="grid2"><button type="button" class="tonal" id="p-rowPrev">الصف السابق</button><button type="button" class="tonal" id="p-rowNext">الصف التالي</button></div>
+  <div class="grid2"><button type="button" class="alt" id="p-rowUp">انقله لأعلى</button><button type="button" class="alt" id="p-rowDown">انقله لأسفل</button></div>
+  <div class="grid2"><button type="button" class="alt" id="p-rowDup">كرّره</button><button type="button" class="alt" id="p-rowIns">أدرج صفًا بعده</button></div>
+  <div class="grid2"><button type="button" class="alt" id="p-rowUndo">تراجع</button><button type="button" class="danger" id="p-rowDel">احذف الصف</button></div></div>
+</section>
+
+<section class="screen" id="p-gen" data-title="املأ الصفوف تلقائيًا" data-tab="plans" hidden>
+ <div class="card"><fieldset class="opts one" id="p-genType"><legend>طريقة الملء</legend>
+  <label class="opt"><input type="radio" name="pgen" value="madd" checked> المد والجزر (للتثبيت)</label>
+  <label class="opt"><input type="radio" name="pgen" value="split"> تقسيم المقرر بالتساوي على عدد الدروس</label>
+  <label class="opt"><input type="radio" name="pgen" value="amount"> مقدار ثابت لكل درس</label>
+  <label class="opt"><input type="radio" name="pgen" value="list"> مقاطع أكتبها بنفسي</label></fieldset></div>
+ <div class="card" id="p-genPor"><label for="p-portion">المقرر</label><input type="text" id="p-portion" autocomplete="off" placeholder="مثل: الحزب ٥١" aria-describedby="p-porHint p-porOut">
+  <p class="hint" id="p-porHint">حزب أو جزء أو صفحات أو سور أو مدى، مثل: الحزب ٥١، الجزء ٢٦، جزء عم، الأحزاب ٥٧ و٥٩ و٦٠، المستوى ٨ (آخر ثمانية أحزاب)، من الملك إلى الناس.</p>
+  <p class="hint" id="p-porOut"></p></div>
+ <div class="card" id="p-gMadd"><p class="hint">طريقة الشيخ محمد الحوطي رحمه الله: يُقسم المقرر مقاطع، ويبدأ الطالب بآخرها، ثم يرجع مقطعًا مقطعًا ويربط ما بعده، ثم يختم بالمقرر كاملًا.</p>
+  <label for="p-mUnit">طول المقطع</label><select id="p-mUnit"><option value="auto">تلقائي: صفحتان في الحزب، وخمس صفحات في الجزء</option><option value="1">صفحة</option><option value="2">صفحتان</option><option value="3">٣ صفحات</option><option value="4">٤ صفحات</option><option value="5">٥ صفحات</option></select>
+  <label for="p-mSegs">المقاطع</label><textarea id="p-mSegs" rows="6" aria-describedby="p-mSegsHint"></textarea>
+  <p class="hint" id="p-mSegsHint">كل مقطع في سطر، مثل: من الأحقاف ١ إلى الأحقاف ٢٠. تُحسب من المقرر تلقائيًا، ويمكنك تعديلها أو زيادتها أو إنقاصها.</p>
+  <button type="button" class="alt" id="p-mReseg">احسب المقاطع من جديد</button>
+  <fieldset class="opts two" id="p-mHalves"><legend>النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</legend><label class="opt"><input type="radio" name="phalf" value="less" checked> الأقل أولًا</label><label class="opt"><input type="radio" name="phalf" value="more-first"> الأكثر أولًا</label></fieldset></div>
+ <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
+  <fieldset class="opts two"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="end" checked> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label></fieldset>
+  <label class="opt"><input type="checkbox" id="p-sSnap"> ابدأ الدرس من أول السورة إن كانت أقرب من نصف صفحة</label></div>
+ <div class="card" id="p-gAmount" hidden><div class="grid2"><div><label for="p-aN">المقدار لكل درس</label><input type="text" id="p-aN" value="1" inputmode="decimal" aria-describedby="p-aHint"></div>
+  <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
+  <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>
+ <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
+ <div class="card" id="p-gOrder"><fieldset class="opts two"><legend>ترتيب الدروس</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> من أول المقرر</label><label class="opt"><input type="radio" name="pord" value="rev"> من آخره، مثل البدء بالناس</label></fieldset></div>
+ <div class="card"><label for="p-gMs">الإنجاز يُكتب</label><select id="p-gMs"></select>
+  <fieldset class="opts two"><legend>عند التطبيق</legend><label class="opt"><input type="radio" name="pmode" value="replace" checked> استبدل الصفوف الحالية</label><label class="opt"><input type="radio" name="pmode" value="append"> أضفها بعد الصفوف الحالية</label></fieldset>
+  <button type="button" class="tonal" id="p-genPrev">اقرأ الصفوف قبل التطبيق</button>
+  <ol id="p-genList" class="plain" hidden aria-label="الصفوف التي ستُصنع"></ol>
+  <button type="button" class="block" id="p-genGo">طبّق</button></div>
+</section>
+
+<section class="screen" id="p-head" data-title="العنوان والرأس" data-tab="plans" hidden>
+ <div class="card"><label for="p-title">العنوان</label><input type="text" id="p-title" autocomplete="off" placeholder="مثل: خطة التثبيت">
+  <label for="p-sub">السطر تحت العنوان</label><input type="text" id="p-sub" autocomplete="off" aria-describedby="p-subHint"><p class="hint" id="p-subHint">اتركه فارغًا ليُكتب المقرر تلقائيًا، مثل: الحزب (٥١).</p>
+  <div class="grid2"><div><label for="p-lvl">المستوى</label><input type="number" id="p-lvl" min="0" max="60" inputmode="numeric" aria-describedby="p-lvlHint"></div><div><label for="p-lvlS">حرف بعد المستوى</label><input type="text" id="p-lvlS" maxlength="4" autocomplete="off" placeholder="مثل: ب"></div></div>
+  <p class="hint" id="p-lvlHint">صفر يعني بلا مستوى. لكل مستوى هوية تلقائية، ويظهر في الشارة مثل «المستوى الثامن».</p></div>
+ <div class="card"><label for="p-infoT">سطور الرأس</label><textarea id="p-infoT" rows="4" aria-describedby="p-infoHint"></textarea><p class="hint" id="p-infoHint">كل سطر: الاسم ثم نقطتان ثم القيمة، مثل: اسم الطالب: أحمد. اترك القيمة فارغة ليظهر خط منقّط للكتابة باليد.</p>
+  <label for="p-foot">سطر في أسفل الصفحة</label><input type="text" id="p-foot" autocomplete="off" placeholder="مثل: بالتوفيق يا أبطال"></div>
+ <div class="card"><label class="opt"><input type="checkbox" id="p-bism"> البسملة في أعلى الصفحة</label><label class="opt"><input type="checkbox" id="p-badge"> الشارة: المستوى أو رقم الحزب أو الجزء</label><label class="opt"><input type="checkbox" id="p-ident"> اسمك واسم الحلقة والشعار، من «هويتي»</label></div>
+</section>
+
+<section class="screen" id="p-cols" data-title="الأعمدة" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px">الأعمدة بترتيبها من اليمين. اختر عمودًا لتعديله أو نقله أو حذفه.</p>
+ <ol class="list" id="p-colList" aria-label="الأعمدة"></ol>
+ <div class="card"><h2>أضف عمودًا</h2><label for="p-colType">نوع العمود</label><select id="p-colType">
+  <option value="text">نص تكتبه، أو فارغ للكتابة باليد</option><option value="check">مربع للتأشير</option><option value="num">رقم الدرس</option><option value="from">من</option><option value="to">إلى</option><option value="range">المقطع في خانة واحدة</option><option value="amount">المقدار بالصفحات أو الآيات</option><option value="pct">الإنجاز بالنسبة</option><option value="date">التاريخ</option><option value="day">اليوم</option></select>
+  <label for="p-colName">اسم العمود</label><input type="text" id="p-colName" autocomplete="off" placeholder="مثل: التسميع">
+  <button type="button" class="block" id="p-colAdd">أضف العمود</button></div>
+ <div class="card"><label for="p-ms">الإنجاز يُكتب</label><select id="p-ms"></select>
+  <fieldset class="opts two"><legend>شكل النسبة</legend><label class="opt"><input type="radio" name="ppct" value="dec2" checked> برقمين بعد الفاصلة</label><label class="opt"><input type="radio" name="ppct" value="int"> عدد صحيح</label></fieldset></div>
+</section>
+
+<section class="screen" id="p-col" data-title="العمود" data-tab="plans" hidden>
+ <div class="card"><h2 id="p-colTitle"></h2><p class="hint" id="p-colDesc"></p>
+  <label for="p-colN">اسم العمود</label><input type="text" id="p-colN" autocomplete="off">
+  <label class="opt"><input type="checkbox" id="p-colHide"> أخفِه من الصفحة</label>
+  <div class="grid2"><button type="button" class="alt" id="p-colR">انقله يمينًا</button><button type="button" class="alt" id="p-colL">انقله يسارًا</button></div>
+  <button type="button" class="block danger" id="p-colDel">احذف العمود</button></div>
+</section>
+
+<section class="screen" id="p-sched" data-title="التواريخ وأيام الدراسة" data-tab="plans" hidden>
+ <div class="card"><p class="hint">تُكتب التواريخ في عمودي «التاريخ» و«اليوم»، ولكل درس يوم دراسة بالترتيب.</p>
+  <label for="p-start">تاريخ أول درس</label><input type="date" id="p-start">
+  <fieldset class="opts" id="p-days"><legend>أيام الدراسة</legend></fieldset>
+  <fieldset class="opts" id="p-cal"><legend>التقويم</legend><label class="opt"><input type="radio" name="pcal" value="hijri" checked> هجري</label><label class="opt"><input type="radio" name="pcal" value="greg"> ميلادي</label><label class="opt"><input type="radio" name="pcal" value="both"> كلاهما</label></fieldset>
+  <label for="p-off">أيام الإجازة</label><textarea id="p-off" rows="3" aria-describedby="p-offHint"></textarea><p class="hint" id="p-offHint">كل إجازة في سطر بالتاريخ الميلادي: سنة-شهر-يوم، مثل ٢٠٢٦-١٢-٢٠، أو مدى: ٢٠٢٦-١٢-٢٠ إلى ٢٠٢٦-١٢-٣١.</p>
+  <p class="hint" id="p-schedOut"></p>
+  <div class="grid2"><button type="button" class="tonal" id="p-addDate">أضف عمود التاريخ</button><button type="button" class="tonal" id="p-addDay">أضف عمود اليوم</button></div></div>
+</section>
+
+<section class="screen" id="p-text" data-title="كتابة الصفوف نصًا" data-tab="plans" hidden>
+ <div class="card"><p class="hint" id="p-textHint"></p>
+  <label for="p-textArea">الصفوف</label><textarea id="p-textArea" rows="14" aria-describedby="p-textHint"></textarea>
+  <div class="grid2"><button type="button" class="block" id="p-textApply">طبّق النص</button><button type="button" class="tonal" id="p-textCopy">انسخ النص</button></div>
+  <p class="hint" id="p-textErr" hidden></p></div>
+</section>
+
+<section class="screen" id="p-look" data-title="الهوية والشكل" data-tab="plans" hidden>
+ <div class="card"><fieldset class="opts one" id="p-looks"><legend>الهوية</legend></fieldset></div>
+ <div class="card">
+  <fieldset class="opts two"><legend>اتجاه الصفحة</legend><label class="opt"><input type="radio" name="porient" value="portrait" checked> بالطول</label><label class="opt"><input type="radio" name="porient" value="landscape"> بالعرض</label></fieldset>
+  <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="pdigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="pdigits" value="en"> إنجليزية: 12</label></fieldset>
+  <fieldset class="opts one"><legend>كتابة الموضع</legend><label class="opt"><input type="radio" name="ppos" value="space" checked> الفتح ١٧</label><label class="opt"><input type="radio" name="ppos" value="glued"> الفتح١٧</label><label class="opt"><input type="radio" name="ppos" value="paren"> الفتح (١٧)</label></fieldset>
+  <fieldset class="opts one"><legend>الشارة في الرأس</legend><label class="opt"><input type="radio" name="phead" value="auto" checked> تلقائي: كبيرة فوق العنوان، وبجانبه إن كثرت الصفوف</label><label class="opt"><input type="radio" name="phead" value="tall"> كبيرة فوق العنوان</label><label class="opt"><input type="radio" name="phead" value="side"> صغيرة بجانب العنوان</label></fieldset>
+  <label class="opt"><input type="checkbox" id="p-lines"> خطوط منقّطة للكتابة باليد في الأعمدة الفارغة</label></div>
+</section>
+
+<section class="screen" id="p-export" data-title="التنزيل والمشاركة" data-tab="plans" hidden>
+ <div class="card"><h2>هذه الخطة</h2>
+  <button type="button" class="block" id="p-xPdf">نزّل PDF للطباعة</button>
+  <div class="grid2"><button type="button" class="tonal" id="p-xPng">نزّل صورة</button><button type="button" class="tonal" id="p-xDocx">نزّل ملف Word</button></div>
+  <div class="grid2"><button type="button" class="tonal" id="p-xCopy">انسخ نص الخطة</button><button type="button" class="tonal" id="p-xShare">شارك النص</button></div>
+  <p class="hint">النص يصلح للواتساب، ولأولياء الأمور والطلاب المكفوفين. وملف Word جدول قابل للتعديل بلا إطار ولا خلفية.</p></div>
+ <div class="card"><h2>خطط كثيرة دفعة واحدة</h2><p class="hint" id="p-bHint">تُصنع بالطريقة نفسها وبالعنوان والأعمدة والهوية نفسها، لكل مقرر صفحة.</p>
+  <label for="p-bUnits">المقررات</label><input type="text" id="p-bUnits" autocomplete="off" placeholder="مثل: الأحزاب ٤١ إلى ٦٠" aria-describedby="p-bHint p-bOut">
+  <p class="hint" id="p-bOut"></p>
+  <fieldset class="opts two"><legend>النتيجة</legend><label class="opt"><input type="radio" name="pbout" value="pdf" checked> ملف PDF واحد</label><label class="opt"><input type="radio" name="pbout" value="zip"> صور في ملف مضغوط</label></fieldset>
+  <button type="button" class="block" id="p-bGo">اصنع الخطط</button></div>
+</section>
+
+<section class="screen" id="p-file" data-title="ملف الخطة" data-tab="plans" hidden>
+ <div class="card"><label for="p-fname">اسم الخطة في قائمتك</label><input type="text" id="p-fname" autocomplete="off"></div>
+ <ul class="list">
+  <li><button type="button" class="item" id="p-fDup"><span class="ic" aria-hidden="true">__I_plus__</span><span class="tx"><b>انسخ الخطة</b><small>نسخة مستقلة تعدّلها، مثل خطة الحزب التالي</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="p-fSave"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>احفظ الخطة ملفًا</b><small>لتنقلها إلى جهاز آخر، أو ترسلها لمعلم</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="p-fOpen"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>افتح ملف خطة</b><small>تُضاف إلى خططك</small></span>__I_chev__</button></li>
+ </ul>
+ <input type="file" id="p-fFile" accept=".json,application/json" hidden aria-label="ملف الخطة">
+ <div class="card"><button type="button" class="block danger" id="p-fDel">احذف الخطة</button></div>
+</section>
+
 <!-- ================= المزيد ================= -->
 <section class="screen" id="s-more" data-title="المزيد" data-tab="more" data-root hidden>
  <ul class="list" id="updList" hidden><li><button type="button" class="item" id="updBtn"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>حدّث التطبيق الآن</b><small>وصلت نسخة أحدث، اضغط لتشغيلها</small></span>__I_chev__</button></li></ul>
@@ -499,13 +674,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
  <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
   <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
 </section>
 
 <section class="screen" id="s-backup" data-title="النسخ الاحتياطي" data-tab="more" hidden>
  <div class="card"><h2>احفظ نسخة احتياطية</h2>
-  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
+  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، والخطط، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
   <p class="hint" id="bkStat"></p>
   <button type="button" class="block" id="bkSave">احفظ نسخة احتياطية الآن</button></div>
  <div class="card"><h2>استعد من نسخة</h2>
@@ -526,11 +701,11 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 
 <section class="screen" id="s-guide" data-title="كيف أبدأ" data-tab="more" hidden>
  <div class="card prose"><h2>أهلًا بك في مُعين المعلّم</h2>
-  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
+  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint، وخطط حفظ ومراجعة منسّقة. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة أربعة أقسام: الرئيسية، والتصميم، والتجويد، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٤.</li>
+  <li>في أسفل الشاشة خمسة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٥.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -549,15 +724,21 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li>في الشرائح التي فيها آية اضغط «أدرج من المصحف»، واكتب اسم السورة ورقم الآية، مثل: الفاتحة ٧، أو كلمات من الآية.</li>
   <li>تُدرج الآية بالرسم العثماني من مصحف مجمع الملك فهد كما هي دون تعديل.</li>
   <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li></ol></div>
+ <div class="card prose"><h2>أول خطة حفظ أو مراجعة</h2><ol>
+  <li>من قسم الخطط اضغط «خطة جديدة».</li>
+  <li>اكتب الخطة في سطر، مثل: «تثبيت الحزب ٥٣» أو «مراجعة المستوى ٨»، ثم «أنشئ الخطة». أو ابدأ من قالب.</li>
+  <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
+  <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
+  <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
-  <p>دروسك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
+  <p>دروسك وخططك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
   <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
  <div class="card prose"><h2>ثبّت التطبيق على جوالك</h2><ul>
   <li>أندرويد: افتح رابط التطبيق في كروم، ثم قائمة المتصفح، ثم «تثبيت التطبيق».</li>
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
   <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
  <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
   <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
 </section>
 
@@ -571,6 +752,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card prose"><h2>المصادر والرخص</h2><ul>
   <li><b>نص المصحف:</b> إصدار مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الإصدار ٣٫٠) كما هو دون تعديل، من تجميع <bdi>quran.ws</bdi> المنشور برخصة <bdi>CC BY 4.0</bdi>.</li>
   <li><b>خط المصحف:</b> «<bdi>KFGQPC HAFS Uthmanic Script</bdi>» ملك مجمع الملك فهد، يُستعمل كما هو دون تعديل ودون بيع وفق رخصته.</li>
+  <li><b>ترقيم الصفحات والأحزاب في الخطط:</b> صفحات مصحف المدينة المعتاد وبدايات الأحزاب وأرباعها من مكتبة <bdi>quran-meta</bdi> برخصة <bdi>MIT</bdi>.</li>
+  <li><b>طريقة المد والجزر في خطط التثبيت:</b> من ابتكار الشيخ محمد الحوطي رحمه الله، ومولّدها في التطبيق مبني على خطط معلّم طبّقها مع طلابه.</li>
   <li><b>الخطوط العربية:</b> <bdi>IBM Plex Sans Arabic</bdi>، و<bdi>Baloo Bhaijaan 2</bdi>، و<bdi>Lalezar</bdi>، و<bdi>Cairo</bdi>، و<bdi>Readex Pro</bdi>، و<bdi>Amiri</bdi>، و<bdi>Amiri Quran</bdi>، و<bdi>Noto Naskh Arabic</bdi>، و<bdi>Reem Kufi</bdi>، و<bdi>Aref Ruqaa</bdi>، و<bdi>Marhey</bdi>، كلها برخصة <bdi>SIL Open Font License 1.1</bdi>.</li>
   <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div>
 </section>
@@ -581,6 +764,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <button type="button" data-tab="home">__I_home__<span>الرئيسية</span></button>
  <button type="button" data-tab="design">__I_brush__<span>التصميم</span></button>
  <button type="button" data-tab="tajweed">__I_video__<span>التجويد</span></button>
+ <button type="button" data-tab="plans">__I_table__<span>الخطط</span></button>
  <button type="button" data-tab="more">__I_dots__<span>المزيد</span></button>
 </nav>
 </div>
@@ -592,6 +776,9 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 <script data-app>/*TJHL*/</script>
 <script data-app>/*TJAPP*/</script>
 <script data-app>/*TJMORE*/</script>
+<script data-app>/*PLANCORE*/</script>
+<script data-app>/*PLANDRAW*/</script>
+<script data-app>/*PLANS*/</script>
 <script data-app>/*REL*/</script>
 </body>
 </html>

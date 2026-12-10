@@ -1,0 +1,367 @@
+// اختبارات قسم «الخطط»: المحرّك على خطط المعلّم الحقيقية، والشاشات، والتنزيل، وجودة التصميم في الهويات الاثنتي عشرة
+// تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/plans.test.js
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',FX=path.join(__dirname,'.plans-fx');
+const JSZip=require(path.join(ROOT,'node_modules/jszip'));const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
+const G=require('./fixtures/plans-golden.json');const {PlanCore:P}=require('./plans-node.js');
+fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
+const results=[];let browser;const t0=Date.now();
+async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,500)])}process.stdout.write('.')}
+const ok=(c,m)=>{if(!c)throw new Error(typeof m==='string'?m:JSON.stringify(m))};
+const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),(m?m+': ':'')+JSON.stringify(a)+' ≠ '+JSON.stringify(b));
+
+/* ---------- المحرّك (دون متصفح) ---------- */
+const at=(t,role)=>{const r=P.pos(t,role||'from');if(r.error)throw new Error(t+': '+r.error);return r.k};
+const parse=s=>{const[f,t]=s.split('|');return[at(f,'from'),at(t,'to')]};
+const show=([a,b])=>P.rangeTxt(a,b,{pos:'glued'}).join('|');
+const sa=k=>{const x=P.sa(k);return x.s+':'+x.a};
+const blocksOf=hz=>{const B=[];hz.forEach(h=>{const r=P.hizbR(h);const l=B[B.length-1];if(l&&r[0]===l[1]+1)l[1]=r[1];else B.push(r.slice())});return B};
+const diff=(got,exp)=>{const d=[];exp.forEach((e,i)=>{const g=got[i];if(!g||g[0]!==e[0]||g[1]!==e[1])d.push((i+1)+': '+show(e)+' بدل '+(g?show(g):'-'))});if(got.length!==exp.length)d.push('العدد '+got.length+' بدل '+exp.length);return d};
+// كل آية من المقرر في درس واحد بالضبط، ولا شيء خارجه
+function coverage(rows,blocks){const c=new Uint16Array(P.N+1);for(const r of rows){const[a,b]=Array.isArray(r)?r:[r.a,r.b];if(b<a)return'نهاية قبل بداية '+show([a,b]);for(let k=a;k<=b;k++)c[k]++}
+ const inB=new Uint8Array(P.N+1);for(const[a,b]of blocks)for(let k=a;k<=b;k++)inB[k]=1;
+ for(let k=0;k<P.N;k++){if(inB[k]&&c[k]!==1)return(c[k]?'تكرار':'فجوة')+' عند '+sa(k);if(!inB[k]&&c[k])return'خارج المقرر عند '+sa(k)}return''}
+const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+
+/* ---------- المتصفح ---------- */
+async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},acceptDownloads:true});const p=await ctx.newPage();p.errors=[];
+ p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
+ await p.route(/^(?!file:)/,r=>r.abort());await p.goto(FILE);await ready(p);return p}
+const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
+const close=p=>p.context().close();
+const go=async(p,id)=>{await p.evaluate(id=>App.go(id),id);await p.waitForTimeout(200)};
+const cur=p=>p.evaluate(()=>App.current());
+const plan=p=>p.evaluate(()=>JSON.parse(JSON.stringify(Plans.plan)));
+const cells=p=>p.evaluate(()=>PlanDraw.cells(Plans.plan));
+const hush=p=>p.evaluate(()=>{document.getElementById('status').textContent=''});
+async function said(p,re,ms=30000){try{const h=await p.waitForFunction(src=>{const t=document.getElementById('status').textContent;return new RegExp(src).test(t)&&t},re.source,{timeout:ms});return await h.jsonValue()}
+ catch(e){throw new Error('لم يُعلَن '+re+' — المعلَن: «'+await p.textContent('#status')+'»')}}
+const mk=async(p,g,kind)=>{const r=await p.evaluate(([g,kind])=>Plans.create(g,kind||undefined),[g,kind||null]);ok(r,'لم تُنشأ الخطة '+JSON.stringify(g));await p.waitForTimeout(50)};
+const GM=por=>({type:'madd',portion:por,u:'auto',halves:'less',ms:'auto',segs:''});
+const GS=(por,n)=>({type:'split',portion:por,n:n||10,extra:'end',snap:false,rev:false,ms:'auto'});
+const GA=(por,amt,unit)=>({type:'amount',portion:por,amt,unit,rev:false,ms:'auto'});
+let fN=0;async function download(p,sel){const[d]=await Promise.all([p.waitForEvent('download',{timeout:180000}),p.click(sel)]);const f=path.join(FX,(++fN)+'-'+d.suggestedFilename());await d.saveAs(f);return{name:d.suggestedFilename(),f}}
+const pngWH=b=>[b.readUInt32BE(16),b.readUInt32BE(20)];
+const pdfPages=async f=>(await PDFDocument.load(fs.readFileSync(f))).getPages().map(pg=>{const{width,height}=pg.getSize();return[Math.round(width),Math.round(height)]});
+const noErr=p=>ok(!p.errors.length,'أخطاء في الصفحة: '+p.errors.join(' | '));
+
+(async()=>{await P.init();
+/* ===== ١. المحرّك على خطط المعلّم الحقيقية ===== */
+await T('1.1 المد والجزر: خطط التثبيت الست (الجزءان ٢٦ و٢٧، والأحزاب ٥١–٥٤) تخرج صفًا بصف كما كتبها المعلّم',async()=>{const bad=[];
+ for(const[k,[kind,n,rows]]of Object.entries(G.ROWS)){const r=kind==='juz'?P.juzR(n):P.hizbR(n);const res=P.madd(r[0],r[1],{halves:k==='H53'?'more-first':undefined});
+  const exp=rows.map(parse);if(k==='J27')exp[10]=[r[0],r[1]];const d=diff(res.rows.map(x=>[x.a,x.b]),exp);if(d.length)bad.push(k+' '+d.join('، '))}
+ ok(!bad.length,bad.join(' | '))});
+await T('1.2 المراجعة الكبرى: خطط المستويات الخمس (الأول، والثالث، والثالث ب، والثامن، والتاسع) تخرج صفًا بصف كما كتبها المعلّم',async()=>{const bad=[];
+ for(const[k,[hz,rows]]of Object.entries(G.LEVELS)){const got=P.split(blocksOf(hz),10,{snap:k==='L3b'});const d=diff(got,rows.map(parse));if(d.length)bad.push(k+' '+d.join('، '))}
+ ok(!bad.length,bad.join(' | '))});
+await T('1.3 الفحص يكشف الخطأ الوحيد في الخطط الأصلية: الدرس ١١ من خطة الجزء ٢٧ نهايته قبل بدايته، والخطة المصنوعة سليمة',async()=>{
+ const rows=G.ROWS.J27[2].map(s=>{const[a,b]=parse(s);return{a,b}});eq(P.validate(rows,{blocks:[P.juzR(27)]}),['الصف ١١: النهاية قبل البداية.']);
+ eq(P.validate(P.madd(...P.juzR(27)).rows,{blocks:[P.juzR(27)]}),[],'الخطة المصنوعة');
+ eq(P.validate([{a:10,b:20},{a:30,b:40},{a:35,b:50}],{seq:true,blocks:[[0,60]]}),['بين الصف ١ والصف ٢ آيات لم تدخل في أي درس.','الصف ٣ يتداخل مع الذي قبله.'],'الفجوة والتداخل')});
+await T('1.4 نمط المد والجزر: ١١ درسًا لأربعة مقاطع و١٧ لخمسة، يبدأ بآخر مقطع وينتهي بالمقرر كاملًا، والنصفان بالطريقتين',async()=>{
+ eq(P.maddPattern(4),G.T11,'٤ مقاطع');eq(P.maddPattern(5),G.T17,'٥ مقاطع');const mf=P.maddPattern(5,'more-first');eq([mf[14],mf[15]],[[1,3],[4,5]],'النصفان: الأكثر أولًا');
+ for(let n=2;n<=14;n++){const R=P.maddPattern(n);eq(R[0],[n,n],'البداية '+n);eq(R[R.length-1],[1,n],'النهاية '+n);
+  for(let k=1;k<=n;k++)ok(R.some(r=>r[0]===k&&r[1]===k),'المقطع '+k+' وحده في '+n);
+  ok(R.every((r,i)=>r[0]>=1&&r[1]<=n&&r[0]<=r[1]&&(!i||r[0]!==R[i-1][0]||r[1]!==R[i-1][1])),'صفوف غير صالحة '+n);
+  if(n>=5){const h=Math.floor(n/2);ok(R.some(r=>r[0]===1&&r[1]===h)&&R.some(r=>r[0]===h+1&&r[1]===n),'النصفان '+n)}}});
+await T('1.5 الحزب الأقصر يأخذ دروسًا أقل: الحزب ٥٢ (نحو ٨ صفحات ونصف) ١١ درسًا، وجيرانه ١٧',async()=>{eq([51,52,53,54].map(h=>P.madd(...P.hizbR(h)).rows.length),[17,11,17,17]);
+ ok(P.pages(...P.hizbR(52))<9&&P.pages(...P.hizbR(51))>10,'الأطوال')});
+await T('1.6 المد والجزر على الأحزاب الستين والأجزاء الثلاثين: مقاطع متصلة تغطي المقرر بلا فجوة ولا تكرار، وكل الدروس داخله، ولا مقطع أقل من نصف صفحة',async()=>{const bad=[];
+ const chk=(nm,[a,b])=>{const r=P.madd(a,b);const e=coverage(r.segs,[[a,b]]);if(e)bad.push(nm+': '+e);if(r.segs.length<2)bad.push(nm+': مقطع واحد');
+  if(r.rows.some(x=>x.a<a||x.b>b||x.b<x.a))bad.push(nm+': درس خارج المقرر');const sm=r.segs.find(([x,y])=>P.pages(x,y)<.5);if(sm)bad.push(nm+': مقطع قصير '+show(sm))};
+ for(let h=1;h<=60;h++)chk('الحزب '+h,P.hizbR(h));for(let j=1;j<=30;j++)chk('الجزء '+j,P.juzR(j));ok(!bad.length,bad.slice(0,6).join(' | '))});
+await T('1.7 المراجعة بالتساوي على كل الأحزاب والأجزاء والمستويات ١–٢٠: عشرة دروس بالترتيب تغطي المقرر كله، بصفحات كاملة متساوية والزائد صفحةً صفحةً لآخر الدروس',async()=>{const bad=[];
+ const chk=(nm,blocks)=>{const r=P.split(blocks,10);if(r.length!==10)bad.push(nm+': '+r.length+' دروس');const e=coverage(r,blocks);if(e)bad.push(nm+': '+e);
+  const v=P.validate(r.map(([a,b])=>({a,b})),{seq:true,blocks});if(v.length)bad.push(nm+': '+v[0]);const s=r.map(([a,b])=>P.pages(a,b)),md=median(s);
+  // طريقة المعلّم: صفحات كاملة متساوية العدد، والزائد صفحةً صفحةً للدروس الأخيرة؛ فلا يزيد درس على غيره بأكثر من صفحة واحدة (وبقية صفحة)
+  const U=P.unitsOf(blocks[0][0],blocks[0][1]);if(U.length>=10){const u=r.map(([a,b])=>U.filter(k=>k>=a&&k<=b).length);if(Math.max(...u)-Math.min(...u)>1)bad.push(nm+': وحدات '+u.join('،'));
+   const big=u.map((x,i)=>x>Math.min(...u)?i:-1).filter(i=>i>=0);if(big.length&&big[0]!==r.length-big.length)bad.push(nm+': الزائد ليس في آخر الدروس '+u.join('،'))}
+  if(Math.max(...s)>2.55*md||Math.min(...s)<.45*md)bad.push(nm+': حصص متفاوتة '+s.map(x=>x.toFixed(1)).join('،'))};
+ for(let h=1;h<=60;h++)chk('الحزب '+h,[P.hizbR(h)]);for(let j=1;j<=30;j++)chk('الجزء '+j,[P.juzR(j)]);for(let n=1;n<=20;n++)chk('المستوى '+n,[[P.hizbR(61-n)[0],P.hizbR(60)[1]]]);
+ ok(!bad.length,bad.slice(0,6).join(' | '))});
+await T('1.8 الحفظ بمقدار ثابت: صفحة، ونصف صفحة، و٥ آيات، وسورة، وسورتان، وربع، ومن الناس بالعكس، والتغطية كاملة',async()=>{const J30=P.juzR(30),J29=P.juzR(29),H60=P.hizbR(60);
+ let r=P.byAmount([J30],1,'page');eq(coverage(r,[J30]),'','صفحة');eq(r.length,23,'صفحات جزء عم');
+ const rv=P.byAmount([J30],1,'page',{reverse:true});eq(rv,r.slice().reverse(),'العكس');eq(P.sa(rv[0][1]).s,114,'العكس يبدأ بالناس');
+ r=P.byAmount([P.surahR(67)],5,'ayah');eq(r.length,6,'٥ آيات في الملك');ok(r.every(([a,b])=>b-a+1===5),'كل درس ٥ آيات');
+ r=P.byAmount([J30],1,'surah');eq(r.length,37,'سور جزء عم');eq(coverage(r,[J30]),'','سور');ok(r.every(([a,b])=>P.sa(a).a===1&&P.sa(a).s===P.sa(b).s),'سورة كاملة في كل درس');
+ eq(P.byAmount([J29],2,'surah').length,6,'سورتان في جزء تبارك');eq(P.byAmount([J30],1,'rub').length,8,'أرباع جزء عم');
+ r=P.byAmount([H60],.5,'page');eq(coverage(r,[H60]),'','نصف صفحة');eq(r.length,27,'أنصاف صفحات الحزب ٦٠')});
+await T('1.9 قراءة المقرر: حزب، وأحزاب متفرقة، ومستوى، ومستوى بحرف، وجزء بالاسم، وسور، وصفحات، واللام الملتصقة، وأخطاء مفهومة',async()=>{
+ const pr=t=>{const r=P.portion(t);if(r.error)throw new Error(t+': '+r.error);return r},bk=t=>pr(t).blocks;
+ eq(bk('الحزب ٥١'),[P.hizbR(51)]);eq(pr('الحزب ٥١').label,'الحزب (٥١)');eq(bk('الاحزاب 57، 59، 60'),blocksOf([57,59,60]));eq(bk('الأحزاب ٥٧ و٥٩ و٦٠'),blocksOf([57,59,60]));
+ eq(bk('للأحزاب ٥٧ و٥٩ و٦٠'),blocksOf([57,59,60]),'اللام الملتصقة');eq(bk('لجزء عم'),[P.juzR(30)]);
+ const l8=pr('المستوى ٨');eq(l8.level,{n:8,sfx:''});eq(l8.blocks,blocksOf([53,54,55,56,57,58,59,60]));
+ const l3b=pr('المستوى ٣ ب: الأحزاب ٥٧ و٥٩ و٦٠');eq(l3b.level,{n:3,sfx:'ب'});eq(l3b.blocks,blocksOf([57,59,60]));ok(/الأحزاب ٥٧ و٥٩ و٦٠/.test(P.portion('المستوى ٣ ب').error||''),'مستوى بحرف بلا أحزاب');
+ eq(bk('جزء عم'),[J30()]);eq(bk('جزء تبارك'),[P.juzR(29)]);eq(bk('الجزء ٢٦'),[P.juzR(26)]);eq(bk('الأجزاء ٢٨-٣٠'),[[P.juzR(28)[0],P.juzR(30)[1]]]);
+ eq(bk('سورة البقرة'),[P.surahR(2)]);eq(bk('سورة الملك وسورة القلم'),[[P.surahR(67)[0],P.surahR(68)[1]]]);eq(bk('من الملك إلى الناس'),[[P.surahR(67)[0],P.surahR(114)[1]]]);
+ eq(bk('الصفحات ١ - ٢٠'),[[P.pageR(1)[0],P.pageR(20)[1]]]);eq(bk('الجزء 30 والحزب 57'),[P.hizbR(57),P.juzR(30)]);
+ ok(/^اكتب المقرر/.test(P.portion('').error),'فارغ');eq(P.portion('الجزء ٣١').error,'رقم الجزء بين ١ و٣٠.');ok(P.portion('الحزب ٦١').error,'الحزب ٦١');ok(/^لم أعرف الموضع «كلام غير مفهوم»/.test(P.portion('كلام غير مفهوم').error),'كلام')});
+function J30(){return P.juzR(30)}
+await T('1.10 المواضع والمدى وكتابتها: السورة والآية، والصفحة، و٢:٢٥٥، والسورة كاملة، وآية غير موجودة، والكتابة بمسافة وملتصقة وبين قوسين وبأرقام لاتينية',async()=>{
+ eq(sa(at('الفتح ١٠')),'48:10');eq(sa(at('2:255')),'2:255');eq(sa(at('ال عمران 7')),'3:7');eq(sa(at('النبإ ١')),'78:1');eq(sa(at('سورة الملك','from')),'67:1');eq(sa(at('الملك','to')),'67:30');
+ eq(P.pageOf(at('الصفحة ٥٠٢')),502);ok(/^لم أعرف الموضع/.test(P.pos('مراجعة عامة','from').error),'نص عادي');eq(P.pos('البقرة ٣٠٠','from').error,'سورة البقرة فيها ٢٨٦ آية، فلا توجد الآية ٣٠٠.');
+ let r=P.range('من الحجرات ١٢ إلى الذاريات ٣٠');eq([sa(r.a),sa(r.b)],['49:12','51:30']);r=P.range('البقرة 1-5');eq([sa(r.a),sa(r.b)],['2:1','2:5']);eq(P.range('الذاريات ٣١ إلى الذاريات ٣٠').error,'النهاية قبل البداية.');
+ eq(P.rangeTxt(...P.surahR(67),{}),['الملك','الملك'],'السورة كاملة');const a=at('الفتح ١'),b=at('الفتح ١٧','to');
+ eq([P.rangeTxt(a,b,{}),P.rangeTxt(a,b,{pos:'glued'}),P.rangeTxt(a,b,{pos:'paren'}),P.rangeTxt(a,b,{digits:'en'})],[['الفتح ١','الفتح ١٧'],['الفتح١','الفتح١٧'],['الفتح (١)','الفتح (١٧)'],['الفتح 1','الفتح 17']])});
+await T('1.11 بيانات المصحف: ٦٢٣٦ آية في ٦٠٤ صفحات، وبدايات الأجزاء والأحزاب والصفحات المعروفة، وأسماء السور بالرسم المعتاد',async()=>{eq(P.N,6236);
+ eq([P.juzR(30),P.juzR(29),P.juzR(27),P.juzR(26),P.juzR(2)].map(r=>sa(r[0])),['78:1','67:1','51:31','46:1','2:142']);eq([P.hizbR(60),P.hizbR(59),P.hizbR(2)].map(r=>sa(r[0])),['87:1','78:1','2:75']);eq(sa(P.hizbR(60)[1]),'114:6');
+ eq(['البقرة ١','الكهف ١','الملك ١','النبأ ١','الناس ١'].map(t=>P.pageOf(at(t))),[2,293,562,582,604]);eq([P.hizbOf(at('البقرة ١٤٢')),P.juzOf(at('البقرة ١٤٢'))],[3,2]);
+ eq([P.sname(34),P.sname(42),P.sname(78)],['سبأ','الشورى','النبأ']);eq([P.ordinal(8),P.ordinal(13),P.ordinal(21),P.levelTitle({n:3,sfx:'ب'})],['الثامن','الثالث عشر','الحادي والعشرون','المستوى الثالث ب'])});
+
+/* ===== ٢. الشاشات ===== */
+browser=await chromium.launch();
+await T('2.1 قسم الخطط فارغًا: يدعو لأول خطة، و«خطة جديدة» تفتح سطر الطلب والتركيز فيه، وكل شاشات الخطة بلا خطة تعيد إليه',async()=>{const p=await page();
+ await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
+ ok(/^لا خطط بعد/.test(await p.textContent('#homePlan')),'الرئيسية');eq(await p.getAttribute('#homePlanBtn','data-go'),'p-new');
+ await p.click('#p-list .fab');eq(await cur(p),'p-new');await p.waitForTimeout(150);eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
+ for(const s of ['p-hub','p-rows','p-row','p-gen','p-head','p-cols','p-col','p-sched','p-text','p-look','p-export','p-file']){await go(p,s);eq(await cur(p),'p-new',s)}
+ noErr(p);await close(p)});
+await T('2.2 سطر واحد يصنع الخطة: «تثبيت الحزب ٥٣» تفتح شاشة الخطة بسبعة عشر درسًا بالمد والجزر، ويُعلَن أولها وآخرها، والوصف المسموع سليم',async()=>{const p=await page();await go(p,'p-new');
+ await p.fill('#p-quick','تثبيت الحزب ٥٣');await hush(p);await p.click('#p-quickGo');const m=await said(p,/^أُنشئت/);
+ ok(/^أُنشئت «خطة التثبيت — الحزب \(٥٣\)»: ١٧ درسًا بطريقة المد والجزر، أولها من القمر ٢٨ إلى القمر( ٥٥)?، وآخرها من الذاريات ٣١ إلى القمر( ٥٥)?\. اضغط «صفها وافحصها» لتسمع وصف الصفحة\.$/.test(m),m);
+ eq(await cur(p),'p-hub');const pl=await plan(p);eq([pl.title,pl.rows.length,pl.gen.type,pl.label],['خطة التثبيت',17,'madd','الحزب (٥٣)']);
+ await p.waitForFunction(()=>document.body.dataset.planReady==='1',null,{timeout:30000});const al=await p.getAttribute('#p-cv','aria-label');ok(/^معاينة الخطة: صفحة واحدة، الهوية بنفسجي\./.test(al),al);
+ ok(/^١٧ درسًا · الهوية: بنفسجي · المد والجزر$/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));
+ await hush(p);await p.click('#p-descBtn');const d=await said(p,/^صفحة واحدة بمقاس A4/);ok(/الهوية: بنفسجي/.test(d)&&/جدول من ١٧ صفًا/.test(d)&&/الفحص سليم/.test(d),d);ok(await p.isVisible('#p-descOut'),'الوصف غير ظاهر');
+ eq((await p.evaluate(()=>Plans.load().list)).length,1);eq(await p.inputValue('#p-quick'),'','سطر الطلب لم يُفرَّغ');noErr(p);await close(p)});
+await T('2.3 فهم سطر الطلب: المراجعة بعدد الدروس، والحفظ بالمقدار وبالعكس، والجزء بالاسم، واللام الملتصقة، وأخطاء مفهومة',async()=>{const p=await page();
+ const r=await p.evaluate(async L=>{await PlanCore.init();const o={};for(const t of L){const q=Plans.parseQuick(t);if(q.error){o[t]={error:q.error};continue}const g=q.g,x=Plans.generate(g);
+  o[t]={type:g.type,n:g.n,amt:g.amt,unit:g.unit,rev:g.rev,rows:x.error?x.error:x.rows.length,lvl:x.por&&x.por.level,blocks:x.por&&x.por.blocks.length,firstEnd:x.rows&&PlanCore.sa(x.rows[0].b).s}}return o},
+  ['مراجعة المستوى ٨','مراجعة كبرى للأحزاب ٥٧ و٥٩ و٦٠ في ١٢ درسًا','حفظ جزء عم صفحة لكل درس من الناس','حفظ سورة الملك ٥ آيات لكل درس','حفظ الحزب ٦٠ نصف صفحة لكل درس','حفظ جزء تبارك سورتين لكل درس','حفظ جزء عم ربع لكل درس','المد والجزر الجزء ٢٦','خطة تثبيت للحزب ٥١','مراجعة الأحزاب ٥٣ إلى ٦٠ بالعكس','','جدول الحزب ٥','تثبيت الحزب ٦١']);
+ const E=(t,o)=>{const x=r[t];for(const k in o)ok(JSON.stringify(x[k])===JSON.stringify(o[k]),'«'+t+'» ← '+k+': '+JSON.stringify(x[k]!==undefined?x[k]:x))};
+ E('مراجعة المستوى ٨',{type:'split',n:10,rows:10,lvl:{n:8,sfx:''}});E('مراجعة كبرى للأحزاب ٥٧ و٥٩ و٦٠ في ١٢ درسًا',{type:'split',n:12,rows:12,blocks:2});
+ E('حفظ جزء عم صفحة لكل درس من الناس',{type:'amount',amt:1,unit:'page',rev:true,rows:23,firstEnd:114});E('حفظ سورة الملك ٥ آيات لكل درس',{type:'amount',amt:5,unit:'ayah',rows:6});
+ E('حفظ الحزب ٦٠ نصف صفحة لكل درس',{amt:.5,unit:'page',rows:27});E('حفظ جزء تبارك سورتين لكل درس',{amt:2,unit:'surah',rows:6});E('حفظ جزء عم ربع لكل درس',{amt:1,unit:'rub',rows:8});
+ E('المد والجزر الجزء ٢٦',{type:'madd',rows:11});E('خطة تثبيت للحزب ٥١',{type:'madd',rows:17});E('مراجعة الأحزاب ٥٣ إلى ٦٠ بالعكس',{type:'split',rev:true,rows:10});
+ ok(/^اكتب الخطة المطلوبة/.test(r[''].error),r[''].error);ok(/^ابدأ بنوع الخطة/.test(r['جدول الحزب ٥'].error),r['جدول الحزب ٥'].error);ok(/بين ١ و٦٠/.test(r['تثبيت الحزب ٦١'].error||''),JSON.stringify(r['تثبيت الحزب ٦١']));
+ await go(p,'p-new');await p.fill('#p-quick','جدول الحزب ٥');await hush(p);await p.press('#p-quick','Enter');await said(p,/^ابدأ بنوع الخطة/);eq(await cur(p),'p-new');eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
+ noErr(p);await close(p)});
+await T('2.4 القوالب: المد والجزر يفتح المقرر والتركيز فيه، والجدول الحر بأربعة أعمدة وثلاثة صفوف، والخطة الفارغة بلا صفوف',async()=>{const p=await page();
+ await go(p,'p-new');await p.click('[data-tpl=madd]');await p.waitForTimeout(300);eq(await cur(p),'p-gen');eq(await p.evaluate(()=>document.activeElement.id),'p-portion');
+ let pl=await plan(p);eq([pl.title,pl.gen.type,pl.rows.length],['خطة التثبيت','madd',0]);ok(await p.isChecked('[name=pgen][value=madd]'),'المد والجزر غير مختار');
+ await go(p,'p-new');await p.click('[data-tpl=free]');await p.waitForTimeout(250);eq(await cur(p),'p-hub');pl=await plan(p);eq([pl.title,pl.cols.length,pl.rows.length,pl.ms.every],['جدول',4,3,0]);
+ await go(p,'p-new');await p.click('[data-tpl=blank]');await p.waitForTimeout(300);pl=await plan(p);eq([pl.title,pl.rows.length],['خطة',0]);eq(await p.textContent('#p-rowsSub'),'لا صفوف بعد');
+ eq((await p.evaluate(()=>Plans.load().list)).length,3);noErr(p);await close(p)});
+await T('2.5 تحرير صف: الملاحظة، والموضع يُقرأ من المصحف مع صفحته وتنبيه إن سبقت النهايةُ البداية، والنص الحر يُكتب كما هو ويغلب الحساب، والمدى كاملًا في «من»، والتراجع',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const a0=(await plan(p)).rows[1];
+ await go(p,'p-rows');eq(await p.$$eval('#p-rowList li',l=>l.length),17);const t1=await p.textContent('#p-rowList li:first-child b');ok(/^الدرس ١: من الفتح( ١)? إلى الفتح ١٧$/.test(t1),t1);
+ await p.click('#p-rowList li:nth-child(2) button');eq(await cur(p),'p-row');eq(await p.textContent('#p-rowTitle'),'الصف ٢ من ١٧');
+ await p.fill('#p-rf-x','راجع جيدًا');await hush(p);await p.press('#p-rf-x','Tab');await said(p,/^حُفظ\.$/);eq((await plan(p)).rows[1].c.x,'راجع جيدًا');
+ await p.fill('#p-rf-f','الطور ١٦');await hush(p);await p.press('#p-rf-f','Tab');const m1=await said(p,/^من الطور/);ok(/^من الطور ١٦ \(الصفحة [٠-٩]+\)\. تنبيه: النهاية قبل البداية\.$/.test(m1),m1);
+ await p.fill('#p-rf-f','مراجعة عامة');await hush(p);await p.press('#p-rf-f','Tab');eq(await said(p,/^كُتب/),'كُتب «مراجعة عامة» نصًا كما هو، لأنه ليس موضعًا أعرفه في المصحف.');
+ eq((await plan(p)).rows[1].c.f,'مراجعة عامة');eq((await cells(p))[1].f,'مراجعة عامة','الخانة المكتوبة لا تغلب الحساب');ok(/مراجعة عامة/.test(await p.textContent('#p-rowSum')),'الملخص');
+ for(let i=0;i<2;i++){await hush(p);await p.click('#p-rowUndo');await said(p,/^تراجعت عن تعديل/)}
+ let pl=await plan(p);eq([pl.rows[1].a,pl.rows[1].b,pl.rows[1].c.f,pl.rows[1].c.x],[a0.a,a0.b,undefined,'راجع جيدًا'],'التراجع');
+ await p.fill('#p-rf-f','الفتح ١ إلى الفتح ١٧');await hush(p);await p.press('#p-rf-f','Tab');const m2=await said(p,/^الصف الآن/);ok(/^الصف الآن: الدرس ٢: من الفتح( ١)? إلى الفتح ١٧، الملاحظات: راجع جيدًا\.$/.test(m2),m2);
+ pl=await plan(p);eq([sa(pl.rows[1].a),sa(pl.rows[1].b)],['48:1','48:17']);
+ await p.fill('#p-rf-n','٢م');await hush(p);await p.press('#p-rf-n','Tab');await said(p,/^كُتب «٢م» في «/);eq((await cells(p))[1].n,'٢م','الترقيم المكتوب باليد');
+ await p.fill('#p-rf-n','');await hush(p);await p.press('#p-rf-n','Tab');await said(p,/^رجعت «.*» إلى الحساب التلقائي: ٢\.$/);noErr(p);await close(p)});
+await T('2.6 ترتيب الصفوف: نقل لأعلى ولأسفل، وتكرار، وإدراج صف فارغ، وحذف، وعنوان فاصل لا يُحسب درسًا، وحذف آخر صف يعيد للقائمة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const r0=(await plan(p)).rows.map(r=>r.a);
+ await go(p,'p-rows');await p.click('#p-rowList li:nth-child(2) button');
+ await hush(p);await p.click('#p-rowUp');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ١.');eq(await p.textContent('#p-rowTitle'),'الصف ١ من ١٧');ok(await p.isDisabled('#p-rowUp'),'زر الأعلى في الصف الأول');ok(await p.isDisabled('#p-rowPrev'),'');
+ let a=(await plan(p)).rows.map(r=>r.a);eq([a[0],a[1]],[r0[1],r0[0]],'النقل لأعلى');
+ await hush(p);await p.click('#p-rowDown');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ٢.');eq((await plan(p)).rows.map(r=>r.a),r0,'النقل لأسفل');
+ await hush(p);await p.click('#p-rowDup');eq(await said(p,/^كُرّر/),'كُرّر الصف، وأنت الآن في نسخته: الصف ٣.');eq((await plan(p)).rows.length,18);
+ await hush(p);await p.click('#p-rowIns');await said(p,/^أُدرج صف فارغ برقم ٤\./);let pl=await plan(p);eq([pl.rows.length,pl.rows[3].a==null],[19,true]);
+ await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الصف\. أنت الآن في: الدرس ٤: /);eq((await plan(p)).rows.length,18);
+ await hush(p);await p.click('#p-rowNext');await said(p,/^الدرس ٥: /);eq(await p.textContent('#p-rowTitle'),'الصف ٥ من ١٨');
+ await go(p,'p-rows');await p.click('#p-addHead');await p.waitForTimeout(250);eq(await cur(p),'p-row');await p.fill('#p-rf-head','الأسبوع الأول');await hush(p);await p.press('#p-rf-head','Tab');await said(p,/^حُفظ العنوان الفاصل\.$/);
+ await p.evaluate(()=>{const R=Plans.plan.rows;R.unshift(R.pop());Plans.save()});const C=await cells(p);eq([C[0].head,C[1].n,C[18].n],['الأسبوع الأول','١','١٨'],'الترقيم بعد العنوان');
+ await go(p,'p-rows');eq(await p.textContent('#p-rowList li:first-child b'),'عنوان فاصل: الأسبوع الأول');
+ await mk(p,null,'blank');await go(p,'p-rows');await p.click('#p-addRow');await p.waitForTimeout(200);eq(await cur(p),'p-row');await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الصف، ولم تبق صفوف/);eq(await cur(p),'p-rows');
+ noErr(p);await close(p)});
+await T('2.7 المد والجزر بمقاطع يكتبها المعلّم: تُحفظ وتظهر عند العودة، ويُعاد حسابها تلقائيًا بزر، والنصفان بالطريقتين، ومقطع بقدر صفحة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');
+ ok(await p.isChecked('[name=pgen][value=madd]'),'');eq(await p.inputValue('#p-portion'),'الحزب ٥١');eq((await p.inputValue('#p-mSegs')).split('\n').length,5,'المقاطع التلقائية');
+ await p.fill('#p-mSegs','من الأحقاف ١ إلى محمد ١٩\nمن محمد ٢٠ إلى محمد ٣٨\nمن الفتح ١ إلى الفتح ١٧');await hush(p);await p.click('#p-genGo');const m=await said(p,/^صُنعت/);
+ ok(/^صُنعت ٨ صفوف بطريقة المد والجزر، أولها من الفتح( ١)? إلى الفتح ١٧، وآخرها من الأحقاف إلى الفتح ١٧\./.test(m),m);eq(await cur(p),'p-hub');
+ let pl=await plan(p);eq(pl.rows.length,8);eq(pl.gen.segs.trim().split('\n').length,3,'المقاطع لم تُحفظ');
+ await go(p,'p-gen');eq((await p.inputValue('#p-mSegs')).split('\n').length,3,'المقاطع المكتوبة لا تظهر عند العودة');
+ await hush(p);await p.click('#p-mReseg');eq(await said(p,/^المقاطع/),'المقاطع ٥، فالخطة ١٧ درسًا.');
+ await p.check('[name=phalf][value=more-first]');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت ١٧ صفًا/);pl=await plan(p);
+ const segs=await p.evaluate(()=>PlanCore.madd(...PlanCore.hizbR(51)).segs);eq([pl.rows[14].a,pl.rows[14].b,pl.rows[15].a,pl.rows[15].b],[segs[0][0],segs[2][1],segs[3][0],segs[4][1]],'النصفان: الأكثر أولًا');
+ await go(p,'p-gen');await hush(p);await p.selectOption('#p-mUnit','1');const m3=await said(p,/^المقاطع/);ok(/^المقاطع (١[٠-٢])، فالخطة [٠-٩]+ درسًا\.$/.test(m3),m3);
+ await p.fill('#p-mSegs','من الأحقاف ١ إلى محمد ١٩\nكلام');await hush(p);await p.click('#p-genGo');ok(/^في المقاطع: السطر ٢: /.test(await said(p,/^في المقاطع/)),'');eq(await p.evaluate(()=>document.activeElement.id),'p-mSegs');
+ noErr(p);await close(p)});
+await T('2.8 المولّدات الأخرى: تقسيم المستوى بالتساوي مع معاينة، ومقاطع تُضاف بعد الصفوف، وأخطاء المقاطع والمقدار والمقرر غير المتصل',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');
+ await p.check('[name=pgen][value=split]');await p.fill('#p-portion','المستوى ٨');await p.press('#p-portion','Tab');await p.waitForTimeout(300);const po=await p.textContent('#p-porOut');
+ ok(/^المستوى الثامن: الأحزاب \(٥٣–٦٠\)، من الذاريات ٣١ إلى الناس، نحو [٠-٩]+ صفحة\.$/.test(po),po);
+ await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع ١٠ صفوف/);eq(await p.$$eval('#p-genList li',l=>l.length),10);
+ await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت ١٠ صفوف بطريقة التقسيم بالتساوي/);let pl=await plan(p);eq([pl.rows.length,pl.title,pl.level&&pl.level.n,pl.ms.every],[10,'خطة المراجعة',8,2]);
+ await p.waitForTimeout(200);ok(/الهوية: سماوي · المستوى الثامن/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));
+ await go(p,'p-gen');await p.check('[name=pgen][value=list]');await p.fill('#p-lText','الملك ١ - ١٥\nكلام غير مفهوم');await hush(p);await p.click('#p-genGo');ok(/^السطر ٢: /.test(await said(p,/^السطر/)),'');
+ eq(await p.evaluate(()=>document.activeElement.id),'p-lText');eq((await plan(p)).rows.length,10,'تغيرت الصفوف رغم الخطأ');
+ await p.fill('#p-lText','الملك ١ - ١٥\nالملك ١٦ إلى الملك ٣٠');await p.check('[name=pmode][value=append]');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت صفان وأُضيفت بعد الصفوف السابقة/);eq((await plan(p)).rows.length,12);
+ await go(p,'p-gen');await p.check('[name=pgen][value=amount]');await p.fill('#p-portion','جزء عم');await p.fill('#p-aN','0');await hush(p);await p.click('#p-genGo');eq(await said(p,/^اكتب المقدار/),'اكتب المقدار لكل درس رقمًا أكبر من صفر.');eq(await p.evaluate(()=>document.activeElement.id),'p-aN');
+ await p.check('[name=pgen][value=madd]');await p.fill('#p-portion','الأحزاب ٥٧ و٥٩');await p.fill('#p-mSegs','');await hush(p);await p.click('#p-genGo');await said(p,/^المد والجزر يحتاج مقررًا متصلًا/);
+ await p.fill('#p-portion','الحزب ٩٩');await p.press('#p-portion','Tab');await p.waitForTimeout(300);ok(/بين ١ و٦٠/.test(await p.textContent('#p-porOut')),await p.textContent('#p-porOut'));
+ eq((await plan(p)).rows.length,12,'تغيرت الصفوف بعد الأخطاء');noErr(p);await close(p)});
+await T('2.9 العنوان والرأس والمستوى: لكل مستوى هويته تلقائيًا (الأول زمرّدي، والثالث عنّابي، والثالث عشر يعود زمرّديًا)، وسطور الرأس، والبسملة والشارة تُخفيان',async()=>{const p=await page();await mk(p,GS('المستوى ٣'));
+ eq(await p.evaluate(()=>PlanDraw.look(Plans.plan).n),'عنّابي');await go(p,'p-head');eq(await p.inputValue('#p-lvl'),'3');
+ const setL=async(sel,v)=>{await p.fill(sel,String(v));await hush(p);await p.press(sel,'Tab');return said(p,/الهوية/)};
+ eq(await setL('#p-lvl',1),'المستوى الأول. الهوية التلقائية: زمرّدي.');eq(await setL('#p-lvl',13),'المستوى الثالث عشر. الهوية التلقائية: زمرّدي.');
+ ok(/^بلا مستوى\. الهوية: /.test(await setL('#p-lvl',0)),'');await setL('#p-lvl',8);eq(await setL('#p-lvlS','ب'),'المستوى الثامن ب. الهوية التلقائية: سماوي.');
+ await p.fill('#p-title','خطة المراجعة الكبرى');await p.waitForTimeout(600);let pl=await plan(p);eq([pl.title,pl.name],['خطة المراجعة الكبرى','خطة المراجعة الكبرى — المستوى الثامن ب']);
+ await p.fill('#p-infoT','اسم الطالب:\nالحلقة: حلقة الفاروق');await p.waitForTimeout(600);eq((await plan(p)).info,[{k:'اسم الطالب',v:''},{k:'الحلقة',v:'حلقة الفاروق'}]);
+ const boxes=()=>p.evaluate(async()=>(await PlanDraw.render(Plans.plan)).meta.boxes.map(b=>b.k));let b=await boxes();ok(['bism','badge','title','sub','info'].every(k=>b.includes(k)),b.join(','));
+ await hush(p);await p.uncheck('#p-bism');eq(await said(p,/^البسملة/),'البسملة مخفية.');await hush(p);await p.uncheck('#p-badge');eq(await said(p,/^الشارة/),'الشارة مخفية.');b=await boxes();ok(!b.includes('bism')&&!b.includes('badge'),b.join(','));
+ await p.fill('#p-foot','يُسلَّم لولي الأمر');await p.waitForTimeout(600);eq((await plan(p)).foot,'يُسلَّم لولي الأمر');
+ await go(p,'p-hub');ok(/المستوى الثامن ب/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));noErr(p);await close(p)});
+await T('2.10 الأعمدة ومواضع الإنجاز: «كل ٣ دروس» تكتب الإنجاز في ٣ و٦ و٩ و١٢ و١٥ والأخير، والنسبة بعدد صحيح، وعمود جديد، ونقل، وإخفاء، وتسمية، وحذف، وإنجاز صف يُختار باليد',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-cols');
+ eq(await p.$$eval('#p-colList li',l=>l.length),5);eq(await p.inputValue('#p-ms'),'5');let C=await cells(p);eq([C[4].p,C[16].p,C[0].p],['٢٩٫٤١٪','١٠٠٪',''],'الإنجاز كل ٥');
+ await hush(p);await p.selectOption('#p-ms','3');eq(await said(p,/^الإنجاز يُكتب/),'الإنجاز يُكتب في الصفوف: ٣، ٦، ٩، ١٢، ١٥، ١٧.');eq((await cells(p))[2].p,'١٧٫٦٥٪');
+ await hush(p);await p.check('[name=ppct][value=int]');await said(p,/^النسبة بعدد صحيح/);eq((await cells(p))[2].p,'١٨٪');
+ await p.selectOption('#p-colType','check');await p.fill('#p-colName','تم');await hush(p);await p.click('#p-colAdd');ok(/^أُضيف العمود «تم»/.test(await said(p,/^أُضيف العمود/)),'');eq(await p.$$eval('#p-colList li',l=>l.length),6);
+ await p.click('#p-colList li:nth-child(6) button');eq(await cur(p),'p-col');eq(await p.textContent('#p-colTitle'),'العمود ٦ من ٦: تم');ok(await p.isDisabled('#p-colL'),'');
+ await hush(p);await p.click('#p-colR');eq(await said(p,/^نُقل العمود/),'نُقل العمود يمينًا، فصار رقم ٥.');
+ const mcols=()=>p.evaluate(async()=>(await PlanDraw.render(Plans.plan)).meta.cols);await hush(p);await p.check('#p-colHide');await said(p,/^أُخفي العمود/);ok(!(await mcols()).includes('تم'),'العمود المخفي ظاهر');
+ await p.uncheck('#p-colHide');await p.waitForTimeout(100);ok((await mcols()).includes('تم'),'العمود لم يرجع');
+ await p.fill('#p-colN','أُنجز');await p.waitForTimeout(600);eq((await plan(p)).cols[4].name,'أُنجز');
+ await hush(p);await p.click('#p-colDel');await said(p,/^حُذف العمود «أُنجز»/);eq((await plan(p)).cols.length,5);eq(await cur(p),'p-cols');
+ await p.evaluate(()=>{Plans.plan.rows[0].m=true;Plans.plan.rows[2].m=false});C=await cells(p);eq([C[0].p,C[2].p],['٦٪',''],'إنجاز الصف المختار باليد');
+ await p.click('#p-colList li:nth-child(1) button');for(let i=0;i<4;i++){await hush(p);await p.click('#p-colDel');await said(p,/^حُذف العمود/);await p.click('#p-colList li:nth-child(1) button')}
+ await hush(p);await p.click('#p-colDel');eq(await said(p,/^لا بد/),'لا بد من عمود واحد على الأقل.');noErr(p);await close(p)});
+await T('2.11 التواريخ: تبدأ من يوم تختاره، وتتخطى الجمعة والسبت والإجازات، وتُكتب بالهجري بأرقام عربية، وبالميلادي عند الطلب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-sched');
+ eq(await p.textContent('#p-schedOut'),'لم يُحدَّد تاريخ أول درس.');await hush(p);await p.fill('#p-start','2026-12-13');const m=await said(p,/^أول درس/);ok(/^أول درس: الأحد [^0-9]*[٠-٩][^0-9]*، وآخر درس: [^0-9]+\.$/.test(m),m);
+ await p.fill('#p-off','2026-12-16');await p.press('#p-off','Tab');await p.waitForTimeout(250);await hush(p);await p.click('#p-addDay');await said(p,/^أُضيف عمود «/);await p.click('#p-addDate');await p.waitForTimeout(150);
+ await hush(p);await p.click('#p-addDay');await said(p,/موجود\.$/);
+ const r=await p.evaluate(()=>{const D=PlanDraw.schedule(Plans.plan,17),C=PlanDraw.cells(Plans.plan),day=Plans.plan.cols.find(c=>c.t==='day').id,date=Plans.plan.cols.find(c=>c.t==='date').id;
+  return{iso:D.map(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')),wd:D.map(d=>d.getDay()),days:C.map(c=>c[day]),dates:C.map(c=>c[date]),pos:Plans.plan.cols.map(c=>c.t)}});
+ eq(r.iso.slice(0,5),['2026-12-13','2026-12-14','2026-12-15','2026-12-17','2026-12-20']);ok(r.wd.every(d=>d<5),'درس يوم جمعة أو سبت');ok(!r.iso.includes('2026-12-16'),'درس في يوم إجازة');
+ eq(r.days.slice(0,4),['الأحد','الإثنين','الثلاثاء','الخميس']);ok(r.dates.every(d=>/[٠-٩]/.test(d)&&!/[0-9]/.test(d)),r.dates[0]);eq(r.pos.slice(0,3),['num','date','day'],'مكان عمودي التاريخ واليوم');
+ await p.check('[name=pcal][value=greg]');await p.waitForTimeout(150);const g=await p.evaluate(()=>{const C=PlanDraw.cells(Plans.plan),date=Plans.plan.cols.find(c=>c.t==='date').id;return C[0][date]});ok(g!==r.dates[0]&&/١٣/.test(g),g);
+ await go(p,'p-hub');ok(/^يبدأ في /.test(await p.textContent('#p-schedSub')),await p.textContent('#p-schedSub'));noErr(p);await close(p)});
+await T('2.12 كتابة الصفوف نصًا: النص يعود كما هو دون تغيير، وعنوان فاصل بـ##، ونص حر، وتنبيه على موضع لم يُعرف ولو بأرقام عربية',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const before=(await plan(p)).rows.map(r=>[r.a,r.b]);await go(p,'p-text');
+ const txt=await p.inputValue('#p-textArea');eq(txt.split('\n').length,17);ok(/من - إلى \| الملاحظات/.test(await p.textContent('#p-textHint')),await p.textContent('#p-textHint'));
+ await hush(p);await p.click('#p-textApply');eq(await said(p,/^طُبّق النص/),'طُبّق النص: ١٧ صفًا.');eq((await plan(p)).rows.map(r=>[r.a,r.b]),before,'تغيرت المواضع');
+ await p.fill('#p-textArea','## الأسبوع الأول\n'+txt+'\nمراجعة عامة | مع التسميع\nالفتخ ١ - الفتخ ٥ | ');await hush(p);await p.click('#p-textApply');const m=await said(p,/^طُبّق النص/);
+ eq(m,'طُبّق النص: ٢٠ صفًا. تنبيهات: السطر ٢٠: لم أعرف «الفتخ ١ - الفتخ ٥» موضعًا، فكُتب نصًا.');ok(await p.isVisible('#p-textErr'),'التنبيه غير ظاهر');
+ const pl=await plan(p);eq(pl.rows[0].head,'الأسبوع الأول');eq([pl.rows[18].c.f,pl.rows[18].c.x],['مراجعة عامة','مع التسميع']);const C=await cells(p);eq([C[1].n,C[5].p],['١','٢٦٫٣٢٪'],'الترقيم والإنجاز بعد العنوان');
+ noErr(p);await close(p)});
+await T('2.13 الهوية والشكل: اثنتا عشرة هوية بأسمائها ووصفها المقروء، والاتجاه بالعرض، والأرقام اللاتينية، وكتابة الموضع، والخطوط المنقّطة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-look');
+ eq((await p.$$eval('[name=plook]',r=>r.map(x=>x.value))).length,13);ok(await p.isChecked('[name=plook][value=auto]'),'');const d=await p.textContent('#p-lk-navy');ok(/، وخلفية .+، وشارة .+، والعنوان بخط .+\.$/.test(d),d);
+ await hush(p);await p.check('[name=plook][value=navy]');ok(/^الهوية: كحلي\./.test(await said(p,/^الهوية/)),'');
+ await p.check('[name=porient][value=landscape]');await p.waitForTimeout(100);const s=await p.evaluate(()=>PlanDraw.sizeOf(Plans.plan));ok(s[0]>s[1],'ليست بالعرض');
+ await p.check('[name=pdigits][value=en]');await p.waitForTimeout(100);let C=await cells(p);eq([C[0].n,C[4].p],['1','29.41%']);
+ await p.check('[name=pdigits][value=ar]');await p.check('[name=ppos][value=glued]');await p.waitForTimeout(100);C=await cells(p);ok(/[^\s][٠-٩]+$/.test(C[0].t),C[0].t);
+ await p.check('[name=ppos][value=paren]');await p.waitForTimeout(100);C=await cells(p);ok(/ \([٠-٩]+\)$/.test(C[0].t),C[0].t);
+ await p.uncheck('#p-lines');await p.waitForTimeout(100);eq((await plan(p)).look.lines,false);await go(p,'p-hub');ok(/^كحلي · بالعرض$/.test(await p.textContent('#p-lookSub')),await p.textContent('#p-lookSub'));noErr(p);await close(p)});
+await T('2.14 التنزيل: PDF بمقاس A4، وصورة PNG بدقة الطباعة، وملف Word بجدول من اليمين، ونسخ النص ومشاركته للواتساب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-export');
+ await hush(p);let d=await download(p,'#p-xPdf');eq(d.name,'خطة التثبيت — الحزب (٥١).pdf');eq(await pdfPages(d.f),[[595,842]]);await said(p,/فيه صفحة واحدة\.$/);
+ d=await download(p,'#p-xPng');eq(d.name,'خطة التثبيت — الحزب (٥١).png');eq(pngWH(fs.readFileSync(d.f)),[1654,2339]);
+ d=await download(p,'#p-xDocx');eq(d.name,'خطة التثبيت — الحزب (٥١).docx');const z=await JSZip.loadAsync(fs.readFileSync(d.f));const x=await z.file('word/document.xml').async('string');
+ ok(z.file('[Content_Types].xml')&&z.file('_rels/.rels'),'أجزاء Word ناقصة');ok(x.includes('<w:bidiVisual/>'),'الجدول ليس من اليمين');eq((x.match(/<w:tr>/g)||[]).length,18,'صفوف Word');
+ ok(x.includes('خطة التثبيت')&&x.includes('بسم الله الرحمن الرحيم')&&x.includes('٢٩٫٤١٪')&&x.includes('الحزب (٥١)'),'نص Word');ok(/^<\?xml/.test(x)&&!/[\u0000-\u0008]/.test(x),'XML غير سليم');
+ await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t}},configurable:true});Object.defineProperty(navigator,'share',{value:async o=>{window.__share=o},configurable:true})});
+ await hush(p);await p.click('#p-xCopy');eq(await said(p,/^نُسخ/),'نُسخ نص الخطة: ١٧ صفًا. الصقه في الواتساب أو في أي مكان.');const t=await p.evaluate(()=>window.__clip);eq(t,await p.evaluate(()=>Plans.plainText(Plans.plan)));
+ const L=t.split('\n');eq([L[0],L[1],L[2]],['*خطة التثبيت*','الحزب (٥١)','']);ok(/^١\) من الفتح( ١)? إلى الفتح ١٧$/.test(L[3]),L[3]);ok(/^٥\) من .+ إلى .+ — الإنجاز ٢٩٫٤١٪$/.test(L[7]),L[7]);eq(L.length,20);
+ await hush(p);await p.click('#p-xShare');await said(p,/^شاركت نص الخطة\.$/);eq(await p.evaluate(()=>window.__share.text),t);noErr(p);await close(p)});
+await T('2.15 خطة طويلة تتوزع على صفحات: أربعون صفًا في PDF بعدة صفحات، والصور في ملف مضغوط، ولا يضيع صف بين الصفحات',async()=>{const p=await page();await mk(p,GA('الجزء ٢٩',.5,'page'));const n=(await plan(p)).rows.length;eq(n,40,'عدد الصفوف');
+ const meta=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return{pages:r.pages.length,per:r.meta.perPage,d:PlanDraw.describe(Plans.plan,r.meta)}});ok(meta.pages>=2,'صفحة واحدة لأربعين صفًا');eq(meta.per.reduce((a,b)=>a+b,0),n,'صفوف ضائعة بين الصفحات');
+ ok(/الصفوف موزعة على الصفحات: .+، والرأس مختصر في الصفحات التالية\./.test(meta.d),meta.d);
+ await go(p,'p-export');let d=await download(p,'#p-xPdf');eq((await pdfPages(d.f)).length,meta.pages,'صفحات PDF');
+ await hush(p);d=await download(p,'#p-xPng');ok(/\.zip$/.test(d.name),d.name);const z=await JSZip.loadAsync(fs.readFileSync(d.f));eq(Object.keys(z.files).length,meta.pages,'الصور');await said(p,/فجُمعت الصور في ملف مضغوط\.$/);
+ noErr(p);await close(p)});
+await T('2.16 خطط كثيرة دفعة واحدة: «الأحزاب ٥١ إلى ٥٤» في PDF بأربع صفحات أو صور مضغوطة بأسمائها، والمستويات كل بهويته، والأخطاء مفهومة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-export');
+ await p.fill('#p-bUnits','الأحزاب ٥١ إلى ٥٤');await p.waitForTimeout(100);eq(await p.textContent('#p-bOut'),'ستُصنع ٤ خطط: الحزب ٥١، الحزب ٥٢، الحزب ٥٣، …');
+ await hush(p);let d=await download(p,'#p-bGo');eq(d.name,'خطة التثبيت - الأحزاب ٥١ إلى ٥٤.pdf');eq((await pdfPages(d.f)).length,4);await said(p,/فيه ٤ خطط في ٤ صفحات\.$/);
+ await p.check('[name=pbout][value=zip]');d=await download(p,'#p-bGo');const z=await JSZip.loadAsync(fs.readFileSync(d.f));const names=Object.keys(z.files).sort();eq(names.length,4);ok(names.includes('خطة التثبيت — الحزب (٥٢).png'),names.join('، '));
+ const dims=pngWH(Buffer.from(await z.file(names[0]).async('uint8array')));eq(dims,[1654,2339]);
+ await p.fill('#p-bUnits','الأحزاب ٦١');await hush(p);await p.click('#p-bGo');eq(await said(p,/^الأرقام/),'الأرقام بين ١ و٦٠.');
+ await p.fill('#p-bUnits','كلام');await hush(p);await p.click('#p-bGo');await said(p,/^اكتب نوع المقرر/);
+ eq(await p.evaluate(()=>['المستويات ١ إلى ٩','الأجزاء ٢٦ و٢٧','الأحزاب ٤١ - ٦٠'].map(t=>Plans.bunits(t).list.length)),[9,2,20]);
+ await mk(p,null,'free');await go(p,'p-export');await p.fill('#p-bUnits','الأحزاب ٥١ إلى ٥٢');await hush(p);await p.click('#p-bGo');await said(p,/^هذه الخطة لم تُملأ تلقائيًا/);
+ await mk(p,GS('المستوى ١'));await go(p,'p-export');await p.evaluate(()=>{window.__saved=[];Files.save=async(n,b)=>{window.__saved.push({n,b});return'downloaded'}});
+ await p.check('[name=pbout][value=zip]');await p.fill('#p-bUnits','المستويات ١ إلى ٣');await hush(p);await p.click('#p-bGo');await said(p,/فيه ٣ خطط/,60000);
+ const cols=await p.evaluate(async()=>{const z=await JSZip.loadAsync(window.__saved[0].b);const out=[];for(const n of Object.keys(z.files).sort()){const bm=await createImageBitmap(await z.files[n].async('blob'));
+  const c=document.createElement('canvas');c.width=40;c.height=56;const g=c.getContext('2d');g.drawImage(bm,0,0,40,56);const d=g.getImageData(0,0,40,56).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const k=d.length/4;out.push({n,c:[r/k,gg/k,b/k]})}return out});
+ eq(cols.length,3);ok(cols.every(x=>/^خطة المراجعة — المستوى (الأول|الثاني|الثالث)\.png$/.test(x.n)),cols.map(x=>x.n).join('، '));
+ const dist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);ok(dist(cols[0].c,cols[1].c)>6&&dist(cols[1].c,cols[2].c)>6&&dist(cols[0].c,cols[2].c)>6,'المستويات بهوية واحدة: '+JSON.stringify(cols.map(x=>x.c.map(Math.round))));
+ noErr(p);await close(p)});
+await T('2.17 ملف الخطة: يُحفظ ويُفتح على جهاز جديد من «خطة جديدة»، والملفات الغريبة تُرفض، والتسمية، والنسخ، والحذف بتأكيد',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-file');eq(await p.inputValue('#p-fname'),'خطة التثبيت — الحزب (٥١)');
+ const d=await download(p,'#p-fSave');eq(d.name,'خطة التثبيت — الحزب (٥١).json');const o=JSON.parse(fs.readFileSync(d.f,'utf8'));eq([o.app,o.kind,o.v,o.plan.rows.length],['muin','plan',1,17]);
+ const q=await page();await go(q,'p-new');ok(await q.isVisible('#p-openFile'),'لا زر لفتح ملف في «خطة جديدة»');await hush(q);await q.setInputFiles('#p-fFile',d.f);eq(await said(q,/^فُتحت/),'فُتحت الخطة «خطة التثبيت — الحزب (٥١)» وأُضيفت إلى خططك.');
+ eq(await cur(q),'p-hub');eq((await q.evaluate(()=>Plans.load().list)).length,1);eq((await plan(q)).rows,o.plan.rows,'الصفوف بعد الفتح');
+ const bad1=path.join(FX,'bad1.json'),bad2=path.join(FX,'bad2.json');fs.writeFileSync(bad1,'{"app":"x","kind":"plan"}');fs.writeFileSync(bad2,'ليس ملفًا');
+ for(const f of [bad1,bad2]){await go(q,'p-file');await hush(q);await q.setInputFiles('#p-fFile',f);eq(await said(q,/^هذا الملف/),'هذا الملف ليس ملف خطة من مُعين المعلّم.')}
+ eq((await q.evaluate(()=>Plans.load().list)).length,1,'أُضيف ملف غريب');noErr(q);await close(q);
+ await p.fill('#p-fname','خطة أحمد');await p.waitForTimeout(600);let pl=await plan(p);eq([pl.name,pl.autoName],['خطة أحمد',false]);await go(p,'p-list');eq(await p.textContent('#p-planList li:first-child b'),'خطة أحمد');
+ await go(p,'p-file');await p.fill('#p-fname','');await p.waitForTimeout(600);pl=await plan(p);eq([pl.name,pl.autoName],['خطة التثبيت — الحزب (٥١)',true]);
+ await hush(p);await p.click('#p-fDup');eq(await said(p,/^نُسخت/),'نُسخت الخطة، وأنت الآن في النسخة: خطة التثبيت — الحزب (٥١) (نسخة). غيّر مقررها من «املأ الصفوف تلقائيًا».');eq((await p.evaluate(()=>Plans.load().list)).length,2);
+ const id=(await plan(p)).id;await go(p,'p-file');await hush(p);await p.click('#p-fDel');await said(p,/اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.textContent('#p-fDel'),'تأكيد: احذف الخطة نهائيًا');eq((await p.evaluate(()=>Plans.load().list)).length,2,'حُذفت من الضغطة الأولى');
+ await hush(p);await p.click('#p-fDel');await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>localStorage.getItem('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
+ noErr(p);await close(p)});
+await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، وآخر تعديل لا يضيع، و«تابع عملك» في الرئيسية يفتح آخر خطة، والقائمة تفتح أي خطة',async()=>{const p=await page();
+ await mk(p,GM('الحزب ٥١'));await mk(p,GS('المستوى ٨'));await go(p,'p-head');await p.fill('#p-title','خطة مراجعة محمد');await p.reload();await ready(p);
+ const L=await p.evaluate(()=>Plans.load().list.map(x=>x.name));eq(L.length,2);ok(L.includes('خطة مراجعة محمد — المستوى الثامن'),L.join('، '));
+ eq(await p.textContent('#homePlan'),'خطة مراجعة محمد — المستوى الثامن · ١٠ دروس');await p.click('#homePlanBtn');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة مراجعة محمد — المستوى الثامن');
+ await go(p,'p-list');eq(await p.$$eval('#p-planList li',l=>l.length),2);ok(/^عندك خطتان\./.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
+ await p.click('#p-planList li:nth-child(2) button');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة التثبيت — الحزب (٥١)');noErr(p);await close(p)});
+await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const idA=(await plan(p)).id;await mk(p,GS('المستوى ٨'));const idB=(await plan(p)).id;
+ await go(p,'s-backup');ok(/ وخطتان /.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));const d=await download(p,'#bkSave');
+ const z=await JSZip.loadAsync(fs.readFileSync(d.f));const all=(await Promise.all(Object.keys(z.files).filter(n=>!z.files[n].dir&&/\.json$/.test(n)).map(n=>z.file(n).async('string')))).join('\n');ok(all.includes('muin-plan-'+idA)&&all.includes('muin-plan-'+idB),'الخطط ليست في النسخة');
+ await p.evaluate(([a,b])=>{Plans.open(a);Plans.plan.title='عنوان أحدث';Plans.save();localStorage.removeItem('muin-plan-'+b);const i=JSON.parse(localStorage.getItem('muin-plans'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;localStorage.setItem('muin-plans',JSON.stringify(i))},[idA,idB]);
+ await p.reload();await ready(p);eq((await p.evaluate(()=>Plans.load().list)).length,1);
+ await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',d.f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ وخطتان /.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
+ await Promise.all([p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),p.click('#bkMerge')]);await ready(p);
+ const msg=await said(p,/^اكتملت الاستعادة/);ok(/أُضيفت خطة واحدة/.test(msg)&&!/حُدّثت/.test(msg),msg);
+ const r=await p.evaluate(([a,b])=>{const A=JSON.parse(localStorage.getItem('muin-plan-'+a)),B=JSON.parse(localStorage.getItem('muin-plan-'+b));return{n:Plans.load().list.length,ta:A&&A.title,tb:B&&B.title,rb:B&&B.rows.length}},[idA,idB]);
+ eq(r,{n:2,ta:'عنوان أحدث',tb:'خطة المراجعة',rb:10});noErr(p);await close(p)});
+await T('2.20 التراجع حين لا شيء يُتراجع عنه، والدليل يشرح أول خطة، و«عن التطبيق» يذكر مصدر ترقيم الصفحات والأحزاب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');
+ await hush(p);await p.click('#p-undo');eq(await said(p,/^لا شيء/),'لا شيء للتراجع عنه.');
+ const g=await p.textContent('#s-guide');ok(/أول خطة حفظ أو مراجعة/.test(g)&&/«خطة جديدة»/.test(g)&&/تثبيت الحزب ٥٣/.test(g)&&/Alt\+4/.test(g),'الدليل');
+ const a=await p.textContent('#s-about');ok(/quran-meta/.test(a)&&/MIT/.test(a),'عن التطبيق');noErr(p);await close(p)});
+
+/* ===== ٣. جودة التصميم ===== */
+const CASES=[{name:'١٧ صفًا',g:GM('الحزب ٥١')},{name:'١١ صفًا',g:GM('الجزء ٢٦')},{name:'بالعرض',g:GS('المستوى ٨'),look:{orient:'landscape'}},{name:'أربعون صفًا',g:GA('الجزء ٢٩',.5,'page')},
+ {name:'رأس كامل وأعمدة كثيرة',g:GM('الحزب ٥٣'),info:[{k:'اسم الطالب',v:''},{k:'الحلقة',v:'حلقة الفاروق'},{k:'المعلّم',v:''}],add:['day','date'],push:[{t:'check',name:'تم'}],sched:{start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',off:[]}},
+ {name:'ملاحظات وعنوان فاصل',g:GM('الحزب ٥١'),notes:{1:'يراجع مع والده قبل الحصة',4:'تسميع على الشيخ مع التجويد'},head:'الأسبوع الأول'},{name:'جدول حر',g:null,kind:'free',fill:true}];
+async function qa(p,cases,keys){return p.evaluate(async([cases,keys])=>{await PlanCore.init();const out=[];const inter=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2;
+ for(const cs of cases){if(!(await Plans.create(cs.g,cs.kind)))return'تعذّر إنشاء '+cs.name;const base=JSON.parse(JSON.stringify(Plans.plan));
+  if(cs.info)base.info=cs.info;if(cs.add)cs.add.slice().reverse().forEach(t=>base.cols.splice(1,0,{id:'q'+t,t}));if(cs.push)cs.push.forEach(c=>base.cols.push(Object.assign({id:'q'+c.t},c)));if(cs.sched)base.sched=cs.sched;
+  if(cs.notes)Object.entries(cs.notes).forEach(([i,v])=>{const r=base.rows[+i];r.c=r.c||{};r.c.x=v});if(cs.head)base.rows.splice(6,0,{head:cs.head});
+  if(cs.fill)base.rows.forEach((r,i)=>{r.c={a:'أحمد بن خالد',b:['الملك','القلم','الحاقة'][i%3],x:i%2?'ممتاز':''}});
+  for(const id of keys){const pl=JSON.parse(JSON.stringify(base));pl.look.id=id;Object.assign(pl.look,cs.look||{});const r=await PlanDraw.render(pl),m=r.meta,c=m.content,s=m.s;
+   const bx=m.boxes,ov=[];for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++)if(inter(bx[i],bx[j]))ov.push(bx[i].k+'×'+bx[j].k);
+   const outB=bx.filter(b=>b.x0<c.x0-2||b.x1>c.x1+2||b.y0<c.y0-12*s||b.y1>c.foot+2).map(b=>b.k);
+   out.push({cs:cs.name,id,n:m.look.n,w:PlanDraw.check(pl,m),ov,outB,pages:r.pages.length,sum:m.perPage.reduce((a,b)=>a+b,0),rows:pl.rows.length,rhcm:m.rh/(m.W/(m.W>m.H?29.7:21)),land:m.W>m.H,mode:m.mode,fs:m.fs/s})}}
+ return out},[cases,keys])}
+await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
+ const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
+ for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
+  if(x.sum!==x.rows)bad.push(tag+'صفوف ضائعة '+x.sum+'/'+x.rows);if(x.rows<=18&&x.pages!==1)bad.push(tag+x.pages+' صفحات');if(x.rows<=18&&x.rhcm<.9)bad.push(tag+'الصف '+x.rhcm.toFixed(2)+' سم');
+  if(x.rows>18&&x.rhcm<.85)bad.push(tag+'الصف '+x.rhcm.toFixed(2)+' سم');if(x.cs==='بالعرض'&&!x.land)bad.push(tag+'ليست بالعرض');if(x.fs<26)bad.push(tag+'خط '+x.fs.toFixed(0))}
+ ok(!bad.length,bad.length+' مشكلة: '+bad.slice(0,8).join(' | '));noErr(p);await close(p)});
+await T('3.2 التباين في الهويات كلها: عنوان الجدول، ونصه على الأبيض وعلى الصفوف الملوّنة، وشارة الإنجاز، والعنوان الرئيسي',async()=>{const p=await page();
+ const r=await p.evaluate(()=>PlanDraw.KEYS.map(k=>{const T=PlanDraw.look({look:{id:k},rows:[],cols:[]}),c=PlanDraw.cr;return{n:T.n,head:c(T.head,T.main),ink:c(T.ink,T.paper),soft:c(T.ink,T.soft),pill:c(T.pillT,T.pill),title:c(T.main,T.paper)}}));
+ const bad=r.filter(x=>x.head<4.5||x.ink<7||x.soft<7||x.pill<4.5||x.title<4.5).map(x=>x.n+' '+JSON.stringify(Object.fromEntries(Object.entries(x).map(([k,v])=>[k,typeof v==='number'?+v.toFixed(2):v]))));ok(!bad.length,bad.join(' | '));await close(p)});
+await T('3.3 الهويات متمايزة فعلًا: اثنا عشر اسمًا وإطارًا مختلفًا، وألوان رئيسية متباعدة، وصفحات تختلف للعين، والإطار مرسوم في الهامش، والخلفية ظاهرة في الفراغ',async()=>{const p=await page();
+ const r=await p.evaluate(async()=>{await PlanCore.init();const K=PlanDraw.KEYS,L=K.map(k=>PlanDraw.LOOKS[k]);const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  await Plans.create(null,'free');const base=JSON.parse(JSON.stringify(Plans.plan));const thumbs=[],frame=[],bg=[];
+  for(const k of K){const pl=JSON.parse(JSON.stringify(base));pl.look.id=k;const R=await PlanDraw.render(pl),m=R.meta,cv=R.pages[0],W=cv.width,H=cv.height,g=cv.getContext('2d'),T=m.look,pp=hex(T.paper);
+   const d=g.getImageData(0,0,W,H).data,dif=(x,y)=>{const i=(y*W+x)*4;return Math.abs(d[i]-pp[0])+Math.abs(d[i+1]-pp[1])+Math.abs(d[i+2]-pp[2])};
+   let n=0,t=0;for(let y=30;y<H-30;y+=3)for(let x=30;x<m.content.x0-8;x+=3){t++;if(dif(x,y)>30)n++}frame.push(n/t);
+   const tb=m.boxes.find(b=>b.k==='table');n=0;t=0;for(let y=Math.round(tb.y1+40);y<m.content.foot-40;y+=3)for(let x=Math.round(m.content.x0+20);x<m.content.x1-20;x+=3){t++;if(dif(x,y)>8)n++}bg.push(t?n/t:0);
+   const c=document.createElement('canvas');c.width=24;c.height=34;c.getContext('2d').drawImage(cv,0,0,24,34);thumbs.push(Array.from(c.getContext('2d').getImageData(0,0,24,34).data))}
+  let minT=1e9,pairT='';for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){let s=0;for(let q=0;q<thumbs[i].length;q+=4)s+=Math.abs(thumbs[i][q]-thumbs[j][q])+Math.abs(thumbs[i][q+1]-thumbs[j][q+1])+Math.abs(thumbs[i][q+2]-thumbs[j][q+2]);s/=thumbs[i].length/4;if(s<minT){minT=s;pairT=L[i].n+'/'+L[j].n}}
+  const lab=h=>{const[r,g,b]=hex(h).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});const X=(r*.4124+g*.3576+b*.1805)/.95047,Y=r*.2126+g*.7152+b*.0722,Z=(r*.0193+g*.1192+b*.9505)/1.08883;const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;return[116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))]};
+  let minC=1e9,pairC='';for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const a=lab(L[i].main),b=lab(L[j].main),s=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(s<minC){minC=s;pairC=L[i].n+'/'+L[j].n}}
+  return{names:L.map(x=>x.n),frames:L.map(x=>x.frame),minT,pairT,minC,pairC,frame:frame.map((v,i)=>[L[i].n,+v.toFixed(4)]),bg:bg.map((v,i)=>[L[i].n,+v.toFixed(4)])}});
+ eq(new Set(r.names).size,12,'أسماء مكررة');ok(r.names.every(n=>/^[؀-ۿ]+$/.test(n)),r.names.join('،'));eq(new Set(r.frames).size,12,'إطارات مكررة');
+ ok(r.minC>=20,'لونان رئيسيان متقاربان (فرق اللون ΔE): '+r.pairC+' '+r.minC.toFixed(1));ok(r.minT>=6,'هويتان متشابهتان للعين: '+r.pairT+' '+r.minT.toFixed(1));
+ const nf=r.frame.filter(([,v])=>v<.01);ok(!nf.length,'إطار غير ظاهر في الهامش: '+JSON.stringify(nf));const nb=r.bg.filter(([,v])=>v<.002);ok(!nb.length,'خلفية غير ظاهرة: '+JSON.stringify(nb));noErr(p);await close(p)});
+await T('3.4 النص الطويل لا يخرج عن خانته دون تنبيه: ملاحظة طويلة جدًا وعنوان طويل جدًا يُعلَن عنهما في الفحص، وصفحة عريضة بأعمدة كثيرة تقترح الاتجاه بالعرض',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));
+ const w=await p.evaluate(async()=>{const pl=JSON.parse(JSON.stringify(Plans.plan));pl.rows[1].c={x:'يراجع '.repeat(70)};pl.title='خطة التثبيت والمراجعة والتسميع '.repeat(4);const r=await PlanDraw.render(pl);return PlanDraw.check(pl,r.meta)});
+ ok(w.some(x=>/^نص الصف ٢ في عمود «الملاحظات» أطول من الخانة\.$/.test(x)),w.join(' | '));
+ const w2=await p.evaluate(async()=>{const pl=JSON.parse(JSON.stringify(Plans.plan));for(let i=0;i<9;i++)pl.cols.push({id:'z'+i,t:'text',name:'عمود إضافي طويل الاسم '+i});pl.rows.forEach(r=>{r.c=r.c||{};for(let i=0;i<9;i++)r.c['z'+i]='نص طويل في الخانة'});const r=await PlanDraw.render(pl);return PlanDraw.check(pl,r.meta)});
+ ok(w2.some(x=>/الاتجاه بالعرض/.test(x)||/أطول من الخانة/.test(x)||/صغُر ليتسع/.test(x)),w2.join(' | '));
+ await go(p,'p-hub');await p.evaluate(()=>{Plans.plan.rows[1].c={x:'يراجع '.repeat(70)};Plans.save()});await hush(p);await p.click('#p-descBtn');ok(/تنبيهات: .*نص الصف ٢ في عمود «الملاحظات» أطول من الخانة/.test(await said(p,/^صفحة واحدة/)),'الفحص المسموع لا يذكر النص الطويل');
+ noErr(p);await close(p)});
+await T('3.5 الوصف المسموع يصف الصفحة كما هي: الهوية والإطار والخلفية والخطوط، والرأس، والجدول بأعمدته، وارتفاع الصف بالسنتيمتر، ومواضع الإنجاز',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));
+ const d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)});
+ ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: البسملة، ثم شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
+ ok(/ثم جدول من ١٧ صفًا، أعمدته من اليمين: .+\. ارتفاع الصف نحو [٠-٩]+٫?[٠-٩]* سم/.test(d),d);ok(/الإنجاز مكتوب في الصفوف ٥ و١٠ و١٥ و١٧\./.test(d),d);ok(/عمود «الملاحظات» عرضه نحو [٠-٩٫]+ سم، وفيه خطوط منقّطة للكتابة باليد/.test(d),d);
+ noErr(p);await close(p)});
+
+await browser.close();
+const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
+const md='# نتائج اختبارات الخطط\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
+fs.writeFileSync(path.join(__dirname,'results-plans.md'),md);console.log('\n'+md);process.exit(fail?1:0)})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});
