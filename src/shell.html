@@ -578,6 +578,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card" id="p-genPor"><label for="p-portion">المقرر</label><input type="text" id="p-portion" autocomplete="off" placeholder="مثل: الحزب ٥١" aria-describedby="p-porHint p-porOut">
   <p class="hint" id="p-porHint">حزب أو جزء أو صفحات أو سور أو مدى، مثل: الحزب ٥١، الجزء ٢٦، جزء عم، الأحزاب ٥٧ و٥٩ و٦٠، المستوى ٨ (آخر ثمانية أحزاب)، من الملك إلى الناس.</p>
   <p class="hint" id="p-porOut"></p></div>
+ <div class="card" id="p-gOrder"><fieldset class="opts two"><legend>يبدأ الطالب</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> <span id="p-ordF">من أول المقرر</span></label><label class="opt"><input type="radio" name="pord" value="rev"> <span id="p-ordR">من آخره، مثل البدء بالناس</span></label></fieldset><p class="hint">والصفحات الزائدة، والدرس الناقص في المقدار الثابت، بترتيب حفظ الطالب: «الأولى» أول ما يحفظه.</p></div>
  <div class="card" id="p-gMadd"><p class="hint">طريقة الشيخ محمد الحوطي رحمه الله: يُقسم المقرر مقاطع، ويبدأ الطالب بآخرها، ثم يرجع مقطعًا مقطعًا ويربط ما بعده، ثم يختم بالمقرر كاملًا.</p>
   <label for="p-mUnit">طول المقطع</label><select id="p-mUnit"><option value="auto">تلقائي: صفحتان في الحزب، وخمس صفحات في الجزء</option><option value="1">صفحة</option><option value="2">صفحتان</option><option value="3">٣ صفحات</option><option value="4">٤ صفحات</option><option value="5">٥ صفحات</option></select>
   <label for="p-mSegs">المقاطع</label><textarea id="p-mSegs" rows="6" aria-describedby="p-mSegsHint"></textarea>
@@ -591,7 +592,6 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
   <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>
  <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
- <div class="card" id="p-gOrder"><fieldset class="opts two"><legend>ترتيب الدروس</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> من أول المقرر</label><label class="opt"><input type="radio" name="pord" value="rev"> من آخره، مثل البدء بالناس</label></fieldset></div>
  <div class="card"><label for="p-gMs">الإنجاز يُكتب</label><select id="p-gMs"></select>
   <fieldset class="opts two"><legend>عند التطبيق</legend><label class="opt"><input type="radio" name="pmode" value="replace" checked> استبدل الصفوف الحالية</label><label class="opt"><input type="radio" name="pmode" value="append"> أضفها بعد الصفوف الحالية</label></fieldset>
   <button type="button" class="tonal" id="p-genPrev">اقرأ الصفوف قبل التطبيق</button>

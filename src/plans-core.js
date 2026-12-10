@@ -106,7 +106,7 @@ const PlanCore=(()=>{
   const pat=o.pattern||maddPattern(segs.length,o.halves);return{segs,rows:pat.map(([i,j])=>({a:segs[i-1][0],b:segs[j-1][1],seg:[i,j]})),u}}
  const LET='أبجدهوزحطيكلمنسعفصقرشتثخذضظغ';
  const segName=i=>LET[i-1]||QAR(i);
- /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأخيرة ---------- */
+ /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأولى أو الأخيرة بترتيب حفظ الطالب ---------- */
  function unitsOf(a,b){const U=[a];for(let p=pageOf(a)+1;p<=pageOf(b);p++)U.push(pStart(p));
   if(U.length>1&&!isPS(a)&&tpages(a,U[1]-1)<.5)U.splice(1,1);
   if(U.length>1&&!isPE(b)&&tpages(U[U.length-1],b)<.5)U.pop();return U}
@@ -120,23 +120,32 @@ const PlanCore=(()=>{
  function snapSurah(k,lim){const s=surahOf(k);if(SS[s-1]===k)return k;const prev=SS[s-1],next=s<114?SS[s]:null;let best=k,bd=lim;
   const dp=pages(prev,k-1);if(dp<=bd){bd=dp;best=prev}if(next!=null){const dn=pages(k,next-1);if(dn<bd){bd=dn;best=next}}return best}
  function split(blocks,n,o={}){const sz=blocks.map(([a,b])=>pages(a,b)),c=share(sz,n),out=[];
+  /* «الزائد في الدروس الأولى أو الأخيرة» بترتيب الدروس نفسه: إن بدأ الطالب من آخر المقرر صار أول دروسه آخرَ المقرر في المصحف */
+  const xs=(o.extra==='start')!==!!o.reverse;
   blocks.forEach(([a,b],i)=>{const U=unitsOf(a,b),m=c[i];let R;
-   if(U.length<m)R=cutLen(a,b,m);else{const q=Math.floor(U.length/m),r=U.length%m,S=[];let at=0;for(let j=0;j<m;j++){S.push(U[at]);at+=q+((o.extra==='start'?j<r:j>=m-r)?1:0)}
+   if(U.length<m)R=cutLen(a,b,m);else{const q=Math.floor(U.length/m),r=U.length%m,S=[];let at=0;for(let j=0;j<m;j++){S.push(U[at]);at+=q+((xs?j<r:j>=m-r)?1:0)}
     let st=S.slice(1);if(o.snap)st=st.map(k=>snapSurah(k,o.snapLim||.4));st=[...new Set(st)].filter(k=>k>a&&k<=b).sort((x,y)=>x-y);
     const P=[a,...st,b+1];R=P.slice(0,-1).map((s,j)=>[s,P[j+1]-1])}
    out.push(...R)});
   return o.reverse?out.reverse():out}
  /* ---------- مقدار ثابت لكل درس ---------- */
- function byAmount(blocks,amt,unit,o={}){const out=[];amt=Math.max(.05,+amt||1);
-  for(const[a,b]of blocks){
-   if(unit==='ayah'){const n=Math.max(1,Math.round(amt));for(let s=a;s<=b;s+=n)out.push([s,Math.min(b,s+n-1)])}
-   else if(unit==='surah'){const n=Math.max(1,Math.round(amt));let s=a;while(s<=b){let e=s,c=0;while(e<=b&&c<n){const sr=surahR(surahOf(e));e=Math.min(b,sr[1])+1;c++}out.push([s,e-1]);s=e}}
-   else if(unit==='rub'){const n=Math.max(1,Math.round(amt));const cut=[...RB].filter(k=>k>a&&k<=b);const P=[a,...cut.filter((_,i)=>(i+1)%n===0),b+1];
-    const pp=[...new Set(P)].sort((x,y)=>x-y);for(let i=0;i+1<pp.length;i++)out.push([pp[i],pp[i+1]-1])}
-   else{if(amt>=1&&Math.abs(amt-Math.round(amt))<1e-9){const U=unitsOf(a,b),n=Math.round(amt);const P=[];for(let i=0;i<U.length;i+=n)P.push(U[i]);P.push(b+1);
-     for(let i=0;i+1<P.length;i++){if(i===P.length-2&&P.length>2&&pages(P[i],b)<n/2){out[out.length-1][1]=b;break}out.push([P[i],P[i+1]-1])}}
-    else{const per=Math.max(1,Math.round(pages(a,b)/amt));out.push(...cutLen(a,b,per))}}}
-  return o.reverse?out.reverse():out}
+ function byAmount(blocks,amt,unit,o={}){const out=[],rv=!!o.reverse;amt=Math.max(.05,+amt||1);
+  /* من آخر المقرر يُعدّ المقدار من آخره، فيأتي الدرس الناقص آخرَ الدروس لا أولها */
+  for(const[a,b]of rv?blocks.slice().reverse():blocks){const R=[];const fin=F=>R.push(...(rv?F.reverse():F));
+   if(unit==='ayah'){const n=Math.max(1,Math.round(amt));if(rv)for(let e=b;e>=a;e-=n)R.push([Math.max(a,e-n+1),e]);else for(let s=a;s<=b;s+=n)R.push([s,Math.min(b,s+n-1)])}
+   else if(unit==='surah'){const n=Math.max(1,Math.round(amt));
+    if(rv){let e=b;while(e>=a){let s=e,c=0;while(s>=a&&c<n){s=Math.max(a,surahR(surahOf(s))[0])-1;c++}R.push([s+1,e]);e=s}}
+    else{let s=a;while(s<=b){let e=s,c=0;while(e<=b&&c<n){e=Math.min(b,surahR(surahOf(e))[1])+1;c++}R.push([s,e-1]);s=e}}}
+   else if(unit==='rub'){const n=Math.max(1,Math.round(amt));const cut=[...RB].filter(k=>k>a&&k<=b),m=cut.length;
+    const pp=[...new Set([a,...cut.filter((_,i)=>rv?(m-i)%n===0:(i+1)%n===0),b+1])].sort((x,y)=>x-y);const F=[];for(let i=0;i+1<pp.length;i++)F.push([pp[i],pp[i+1]-1]);fin(F)}
+   else{if(amt>=1&&Math.abs(amt-Math.round(amt))<1e-9){const U=unitsOf(a,b),n=Math.round(amt),L=U.length;
+     if(rv){const P=[a];for(let i=1;i<L;i++)if((L-i)%n===0)P.push(U[i]);P.push(b+1);const F=[];for(let i=0;i+1<P.length;i++)F.push([P[i],P[i+1]-1]);
+      if(F.length>1&&pages(F[0][0],F[0][1])<n/2){F[1][0]=F[0][0];F.shift()}fin(F)}
+     else{const P=[];for(let i=0;i<L;i+=n)P.push(U[i]);P.push(b+1);
+      for(let i=0;i+1<P.length;i++){if(i===P.length-2&&P.length>2&&pages(P[i],b)<n/2){R[R.length-1][1]=b;break}R.push([P[i],P[i+1]-1])}}}
+    else fin(cutLen(a,b,Math.max(1,Math.round(pages(a,b)/amt))))}
+   out.push(...R)}
+  return out}
  /* ---------- الفحص: أخطاء المواضع والفجوات والتداخل ---------- */
  function validate(rows,o={}){const out=[];let prev=null;
   rows.forEach((r,i)=>{if(r.head)return;const n=QAR(i+1);if(r.a==null||r.b==null){if(o.needPos)out.push('الصف '+n+': لم يُحدَّد من أين وإلى أين.');return}

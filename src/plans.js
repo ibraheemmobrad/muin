@@ -253,9 +253,14 @@ let segAuto='';
 const MSO=[['auto','تلقائي'],['1','في كل درس'],['2','كل درسين'],['3','كل ٣ دروس'],['4','كل ٤ دروس'],['5','كل ٥ دروس'],['6','كل ٦ دروس'],['7','كل ٧ دروس'],['10','كل ١٠ دروس'],['9999','في آخر درس فقط'],['0','لا يُكتب']];
 function fillMs(sel,v){sel.innerHTML='';MSO.forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t;sel.append(o)});sel.value=MSO.some(x=>x[0]===String(v))?String(v):'auto'}
 function genShow(){const t=chk('pgen');$('gMadd').hidden=t!=='madd';$('gSplit').hidden=t!=='split';$('gAmount').hidden=t!=='amount';$('gList').hidden=t!=='list';$('genPor').hidden=t==='list';$('gOrder').hidden=t==='madd'||t==='list';$('genList').hidden=true}
-function porCheck(){const t=chk('pgen');if(t==='list'){$('porOut').textContent='';return}const v=$('portion').value.trim();if(!v){$('porOut').textContent='';return}const p=PlanCore.portion(v);
+/* «يبدأ الطالب» بأسماء المقرر نفسه: من أوله (الزلزلة) أو من آخره (الناس) */
+function ordNames(p){const ok=p&&!p.error&&p.blocks&&p.blocks.length;let f='',e='';if(ok)[f,e]=PlanCore.rangeTxt(p.blocks[0][0],p.blocks[p.blocks.length-1][1],{});
+ $('ordF').textContent=ok?'من أول المقرر: '+f:'من أول المقرر';$('ordR').textContent=ok?'من آخره: '+e:'من آخره، مثل البدء بالناس'}
+function porCheck(){const t=chk('pgen');if(t==='list'){$('porOut').textContent='';ordNames(null);return}const v=$('portion').value.trim();if(!v){$('porOut').textContent='';ordNames(null);return}const p=PlanCore.portion(v);ordNames(p);
  if(p.error){$('porOut').textContent=p.error;return}const pg=p.blocks.reduce((s,[a,b])=>s+PlanCore.pages(a,b),0);
- $('porOut').textContent=(p.level?PlanCore.levelTitle(p.level)+': ':'')+p.label+'، '+p.blocks.map(([a,b])=>{const[f,e]=PlanCore.rangeTxt(a,b,{});return f===e?'سورة '+f:'من '+f+' إلى '+e}).join('، ')+'، نحو '+nPages(Math.max(1,Math.round(pg)))+'.';
+ /* المقرر المكتوب مدىً («من الزلزلة إلى الناس») لا يُقرأ مرتين */
+ const bt=p.blocks.map(([a,b])=>{const[f,e]=PlanCore.rangeTxt(a,b,{});return f===e?'سورة '+f:'من '+f+' إلى '+e}).join('، ');
+ $('porOut').textContent=(p.level?PlanCore.levelTitle(p.level)+': ':'')+(p.label===bt?'':p.label+'، ')+bt+'، نحو '+nPages(Math.max(1,Math.round(pg)))+'.';
  if(t==='madd')reseg(false)}
 function reseg(force){const v=$('portion').value.trim(),p=PlanCore.portion(v);if(p.error||p.blocks.length!==1){if(force)announce(p.error||'المد والجزر يحتاج مقررًا متصلًا.');return}
  if(!force&&$('mSegs').value.trim()&&$('mSegs').value.trim()!==segAuto.trim())return;const u=$('mUnit').value,r=PlanCore.madd(p.blocks[0][0],p.blocks[0][1],{u:u==='auto'?undefined:+u});
@@ -270,8 +275,13 @@ R['p-gen']=genUI;App.on('p-gen',genUI);
 document.querySelectorAll('[name=pgen]').forEach(r=>r.onchange=()=>{genShow();porCheck();const t=chk('pgen');announce(t==='madd'?'المد والجزر: اكتب المقرر، وتُحسب المقاطع تلقائيًا.':t==='split'?'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.':t==='amount'?'مقدار ثابت: اكتب المقرر والمقدار لكل درس.':'مقاطع تكتبها: كل درس في سطر.')});
 let porT;$('portion').addEventListener('input',()=>{clearTimeout(porT);porT=setTimeout(porCheck,350)});$('portion').addEventListener('change',()=>{clearTimeout(porT);porCheck()});
 $('mUnit').onchange=()=>{reseg(true)};$('mReseg').onclick=()=>reseg(true);
+/* القائمة المعاينة: كل درس بمقداره، فيُعرف أين وقعت الصفحات الزائدة */
+function prevList(r){const ol=$('genList');ol.innerHTML='';r.rows.forEach(x=>{const li=document.createElement('li');const[f,e]=PlanCore.rangeTxt(x.a,x.b,plan.look);li.textContent=(f===e?'سورة '+f:'من '+f+' إلى '+e)+'، '+PlanCore.amountTxt(x.a,x.b);ol.append(li)});ol.hidden=false}
 $('genPrev').onclick=async()=>{await PlanCore.init();const g=genRead(),r=generate(g);const ol=$('genList');ol.innerHTML='';if(r.error){ol.hidden=true;announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}
- r.rows.forEach(x=>{const li=document.createElement('li');const[f,e]=PlanCore.rangeTxt(x.a,x.b,plan.look);li.textContent=f===e?'سورة '+f:'من '+f+' إلى '+e;ol.append(li)});ol.hidden=false;announce('ستُصنع '+nRows(r.rows.length)+'، '+sumRows(r.rows)+' القائمة كاملة بعد هذا الزر.')};
+ prevList(r);announce('ستُصنع '+nRows(r.rows.length)+'، '+sumRows(r.rows)+' القائمة كاملة بعد هذا الزر.')};
+/* لا تبقى قائمة معاينة قديمة: أي تغيير في الإعدادات يعيد حسابها بصمت */
+let prevT;const prevRe=()=>{clearTimeout(prevT);prevT=setTimeout(()=>{if($('genList').hidden||!PlanCore.ready())return;const r=generate(genRead());if(r.error){$('genList').hidden=true;return}prevList(r)},300)};
+$('gen').addEventListener('change',prevRe);$('gen').addEventListener('input',prevRe);
 $('genGo').onclick=async()=>{await PlanCore.init();const g=genRead(),r=generate(g);if(r.error){announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}
  snap('ملء الصفوف');const mode=chk('pmode');applyGen(plan,g,r,mode);save();App.back();
  announce('صُنعت '+nRows(r.rows.length)+(mode==='append'?' وأُضيفت بعد الصفوف السابقة':'')+' بطريقة '+GENN[g.type]+'، '+sumRows(r.rows)+' اضغط «صفها وافحصها» لتسمع وصف الصفحة.')};
