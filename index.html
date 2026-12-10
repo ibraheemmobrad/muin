@@ -355,12 +355,26 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
 .status:empty,.status.gone{display:none}
 /* شريط التبويب السفلي */
-.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
-.tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;padding:4px}
-.tabbar button svg{width:26px;height:26px;padding:2px 10px;box-sizing:content-box;border-radius:14px}
+.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
+.tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(11px,3.3vw,13px);font-weight:600;padding:4px 1px;letter-spacing:-.2px}
+.tabbar button span{white-space:nowrap}
+.tabbar button svg{width:26px;height:26px;padding:2px clamp(4px,2vw,10px);box-sizing:content-box;border-radius:14px}
 .tabbar button[aria-current=page]{color:var(--main)}
 .tabbar button[aria-current=page] svg{background:color-mix(in srgb,var(--main) 16%,transparent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* الاختبارات: نص المصحف بخط المجمع للطلاب، ووضع الممتحن */
+.qtxt{font:400 30px/2.1 "KFGQPC HAFS Uthmanic Script",serif;color:var(--ink);text-align:center;margin:10px 0;overflow-wrap:anywhere}
+.xstage{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:18px 16px 22px;margin:0 0 14px;text-align:center;min-height:42vh;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.xstage:fullscreen{background:#fbf8ef;color:#1d2b26;padding:4vh 5vw;justify-content:center;overflow:auto}
+.xstage .xnum{color:var(--mute);font-weight:700;margin:0}.xstage:fullscreen .xnum{color:#55615c;font-size:2.4vh}
+.xstage .xq{font:400 calc(34px * var(--xs,1))/2.05 "KFGQPC HAFS Uthmanic Script",serif;margin:6px 0;overflow-wrap:anywhere}
+.xstage .xq.plain{font:700 calc(28px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
+.xstage:fullscreen .xq{font-size:calc(5.2vh * var(--xs,1))}.xstage:fullscreen .xq.plain{font-size:calc(4.4vh * var(--xs,1))}
+.xstage .xa{font:400 calc(26px * var(--xs,1))/2 "KFGQPC HAFS Uthmanic Script",serif;border-top:2px dashed var(--line);padding-top:10px;margin:8px 0 0;color:var(--main)}
+.xstage .xa.plain{font:700 calc(24px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
+.xstage:fullscreen .xa{font-size:calc(4vh * var(--xs,1));color:#0f5e46}
+.xstage .xref{font-weight:700;color:var(--main);margin:0}.xstage .xclock{font:800 56px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--main);margin:6px 0 0}
+.xstage .xclock.low{color:var(--danger)}.xstage:fullscreen .xclock{font-size:9vh}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -384,12 +398,14 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg></span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg></span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
+  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
  </ul>
  <h2 class="sec-title">تابع عملك</h2>
  <ul class="list">
   <li><button class="item" data-go="d-hub"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg></span><span class="tx"><b>آخر تصميم</b><small id="homeDoc"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button class="item" data-go="t-hub"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span class="tx"><b>آخر درس تجويد</b><small id="homeLesson"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button class="item" data-go="p-list" id="homePlanBtn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg></span><span class="tx"><b>آخر خطة</b><small id="homePlan"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button class="item" data-go="e-list" id="homeExamBtn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span class="tx"><b>آخر اختبار</b><small id="homeExam"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
  </ul>
  <ul class="list">
   <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 4"/><circle cx="12" cy="17.2" r=".9" fill="currentColor"/></svg></span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
@@ -907,6 +923,202 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card"><button type="button" class="block danger" id="p-fDel">احذف الخطة</button></div>
 </section>
 
+<!-- ================= الاختبارات ================= -->
+<section class="screen" id="e-list" data-title="الاختبارات" data-tab="exams" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px" id="e-listHint"></p>
+ <ol class="list" id="e-examList" aria-label="اختباراتي"></ol>
+ <button type="button" class="fab" data-go="e-new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> اختبار جديد</button>
+</section>
+
+<section class="screen" id="e-new" data-title="اختبار جديد" data-tab="exams" hidden>
+ <div class="card"><h2>اكتب الاختبار في سطر</h2>
+  <label for="e-quick">الاختبار المطلوب</label>
+  <input type="text" id="e-quick" autocomplete="off" placeholder="مثل: اختبار الحزب ٥٣، ٥ أسئلة" aria-describedby="e-quickHint">
+  <p class="hint" id="e-quickHint">أمثلة: «اختبار الحزب ٥٣، ٥ أسئلة»، «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، «ربط ٦ أسئلة من سورة الملك آيتين»، «٣ أسئلة من الحزب ٥٣ وسؤالان من الحزب ٥٤، ٤ نماذج». وبعدها تعدّل ما تشاء.</p>
+  <button type="button" class="block" id="e-quickGo">اصنع الاختبار</button></div>
+ <h2 class="sec-title" id="e-tplH">أو ابدأ من قالب</h2>
+ <ul class="list" aria-labelledby="e-tplH">
+  <li><button type="button" class="item" data-etpl="read"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span class="tx"><b>اختبار حفظ</b><small>«اقرأ من قوله تعالى» موزعة على المقرر بالتساوي</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-etpl="link"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></span><span class="tx"><b>اختبار ربط</b><small>ما الآية التي بعدها، وما الآية التي قبلها</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-etpl="contest"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg></span><span class="tx"><b>مسابقة منوعة</b><small>الأنواع كلها، وعدّاد للوقت في وضع الممتحن</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-etpl="surahs"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg></span><span class="tx"><b>أسئلة السور</b><small>أوائل السور وأواخرها، وترتيبها، وفي أي سورة الآية</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-etpl="blank"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><span class="tx"><b>اختبار تكتب أسئلته</b><small>سطر لكل سؤال، من رقم الآية أو من كلماتها</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" id="e-openFile"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tx"><b>افتح اختبارًا من ملف</b><small>ملف اختبار حفظته من مُعين المعلّم، على هذا الجهاز أو غيره</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+ </ul>
+</section>
+
+<section class="screen" id="e-hub" data-title="الاختبار" data-tab="exams" hidden>
+ <div class="card preview"><h2 id="e-name"></h2><p id="e-info"></p>
+  <canvas id="e-cv" width="827" height="1170" role="img" aria-label="معاينة ورقة الممتحن"></canvas>
+  <div class="grid3"><button type="button" class="tonal" id="e-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="e-pdf">نزّل PDF</button><button type="button" class="tonal" id="e-undo">تراجع</button></div>
+  <p class="hint" id="e-descOut" hidden></p>
+  <button type="button" class="block" id="e-start">ابدأ الاختبار: وضع الممتحن</button></div>
+ <h2 class="sec-title">الأسئلة</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="e-qs"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></span><span class="tx"><b>الأسئلة</b><small id="e-qsSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-gen"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg></span><span class="tx"><b>اصنع الأسئلة تلقائيًا</b><small>من المقرر، بالأنواع والصعوبة والمقدار</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-models"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span class="tx"><b>النماذج والطلاب</b><small id="e-modelsSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-text"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><span class="tx"><b>كتابة الأسئلة نصًا</b><small>كل سؤال في سطر</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+ </ul>
+ <h2 class="sec-title">الورقة والإخراج</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="e-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="e-headSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-cols"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></span><span class="tx"><b>الأعمدة</b><small id="e-colsSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-look"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-2 0-3 2-1 3-1a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></span><span class="tx"><b>الهوية والشكل</b><small id="e-lookSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-export"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="tx"><b>التنزيل والمشاركة</b><small>PDF، صورة، Word، نص للواتساب، ورقة لكل نموذج</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" data-go="e-file"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tx"><b>ملف الاختبار</b><small>الاسم والنسخ والحذف والحفظ ملفًا</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+ </ul>
+</section>
+
+<section class="screen" id="e-qs" data-title="الأسئلة" data-tab="exams" hidden>
+ <div class="card" id="e-qsModelBox" hidden><label for="e-qsModel">النموذج</label><select id="e-qsModel"></select></div>
+ <p class="hint" style="margin:0 8px 10px" id="e-qsHint"></p>
+ <ol class="list" id="e-qList" aria-label="أسئلة الاختبار" aria-describedby="e-qsHint"></ol>
+ <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="e-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="e-undo2">تراجع</button></div>
+ <button type="button" class="fab" id="e-addQ"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> سؤال جديد</button>
+</section>
+
+<section class="screen" id="e-q" data-title="السؤال" data-tab="exams" hidden>
+ <div class="card"><h2 id="e-qTitle"></h2>
+  <p class="qtxt" id="e-qShow" aria-hidden="true"></p>
+  <p class="hint" id="e-qSum"></p>
+  <div class="grid2"><button type="button" class="tonal" id="e-qSay">اسمع السؤال</button><button type="button" class="tonal" id="e-qAns">اسمع الجواب</button></div></div>
+ <div class="card" id="e-qBody">
+  <label for="e-qType">نوع السؤال</label><select id="e-qType"></select>
+  <div id="e-qfHead"><label for="e-qHead">نص العنوان الفاصل</label><input type="text" id="e-qHead" autocomplete="off" aria-describedby="e-qHeadHint"><p class="hint" id="e-qHeadHint">يفصل بين الأسئلة، مثل: القسم الثاني، ولا يُحسب سؤالًا.</p></div>
+  <div id="e-qfPos"><label for="e-qPos">الموضع</label><input type="text" id="e-qPos" autocomplete="off" aria-describedby="e-qPosHint"><p class="hint" id="e-qPosHint">اسم السورة ورقم الآية، مثل: الملك ١، أو كلمات من أول الآية.</p></div>
+  <div id="e-qfW"><label for="e-qW">عدد كلمات البداية</label><input type="number" id="e-qW" min="1" max="200" inputmode="numeric" aria-describedby="e-qWHint">
+   <div class="grid2"><button type="button" class="alt" id="e-qWm">قصّرها كلمة</button><button type="button" class="alt" id="e-qWp">أطِلها كلمة</button></div><p class="hint" id="e-qWHint"></p></div>
+  <div id="e-qfSurah"><label for="e-qSurah">السورة</label><input type="text" id="e-qSurah" autocomplete="off" placeholder="مثل: الملك"></div>
+  <fieldset class="opts two" id="e-qfDir"><legend>المطلوب</legend><label class="opt"><input type="radio" name="edir" value="next"> السورة التي بعدها</label><label class="opt"><input type="radio" name="edir" value="prev"> السورة التي قبلها</label></fieldset>
+  <div id="e-qfAmt"><label for="e-qAmt" id="e-qAmtL">المقدار</label><select id="e-qAmt"></select>
+   <div id="e-qAmtXBox" hidden><label for="e-qAmtX">المقدار مكتوبًا</label><input type="text" id="e-qAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر، أو الملك ١٠" aria-describedby="e-qAmtXHint"><p class="hint" id="e-qAmtXHint">عدد آيات أو أسطر، أو موضع يقف عنده الطالب.</p></div>
+   <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-qX"> يجوز أن يتجاوز آخر السورة</label></div>
+  <div id="e-qfFree"><label for="e-qQ">نص السؤال</label><textarea id="e-qQ" rows="3"></textarea><label for="e-qA">الجواب</label><input type="text" id="e-qA" autocomplete="off"></div>
+  <div id="e-qfNote"><label for="e-qNote">ملاحظة للممتحن</label><input type="text" id="e-qNote" autocomplete="off" placeholder="مثل: انتبه للمتشابه"></div></div>
+ <div class="card" id="e-qCells"><h2>خانات الورقة</h2><p class="hint">اترك الخانة فارغة لتُكتب تلقائيًا، أو اكتب ما تريد فيغلب.</p><div id="e-qCellBox"></div></div>
+ <div class="card"><div class="grid2"><button type="button" class="tonal" id="e-qPrev">السؤال السابق</button><button type="button" class="tonal" id="e-qNext">السؤال التالي</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qRep">ضع بديلًا له</button><button type="button" class="alt" id="e-qDup">كرّره</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qUp">انقله لأعلى</button><button type="button" class="alt" id="e-qDown">انقله لأسفل</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qUndo">تراجع</button><button type="button" class="danger" id="e-qDel">احذف السؤال</button></div></div>
+</section>
+
+<section class="screen" id="e-gen" data-title="اصنع الأسئلة تلقائيًا" data-tab="exams" hidden>
+ <div class="card"><label for="e-gPor">المقرر وعدد الأسئلة</label><input type="text" id="e-gPor" autocomplete="off" placeholder="مثل: الحزب ٥٣، ٥ أسئلة" aria-describedby="e-gPorHint e-gPorOut">
+  <p class="hint" id="e-gPorHint">حزب أو جزء أو سورة أو مستوى أو مدى، ومعه عدد الأسئلة. ولأكثر من مقرر: ٣ أسئلة من الحزب ٥٣ وسؤالان من الحزب ٥٤.</p><p class="hint" id="e-gPorOut"></p></div>
+ <div class="card"><fieldset class="opts one" id="e-gTypes"><legend>أنواع الأسئلة، تتوزع بالتناوب</legend></fieldset>
+  <fieldset class="opts one" id="e-gDirBox"><legend>في ترتيب السور، السؤال عن</legend><label class="opt"><input type="radio" name="eodir" value="next" checked> السورة التي بعدها</label><label class="opt"><input type="radio" name="eodir" value="prev"> السورة التي قبلها</label><label class="opt"><input type="radio" name="eodir" value="both"> الاثنتين بالتناوب</label></fieldset></div>
+ <div class="card"><fieldset class="opts one"><legend>الصعوبة: طول بداية السؤال</legend><label class="opt"><input type="radio" name="ediff" value="easy"> سهل: خمس كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="medium" checked> متوسط: ثلاث كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="hard"> صعب: أقل ما تتميز به الآية، ولو كلمة</label></fieldset>
+  <label for="e-gMinW">أو عدد كلمات تختاره</label><input type="number" id="e-gMinW" min="0" max="30" inputmode="numeric" aria-describedby="e-gMinWHint"><p class="hint" id="e-gMinWHint">صفر يعني حسب الصعوبة. وتطول البداية تلقائيًا إن لم تتميز الآية بأقل منها.</p>
+  <fieldset class="opts two"><legend>تتميز البداية في</legend><label class="opt"><input type="radio" name="escope" value="portion" checked> المقرر</label><label class="opt"><input type="radio" name="escope" value="quran"> المصحف كله</label></fieldset></div>
+ <div class="card"><label for="e-gAmt">مقدار القراءة في «اقرأ» وأوائل السور وأواخرها</label><select id="e-gAmt"></select>
+  <div id="e-gAmtXBox" hidden><label for="e-gAmtX">المقدار مكتوبًا</label><input type="text" id="e-gAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر"></div>
+  <label for="e-gAmt2">مقدار الجواب في «ما بعدها» و«ما قبلها»</label><select id="e-gAmt2"></select>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gCross"> يجوز أن يتجاوز المقدار آخر السورة</label>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gFirst"> لا تبدأ «اقرأ» من أول سورة</label>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div>
+ <div class="card"><label for="e-gModels">عدد النماذج</label><input type="number" id="e-gModels" min="1" max="60" value="1" inputmode="numeric" aria-describedby="e-gModelsHint"><p class="hint" id="e-gModelsHint">لكل نموذج أسئلة مختلفة لا تشترك مع غيرها في آية. ولتسمية النماذج بأسماء الطلاب: «النماذج والطلاب».</p>
+  <fieldset class="opts two"><legend>عند الصنع</legend><label class="opt"><input type="radio" name="emode" value="replace" checked> استبدل الأسئلة الحالية</label><label class="opt"><input type="radio" name="emode" value="append"> أضفها بعد الأسئلة الحالية</label></fieldset>
+  <button type="button" class="tonal block" id="e-gPrev">اقرأ الأسئلة قبل الصنع</button>
+  <ol id="e-gList" class="plain" hidden aria-label="الأسئلة التي ستُصنع"></ol>
+  <button type="button" class="block" id="e-gGo">اصنع الأسئلة</button></div>
+</section>
+
+<section class="screen" id="e-models" data-title="النماذج والطلاب" data-tab="exams" hidden>
+ <div class="card"><p class="hint" id="e-mInfo"></p>
+  <label for="e-mNames">أسماء الطلاب</label><textarea id="e-mNames" rows="7" aria-describedby="e-mHint"></textarea>
+  <p class="hint" id="e-mHint">اسم في كل سطر، أو الصقها كما هي. لكل طالب نموذج بأسئلة مختلفة لا يشترك مع غيره في آية، ويُكتب اسمه في ورقته.</p>
+  <button type="button" class="block" id="e-mGo">اصنع نموذجًا لكل طالب</button></div>
+ <div class="card"><label for="e-mN">أو عدد النماذج دون أسماء</label><input type="number" id="e-mN" min="1" max="60" inputmode="numeric">
+  <button type="button" class="block tonal" id="e-mNGo">اصنع النماذج</button></div>
+ <h2 class="sec-title" id="e-mListH">النماذج الحالية</h2>
+ <ol class="list" id="e-mList" aria-labelledby="e-mListH"></ol>
+ <div class="card"><label for="e-mName">اسم النموذج الحالي</label><input type="text" id="e-mName" autocomplete="off">
+  <div class="grid2"><button type="button" class="alt" id="e-mDup">انسخ النموذج الحالي</button><button type="button" class="danger" id="e-mDel">احذف النموذج الحالي</button></div></div>
+</section>
+
+<section class="screen" id="e-exam" data-title="وضع الممتحن" data-tab="exams" hidden>
+ <div class="card"><div class="grid2"><div><label for="e-xModel">النموذج</label><select id="e-xModel"></select></div><div><label for="e-xTime">العدّاد لكل سؤال</label><select id="e-xTime"><option value="0">بلا عدّاد</option><option value="20">٢٠ ثانية</option><option value="30">٣٠ ثانية</option><option value="45">٤٥ ثانية</option><option value="60">دقيقة</option><option value="90">دقيقة ونصف</option><option value="120">دقيقتان</option><option value="180">٣ دقائق</option><option value="300">٥ دقائق</option></select></div></div></div>
+ <div class="xstage" id="e-xStage">
+  <p class="xnum" id="e-xNum"></p>
+  <p class="xq" id="e-xQ" aria-hidden="true"></p>
+  <p class="xref" id="e-xRef" hidden></p>
+  <p class="xa" id="e-xA" hidden aria-hidden="true"></p>
+  <p class="xclock" id="e-xClock" hidden aria-hidden="true"></p>
+ </div>
+ <p class="sr" id="e-xSay"></p>
+ <div class="card"><div class="grid2"><button type="button" id="e-xPrev">السابق</button><button type="button" id="e-xNext">التالي</button></div>
+  <div class="grid3"><button type="button" class="tonal" id="e-xRepeat">أعد السؤال</button><button type="button" class="tonal" id="e-xAns">الجواب لي</button><button type="button" class="tonal" id="e-xShow">اكشف الجواب</button></div>
+  <div class="grid3"><button type="button" class="alt" id="e-xRefBtn">أظهر الموضع</button><button type="button" class="alt" id="e-xClockBtn">ابدأ العدّاد</button><button type="button" class="alt" id="e-xFull">ملء الشاشة</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-xSmaller">صغّر الخط</button><button type="button" class="alt" id="e-xBigger">كبّر الخط</button></div>
+  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» تسمعه وحدك، و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق.</p></div>
+</section>
+
+<section class="screen" id="e-head" data-title="العنوان والرأس" data-tab="exams" hidden>
+ <div class="card"><label for="e-title">العنوان</label><input type="text" id="e-title" autocomplete="off" placeholder="مثل: اختبار الحفظ">
+  <label for="e-sub">السطر تحت العنوان</label><input type="text" id="e-sub" autocomplete="off" aria-describedby="e-subHint"><p class="hint" id="e-subHint">اتركه فارغًا ليُكتب المقرر تلقائيًا.</p>
+  <div class="grid2"><div><label for="e-lvl">المستوى</label><input type="number" id="e-lvl" min="0" max="60" inputmode="numeric" aria-describedby="e-lvlHint"></div><div><label for="e-lvlS">حرف بعد المستوى</label><input type="text" id="e-lvlS" maxlength="4" autocomplete="off" placeholder="مثل: ب"></div></div>
+  <p class="hint" id="e-lvlHint">صفر يعني بلا مستوى. لكل مستوى هوية تلقائية، ويظهر في الشارة.</p></div>
+ <div class="card"><label for="e-infoT">سطور الرأس</label><textarea id="e-infoT" rows="4" aria-describedby="e-infoHint"></textarea><p class="hint" id="e-infoHint">كل سطر: الاسم ثم نقطتان ثم القيمة، مثل: التاريخ: الخميس. اترك القيمة فارغة ليظهر خط منقّط للكتابة باليد. و«اسم الطالب» يُكتب تلقائيًا في نموذج كل طالب.</p>
+  <label for="e-foot">سطر في أسفل الصفحة</label><input type="text" id="e-foot" autocomplete="off" placeholder="مثل: بالتوفيق يا أبطال"></div>
+ <div class="card"><label class="opt"><input type="checkbox" id="e-bism"> البسملة في أعلى الصفحة</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-badge"> الشارة: المستوى أو رقم الحزب أو الجزء</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-ident"> اسمك واسم الحلقة والشعار، من «هويتي»</label></div>
+</section>
+
+<section class="screen" id="e-cols" data-title="أعمدة الورقة" data-tab="exams" hidden>
+ <p class="hint" style="margin:0 8px 10px">الأعمدة بترتيبها من اليمين. ما كانت خاناته فارغة كلها من «الجواب» و«إلى» يُخفى وحده، و«السؤال» يُخفى إن تشابهت الأسئلة فيُكتب نوعها فوق النص.</p>
+ <ol class="list" id="e-colList" aria-label="الأعمدة"></ol>
+ <div class="card"><h2>أضف عمودًا</h2><label for="e-colType">نوع العمود</label><select id="e-colType"></select>
+  <label for="e-colName">اسم العمود</label><input type="text" id="e-colName" autocomplete="off" placeholder="مثل: التجويد">
+  <button type="button" class="block" id="e-colAdd">أضف العمود</button></div>
+</section>
+
+<section class="screen" id="e-col" data-title="العمود" data-tab="exams" hidden>
+ <div class="card"><h2 id="e-colTitle"></h2><p class="hint" id="e-colDesc"></p>
+  <label for="e-colN">اسم العمود</label><input type="text" id="e-colN" autocomplete="off">
+  <label for="e-colShow">الظهور في الورقة</label><select id="e-colShow"><option value="auto">تلقائي</option><option value="show">ظاهر دائمًا</option><option value="hide">مخفي</option></select>
+  <div class="grid2"><button type="button" class="alt" id="e-colR">انقله يمينًا</button><button type="button" class="alt" id="e-colL">انقله يسارًا</button></div>
+  <button type="button" class="block danger" id="e-colDel">احذف العمود</button></div>
+</section>
+
+<section class="screen" id="e-text" data-title="كتابة الأسئلة نصًا" data-tab="exams" hidden>
+ <div class="card"><p class="hint" id="e-textHint">كل سؤال في سطر، مثل: «اقرأ من الملك ١، ٤ كلمات، نصف صفحة»، «اقرأ من تبارك الذي بيده الملك إلى ١٠»، «بعد البقرة ٢٥٥»، «قبل يس ٣٦»، «ما السورة: الرحمن ١٣»، «أول سورة الملك، ٣ آيات»، «آخر سورة الحشر، صفحة»، «بعد سورة يس»، «سؤال: كم آيات الفاتحة؟ | الجواب: سبع». والسطر الذي يبدأ بـ # عنوان فاصل، وبعد | ملاحظة: تكتب ملاحظة للممتحن.</p>
+  <label for="e-textArea">الأسئلة</label><textarea id="e-textArea" rows="14" aria-describedby="e-textHint"></textarea>
+  <div class="grid2"><button type="button" class="block" id="e-textApply">طبّق النص</button><button type="button" class="tonal" id="e-textCopy">انسخ النص</button></div>
+  <p class="hint" id="e-textErr" hidden></p></div>
+</section>
+
+<section class="screen" id="e-look" data-title="الهوية والشكل" data-tab="exams" hidden>
+ <div class="card"><fieldset class="opts one" id="e-looks"><legend>الهوية</legend></fieldset></div>
+ <div class="card">
+  <fieldset class="opts two"><legend>اتجاه الصفحة</legend><label class="opt"><input type="radio" name="eorient" value="portrait" checked> بالطول</label><label class="opt"><input type="radio" name="eorient" value="landscape"> بالعرض</label></fieldset>
+  <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="edigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="edigits" value="en"> إنجليزية: 12</label></fieldset>
+  <fieldset class="opts one"><legend>كتابة الموضع</legend><label class="opt"><input type="radio" name="epos" value="space" checked> الفتح ١٧</label><label class="opt"><input type="radio" name="epos" value="glued"> الفتح١٧</label><label class="opt"><input type="radio" name="epos" value="paren"> الفتح (١٧)</label></fieldset>
+  <fieldset class="opts one"><legend>الشارة في الرأس</legend><label class="opt"><input type="radio" name="ehead" value="auto" checked> تلقائي</label><label class="opt"><input type="radio" name="ehead" value="tall"> كبيرة فوق العنوان</label><label class="opt"><input type="radio" name="ehead" value="side"> صغيرة بجانب العنوان</label></fieldset>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-lines"> خطوط منقّطة للكتابة باليد في الأعمدة الفارغة</label></div>
+</section>
+
+<section class="screen" id="e-export" data-title="التنزيل والمشاركة" data-tab="exams" hidden>
+ <div class="card"><h2>ورقة الممتحن</h2>
+  <fieldset class="opts one" id="e-xWhichBox"><legend>النماذج</legend><label class="opt"><input type="radio" name="ewhich" value="cur" checked> <span id="e-xWhichCur">النموذج الحالي</span></label><label class="opt"><input type="radio" name="ewhich" value="all"> كل النماذج، لكل نموذج ورقته</label></fieldset>
+  <button type="button" class="block" id="e-xPdf">نزّل PDF للطباعة</button>
+  <div class="grid2"><button type="button" class="tonal" id="e-xPng">نزّل صورة</button><button type="button" class="tonal" id="e-xDocx">نزّل ملف Word</button></div></div>
+ <div class="card"><h2>نص الأسئلة</h2>
+  <label class="opt"><input type="checkbox" id="e-xWithAns"> اكتب الأجوبة والمواضع، للممتحن</label>
+  <div class="grid2"><button type="button" class="tonal" id="e-xCopy">انسخ النص</button><button type="button" class="tonal" id="e-xShare">شارك النص</button></div>
+  <p class="hint">النص بالرسم الإملائي، يصلح للواتساب ولقارئ الشاشة. وملف Word جدول قابل للتعديل بالرسم الإملائي.</p></div>
+</section>
+
+<section class="screen" id="e-file" data-title="ملف الاختبار" data-tab="exams" hidden>
+ <div class="card"><label for="e-fname">اسم الاختبار في قائمتك</label><input type="text" id="e-fname" autocomplete="off"></div>
+ <ul class="list">
+  <li><button type="button" class="item" id="e-fDup"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="tx"><b>انسخ الاختبار</b><small>نسخة مستقلة تعدّلها، مثل اختبار الحزب التالي</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" id="e-fSave"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="tx"><b>احفظ الاختبار ملفًا</b><small>لتنقله إلى جهاز آخر، أو ترسله لمعلم</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button type="button" class="item" id="e-fOpen"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tx"><b>افتح ملف اختبار</b><small>يُضاف إلى اختباراتك</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+ </ul>
+ <input type="file" id="e-fFile" accept=".json,application/json" hidden aria-label="ملف الاختبار">
+ <div class="card"><button type="button" class="block danger" id="e-fDel">احذف الاختبار</button></div>
+</section>
+
 <!-- ================= المزيد ================= -->
 <section class="screen" id="s-more" data-title="المزيد" data-tab="more" data-root hidden>
  <ul class="list" id="updList" hidden><li><button type="button" class="item" id="updBtn"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="tx"><b>حدّث التطبيق الآن</b><small>وصلت نسخة أحدث، اضغط لتشغيلها</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li></ul>
@@ -921,13 +1133,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
  <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
-  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
 <section class="screen" id="s-backup" data-title="النسخ الاحتياطي" data-tab="more" hidden>
  <div class="card"><h2>احفظ نسخة احتياطية</h2>
-  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، والخطط، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
+  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، والخطط، والاختبارات، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
   <p class="hint" id="bkStat"></p>
   <button type="button" class="block" id="bkSave">احفظ نسخة احتياطية الآن</button></div>
  <div class="card"><h2>استعد من نسخة</h2>
@@ -948,11 +1160,11 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 
 <section class="screen" id="s-guide" data-title="كيف أبدأ" data-tab="more" hidden>
  <div class="card prose"><h2>أهلًا بك في مُعين المعلّم</h2>
-  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint، وخطط حفظ ومراجعة منسّقة. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
+  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint، وخطط حفظ ومراجعة منسّقة، وأسئلة اختبارات ومسابقات من المصحف. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة خمسة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٥.</li>
+  <li>في أسفل الشاشة ستة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والاختبارات، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٦.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -977,16 +1189,22 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
   <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
   <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
+ <div class="card prose"><h2>أول اختبار أو مسابقة</h2><ol>
+  <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
+  <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>
+  <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
+  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (تسمعه وحدك) و«اكشف الجواب» (يظهر على الشاشة).</li>
+  <li>من «النماذج والطلاب» الصق أسماء الطلاب فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
-  <p>دروسك وخططك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
+  <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
   <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
  <div class="card prose"><h2>ثبّت التطبيق على جوالك</h2><ul>
   <li>أندرويد: افتح رابط التطبيق في كروم، ثم قائمة المتصفح، ثم «تثبيت التطبيق».</li>
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
   <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
  <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
-  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
 <section class="screen" id="s-about" data-title="عن التطبيق" data-tab="more" hidden>
@@ -1000,6 +1218,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li><b>نص المصحف:</b> إصدار مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الإصدار ٣٫٠) كما هو دون تعديل، من تجميع <bdi>quran.ws</bdi> المنشور برخصة <bdi>CC BY 4.0</bdi>.</li>
   <li><b>خط المصحف:</b> «<bdi>KFGQPC HAFS Uthmanic Script</bdi>» ملك مجمع الملك فهد، يُستعمل كما هو دون تعديل ودون بيع وفق رخصته.</li>
   <li><b>ترقيم الصفحات والأحزاب في الخطط:</b> صفحات مصحف المدينة المعتاد وبدايات الأحزاب وأرباعها من مكتبة <bdi>quran-meta</bdi> برخصة <bdi>MIT</bdi>.</li>
+  <li><b>أسئلة الاختبارات:</b> من نص المصحف نفسه؛ تُختار بداية كل سؤال بأقل عدد من الكلمات يميّزها في المقرر أو في المصحف كله، ويُسمع السؤال بالنص الإملائي المقابل لها كلمة بكلمة.</li>
   <li><b>طريقة المد والجزر في خطط التثبيت:</b> من ابتكار الشيخ محمد الحوطي رحمه الله، ومولّدها في التطبيق مبني على خطط معلّم طبّقها مع طلابه.</li>
   <li><b>الخطوط العربية:</b> <bdi>IBM Plex Sans Arabic</bdi>، و<bdi>Baloo Bhaijaan 2</bdi>، و<bdi>Lalezar</bdi>، و<bdi>Cairo</bdi>، و<bdi>Readex Pro</bdi>، و<bdi>Amiri</bdi>، و<bdi>Amiri Quran</bdi>، و<bdi>Noto Naskh Arabic</bdi>، و<bdi>Reem Kufi</bdi>، و<bdi>Aref Ruqaa</bdi>، و<bdi>Marhey</bdi>، كلها برخصة <bdi>SIL Open Font License 1.1</bdi>.</li>
   <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div>
@@ -1012,6 +1231,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <button type="button" data-tab="design"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg><span>التصميم</span></button>
  <button type="button" data-tab="tajweed"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>التجويد</span></button>
  <button type="button" data-tab="plans"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg><span>الخطط</span></button>
+ <button type="button" data-tab="exams"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg><span>الاختبارات</span></button>
  <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg><span>المزيد</span></button>
 </nav>
 </div>
@@ -4820,7 +5040,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 'use strict';
 const App=(()=>{
  const q=id=>document.getElementById(id);
- const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',plans:'p-list',more:'s-more'};
+ const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',plans:'p-list',exams:'e-list',more:'s-more'};
  let stack=['s-home'];const hooks={};
  function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);
   q('scrTitle').textContent=s.dataset.title;document.title=s.dataset.title==='مُعين المعلّم'?'مُعين المعلّم':s.dataset.title+' — مُعين المعلّم';
@@ -4840,7 +5060,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-
  if(b.dataset.go){e.preventDefault();App.go(b.dataset.go)}else if(b.hasAttribute('data-back'))App.back();else if(b.dataset.tab&&b.closest('.tabbar'))App.tab(b.dataset.tab)});
 document.getElementById('backBtn').onclick=()=>App.back();
 window.addEventListener('popstate',()=>{App.back()});
-document.addEventListener('keydown',e=>{if(e.altKey&&/^[1-5]$/.test(e.key)){e.preventDefault();App.tab(['home','design','tajweed','plans','more'][e.key-1])}
+/* Alt مع رقم القسم بترتيبه في الشريط السفلي */
+document.addEventListener('keydown',e=>{const tabs=[...document.querySelectorAll('.tabbar button[data-tab]')].map(b=>b.dataset.tab);if(e.altKey&&/^[1-9]$/.test(e.key)&&tabs[e.key-1]){e.preventDefault();App.tab(tabs[e.key-1])}
  else if((e.altKey&&e.key==='ArrowLeft')||(e.key==='Escape'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){if(App.back())e.preventDefault()}});
 
 /* ---------- التنزيل: داخل Claude بخدمته، وخارجه من المتصفح مباشرة ---------- */
@@ -6919,7 +7140,7 @@ const PlanCore=(()=>{
  const levelTitle=l=>l?'المستوى '+ordinal(l.n)+(l.sfx?' '+l.sfx:''):'';
  const norm=t=>QNAT(String(t||'')).replace(/[«»"']/g,' ').replace(/\s+/g,' ').trim();
  /* موضع واحد: يعيد ترتيب الآية، أو {error}. role: from (أول الشيء) أو to (آخره) */
- function pos(t,role='from'){let x=norm(t).replace(/^(من|إلى|الى|حتى)\s+/,'').trim();if(!x)return{error:'الموضع فارغ.'};
+ function pos(t,role='from'){let x=norm(t).replace(/^(من|إلى|الى|حتى)\s+/,'').replace(/[\s،,؛.]+$/,'').trim();if(!x)return{error:'الموضع فارغ.'};
   const edge=(r)=>role==='to'?r[1]:r[0];let m;
   if(m=x.match(/^(?:ال)?صفح[ةه]\s*(\d+)$/)){const p=+m[1];return p>=1&&p<=604?{k:edge(pageR(p))}:{error:'رقم الصفحة بين ١ و٦٠٤.'}}
   if(m=x.match(/^(?:ال)?جزء\s*(\d+)$/)){const j=+m[1];return j>=1&&j<=30?{k:edge(juzR(j))}:{error:'رقم الجزء بين ١ و٣٠.'}}
@@ -6950,7 +7171,7 @@ const PlanCore=(()=>{
    if(mm){k2=/حزب|حزاب/.test(mm[1])?'hizb':/جزء|جزاء/.test(mm[1])?'juz':/صفح/.test(mm[1])?'page':'surah';tk=mm[2];kind=k2}
    else if(/^\d/.test(tk))k2=kind;
    if(k2==='juz'&&!/^\d/.test(tk)){const w=WN[qn(tk).trim()];if(w)tk=String(w)}
-   if(k2&&k2!=='surah'){const r=tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);if(!r)return{error:'لم أفهم «'+tk+'».'};let a=+r[1],b=r[2]?+r[2]:a;if(b<a)[a,b]=[b,a];
+   if(k2&&k2!=='surah'){if(!tk)return{error:k2==='hizb'?'اكتب رقم الحزب، مثل: الحزب ٥٣.':k2==='juz'?'اكتب رقم الجزء، مثل: الجزء ٣٠.':'اكتب رقم الصفحة، مثل: الصفحة ٥٨٢.'};const r=tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);if(!r)return{error:'لم أفهم «'+tk+'».'};let a=+r[1],b=r[2]?+r[2]:a;if(b<a)[a,b]=[b,a];
     const max=k2==='hizb'?60:k2==='juz'?30:604;if(a<1||b>max)return{error:(k2==='hizb'?'رقم الحزب بين ١ و٦٠.':k2==='juz'?'رقم الجزء بين ١ و٣٠.':'رقم الصفحة بين ١ و٦٠٤.')};
     for(let i=a;i<=b;i++)units.push([k2,i]);const R=k2==='hizb'?hizbR:k2==='juz'?juzR:pageR;blocks.push([R(a)[0],R(b)[1]]);continue}
    if(!tk)return{error:'اكتب اسم السورة بعد كلمة «سورة».'};
@@ -7062,6 +7283,9 @@ const PlanDraw=(()=>{
  const oct=(c,x,y,R,rot=0)=>starP(c,x,y,R,R*.7654,8,rot+Math.PI/8);
  let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
  const font=(w,sz,f)=>`${w} ${Math.round(sz)}px "${f}"`;
+ const QF='KFGQPC HAFS Uthmanic Script',QS=1.16;
+ /* التفاف النص على أسطر لا يتجاوز كلٌّ منها العرض (الكلمة الأطول من العرض تبقى في سطرها) */
+ const wrap=(c,t,maxW)=>{const L=[];let cur='';String(t).split(' ').filter(Boolean).forEach(x=>{const t2=cur?cur+' '+x:x;if(!cur||c.measureText(t2).width<=maxW)cur=t2;else{L.push(cur);cur=x}});if(cur)L.push(cur);return L};
  function fitFont(c,t,w,f,max,min){let s=max;for(;s>min;s-=1){c.font=font(w.wt||w,s,f);if(c.measureText(t).width<=w.w)return s}return min}
  /* ---------- الإطارات ---------- */
  function frame(c,W,H,s,T){const o=40*s,k=T.frame;c.save();c.lineJoin='round';c.lineCap='round';let top=0;
@@ -7145,7 +7369,7 @@ const PlanDraw=(()=>{
   if(l1){c.font=font('700',R*.22,T.bf);c.fillStyle=mix(T.main,T.ink,.3);c.fillText(l1,x,y-inner*.18)}
   const s2=fitFont(c,l2,{w:inner*1.62,wt:tw(T.tf)},T.tf,l1?R*.42:R*.6,R*.2);c.font=font(tw(T.tf),s2,T.tf);c.fillStyle=T.main;c.fillText(l2,x,l1?y+inner*.5:y+s2*.35);c.restore()}
  /* ---------- القيم في الخانات ---------- */
- const COLN={num:'رقم الدرس',from:'من',to:'إلى',range:'المقطع',amount:'المقدار',pct:'الإنجاز',date:'التاريخ',day:'اليوم',text:'الملاحظات',check:'تم'};
+ const COLN={num:'رقم الدرس',from:'من',to:'إلى',range:'المقطع',amount:'المقدار',pct:'الإنجاز',date:'التاريخ',day:'اليوم',text:'الملاحظات',check:'تم',q:'النص'};
  const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
  function pctTxt(v,st){const dec=st&&st.pct==='int'?0:2;let t=dec?(Math.round(v*100)/100).toFixed(2).replace(/\.?0+$/,''):String(Math.round(v));return(st&&st.digits==='en'?t:PlanCore.D(t,st).replace('.','٫'))+(st&&st.digits==='en'?'%':'٪')}
  /* يحسب الخانات كلها: الترقيم والإنجاز والتواريخ، والنص الذي كتبه المعلّم يغلب الحساب */
@@ -7158,7 +7382,7 @@ const PlanDraw=(()=>{
     case'amount':return r.a!=null?PlanCore.amountTxt(r.a,r.b):'';
     case'pct':{const m=r.m!=null?r.m:(ev>0&&((idx+1)%ev===0||idx+1===tot));return m&&tot?pctTxt(100*(idx+1)/tot,st):''}
     case'date':return dates[idx]?dateTxt(dates[idx],plan.sched):'';case'day':return dates[idx]?DAYS[dates[idx].getDay()]:'';default:return''}};
-   cols.forEach(c=>{const v=r.c&&r.c[c.id];out[c.id]=v!=null&&v!==''?String(v):auto(c)});return out})}
+   cols.forEach(c=>{const v=r.c&&r.c[c.id];out[c.id]=v!=null&&v!==''?String(v):auto(c)});if(r.qf)out._q=1;return out})}
  function schedule(plan,n){const S=plan.sched;if(!S||!S.start)return[];const d=new Date(S.start+'T12:00:00');if(isNaN(d))return[];const days=S.days&&S.days.length?S.days:[0,1,2,3,4],skip=new Set(S.off||[]),out=[];
   for(let g=0;out.length<n&&g<n*8+30;g++){const iso=d.toISOString().slice(0,10);if(days.includes(d.getDay())&&!skip.has(iso))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
  function dateTxt(d,S){const cal=S&&S.cal||'hijri',en=false;try{const h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab',{day:'numeric',month:'long'}).format(d).replace(/\s*هـ$/,''),g=new Intl.DateTimeFormat('ar-u-nu-arab',{day:'numeric',month:'numeric'}).format(d);return cal==='greg'?g:cal==='both'?h+' ('+g+')':h}catch(e){return d.toISOString().slice(0,10)}}
@@ -7207,21 +7431,36 @@ const PlanDraw=(()=>{
   if(mode==='auto'){mode='tall';const hT=header(measC,true,'tall',true);if((y1-footH-hT-90*s)/Math.max(1,nRows)<74*s)mode='side'}
   const hTall=header(measC,true,mode,true);
   const tableH1=y1-footH-hTall,tableHn=y1-footH-hShort;
-  const MAXR=150*s,MINR=68*s;
+  /* صفوف أطول قليلًا إن كان في الجدول نص قرآني طويل يلتف على أسطر (الاختبارات)، لا في الخطط */
+  const qCols=cols.filter(c=>c.t==='q');let MAXR=150*s;const MINR=68*s;
+  if(qCols.length){let need=1;C.forEach(r=>{if(r.head)return;qCols.forEach(col=>{const t=r[col.id]||'';if(!t)return;measC.font=r._q?font('400',40*s*QS,QF):font('500',40*s,T.bf);need=Math.max(need,Math.ceil(measC.measureText(t).width/((x1-x0)*.42)))})});
+   MAXR=Math.min(240*s,Math.max(150*s,Math.min(4,need)*40*s*QS*1.42+30*s))}
   let hh=Math.min(104*s,Math.max(74*s,tableH1/(nRows+1)*1.1));
   let rh=Math.min(MAXR,(tableH1-hh)/Math.max(1,nRows));
   let perPage=[nRows];
   if(rh<MINR){rh=MINR;hh=78*s;const p1=Math.max(1,Math.floor((tableH1-hh)/rh)),pn=Math.max(1,Math.floor((tableHn-hh)/rh));perPage=[p1];let left=nRows-p1;while(left>0){perPage.push(Math.min(pn,left));left-=pn}}
   /* حجم الخط وعرض الأعمدة */
-  const pad=16*s,bf=T.bf;const meas=(t,sz,w)=>{measC.font=font(w,sz,bf);return measC.measureText(t).width};
+  const pad=16*s,bf=T.bf;const meas=(t,sz,w,q)=>{measC.font=q?font('400',sz*QS,QF):font(w,sz,bf);return measC.measureText(t).width};
+  /* عمود النص القرآني يلتف على أسطر بحسب ارتفاع الصف، فيُقاس عرضه بأطول كلمة وبطول النص مقسومًا على الأسطر */
+  const qLines=sz=>Math.max(1,Math.min(4,Math.floor(rh*.86/(sz*QS*1.42))));
+  const qWant=(t,sz,q)=>{if(!t)return 0;const words=t.split(' ');let lw=0;words.forEach(x=>lw=Math.max(lw,meas(x,sz,'500',q)));return Math.max(lw,meas(t,sz,'500',q)/qLines(sz)*1.12)};
   let fs=Math.max(28*s,Math.min(46*s,rh*.4)),hfs=Math.max(28*s,Math.min(40*s,hh*.42));
+  /* عمود يلتف نصه الطويل على سطرين بالخط كاملًا (الجواب والملاحظات في الاختبارات) */
+  const halves=t=>{const ws=t.split(' ');if(ws.length<3)return null;const h=Math.ceil(ws.length/2);return[ws.slice(0,h).join(' '),ws.slice(h).join(' ')]};
+  const two=(t,sz)=>{const one=meas(t,sz,'500'),hv=halves(t);if(!hv||rh<sz*2.4)return one;return Math.min(one,Math.max(meas(hv[0],sz,'500'),meas(hv[1],sz,'500'))+pad)};
   const TW_=x1-x0;let widths=null,flexIdx=[];
-  for(let tries=0;tries<30;tries++){const nat=cols.map(col=>{let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,meas(r[col.id]||'',fs,col.t==='num'||col.t==='pct'?bw(bf):'500'))});
+  /* عرض كل عمود بطبيعة نصه. وعمود النص (الاختبارات) يأخذ ما يحتاجه، فإن طال جدًا أخذ ما يبقى من العرض (ولا يقل عن ٣٠٪ ولا يزيد على ٤٥٪) فيصغُر نصه وحده ولا يصغُر الجدول كله */
+  const natOf=qk=>{const nat=cols.map(col=>{if(col.t==='q')return 0;let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,col.wrap?two(r[col.id]||'',fs):meas(r[col.id]||'',fs,col.t==='num'||col.t==='pct'?bw(bf):'500'))});
     if(col.t==='check')w=Math.max(w,fs*1.3);if(col.t==='num')w=Math.max(w,fs*1.7);return w+2*pad});
+   const qi=cols.map((c,i)=>c.t==='q'?i:-1).filter(i=>i>=0);if(!qi.length)return nat;
+   const O=nat.reduce((a,w,i)=>a+(flexIdx.includes(i)?Math.max(w,TW_*(cols[i].minW||.16)):w),0),room=Math.min(TW_*.45,Math.max(TW_*.3,TW_-O))/qi.length;
+   qi.forEach(i=>{const col=cols[i];let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,qWant(r[col.id]||'',Math.max(fs*qk,22*s),!!r._q))});nat[i]=Math.min(room,w+2*pad)});return nat};
+  for(let tries=0;tries<30;tries++){
    flexIdx=cols.map((col,i)=>col.t==='text'&&C.every(r=>r.head||!(r[col.id]||'').trim())?i:-1).filter(i=>i>=0);
-   const min=nat.map((w,i)=>flexIdx.includes(i)?Math.max(w,TW_*.16):w),sum=min.reduce((a,b)=>a+b,0);
-   if(sum<=TW_){const extra=TW_-sum;widths=min.slice();if(flexIdx.length){const fe=extra*.75/flexIdx.length;flexIdx.forEach(i=>widths[i]+=fe);const rest=extra*.25;widths=widths.map(w=>w+rest/widths.length)}else widths=widths.map(w=>w+extra/widths.length);break}
-   if(fs<=22*s&&hfs<=22*s){widths=min.map(w=>w*TW_/sum);warn.push('الجدول عريض جدًا على الصفحة، فصغُر الخط. جرّب الاتجاه بالعرض أو قلّل الأعمدة.');break}
+   /* النص القرآني بحجم خط الجدول، فإن ضاق صغُر قليلًا قبل أن يصغُر خط الجدول كله، وفي آخر الأمر أكثر */
+   const last=fs<=22*s&&hfs<=22*s;let min,sum;for(const qk of qCols.length?[1,.86,.72]:[1]){const nat=natOf(qk);min=nat.map((w,i)=>flexIdx.includes(i)?Math.max(w,TW_*(cols[i].minW||.16)):w);sum=min.reduce((a,b)=>a+b,0);if(sum<=TW_)break}
+   if(sum<=TW_){const extra=TW_-sum;widths=min.slice();const qi=cols.map((c,i)=>c.t==='q'?i:-1).filter(i=>i>=0);if(qi.length){const fe=extra*.6/qi.length;qi.forEach(i=>widths[i]+=fe);const rest=extra*.4;if(flexIdx.length)flexIdx.forEach(i=>widths[i]+=rest/flexIdx.length);else widths=widths.map(w=>w+rest/widths.length)}else if(flexIdx.length){const fe=extra*.75/flexIdx.length;flexIdx.forEach(i=>widths[i]+=fe);const rest=extra*.25;widths=widths.map(w=>w+rest/widths.length)}else widths=widths.map(w=>w+extra/widths.length);break}
+   if(last){widths=min.map(w=>w*TW_/sum);warn.push('الجدول عريض جدًا على الصفحة، فصغُر الخط. جرّب الاتجاه بالعرض أو قلّل الأعمدة.');break}
    fs=Math.max(22*s,fs*.94);hfs=Math.max(22*s,hfs*.94)}
   /* الرسم صفحةً صفحة */
   let at=0;const nums=[];
@@ -7239,7 +7478,12 @@ const PlanDraw=(()=>{
     let x=x1;const rowN=at+j+1;cols.forEach((col,i)=>{const w=widths[i],t=r[col.id]||'',cx=x-w/2,cy=y+rh/2;
      if(col.t==='num'&&t){c.fillStyle=mix(T.paper,T.main,.13);c.beginPath();c.arc(cx,cy,Math.min(rh*.36,fs*.95),0,7);c.fill();c.fillStyle=T.main;c.font=font(bw(bf),fs*.95,bf);c.textAlign='center';c.fillText(t,cx,cy+fs*.33)}
      else if(col.t==='pct'&&t){c.font=font(bw(bf),fs*.86,bf);const tw2=c.measureText(t).width+fs*.9,ph=Math.min(rh*.66,fs*1.5);c.fillStyle=T.pill;rr(c,cx-tw2/2,cy-ph/2,tw2,ph,ph/2);c.fill();c.fillStyle=T.pillT;c.textAlign='center';c.fillText(t,cx,cy+fs*.3)}
+     else if(col.t==='q'&&t){const q=!!r._q,fam=q?QF:bf,wt=q?'400':'500',k=q?QS:1,maxW=w-2*pad*.6;let sz=fs,L=null,lh=0;
+      for(let i=0;i<16;i++){c.font=font(wt,sz*k,fam);lh=sz*k*(q?1.42:1.3);const W2=wrap(c,t,maxW);if(W2.length*lh<=rh*.86&&W2.every(l=>c.measureText(l).width<=maxW+1)){L=W2;break}if(sz<=fs*.6)break;sz*=.95}
+      c.fillStyle=T.ink;c.textAlign='center';const clip=!L;if(clip){warn.push('نص السؤال '+PlanCore.D(rowN)+' في عمود «'+(col.name||COLN[col.t])+'» أطول من خانته.');c.save();c.beginPath();c.rect(x-w,y,w,rh);c.clip();L=wrap(c,t,maxW)}
+      const top=cy-L.length*lh/2;L.forEach((l,li)=>c.fillText(l,cx,top+lh*(li+.5)+sz*k*(q?.3:.33)));if(clip)c.restore()}
      else if(col.t==='check'){const b=Math.min(rh*.42,fs*1.1);c.strokeStyle=T.main;c.lineWidth=3*s;rr(c,cx-b/2,cy-b/2,b,b,6*s);c.stroke();if(t){c.fillStyle=T.ink;c.font=font('500',fs*.8,bf);c.textAlign='center';c.fillText(t,cx,cy+fs*.28)}}
+     else if(t&&col.wrap&&(()=>{c.font=font('500',fs,bf);if(c.measureText(t).width<=w-2*pad*.6)return false;const hv=halves(t);return hv&&rh>=fs*2.4&&Math.max(c.measureText(hv[0]).width,c.measureText(hv[1]).width)<=w-pad})()){const hv=halves(t);c.fillStyle=T.ink;c.font=font('500',fs,bf);c.textAlign='center';c.fillText(hv[0],cx,cy-fs*.25);c.fillText(hv[1],cx,cy+fs*.95)}
      else if(t){c.fillStyle=T.ink;let sz=fs;c.font=font('500',sz,bf);let tw3=c.measureText(t).width;
       if(tw3>w-2*pad*.6){sz=fitFont(c,t,{w:w-2*pad*.6,wt:'500'},bf,fs,Math.max(18*s,fs*.72));c.font=font('500',sz,bf);tw3=c.measureText(t).width}
       if(tw3>w-2*pad*.6){const words=t.split(' '),half=Math.ceil(words.length/2),l1=words.slice(0,half).join(' '),l2=words.slice(half).join(' ');const s2=Math.min(sz,rh*.36);c.font=font('500',s2,bf);
@@ -7281,7 +7525,7 @@ const PlanDraw=(()=>{
  function check(plan,meta){const T=meta.look,out=meta.warn.slice();
   if(cr(T.head,T.main)<4.5)out.push('تباين عنوان الجدول ضعيف.');if(cr(T.ink,T.paper)<7)out.push('تباين نص الجدول ضعيف.');if(cr(T.pillT,T.pill)<4.5)out.push('تباين شارة الإنجاز ضعيف.');
   if(meta.fs<26*meta.s)out.push('خط الجدول صغير.');return out}
- return{LOOKS,KEYS,FRAMES,BGS,BADGES,FONTN,look,render,describe,check,cells,COLN,cr,lum,mix,sizeOf,schedule,dateTxt,pctTxt,badgeTxt}})();
+ return{LOOKS,KEYS,FRAMES,BGS,BADGES,FONTN,look,render,describe,check,cells,COLN,cr,lum,mix,sizeOf,schedule,dateTxt,pctTxt,badgeTxt,wrap}})();
 </script>
 <script data-app>/* مُعين المعلّم — قسم الخطط: القائمة والتحرير المرن والمولّدات والتنزيل
    كل خانة يمكن أن يكتبها المعلّم بنفسه فتغلب الحساب التلقائي، فالمرونة مطلقة. */
@@ -7419,11 +7663,13 @@ $('xPng').onclick=e=>guard(e.currentTarget,async()=>{announce('جارٍ تجهي
  if(r.pages.length===1){blob=await new Promise(ok=>r.pages[0].toBlob(ok,'image/png'));name=base+'.png'}
  else{const z=new JSZip();for(let i=0;i<r.pages.length;i++)z.file(base+' - '+(i+1)+'.png',await new Promise(ok=>r.pages[i].toBlob(ok,'image/png')));blob=await z.generateAsync({type:'blob'});name=base+'.zip'}
  announce(Files.say(await Files.save(name,blob),name)+(r.pages.length>1?' الخطة '+nPages(r.pages.length)+'، فجُمعت الصور في ملف مضغوط.':''))});
-/* ملف Word: جدول قابل للتعديل باتجاه من اليمين */
-function docxOf(p,meta){const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),hx=c=>String(c).replace('#','').toUpperCase(),T=meta.look;
+/* ملف Word: جدول قابل للتعديل باتجاه من اليمين. يقبل خطة واحدة، أو قائمة [خطة، قياساتها] فتأتي كل واحدة في صفحة */
+function docxOf(p0,meta0){const list=Array.isArray(p0)?p0:[[p0,meta0]],esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),hx=c=>String(c).replace('#','').toUpperCase();
+ const land=list[0][1].W>list[0][1].H,pw=land?16838:11906,ph=land?11906:16838,mar=850;
+ const bodies=list.map(([p,meta])=>{const T=meta.look;
  const run=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="${o.f||'Arial'}" w:hAnsi="${o.f||'Arial'}" w:cs="${o.f||'Arial'}"/>${o.b?'<w:b/><w:bCs/>':''}${o.c?`<w:color w:val="${hx(o.c)}"/>`:''}<w:sz w:val="${o.sz||24}"/><w:szCs w:val="${o.sz||24}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
  const para=(t,o={})=>`<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="${o.before||0}" w:after="${o.after==null?80:o.after}"/></w:pPr>${t?run(t,o):''}</w:p>`;
- const land=meta.W>meta.H,pw=land?16838:11906,ph=land?11906:16838,mar=850,tw=pw-2*mar,cols=p.cols.filter(c=>!c.hide),sum=meta.widths.reduce((a,b)=>a+b,0),gw=meta.widths.map(w=>Math.round(tw*w/sum));
+ const tw=pw-2*mar,cols=p.cols.filter(c=>!c.hide),sum=meta.widths.reduce((a,b)=>a+b,0),gw=meta.widths.map(w=>Math.round(tw*w/sum));
  const C=PlanDraw.cells(p),cmH=meta.rh/(meta.W/(land?29.7:21)),trh=Math.max(400,Math.round(cmH*567)),bd=hx(T.line);
  const cell=(t,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${hx(o.fill)}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${para(t,{b:o.b,c:o.c,sz:o.sz||24,after:0})}</w:tc>`;
  let rows=`<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="${Math.round(trh*1.1)}" w:hRule="atLeast"/></w:trPr>${cols.map((c,i)=>cell(colName(c),gw[i],{fill:T.main,c:T.head,b:1})).join('')}</w:tr>`;
@@ -7436,6 +7682,8 @@ function docxOf(p,meta){const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').
  if(p.level)body+=para(PlanCore.levelTitle(p.level),{b:1,sz:28,c:T.acc});if(sub)body+=para(sub,{b:1,sz:28});
  if(info.length)body+=para(info.map(x=>(x.k||'')+': '+((x.v||'').trim()||'……………………')).join('          '),{sz:26,after:160});
  body+=tbl;const ft=[p.foot,typeof Ident!=='undefined'&&p.look.ident!==false&&Ident.get('docs')!==false?[Ident.name()&&'المعلّم: '+Ident.name(),Ident.org()].filter(Boolean).join('   ·   '):''].filter(Boolean).join('   ·   ');if(ft)body+=para(ft,{sz:22,before:160});
+ return body});
+ const body=bodies.join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="${pw}" w:h="${ph}"${land?' w:orient="landscape"':''}/><w:pgMar w:top="${mar}" w:right="${mar}" w:bottom="${mar}" w:left="${mar}" w:header="400" w:footer="400" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
  const z=new JSZip();z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
@@ -7650,20 +7898,806 @@ window.Plans={get plan(){return plan},open:openPlan,parseQuick,generate,applyGen
 homeInfo();
 })();
 </script>
+<script data-app>/* مُعين المعلّم — محرّك الاختبارات والمسابقات: أسئلة من نص المصحف (لا يعتمد على الواجهة)
+   النص من إصدار مجمع الملك فهد كما هو. بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في نطاقها،
+   والنص الإملائي الذي يسمعه المعلّم بقارئ الشاشة يقابل البداية المكتوبة كلمة بكلمة. */
+'use strict';
+const ExamCore=(()=>{
+ const KINDS=['read','next','prev','first','last','surah','order','free'];
+ const KN={read:'اقرأ من قوله تعالى',next:'ما الآية التي بعدها؟',prev:'ما الآية التي قبلها؟',first:'أوائل السور',last:'أواخر السور',surah:'ما السورة؟',order:'ترتيب السور',free:'سؤال تكتبه'};
+ const AYAH_T=new Set(['read','next','prev','surah']);
+ const DIFF={easy:5,medium:3,hard:1},DIFFN={easy:'سهل',medium:'متوسط',hard:'صعب'};
+ let D=null,N=0;
+ async function init(){await PlanCore.init();D=Q.data;N=D.u.length}
+ const ready=()=>!!D&&PlanCore.ready();
+ const A=n=>QAR(n);
+ const sn=s=>PlanCore.sname(s);
+ const sOf=k=>PlanCore.surahOf(k),sR=s=>PlanCore.surahR(s);
+ const sStart=k=>sR(sOf(k))[0],sEnd=k=>sR(sOf(k))[1];
+ const ayN=k=>PlanCore.sa(k).a;
+
+ /* ---------- كلمات الآية: العثماني (مع علاماته) والإملائي، وتطبيعهما للمطابقة ---------- */
+ const WC=new Map();
+ function words(k){let w=WC.get(k);if(w)return w;
+  const tok=D.u[k].split(' ').filter(Boolean),n=[],ti=[];tok.forEach((t,i)=>{const x=qn(t);if(x)x.split(' ').forEach(y=>{n.push(y);ti.push(i)})});
+  const itok=D.i[k].split(' ').filter(Boolean),inn=[],iti=[];itok.forEach((t,i)=>{const x=qn(t);if(x)x.split(' ').forEach(y=>{inn.push(y);iti.push(i)})});
+  w={tok,n,ti,itok,inn,iti,al:null};if(WC.size>4000)WC.clear();WC.set(k,w);return w}
+ function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p.push(j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+ /* محاذاة: الكلمة العثمانية تقابل كلمة إملائية أو أكثر (أَوَلَا = أو لا، يَبۡنَؤُمَّ = يا ابن أم). al[j] = عدد الكلمات الإملائية حتى الكلمة j */
+ function align(k){const w=words(k);if(w.al)return w.al;const U=w.n,I=w.inn,nU=U.length,nI=I.length;
+  if(nU===nI){w.al=U.map((_,j)=>j+1);return w.al}
+  const INF=1e9,C=[],B=[];for(let j=0;j<=nU;j++){C.push(new Array(nI+1).fill(INF));B.push(new Array(nI+1).fill(-1))}C[0][0]=0;
+  for(let j=0;j<nU;j++)for(let i=0;i<=nI;i++){if(C[j][i]>=INF)continue;for(let m=0;m<=3&&i+m<=nI;m++){const c=C[j][i]+(m?lev(U[j],I.slice(i,i+m).join('')):U[j].length)+(m>1?(m-1)*.5:0);if(c<C[j+1][i+m]){C[j+1][i+m]=c;B[j+1][i+m]=m}}}
+  const al=new Array(nU);if(C[nU][nI]>=INF){for(let j=0;j<nU;j++)al[j]=Math.min(nI,j+1)}else{let i=nI;for(let j=nU;j>0;j--){al[j-1]=i;i-=Math.max(0,B[j][i])}}
+  for(let j=0;j<nU;j++)al[j]=Math.max(j?al[j-1]:0,al[j]);w.al=al;return al}
+ /* بداية الآية: أول w كلمة بالرسم العثماني (ومعها علامة الحزب إن سبقتها)، ومقابلها الإملائي، وما بعدها */
+ function prompt(k,w){const x=words(k),n=x.n.length;w=Math.max(1,Math.min(w||n,n));const full=w>=n;
+  const ue=x.ti[w-1]+1,u=x.tok.slice(0,ue).join(' ');
+  let ie=x.itok.length;if(!full){const c=align(k)[w-1];ie=c>0?x.iti[c-1]+1:0}
+  return{u,i:x.itok.slice(0,ie).join(' '),w,n,full,ru:x.tok.slice(ue).join(' '),ri:x.itok.slice(ie).join(' ')}}
+ const nWords=k=>words(k).n.length;
+
+ /* ---------- النطاق والتمييز ---------- */
+ const SC=new Map();
+ function scope(blocks){const key=blocks==='quran'?'quran':(blocks||[]).map(b=>b[0]+'-'+b[1]).join(',');let s=SC.get(key);if(s)return s;
+  const ks=[];if(blocks==='quran'){for(let k=0;k<N;k++)ks.push(k)}else(blocks||[]).forEach(([a,b])=>{for(let k=a;k<=b;k++)ks.push(k)});
+  let str=' ';const off=[];ks.forEach(k=>{off.push(str.length);str+=words(k).n.join(' ')+' | '});
+  s={key,ks,str,off,set:new Set(ks),blocks};if(SC.size>40)SC.delete(SC.keys().next().value);SC.set(key,s);return s}
+ /* الآيات التي جاءت فيها العبارة في النطاق، في أي موضع من الآية */
+ function where(s,phrase,max=60){const p=' '+phrase+' ',out=[];let i=s.str.indexOf(p);
+  while(i>=0&&out.length<max){let lo=0,hi=s.off.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(s.off[m]<=i+1)lo=m;else hi=m-1}out.push(s.ks[lo]);i=s.str.indexOf(p,i+1)}return out}
+ const onlyAt=(s,ph,k)=>where(s,ph,4).every(x=>x===k);
+ /* أقل عدد من الكلمات تتميز به بداية الآية في النطاق؛ Infinity إن لم تتميز أبدًا */
+ function minWords(k,s){const n=words(k).n;for(let w=1;w<=n.length;w++)if(onlyAt(s,n.slice(0,w).join(' '),k))return w;return Infinity}
+ const fullUnique=(k,s)=>onlyAt(s,words(k).n.join(' '),k);
+ /* نطاق التمييز لسؤال: أجزاء الاختبار (وموضع السؤال إن كان خارجها) أو المصحف كله */
+ function scopeFor(blocks,k,mode){if(mode==='quran'||!blocks||!blocks.length)return scope('quran');
+  return blocks.some(([a,b])=>k>=a&&k<=b)?scope(blocks):scope(blocks.concat([PlanCore.surahR(PlanCore.surahOf(k))]))}
+ /* أين يُحكم بتميّز البداية: المصحف، أو المقرر، أو المقرر وسورة الآية إن كانت خارجه */
+ const whereTxt=(blocks,k,mode)=>mode==='quran'||!blocks||!blocks.length?'المصحف':blocks.some(([a,b])=>k>=a&&k<=b)?'المقرر':'المقرر وسورة الآية';
+ /* المتشابه: مواضع أخرى في المصحف تبدأ بالبداية نفسها، أو تشترك معها في أول كلماتها */
+ function similar(k,w){const Qs=scope('quran'),n=words(k).n,out=[];w=Math.min(w,n.length);
+  const same=[...new Set(where(Qs,n.slice(0,w).join(' '),12).filter(x=>x!==k))];if(same.length)out.push({kind:'same',w,ks:same.slice(0,3),more:Math.max(0,same.length-3)});
+  const m=minWords(k,Qs);const sh=m===Infinity?n.length:m-1;
+  if(sh>=2){const near=[...new Set(where(Qs,n.slice(0,sh).join(' '),12).filter(x=>x!==k&&!same.includes(x)))];if(near.length)out.push({kind:'near',w:sh,ks:near.slice(0,3),more:Math.max(0,near.length-3)})}
+  return out}
+
+ /* ---------- المقدار: من أين إلى أين يقرأ الطالب ---------- */
+ const AMT={ayah:1,line:1,pageEnd:1,surahEnd:1,to:1};
+ function fwd(k0,amt,lim,cross){amt=amt||{u:'ayah',n:1};
+  if(amt.u==='to'){const b=amt.k!=null?Math.max(k0,Math.min(N-1,amt.k)):k0,hi=lim?Math.max(k0,lim[1]):N-1;return{b:Math.min(b,hi),clamped:b>hi}}
+  let hi=N-1;if(!cross)hi=Math.min(hi,sEnd(k0));if(lim)hi=Math.min(hi,lim[1]);hi=Math.max(hi,k0);let b;
+  switch(amt.u){case'line':{const need=Math.max(.5,+amt.n||7.5)-.35;b=k0;while(b<N-1&&PlanCore.lines(k0,b)<need)b++;break}
+   case'pageEnd':b=PlanCore.pageR(PlanCore.pageOf(k0))[1];break;
+   case'surahEnd':b=sEnd(k0);break;
+   default:b=k0+Math.max(1,Math.round(+amt.n||1))-1}
+  return{b:Math.min(b,hi),clamped:b>hi}}
+ function back(k0,amt,lim,cross){amt=amt||{u:'ayah',n:1};
+  if(amt.u==='to'){const a=amt.k!=null?Math.min(k0,Math.max(0,amt.k)):k0,lo=lim?Math.min(k0,lim[0]):0;return{a:Math.max(a,lo),clamped:a<lo}}
+  let lo=0;if(!cross)lo=Math.max(lo,sStart(k0));if(lim)lo=Math.max(lo,lim[0]);lo=Math.min(lo,k0);let a;
+  switch(amt.u){case'line':{const need=Math.max(.5,+amt.n||7.5)-.35;a=k0;while(a>0&&PlanCore.lines(a,k0)<need)a--;break}
+   case'pageEnd':a=PlanCore.pageR(PlanCore.pageOf(k0))[0];break;
+   case'surahEnd':a=sStart(k0);break;
+   default:a=k0-Math.max(1,Math.round(+amt.n||1))+1}
+  return{a:Math.max(a,lo),clamped:a<lo}}
+ /* ما يقرؤه الطالب في السؤال: {a,b} أو null */
+ function span(q){switch(q.t){
+  case'read':{const r=fwd(q.k,q.amt,q.lim,q.x);return{a:q.k,b:r.b,clamped:r.clamped}}
+  case'next':{if(!canNext(q))return null;const r=fwd(q.k+1,q.amt,q.lim,q.x);return{a:q.k+1,b:r.b,clamped:r.clamped}}
+  case'prev':{if(!canPrev(q))return null;const r=back(q.k-1,q.amt,q.lim,q.x);return{a:r.a,b:q.k-1,clamped:r.clamped}}
+  case'first':{const a=sR(q.s)[0],r=fwd(a,q.amt,q.lim,q.x);return{a,b:r.b,clamped:r.clamped}}
+  case'last':{const b=sR(q.s)[1],r=back(b,q.amt,q.lim,q.x);return{a:r.a,b,clamped:r.clamped}}
+  default:return null}}
+ const canNext=q=>q.k<N-1&&(q.x||q.k<sEnd(q.k))&&(!q.lim||q.k+1<=q.lim[1]);
+ const canPrev=q=>q.k>0&&(q.x||q.k>sStart(q.k))&&(!q.lim||q.k-1>=q.lim[0]);
+ function amtTxt(amt,bk){if(!amt)return'آية واحدة';switch(amt.u){case'line':{const n=+amt.n||7.5;return n===7.5?'نصف صفحة':n===15?'صفحة':n===30?'صفحتان':n===3.75?'ربع صفحة':n===22.5?'صفحة ونصف':(n===1?'سطر واحد':n===2?'سطران':A(n)+(n<=10?' أسطر':' سطرًا'))}
+  case'pageEnd':return bk?'إلى أول الصفحة':'إلى آخر الصفحة';case'surahEnd':return bk?'إلى أول السورة':'إلى آخر السورة';case'to':return'إلى موضع محدد';
+  default:{const n=Math.max(1,Math.round(+amt.n||1));return n===1?'آية واحدة':n===2?'آيتان':n<=10?A(n)+' آيات':A(n)+' آية'}}}
+
+ /* ---------- نصوص السؤال ---------- */
+ const posT=(k,st)=>PlanCore.rangeTxt(k,k,st)[0];
+ const tail=(t,n=4)=>{const w=String(t).split(' ').filter(Boolean);return w.length>n?'… '+w.slice(-n).join(' '):w.join(' ')};
+ const head=(t,n=8)=>{const w=String(t).split(' ').filter(Boolean);return w.length>n?w.slice(0,n).join(' ')+' …':w.join(' ')};
+ function qWords(q){if(q.t==='surah')return q.w||nWords(q.k);if(q.t==='next'||q.t==='prev')return nWords(q.k);return q.w||nWords(q.k)}
+ /* نص السؤال كما يُعرض ويُطبع (العثماني) وكما يُسمع (الإملائي) */
+ function text(q){if(!AYAH_T.has(q.t)||q.k==null)return null;return prompt(q.k,qWords(q))}
+ function kindTxt(q){switch(q.t){case'read':return'اقرأ من قوله تعالى';case'next':return'ما الآية التي بعدها؟';case'prev':return'ما الآية التي قبلها؟';
+  case'first':return'اقرأ أول سورة '+sn(q.s);case'last':return'اقرأ آخر سورة '+sn(q.s);case'surah':return'في أي سورة هذه الآية؟';
+  case'order':return'ما السورة التي '+(q.dir==='prev'?'قبل':'بعد')+' سورة '+sn(q.s)+'؟';case'free':return String(q.q||'').trim();default:return''}}
+ function ansTxt(q){switch(q.t){case'surah':return'سورة '+sn(sOf(q.k));case'order':{const s=q.s+(q.dir==='prev'?-1:1);return s>=1&&s<=114?'سورة '+sn(s):'—'}case'free':return String(q.a||'').trim();default:return''}}
+ /* الموضع: من أين السؤال */
+ function refTxt(q,st){if(AYAH_T.has(q.t))return q.k!=null?posT(q.k,st):'';if(q.t==='first'||q.t==='last'||q.t==='order')return'سورة '+sn(q.s);return''}
+ /* إلى أين يقرأ */
+ function stopTxt(q,st){const r=span(q);if(!r)return'';if(q.t==='read'){if(r.b===q.k)return'آخر الآية';return posT(r.b,st)}
+  if(q.t==='prev'||q.t==='last')return r.a===r.b?posT(r.a,st):'من '+posT(r.a,st);return posT(r.b,st)}
+ /* سطر قصير في قائمة الأسئلة */
+ function brief(q,st){if(q.head)return'عنوان: '+q.head;const p=text(q);switch(q.t){
+  case'read':return'اقرأ من: «'+p.i+'» — '+refTxt(q,st)+'، إلى '+stopTxt(q,st)+'.';
+  case'next':return'ما بعد: «'+head(p.i)+'» — '+refTxt(q,st)+'.';
+  case'prev':return'ما قبل: «'+head(p.i)+'» — '+refTxt(q,st)+'.';
+  case'first':case'last':return kindTxt(q)+'، '+amtTxt(q.amt,q.t==='last')+'.';
+  case'surah':return'ما السورة؟ «'+head(p.i)+'» — الجواب: '+refTxt(q,st)+'.';
+  case'order':return kindTxt(q)+' — الجواب: '+ansTxt(q)+'.';
+  case'free':return'سؤال: '+(kindTxt(q)||'(فارغ)')+(ansTxt(q)?' — الجواب: '+ansTxt(q):'')+'.';default:return''}}
+ const approx=(a,b)=>{const p=Math.round(PlanCore.lines(a,b)/15*4)/4;if(p<.25)return'';const w=Math.floor(p),f=p-w,F=f===.25?'ربع':f===.5?'نصف':f===.75?'ثلاثة أرباع':'';
+  if(!w)return F+' صفحة';const W=w===1?'صفحة':w===2?'صفحتان':A(w)+(w<=10?' صفحات':' صفحة');return W+(F?' و'+F:'')};
+ const ayWord=n=>n===1?'آية واحدة':n===2?'آيتان':n<=10?A(n)+' آيات':A(n)+' آية';
+ function placeTxt(k){return'سورة '+sn(sOf(k))+'، الآية '+A(ayN(k))+'، في الصفحة '+A(PlanCore.pageOf(k))}
+ function simTxt(k,w,st){return similar(k,w).map(x=>(x.kind==='same'?'تأتي هذه البداية أيضًا في: ':'تشبه بدايتها في أول '+A(x.w)+' كلمات: ')+x.ks.map(z=>posT(z,st)).join('، ')+(x.more?' وغيرها':'')+'.').join(' ')}
+ /* الوصف المسموع الكامل للسؤال (بلا الجواب) */
+ function say(q,st,o={}){if(q.head)return'عنوان فاصل: '+q.head+'.';const p=text(q),r=span(q),out=[];
+  switch(q.t){
+   case'read':out.push('اقرأ من قوله تعالى: '+p.i+'.');out.push('الموضع: '+placeTxt(q.k)+'.');
+    if(r){const L=PlanCore.lines(r.a,r.b);const ap=approx(r.a,r.b);out.push(r.b===q.k?'يقرأ إلى آخر الآية.':'يقرأ إلى '+(sOf(r.b)===sOf(q.k)?'الآية '+A(ayN(r.b)):posT(r.b,st))+'، '+ayWord(r.b-r.a+1)+(L>=3&&ap?'، نحو '+ap:'')+'، وآخرها: '+tail(D.i[r.b])+'.')}break;
+   case'next':out.push('ما الآية التي بعد قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه آخر آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+'.');break;
+   case'prev':out.push('ما الآية التي قبل قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه أول آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+' قبلها.');break;
+   case'first':case'last':out.push(kindTxt(q)+'، '+amtTxt(q.amt,q.t==='last')+'.');if(r)out.push('من الآية '+A(ayN(r.a))+' إلى الآية '+A(ayN(r.b))+'.');break;
+   case'surah':out.push('في أي سورة قوله تعالى: '+p.i+'؟');break;
+   case'order':out.push(kindTxt(q));break;
+   case'free':out.push(kindTxt(q)||'سؤال فارغ.');break}
+  if(r&&r.clamped)out.push('قُصّر المقدار '+(q.lim?'ليبقى داخل المقرر':'ليبقى داخل السورة')+'.');
+  if(q.t==='read'&&o.sim!==false){const s=simTxt(q.k,p.w,st);if(s)out.push(s)}
+  if(q.note)out.push('ملاحظة: '+q.note);return out.join(' ')}
+ /* الجواب أو التكملة: يسمعه المعلّم عند الحاجة */
+ function answer(q,st){const r=span(q),p=text(q);const ayat=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.i[k]+' ('+A(ayN(k))+')');return out.join(' ')};
+  switch(q.t){case'read':{if(!r)return'';const rest=(p.ri?p.ri+' ('+A(ayN(q.k))+')':'')+(r.b>q.k?' '+ayat(q.k+1,r.b):'');return rest.trim()?'التكملة: '+rest.trim():'البداية هي الآية كاملة، ولا تكملة لها.'}
+   case'next':case'prev':case'first':case'last':return r?'الجواب: '+ayat(r.a,r.b):'لا جواب: '+(q.t==='next'?'هذه آخر آية في سورتها.':'هذه أول آية في سورتها.');
+   case'surah':return'الجواب: '+ansTxt(q)+'، الآية '+A(ayN(q.k))+'.';
+   case'order':return'الجواب: '+ansTxt(q)+'.';case'free':return ansTxt(q)?'الجواب: '+ansTxt(q):'لم يُكتب جواب.';default:return''}}
+ /* ما يُعرض للطلاب على الشاشة (العثماني)، والجواب عند كشفه */
+ function show(q){const p=text(q),r=span(q);const ayu=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.u[k]+' ۝'+A(ayN(k)));return out.join(' ')};
+  switch(q.t){case'read':return{q:p.u+(p.full?'':' …'),quran:true,a:r?((p.ru?p.ru+' ۝'+A(ayN(q.k)):'')+(r.b>q.k?' '+ayu(q.k+1,r.b):'')).trim():'',aq:true};
+   case'next':case'prev':return{q:p.u,quran:true,a:r?ayu(r.a,r.b):'—',aq:!!r};
+   case'first':case'last':return{q:kindTxt(q),quran:false,a:r?ayu(r.a,r.b):'',aq:true};
+   case'surah':return{q:p.u,quran:true,a:ansTxt(q),aq:false};
+   default:return{q:kindTxt(q),quran:false,a:ansTxt(q),aq:false}}}
+
+ /* ---------- الصنع التلقائي ---------- */
+ function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ const shuf=(arr,R)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const ayList=blocks=>{const out=[];blocks.forEach(([a,b])=>{for(let k=a;k<=b;k++)out.push(k)});return out};
+ const blockOf=(blocks,k)=>blocks.find(([a,b])=>k>=a&&k<=b);
+ /* يقسم المقرر n أجزاء متساوية بالأسطر: كل جزء قائمة آيات */
+ function segs(blocks,n){const ks=ayList(blocks),w=ks.map(k=>Math.max(.05,PlanCore.lines(k,k))),tot=w.reduce((s,x)=>s+x,0),out=[];for(let i=0;i<n;i++)out.push([]);
+  let acc=0;ks.forEach((k,i)=>{const mid=acc+w[i]/2;acc+=w[i];out[Math.min(n-1,Math.floor(mid/(tot/n)))].push(k)});return out}
+ const surahsIn=blocks=>{const s=new Set();blocks.forEach(([a,b])=>{for(let x=sOf(a);x<=sOf(b);x++)s.add(x)});return[...s]};
+ const wFor=(k,s,diff,minW)=>{const m=minWords(k,s);if(m===Infinity)return 0;const n=nWords(k);const want=minW?Math.max(m,minW):Math.max(m,DIFF[diff||'medium']||3);return Math.min(n,want)};
+ /* spec: {parts:[{blocks,n,types?,label}], types:[...], diff, minW, amt, amt2, scope:'portion'|'quran', avoidFirst, cross, models, seed}
+    o: {used:Set (آيات اختبارات سابقة يُتجنَّب تكرارها)} */
+ function generate(spec,o={}){const R=rng(spec.seed||Date.now());const parts=(spec.parts||[]).filter(p=>p&&p.blocks&&p.blocks.length&&p.n>0);const notes=[],errors=[];
+  if(!parts.length)return{models:[],notes,errors:['لم يُحدَّد مقرر.']};
+  const allB=parts.flatMap(p=>p.blocks),SCP=spec.scope==='quran'?scope('quran'):scope(allB),SCQ=scope('quran');
+  const M=Math.max(1,Math.min(60,spec.models||1)),prev=o.used||new Set(),taken=new Set(o.taken||[]),models=[];
+  /* o.base: أسئلة موجودة لكل نموذج (عند الإضافة بعدها) فلا تتكرر آياتها ولا تتداخل معها */
+  const amt=spec.amt||{u:'line',n:7.5},amt2=spec.amt2||{u:'ayah',n:1},types0=(spec.types&&spec.types.length?spec.types:['read']).filter(t=>KINDS.includes(t)&&t!=='free');
+  /* ما نقص من كل نوع في كل نموذج، وما وُضع مكانه من نوع آخر، وما أُعيد من اختبارات سابقة */
+  const short={},subs={};let reused=0;
+  (o.base||[]).forEach(qs=>(qs||[]).forEach(q=>{if(!q||q.head)return;if(AYAH_T.has(q.t)&&q.k!=null)taken.add(q.k);else if(q.s)taken.add(q.t+':'+q.s)}));
+  for(let m=0;m<M;m++){const qs=[],cover=new Set();const hits=(a,b)=>{for(let k=a;k<=b;k++)if(cover.has(k))return true;return false},mark=(a,b)=>{for(let k=a;k<=b;k++)cover.add(k)};
+   ((o.base||[])[m]||[]).forEach(q=>{if(!q||q.head)return;const r=span(q);if(r)mark(Math.min(r.a,q.k!=null?q.k:r.a),Math.max(r.b,q.k!=null?q.k:r.b));else if(q.k!=null)cover.add(q.k)});
+   parts.forEach((p,pi)=>{const types=(p.types&&p.types.length?p.types:types0);const n=p.n,S=segs(p.blocks,n),slots=[];for(let i=0;i<n;i++)slots.push({i,t:types[i%types.length]});
+    const surs=surahsIn(p.blocks),pset=new Set(ayList(p.blocks)),dead=new Set();
+    /* الجزء نفسه أولًا، ثم ما جاوره، ثم المقرر كله؛ ومع كل مرحلة تُخفَّف الشروط (ولا يتداخل سؤالان أبدًا) */
+    const make=(t,i)=>{const order=[i];for(let d=1;d<n;d++){if(i+d<n)order.push(i+d);if(i-d>=0)order.push(i-d)}
+     const tries=[];order.forEach(si=>tries.push([si,0],[si,1]));order.forEach(si=>tries.push([si,2]));
+     for(const[si,relax]of tries){const seg=S[si];if(!seg||!seg.length)continue;const q=pick(t,seg,p,relax);if(q)return q}return null};
+    slots.forEach(sl=>{let q=null;const ix=types.indexOf(sl.t),alts=[sl.t].concat(types.slice(ix+1),types.slice(0,ix)).filter((t,j,a)=>a.indexOf(t)===j);
+     for(const t of alts){if(dead.has(t))continue;q=make(t,sl.i);if(q){if(t!==sl.t){const key=pi+':'+sl.t;subs[key]=(subs[key]||0)+1}break}dead.add(t)}
+     if(q){q.seg=[S[sl.i].length?S[sl.i][0]:q.k,S[sl.i].length?S[sl.i][S[sl.i].length-1]:q.k];qs.push(q)}
+     else{const key=pi+':'+sl.t;(short[key]=short[key]||new Array(M).fill(0))[m]++}});
+    function pick(t,seg,p,relax){
+     const lim=k=>{const b=blockOf(p.blocks,k);return b?[b[0],b[1]]:null};const old=k=>{if(prev.has(k))reused++};
+     if(AYAH_T.has(t)){for(const k of shuf(seg,R)){if(taken.has(k)||(relax<2&&prev.has(k)))continue;
+       if(t==='read'){if(spec.avoidFirst&&k===sStart(k)&&relax<2)continue;const w=wFor(k,SCP,spec.diff,spec.minW);if(!w)continue;const L=lim(k);const r=fwd(k,amt,L,spec.cross);if(r.clamped&&relax<1)continue;if(hits(k,r.b))continue;
+        taken.add(k);mark(k,r.b);old(k);return{t,k,w,amt:Object.assign({},amt),lim:L,x:!!spec.cross,d:spec.diff||'medium'}}
+       if(t==='next'||t==='prev'){const L=lim(k),q={t,k,amt:Object.assign({},amt2),lim:L,x:!!spec.cross};if(!(t==='next'?canNext(q):canPrev(q)))continue;if(!fullUnique(k,SCP))continue;
+        const r=span(q);if(!r||(r.clamped&&relax<1))continue;if(hits(Math.min(k,r.a),Math.max(k,r.b)))continue;taken.add(k);mark(Math.min(k,r.a),Math.max(k,r.b));old(k);return q}
+       if(t==='surah'){if(k===sStart(k)&&relax<2)continue;if(nWords(k)<3&&relax<2)continue;if(!fullUnique(k,SCQ))continue;if(cover.has(k))continue;taken.add(k);cover.add(k);old(k);return{t,k}}}
+      return null}
+     /* أسئلة السور: أوائلها وأواخرها وترتيبها */
+     const segSet=new Set(seg);const cand=shuf(surs,R).filter(s=>{const[a,b]=sR(s);
+      if(t==='first')return(segSet.has(a)||relax>1&&pset.has(a));if(t==='last')return(segSet.has(b)||relax>1&&pset.has(b));
+      if(t==='order'){const nb=s+(dirOf(s)==='prev'?-1:1);return nb>=1&&nb<=114&&seg.some(k=>sOf(k)===s)&&(relax>0||surs.includes(nb))}return false});
+     for(const s of cand){const key=t+':'+s;if(taken.has(key)||(relax<2&&prev.has(key)))continue;
+      if(t==='order'){taken.add(key);old(key);return{t,s,dir:dirOf(s)}}
+      const L=lim(t==='first'?sR(s)[0]:sR(s)[1]),q={t,s,amt:Object.assign({},t==='first'?amt:(amt.u==='pageEnd'||amt.u==='surahEnd'?{u:'ayah',n:3}:amt)),lim:L,x:false};
+      const r=span(q);if(r&&r.clamped&&relax<1)continue;if(r&&hits(r.a,r.b))continue;taken.add(key);if(r)mark(r.a,r.b);old(key);return q}
+     return null}
+    function dirOf(s){return spec.orderDir==='prev'?'prev':spec.orderDir==='both'?((s+m)%2?'prev':'next'):'next'}
+   });
+   models.push(qs)}
+  const cnt=c=>c===1?'سؤال واحد':c===2?'سؤالان':A(c)+(c<=10?' أسئلة':' سؤالًا');
+  Object.entries(subs).forEach(([key,c])=>{const[pi,t]=key.split(':');const p=parts[+pi];
+   notes.push('لم يكفِ المقرر'+(p.label?' «'+p.label+'»':'')+' لكل ما طلبت من «'+KN[t]+'»، فجعلت مكان '+(c===1?'سؤال واحد':A(c))+' منها '+(c===1?'سؤالًا':'أسئلة')+' من الأنواع الأخرى التي اخترتها'+(M>1?' (في النماذج كلها)':'')+'.')});
+  Object.entries(short).forEach(([key,arr])=>{const[pi,t]=key.split(':');const p=parts[+pi],same=arr.every(c=>c===arr[0]),why='لا يتسع المقرر'+(p.label?' «'+p.label+'»':'')+' لأكثر من ذلك دون تكرار ولا تداخل.';
+   notes.push(M===1?'نقص من الاختبار '+cnt(arr[0])+' من نوع «'+KN[t]+'»: '+why:same?'نقص من كل نموذج '+cnt(arr[0])+' من نوع «'+KN[t]+'»: '+why:
+    'نقص من نوع «'+KN[t]+'»: '+arr.map((c,i)=>c?'من النموذج '+A(i+1)+' '+cnt(c):'').filter(Boolean).join('، و')+'. '+why)});
+  if(reused)notes.push('أعدت '+(reused===1?'سؤالًا واحدًا':A(reused)+' أسئلة')+' من آيات اختبارات سابقة، لأن المقرر لم يتسع لغيرها.');
+  return{models,notes,errors}}
+ /* بديل لسؤال: من الجزء نفسه من المقرر، بالنوع والمقدار نفسيهما، دون تكرار ما في الاختبار */
+ function replace(q,ctx={}){const R=rng(ctx.seed||Date.now()),used=ctx.used||new Set(),blocks=ctx.blocks&&ctx.blocks.length?ctx.blocks:null;
+  const SCP=ctx.scope==='quran'||!blocks?scope('quran'):scope(blocks),SCQ=scope('quran');
+  const area=q.seg?ayList([q.seg]):q.lim?ayList([q.lim]):AYAH_T.has(q.t)&&q.k!=null?ayList([sR(sOf(q.k))]):[];
+  if(AYAH_T.has(q.t)){for(const k of shuf(area,R)){if(k===q.k||used.has(k))continue;
+    if(q.t==='read'){const w=wFor(k,SCP,q.d,null);if(!w)continue;const n=Object.assign({},q,{k,w});const r=span(n);if(r&&r.clamped)continue;return n}
+    if(q.t==='next'||q.t==='prev'){const n=Object.assign({},q,{k});if(!(q.t==='next'?canNext(n):canPrev(n))||!fullUnique(k,SCP))continue;return n}
+    if(q.t==='surah'){if(k===sStart(k)||nWords(k)<3||!fullUnique(k,SCQ))continue;return Object.assign({},q,{k})}}
+   return null}
+  if(q.t==='first'||q.t==='last'||q.t==='order'){const surs=blocks?surahsIn(blocks):[];const c=shuf(surs.length?surs:[],R).filter(s=>s!==q.s&&!used.has(q.t+':'+s)&&(q.t!=='order'||(s+(q.dir==='prev'?-1:1)>=1&&s+(q.dir==='prev'?-1:1)<=114)));
+   return c.length?Object.assign({},q,{s:c[0]}):null}
+  return null}
+
+ /* ---------- قراءة السطر الواحد ---------- */
+ const NUMW={'واحد':1,'واحدة':1,'اثنان':2,'اثنين':2,'ثلاث':3,'ثلاثة':3,'أربع':4,'اربع':4,'أربعة':4,'اربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثماني':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10};
+ const nrm=t=>QNAT(String(t||'')).replace(/[«»"'()]/g,' ').replace(/ـ/g,'').replace(/\s+/g,' ').trim();
+ const numOf=x=>/^\d+$/.test(x)?+x:NUMW[x]||null;
+ /* المقدار مكتوبًا: يعيد {amt, rest} */
+ function takeAmt(x){let m,amt=null;const cut=re=>{x=x.replace(re,' ').replace(/\s+/g,' ').trim()};
+  if(m=x.match(/(?:إلى|الى|حتى)\s+(?:آخر|اخر|أول|اول)\s+(?:الصفح[ةه]|الوجه)/)){amt={u:'pageEnd'};cut(m[0])}
+  else if(m=x.match(/(?:إلى|الى|حتى)\s+(?:آخر|اخر|أول|اول)\s+السور[ةه]/)){amt={u:'surahEnd'};cut(m[0])}
+  else if(m=x.match(/(?:(?:إلى|الى|حتى)\s+)?آخر\s+الآي[ةه]|آي[ةه]\s+واحد[ةه]/)){amt={u:'ayah',n:1};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:نصف|نص)\s+(?:صفح[ةه]|وجه)(?=$|\s|،|,)/)){amt={u:'line',n:7.5};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)ربع\s+(?:صفح[ةه]|وجه)(?=$|\s|،|,)/)){amt={u:'line',n:3.75};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:صفح[ةه]|وجه)\s+ونصف(?=$|\s|،|,)/)){amt={u:'line',n:22.5};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:صفحتين|صفحتان|وجهين|وجهان)(?=$|\s|،|,)/)){amt={u:'line',n:30};cut(m[0])}
+  else if((m=x.match(/(?:^|\s|،|,)(\d+|[ء-ي]+)\s+(?:صفحات|اوجه|أوجه)(?=$|\s|،|,)/))&&numOf(m[1])){amt={u:'line',n:15*numOf(m[1])};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:صفح[ةه]|وجه)(?:\s+(?:كامل[ةه]?|واحد[ةه]?))?(?=$|\s*[،,]|\s+(?!\d))/)){amt={u:'line',n:15};cut(m[0])}
+  else if((m=x.match(/(?:^|\s|،|,)(\d+|[ء-ي]+)\s+(?:آيات|ايات|آية|اية)(?=$|\s|،|,)/))&&numOf(m[1])){amt={u:'ayah',n:numOf(m[1])};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:آيتين|آيتان|ايتين|ايتان)(?=$|\s|،|,)/)){amt={u:'ayah',n:2};cut(m[0])}
+  else if((m=x.match(/(?:^|\s|،|,)(\d+|[ء-ي]+)\s+(?:أسطر|اسطر|سطر|سطرا|سطرًا)(?=$|\s|،|,)/))&&numOf(m[1])){amt={u:'line',n:numOf(m[1])};cut(m[0])}
+  else if(m=x.match(/(?:^|\s|،|,)(?:سطرين|سطران)(?=$|\s|،|,)/)){amt={u:'line',n:2};cut(m[0])}
+  return{amt,rest:x}}
+ const TYPE_RE=[['order',/(?:^|\s)و?ترتيب\s+السور/],['first',/(?:^|\s)و?(?:(?:أوائل|اوائل|بدايات)\s+السور|أول\s+السور(?!ة)|(?:أوائلها|اوائلها|بداياتها)(?=$|\s|،|,))/],['last',/(?:^|\s)و?(?:(?:أواخر|اواخر|خواتيم|خواتم)\s+السور|آخر\s+السور(?!ة)|(?:أواخرها|اواخرها|خواتيمها|خواتمها)(?=$|\s|،|,))/],
+  ['surah',/(?:^|\s)و?(?:ما\s+السور[ةه]|(?:في\s+)?أي\s+سور[ةه]|اي\s+سور[ةه]|اسم\s+السور[ةه])/],['next',/(?:^|\s)و?(?:ما\s+بعدها|(?:الآي[ةه]|الاي[ةه])\s+التي\s+بعدها|بعدها)(?=$|\s|،|,|؛)/],['prev',/(?:^|\s)و?(?:ما\s+قبلها|(?:الآي[ةه]|الاي[ةه])\s+التي\s+قبلها|قبلها)(?=$|\s|،|,|؛)/],
+  ['link',/(?:^|\s)و?(?:ال)?ربط(?=$|\s|،|,|؛)/],['mix',/(?:^|\s)و?(?:منو[ّ]?ع[ةه]?|متنوع[ةه]?|شامل[ةه]?)(?=$|\s|،|,|؛)/],['read',/(?:^|\s)و?(?:(?:اقرأ|اقرا)(?:\s+من(?:\s+قوله\s+تعالى)?)?|حفظ|تسميع)(?=$|\s|،|,|؛)/]];
+ function parseQuick(t){let x=nrm(t).replace(/[:：]/g,'،');if(!x)return{error:'اكتب الاختبار المطلوب، مثل: اختبار الحزب ٥٣، ٥ أسئلة.'};
+  const spec={parts:[],types:[],diff:null,models:1,amt:null};let m;
+  if(m=x.match(/(?:^|\s)(سهل[ةه]?|متوسط[ةه]?|صعب[ةه]?)(?=$|\s|،|,)/)){spec.diff=/سهل/.test(m[1])?'easy':/صعب/.test(m[1])?'hard':'medium';x=x.replace(m[0],' ')}
+  if((m=x.match(/(?:^|\s)(\d+|[ء-ي]+)\s+(?:نماذج|نموذج)(?=$|\s|،|,)/))&&numOf(m[1])){spec.models=numOf(m[1]);x=x.replace(m[0],' ')}
+  else if(m=x.match(/(?:^|\s)(?:نموذجين|نموذجان)(?=$|\s|،|,)/)){spec.models=2;x=x.replace(m[0],' ')}
+  const a=takeAmt(x);spec.amt=a.amt;x=a.rest;
+  /* الأنواع بترتيب ورودها في السطر، فأولها أول ما يُسأل */
+  const found=[];for(const[k,re]of TYPE_RE){const mm=re.exec(x);if(mm){found.push([mm.index,k]);x=x.slice(0,mm.index)+' '.repeat(mm[0].length)+x.slice(mm.index+mm[0].length)}}
+  found.sort((a,b)=>a[0]-b[0]).forEach(([,k])=>{if(k==='link')spec.types.push('next','prev');else if(k==='mix')spec.types.push('read','next','prev','surah','first','last','order');else spec.types.push(k)});
+  /* بقايا ما حُذف: «من نوع»، وواو وحرف جر معلّقان */
+  x=x.replace(/(?:^|\s)(?:من\s+)?(?:نوع|النوع|أنواع|انواع|الأنواع|الانواع)(?=$|\s|،|,|؛)/g,' ').replace(/(?:^|\s)و(?=$|\s|،|,|؛)/g,' ').replace(/(?:^|\s)(?:من|في|عن|على)(?=\s*(?:$|[،,؛]))/g,' ').replace(/\s+/g,' ').trim();
+  if(/(?:^|\s)(?:بعد|قبل)\s+سور/.test(x))return{error:'سؤال ترتيب سورة بعينها يُكتب في «كتابة الأسئلة نصًا». هنا اكتب المقرر وعدد الأسئلة، مثل: ترتيب السور ١٠ أسئلة من جزء عم.'};
+  spec.types=[...new Set(spec.types)];
+  /* المقدار في سطر أسئلته «ما بعدها» و«ما قبلها» وحدها هو مقدار الجواب: «ربط ٦ أسئلة من سورة الملك آيتين» */
+  if(spec.amt&&spec.types.length&&spec.types.every(k=>k==='next'||k==='prev')){spec.amt2=spec.amt;spec.amt=null}
+  x=x.replace(/^(?:اختبار|اختبر|مسابق[ةه]|اسئل[ةه]|أسئل[ةه]|سؤال)\s+/,'').replace(/(?:^|\s)(?:اختبار|مسابق[ةه])(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  /* المقررات وأعداد أسئلتها: «٣ أسئلة من الحزب ٥٣ وسؤالان من الأحزاب ٥٤ إلى ٦٠» */
+  const CNT='(\\d+|سؤال\\s+واحد|سؤالان|سؤالين|[ء-ي]+\\s+(?:أسئل[ةه]|اسئل[ةه]))';
+  const cl=[],re=new RegExp('(?:^|[\\s،,؛]+(?:و\\s*)?)'+CNT+'\\s*(?:سؤالًا|سؤالا|سؤال|أسئل[ةه]|اسئل[ةه])?\\s*(?:من|في|عن|على)\\s+','g');
+  const hits=[];while((m=re.exec(x))){hits.push({i:m.index,end:re.lastIndex,c:m[1]})}
+  const cOf=c=>{c=c.replace(/\s+(?:أسئل[ةه]|اسئل[ةه])$/,'');if(/^\d+$/.test(c))return+c;if(/واحد/.test(c))return 1;if(/سؤالان|سؤالين/.test(c))return 2;return NUMW[c]||null};
+  if(hits.length){hits.forEach((h,i)=>{const body=x.slice(h.end,i+1<hits.length?hits[i+1].i:x.length).replace(/[\s،,؛]+$/,'').replace(/\s+و$/,'').trim();cl.push({n:cOf(h.c),text:body})});
+   const pre=x.slice(0,hits[0].i).replace(/[\s،,؛]+$/,'').trim();if(pre&&!cl[0].text)cl[0].text=pre}
+  else{let n=null;const r1=x.match(/(?:^|[\s،,])(\d+)\s*(?:سؤالًا|سؤالا|سؤال|أسئل[ةه]|اسئل[ةه])(?=$|[\s،,])/),r2=x.match(/(?:^|[\s،,])(سؤال\s+واحد|سؤالان|سؤالين|[ء-ي]+\s+(?:أسئل[ةه]|اسئل[ةه]))(?=$|[\s،,])/);
+   if(r1){n=+r1[1];x=x.replace(r1[0],' ')}else if(r2&&cOf(r2[1])){n=cOf(r2[1]);x=x.replace(r2[0],' ')}
+   x=x.replace(/^(?:من|في|عن|على)\s+/,'').replace(/[\s،,؛]+/g,' ').trim();cl.push({n:n||5,text:x,auto:!n})}
+  for(const c of cl){if(!c.n||c.n<1)return{error:'لم أفهم عدد الأسئلة في «'+c.text+'».'};if(c.n>200)return{error:'عدد الأسئلة كبير جدًا؛ اكتب ٢٠٠ على الأكثر.'};
+   const t2=c.text.replace(/^(?:من|في|عن|على)\s+/,'').replace(/[\s،,؛]+$/,'').trim();if(!t2)return{error:'اكتب المقرر، مثل: اختبار الحزب ٥٣، ٥ أسئلة.'};
+   const P=PlanCore.portion(t2);if(P.error)return{error:P.error};spec.parts.push({text:t2,n:c.n,blocks:P.blocks,label:P.label,level:P.level,auto:!!c.auto})}
+  return{spec}}
+
+ /* ---------- كتابة الأسئلة نصًا: سطر لكل سؤال ---------- */
+ function posOf(t){t=String(t).replace(/^[\s،,؛:：]+|[\s،,؛.:：]+$/g,'');const r=PlanCore.pos(t,'from');if(!r.error)return r;
+  /* كلمات من الآية نفسها: «تبارك الذي بيده الملك» */
+  const s=Q.search(t);if(s&&s.items&&s.items.length===1){const it=s.items[0];return{k:Q.abs(it.s,it.a),typed:qn(t).split(' ').length}}
+  if(s&&s.items&&s.items.length>1)return{error:'«'+t+'» تأتي في '+A(s.total)+' مواضع، منها: '+s.items.slice(0,3).map(it=>posT(Q.abs(it.s,it.a))).join('، ')+'. اكتب السورة ورقم الآية.'};
+  return r}
+ /* موضع ومعه حدٌّ اختياري: «الملك ١ إلى الملك ٥» أو «تبارك الذي بيده الملك إلى ١٠». يُجرَّب النص كله أولًا لأن «إلى» و«من» تأتيان في الآيات */
+ function posTo(body,sep,role){const whole=posOf(body);if(!whole.error)return whole;const re=new RegExp('\\s+'+sep+'\\s+','g');let mm,first=null;
+  while((mm=re.exec(body))){const a=body.slice(0,mm.index).trim(),b=body.slice(re.lastIndex).trim();if(!a||!b)continue;const p=posOf(a);if(p.error){first=first||p;continue}
+   let tt=b.replace(/[\s،,؛.]+$/,'');if(/^\d+$/.test(tt))tt=sn(PlanCore.sa(p.k).s)+' '+tt;const e=PlanCore.pos(tt,role);if(e.error){first=first||e;continue}return Object.assign({},p,{to:e.k})}
+  return whole}
+ function surahArg(t){const x=nrm(t).replace(/^سور[ةه]\s+/,'').replace(/[؟?]$/,'').trim();return Q.surahOf(x)}
+ function parseLine(line){let x=nrm(line);if(!x)return null;if(/^#/.test(x))return{q:{head:x.replace(/^#+\s*/,'')}};
+  const bars=x.split('|').map(s=>s.trim());x=bars[0];let note='',ans=null;bars.slice(1).forEach(b=>{let m;if(m=b.match(/^(?:الجواب|الإجاب[ةه]|ج)\s*[:：]?\s*(.*)$/))ans=m[1];else if(m=b.match(/^(?:ملاحظ[ةه]|م)\s*[:：]?\s*(.*)$/))note=m[1];else if(ans==null)ans=b;else note=b});
+  let m;const fin=q=>{if(note)q.note=note;return{q}};
+  if(m=x.match(/^(?:سؤال|س)\s*[:：]\s*(.+)$/))return fin({t:'free',q:m[1].trim(),a:(ans||'').trim()});
+  /* الكلمات المطلوبة في البداية: «، ٤ كلمات» */
+  let w=null;if(m=x.match(/[،,(]?\s*(\d+)\s*(?:كلمات|كلمة|كلمتين|كلمتان)\s*\)?/)){w=+m[1];x=x.replace(m[0],' ').replace(/\s+/g,' ').trim()}
+  else if(m=x.match(/[،,(]?\s*(?:كلمتين|كلمتان)\s*\)?/)){w=2;x=x.replace(m[0],' ').trim()}
+  else if(m=x.match(/[،,(]?\s*الآي[ةه]\s+كامل[ةه]\s*\)?/)){w=999;x=x.replace(m[0],' ').trim()}
+  if(m=x.match(/^(?:ما\s+)?(?:السور[ةه]\s+)?(?:التي\s+)?(بعد|قبل)\s+سور[ةه]\s+(.+?)[؟?]?$/)){const s=surahArg(m[2]);if(!s)return{error:'لم أعرف السورة «'+m[2]+'».'};return fin({t:'order',s,dir:m[1]==='قبل'?'prev':'next'})}
+  if(m=x.match(/^(?:ما\s+السور[ةه]|في\s+أي\s+سور[ةه]|أي\s+سور[ةه]|اي\s+سور[ةه])\s*[:：؟?]?\s*(.+)$/)){const p=posOf(m[1]);if(p.error)return{error:p.error};return fin({t:'surah',k:p.k,w:w&&w<999?w:null})}
+  const A1=takeAmt(x);x=A1.rest;
+  if(m=x.match(/^(?:اقرأ\s+|اقرا\s+)?(?:من\s+)?(?:أول|اول|بداي[ةه]|أوائل|اوائل)\s+(?:سور[ةه]\s+)?(.+)$/)){const s=surahArg(m[1]);if(!s)return{error:'لم أعرف السورة «'+m[1]+'».'};return fin({t:'first',s,amt:A1.amt||{u:'ayah',n:3}})}
+  if(m=x.match(/^(?:اقرأ\s+|اقرا\s+)?(?:آخر|اخر|أواخر|اواخر|خاتم[ةه])\s+(?:سور[ةه]\s+)?(.+)$/)){const s=surahArg(m[1]);if(!s)return{error:'لم أعرف السورة «'+m[1]+'».'};return fin({t:'last',s,amt:A1.amt||{u:'ayah',n:3}})}
+  if(m=x.match(/^(?:ما\s+)?(?:الآي[ةه]\s+|الاي[ةه]\s+)?(?:التي\s+)?(بعد|قبل)\s+(?:قوله\s+تعالى\s*[:：]?\s*)?(.+)$/)){const t=m[1]==='قبل'?'prev':'next';const P2=posTo(m[2],t==='prev'?'(?:من|إلى|الى|حتى)':'(?:إلى|الى|حتى)',t==='prev'?'from':'to');if(P2.error)return{error:P2.error};
+   const q={t,k:P2.k,amt:A1.amt||{u:'ayah',n:1}};if(P2.to!=null){if(t==='next'?P2.to<=P2.k:P2.to>=P2.k)return{error:'الموضع الثاني في غير جهته في «'+line.trim()+'».'};q.amt={u:'to',k:P2.to}}return fin(q)}
+  if(m=x.match(/^(?:اقرأ|اقرا)?\s*(?:من\s+)?(?:قوله\s+تعالى\s*[:：]?\s*)?(.+)$/)){const P2=posTo(m[1].replace(/^[:：]\s*/,'').trim(),'(?:إلى|الى|حتى)','to');if(P2.error)return{error:P2.error};let amt=A1.amt||{u:'ayah',n:1};
+   if(P2.to!=null){if(P2.to<P2.k)return{error:'النهاية قبل البداية في «'+line.trim()+'».'};amt={u:'to',k:P2.to}}
+   const q={t:'read',k:P2.k,amt};const ww=w===999?nWords(P2.k):w||P2.typed||null;if(ww)q.w=Math.min(nWords(P2.k),ww);return fin(q)}
+  return{error:'لم أفهم السطر «'+line.trim()+'».'}}
+ function parseText(t){const out=[],errors=[];String(t||'').split(/\r?\n/).forEach((l,i)=>{if(!l.trim())return;const r=parseLine(l);if(!r)return;if(r.error)errors.push({line:i+1,msg:r.error});else out.push(r.q)});return{qs:out,errors}}
+ function amtLine(amt,bk,st){if(!amt)return'';if(amt.u==='to')return(bk?' من ':' إلى ')+posT(amt.k,st);if(amt.u==='ayah'&&(+amt.n||1)===1)return'، آية واحدة';return'، '+amtTxt(amt,bk)}
+ const esc=t=>String(t||'').replace(/\|/g,'/').replace(/[\r\n]+/g,' ').trim();
+ function lineOf(q,st){if(q.head)return'# '+q.head;const nt=q.note?' | ملاحظة: '+esc(q.note):'';switch(q.t){
+  case'read':return'اقرأ من '+posT(q.k,st)+(q.w&&q.w<nWords(q.k)?'، '+A(q.w)+' كلمات':'، الآية كاملة')+amtLine(q.amt,false,st)+nt;
+  case'next':return'بعد '+posT(q.k,st)+(q.amt&&!(q.amt.u==='ayah'&&(+q.amt.n||1)===1)?amtLine(q.amt,false,st):'')+nt;
+  case'prev':return'قبل '+posT(q.k,st)+(q.amt&&!(q.amt.u==='ayah'&&(+q.amt.n||1)===1)?amtLine(q.amt,true,st):'')+nt;
+  case'first':return'أول سورة '+sn(q.s)+amtLine(q.amt,false,st)+nt;case'last':return'آخر سورة '+sn(q.s)+amtLine(q.amt,true,st)+nt;
+  case'surah':return'ما السورة: '+posT(q.k,st)+nt;case'order':return(q.dir==='prev'?'قبل':'بعد')+' سورة '+sn(q.s)+nt;
+  case'free':return'سؤال: '+esc(q.q)+(q.a?' | الجواب: '+esc(q.a):'')+nt;default:return''}}
+ const toText=(qs,st)=>qs.map(q=>lineOf(q,st)).join('\n');
+
+ /* مفتاح السؤال في «الاختبارات السابقة»: الآية، أو النوع والسورة */
+ const keyOf=q=>!q||q.head?null:AYAH_T.has(q.t)&&q.k!=null?q.k:q.s?q.t+':'+q.s:null;
+ /* سؤال «اقرأ» كُتب دون عدد كلمات: تُعطى بدايته أقل ما يميّزها في النطاق، ولا تقل عن مستوى الصعوبة */
+ function fillW(qs,ctx={}){qs.forEach(q=>{if(q&&q.t==='read'&&q.k!=null&&!q.w){const w=wFor(q.k,scopeFor(ctx.blocks,q.k,ctx.scope),q.d||ctx.diff||'medium',null);q.w=w||nWords(q.k)}});return qs}
+ /* ---------- الفحص: ما يحتاج انتباه المعلّم ---------- */
+ function check(qs,ctx={}){const out=[],blocks=ctx.blocks||[],seen=new Map();let i=0;
+  qs.forEach(q=>{if(q.head)return;i++;const L='السؤال '+A(i);
+   if(AYAH_T.has(q.t)){if(q.k==null||q.k<0||q.k>=N){out.push(L+': موضعه غير صحيح.');return}
+    const key=q.t+':'+q.k;if(seen.has(key))out.push(L+': مكرر، مثل السؤال '+A(seen.get(key))+'.');else seen.set(key,i);
+    if(q.t==='read'){const s=scopeFor(blocks,q.k,ctx.scope),m=minWords(q.k,s),w=qWords(q);if(m===Infinity)out.push(L+': نص الآية يتكرر في '+whereTxt(blocks,q.k,ctx.scope)+'، فلا تتميز بدايتها. اختر آية أخرى.');else if(w<m)out.push(L+': البداية «'+prompt(q.k,w).i+'» تحتمل أكثر من موضع؛ أطِلها إلى '+A(m)+' كلمات على الأقل.')}
+    if(q.t==='next'&&!canNext(q))out.push(L+': الآية آخر سورتها'+(q.lim&&q.k===q.lim[1]?' أو آخر المقرر':'')+'، فلا آية بعدها.');
+    if(q.t==='prev'&&!canPrev(q))out.push(L+': الآية أول سورتها'+(q.lim&&q.k===q.lim[0]?' أو أول المقرر':'')+'، فلا آية قبلها.');
+    if((q.t==='next'||q.t==='prev')&&!fullUnique(q.k,scopeFor(blocks,q.k,ctx.scope)))out.push(L+': نص الآية يتكرر، فلا يُعرف أي موضع تقصد.');
+    if(q.t==='surah'&&!fullUnique(q.k,scope('quran')))out.push(L+': نص الآية يأتي في أكثر من سورة.')}
+   if(q.t==='order'){const s=q.s+(q.dir==='prev'?-1:1);if(s<1||s>114)out.push(L+': لا سورة '+(q.dir==='prev'?'قبل الفاتحة':'بعد الناس')+'.')}
+   if(q.t==='free'&&!String(q.q||'').trim())out.push(L+': السؤال فارغ.');
+   const r=span(q);if(r&&r.clamped)out.push(L+': قُصّر المقدار '+(q.lim?'ليبقى داخل المقرر':'ليبقى داخل السورة')+'.')});
+  return out}
+
+ return{KINDS,KN,DIFF,DIFFN,AYAH_T,init,ready,words,align,prompt,nWords,scope,where,minWords,fullUnique,scopeFor,whereTxt,similar,fwd,back,span,canNext,canPrev,amtTxt,
+  text,kindTxt,ansTxt,refTxt,stopTxt,brief,say,answer,show,placeTxt,generate,replace,segs,parseQuick,takeAmt,parseLine,parseText,lineOf,toText,check,qWords,rng,posT,fillW,posTo,posOf,keyOf}})();
+if(typeof module!=='undefined')module.exports={ExamCore};
+</script>
+<script data-app>/* مُعين المعلّم — قسم الاختبارات والمسابقات: أسئلة من المصحف، ونماذج للطلاب، ووضع الممتحن، والتنزيل
+   كل سؤال وكل خانة يكتبها المعلّم بنفسه إن شاء فتغلب الصنع التلقائي، فالمرونة مطلقة. */
+(()=>{'use strict';
+const $=id=>document.getElementById('e-'+id);
+let annT;function announce(m){const s=document.getElementById('status');clearTimeout(annT);s.textContent='';annT=setTimeout(()=>{s.textContent=m},60)}
+const IDX='muin-exams',EK=id=>'muin-exam-'+id;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const J=s=>{try{return JSON.parse(s)}catch(e){return null}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const E=ExamCore,P=PlanCore,A=n=>P.D(n);
+const C0=(n,z,one,two,few,many)=>n===0?z:n===1?one:n===2?two:n<=10?A(n)+' '+few:A(n)+' '+many;
+const nQ=n=>C0(n,'لا أسئلة','سؤال واحد','سؤالان','أسئلة','سؤالًا'),nM=n=>C0(n,'لا نماذج','نموذج واحد','نموذجان','نماذج','نموذجًا'),nX=n=>C0(n,'لا اختبارات','اختبار واحد','اختباران','اختبارات','اختبارًا'),nPages=n=>C0(n,'لا صفحات','صفحة واحدة','صفحتان','صفحات','صفحة');
+const chk=name=>{const e=document.querySelector(`[name=${name}]:checked`);return e?e.value:''};
+const setR=(name,v)=>{const e=document.querySelector(`[name=${name}][value="${v}"]`);if(e)e.checked=true};
+const CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOOK0={id:'auto',digits:'ar',pos:'space',orient:'portrait',head:'auto'};
+/* الأعمدة: نوعها وما يُكتب فيها */
+const ECOL={num:'م',kind:'السؤال',q:'النص',ref:'الموضع',stop:'إلى',ans:'الجواب',grade:'الدرجة',note:'ملاحظات',sim:'المتشابه',text:'عمود',check:'تم'};
+const ECOLD={num:'ترقيم الأسئلة تلقائيًا',kind:'نوع السؤال باختصار، مثل: اقرأ من، ما بعدها',q:'بداية الآية بخط المصحف، أو نص السؤال',ref:'السورة ورقم الآية التي منها السؤال',stop:'أين يقف الطالب',ans:'جواب «ما السورة» وترتيب السور والأسئلة المكتوبة، وأول كلمات ما بعدها وما قبلها',grade:'فارغ لكتابة الدرجة باليد',note:'ملاحظتك للممتحن، أو فارغ للكتابة باليد',sim:'المواضع المتشابهة في المصحف لبداية «اقرأ»',text:'نص تكتبه في كل سؤال، أو فارغ للكتابة باليد',check:'مربع للتأشير باليد'};
+const ADDABLE=['text','check','grade','note','sim','ans','stop','ref','kind','q','num'];
+const STDC=()=>[{id:'n',t:'num'},{id:'k',t:'kind'},{id:'q',t:'q'},{id:'r',t:'ref'},{id:'e',t:'stop'},{id:'a',t:'ans'},{id:'g',t:'grade'},{id:'x',t:'note'}];
+const colName=c=>c.name||ECOL[c.t]||'عمود';
+const KS={read:'اقرأ من',next:'ما بعدها؟',prev:'ما قبلها؟',first:'أول السورة',last:'آخر السورة',surah:'ما السورة؟',free:'سؤال'};
+const KL={read:'اقرأ من قوله تعالى',next:'ما الآية التي بعدها؟',prev:'ما الآية التي قبلها؟',first:'اقرأ أول السورة',last:'اقرأ آخر السورة',surah:'في أي سورة هذه الآية؟',free:'السؤال'};
+const kindS=q=>q.t==='order'?(q.dir==='prev'?'السورة قبلها؟':'السورة بعدها؟'):KS[q.t]||'';
+const kindL=q=>q.t==='order'?(q.dir==='prev'?'ما السورة التي قبلها؟':'ما السورة التي بعدها؟'):KL[q.t]||'';
+/* المقادير الجاهزة */
+const AMTS=[['a1',{u:'ayah',n:1}],['a2',{u:'ayah',n:2}],['a3',{u:'ayah',n:3}],['a5',{u:'ayah',n:5}],['a10',{u:'ayah',n:10}],['l3.75',{u:'line',n:3.75}],['l7.5',{u:'line',n:7.5}],['l15',{u:'line',n:15}],['l22.5',{u:'line',n:22.5}],['l30',{u:'line',n:30}],['pageEnd',{u:'pageEnd'}],['surahEnd',{u:'surahEnd'}]];
+const amtKey=a=>{if(!a)return'a1';const f=AMTS.find(([k,v])=>v.u===a.u&&(v.n==null||+v.n===+a.n));return f?f[0]:'x'};
+const amtOf=k=>{const f=AMTS.find(x=>x[0]===k);return f?Object.assign({},f[1]):null};
+function fillAmt(sel,bk,noX){const v=sel.value;sel.innerHTML='';AMTS.forEach(([k,a])=>{const o=document.createElement('option');o.value=k;o.textContent=E.amtTxt(a,bk);sel.append(o)});if(!noX){const o=document.createElement('option');o.value='x';o.textContent='مقدار تكتبه';sel.append(o)}if(v)sel.value=v}
+/* مقدار مكتوب: «٧ آيات»، «٤ أسطر»، «إلى آخر الصفحة»، أو موضع «الملك ١٠» */
+function amtParse(t,allowTo,k0){const x=QNAT(String(t||'')).replace(/\s+/g,' ').trim();if(!x)return{error:'اكتب المقدار، مثل: ٧ آيات، أو ٤ أسطر.'};const r=E.takeAmt(x);if(r.amt&&!r.rest.replace(/[،,.\s]/g,''))return{amt:r.amt};
+ if(allowTo){let tt=x.replace(/^(?:إلى|الى|حتى|من)\s+/,'');if(/^\d+$/.test(tt)&&k0!=null)tt=P.sname(P.sa(k0).s)+' '+tt;const p=P.pos(tt,'to');if(!p.error)return{amt:{u:'to',k:p.k}}}
+ return{error:'لم أفهم المقدار «'+String(t).trim()+'». اكتب مثل: ٧ آيات، أو ٤ أسطر'+(allowTo?'، أو موضعًا مثل: الملك ١٠':'')+'.'}}
+const amtShow=(a,bk,st)=>!a?'':a.u==='to'?E.posT(a.k,st):E.amtTxt(a,bk);
+
+let idx={cur:null,list:[]},ex=null,undo=[],qi=0,ci=0;
+/* ---------- الحفظ ---------- */
+function loadIdx(){const o=J(LS.get(IDX));idx=o&&Array.isArray(o.list)?o:{cur:null,list:[]}}
+function saveIdx(){if(window.__restoring)return;LS.set(IDX,JSON.stringify(idx))}
+function fresh(kind){return{v:1,id:uid(),name:'',autoName:true,kind:kind||'exam',title:kind==='contest'?'مسابقة':'اختبار',sub:null,label:'',level:null,units:[],blocks:null,bism:true,
+ info:[{k:'اسم الطالب',v:''},{k:'الدرجة',v:''}],foot:'',cols:STDC(),models:[{name:'',qs:[]}],mi:0,gen:null,look:Object.assign({},LOOK0),timer:kind==='contest'?60:0,upd:Date.now()}}
+function norm(x){x.cols=Array.isArray(x.cols)&&x.cols.length?x.cols:STDC();x.models=Array.isArray(x.models)&&x.models.length?x.models:[{name:'',qs:[]}];x.models.forEach(m=>{m.qs=Array.isArray(m.qs)?m.qs:[]});
+ x.mi=Math.max(0,Math.min(x.models.length-1,+x.mi||0));x.look=Object.assign({},LOOK0,x.look||{});x.info=Array.isArray(x.info)?x.info:[];x.units=x.units||[];return x}
+const M=()=>ex.models[ex.mi]||ex.models[0];
+const qsOf=()=>M().qs;
+const nOf=qs=>qs.filter(q=>!q.head).length;
+const autoName=x=>{const t=(x.title||'').trim()||'اختبار',l=x.level?P.levelTitle(x.level):'',u=(x.sub!=null&&x.sub!=='')?x.sub:x.label||'';return t+(l?' — '+l:u?' — '+u:'')};
+function save(){if(!ex||window.__restoring)return;ex.upd=Date.now();if(ex.autoName)ex.name=autoName(ex);
+ if(!LS.set(EK(ex.id),JSON.stringify(ex))){announce('تعذّر الحفظ: ذاكرة المتصفح ممتلئة. احذف بعض الاختبارات أو الدروس القديمة، أو احفظ نسخة احتياطية ثم احذفها.');return}
+ const m={id:ex.id,name:ex.name,n:nOf(ex.models[0].qs),models:ex.models.length,upd:ex.upd},i=idx.list.findIndex(x=>x.id===ex.id);
+ if(i<0)idx.list.unshift(m);else idx.list[i]=m;idx.cur=ex.id;saveIdx();homeInfo();stale()}
+let saveT=null;function later(){clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;save()},350)}
+const flush=()=>{if(saveT){clearTimeout(saveT);saveT=null;save()}};addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+function openEx(id){const x=J(LS.get(EK(id)));if(!x)return false;flush();ex=norm(x);undo=[];qi=0;idx.cur=id;saveIdx();homeInfo();return true}
+function current(){if(ex)return true;loadIdx();return!!(idx.cur&&openEx(idx.cur))}
+function snap(label){if(!ex)return;undo.push({s:JSON.stringify(ex),label});if(undo.length>40)undo.shift()}
+function doUndo(){const u=undo.pop();if(!u){announce('لا شيء للتراجع عنه.');return}ex=norm(J(u.s));save();refresh();announce('تراجعت عن '+u.label+'.')}
+const R={};function refresh(){const f=R[App.current()];if(f)f()}
+const need=f=>async()=>{if(!current()){App.go('e-new',{replace:true});return}await E.init();f()};
+
+/* ---------- الرئيسية والقائمة ---------- */
+function homeInfo(){loadIdx();const el=document.getElementById('homeExam'),b=document.getElementById('homeExamBtn');if(!el)return;const m=idx.list.find(x=>x.id===idx.cur)||idx.list[0];
+ el.textContent=m?m.name+' · '+nQ(m.n||0)+(m.models>1?' · '+nM(m.models):''):'لا اختبارات بعد. اصنع أول اختبار من سطر واحد';if(b)b.dataset.go=m?'e-hub':'e-new'}
+function ago(t){const d=(Date.now()-t)/60000;return d<1?'الآن':d<60?'قبل '+C0(Math.round(d),'','دقيقة','دقيقتين','دقائق','دقيقة'):d<1440?'قبل '+C0(Math.round(d/60),'','ساعة','ساعتين','ساعات','ساعة'):'قبل '+C0(Math.round(d/1440),'','يوم','يومين','أيام','يومًا')}
+function listUI(){loadIdx();const ol=$('examList');ol.innerHTML='';idx.list.sort((a,b)=>(b.upd||0)-(a.upd||0));
+ $('listHint').textContent=idx.list.length?'عندك '+nX(idx.list.length)+'. اختر اختبارًا لفتحه، أو اصنع اختبارًا جديدًا.':'لا اختبارات بعد. اضغط «اختبار جديد» واكتب الاختبار في سطر، مثل: اختبار الحزب ٥٣، ٥ أسئلة.';
+ idx.list.forEach(m=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='item';b.innerHTML='<span class="tx"><b></b><small></small></span>'+CHEV;
+  b.querySelector('b').textContent=m.name||'اختبار';b.querySelector('small').textContent=nQ(m.n||0)+(m.models>1?' · '+nM(m.models):'')+' · عُدّل '+ago(m.upd||0);
+  b.onclick=()=>{if(!openEx(m.id)){announce('تعذّر فتح الاختبار.');return}App.go('e-hub')};li.append(b);ol.append(li)})}
+R['e-list']=listUI;App.on('e-list',listUI);
+
+/* ---------- الصنع ---------- */
+const G0=()=>({text:'',types:['read'],diff:'medium',minW:0,scope:'portion',amt:{u:'line',n:7.5},amt2:{u:'ayah',n:1},cross:false,avoidFirst:false,avoid:true,orderDir:'next',models:1});
+const cntQ=n=>n===1?'سؤال واحد':n===2?'سؤالان':A(n)+(n<=10?' أسئلة':' سؤالًا');
+const partsTxt=parts=>parts.map(p=>cntQ(p.n)+' من '+p.text.replace(/\d+/g,d=>A(+d))).join(' و');
+/* آيات الاختبارات الأخرى المحفوظة، ليُتجنَّب تكرارها */
+function usedOther(id){loadIdx();const out=new Set();idx.list.forEach(m=>{if(m.id===id)return;const x=J(LS.get(EK(m.id)));if(!x||!Array.isArray(x.models))return;x.models.forEach(md=>(md.qs||[]).forEach(q=>{const k=E.keyOf(q);if(k!=null)out.add(k)}))});return out}
+const keysOf=x=>{const s=new Set();x.models.forEach(m=>m.qs.forEach(q=>{const k=E.keyOf(q);if(k!=null)s.add(k)}));return s};
+function specOf(g){const r=E.parseQuick(g.text);if(r.error)return{error:r.error,field:'gPor'};const sp=r.spec;
+ const types=(g.types&&g.types.length?g.types:sp.types.length?sp.types:['read']);
+ return{spec:{parts:sp.parts,types,diff:g.diff||'medium',minW:+g.minW||null,scope:g.scope==='quran'?'quran':'portion',amt:g.amt||{u:'line',n:7.5},amt2:g.amt2||{u:'ayah',n:1},cross:!!g.cross,avoidFirst:!!g.avoidFirst,orderDir:g.orderDir||'next',models:Math.max(1,Math.min(60,+g.models||1)),seed:(Date.now()^Math.floor(Math.random()*1e9))>>>0},sp}}
+function runGen(x,g,mode){const s=specOf(g);if(s.error)return s;const o={used:g.avoid!==false?usedOther(x.id):new Set()};
+ if(mode==='append')o.base=x.models.map(m=>m.qs);const r=E.generate(s.spec,o);if(r.errors.length)return{error:r.errors.join(' ')};
+ if(!r.models.some(m=>m.length))return{error:'لم يخرج أي سؤال. '+r.notes.join(' '),field:'gPor'};return{res:r,spec:s.spec,sp:s.sp}}
+const modelLbl=i=>'النموذج '+P.ordinal(i+1);
+function applyGen(x,g,R2,mode){const r=R2.res,sp=R2.spec,parts=sp.parts,Mn=r.models.length;
+ const old=x.models;const ms=[];for(let i=0;i<Math.max(Mn,mode==='append'?old.length:0);i++){const o=old[i],gen=r.models[i]||[];
+  ms.push({name:o&&o.name?o.name:(Mn>1?modelLbl(i):''),student:o&&o.student||false,qs:mode==='append'&&o?o.qs.concat(gen):gen.slice()})}
+ if(Mn>1)ms.forEach((m,i)=>{if(!m.name)m.name=modelLbl(i)});x.models=ms;x.mi=Math.min(x.mi||0,ms.length-1);
+ x.blocks=parts.flatMap(p=>p.blocks);x.label=parts.map(p=>p.label).join('، ');x.units=parts.length===1?(P.portion(parts[0].text).units||[]):[];const lv=parts.length===1&&parts[0].level?parts[0].level:null;if(lv)x.level=lv;
+ x.gen=Object.assign({},g,{text:partsTxt(parts),types:sp.types,models:Mn})}
+function sumGen(r){const n=r.res.models[0].length,parts=r.spec.parts;return nQ(n)+(r.res.models.length>1?' في كل نموذج من '+nM(r.res.models.length):'')+' من '+parts.map(p=>p.label).join('، ')}
+
+/* سطر واحد يصنع الاختبار */
+async function createFrom(line){await E.init();const q=E.parseQuick(line);if(q.error)return{error:q.error};const sp=q.spec;
+ const kind=/^\s*(?:ال)?مسابق/.test(QNAT(line))?'contest':'exam';const x=fresh(kind);
+ const g=Object.assign(G0(),{types:sp.types.length?sp.types:['read'],diff:sp.diff||'medium',amt:sp.amt||{u:'line',n:7.5},amt2:sp.amt2||{u:'ayah',n:1},models:sp.models||1,text:partsTxt(sp.parts)});
+ const r=runGen(x,g,'replace');if(r.error)return r;applyGen(x,g,r,'replace');flush();ex=x;undo=[];qi=0;save();return{r}}
+$('quickGo').onclick=async()=>{const v=$('quick').value;const res=await createFrom(v);if(res.error){announce(res.error);$('quick').focus();return}
+ $('quick').value='';App.go('e-hub',{replace:true});const r=res.r,notes=r.res.notes;
+ announce('صُنع «'+ex.name+'»: '+sumGen(r)+'. '+firstSay()+(notes.length?' تنبيه: '+notes.join(' '):'')+' اضغط «ابدأ الاختبار» لوضع الممتحن، أو افتح «الأسئلة» لتسمعها وتعدّلها.')};
+$('quick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('quickGo').click()}});
+function firstSay(){const q=qsOf().find(x=>!x.head);return q?'أول سؤال: '+E.brief(q,ex.look):''}
+const TPL={read:{title:'اختبار الحفظ',types:['read']},link:{title:'اختبار الربط',types:['next','prev'],amt2:{u:'ayah',n:1}},contest:{title:'مسابقة',types:['read','next','prev','surah','first','last','order'],kind:'contest',diff:'medium'},surahs:{title:'أسئلة السور',types:['first','last','order','surah'],amt:{u:'ayah',n:3}}};
+document.querySelectorAll('[data-etpl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.etpl;await E.init();flush();const t=TPL[k];const x=fresh(t&&t.kind||'exam');
+ if(t){x.title=t.title;x.gen=Object.assign(G0(),{types:t.types},t.amt?{amt:t.amt}:{},t.amt2?{amt2:t.amt2}:{},t.diff?{diff:t.diff}:{})}else x.title='اختبار';
+ ex=x;undo=[];qi=0;save();App.go('e-hub',{replace:true});
+ if(t){App.go('e-gen',{focus:false});$('gPor').focus();announce('اكتب المقرر وعدد الأسئلة، مثل: الحزب ٥٣، ٥ أسئلة، ثم اضغط «اصنع الأسئلة».')}
+ else{App.go('e-text',{focus:false});$('textArea').focus();announce('اكتب الأسئلة، كل سؤال في سطر، مثل: اقرأ من الملك ١، أو: بعد البقرة ٢٥٥. ثم اضغط «طبّق النص».')}});
+App.on('e-new',()=>{setTimeout(()=>$('quick').focus({preventScroll:true}),30)});
+
+/* ---------- الورقة: الأسئلة جدولًا بأعمدته، لتُرسم بهويات الخطط ---------- */
+/* الآية الطويلة في الورقة: أولها … وخاتمتها لـ«ما بعدها» لأن الطالب يكمل من آخرها، وأولها لـ«ما قبلها» و«ما السورة» (وتبقى كاملة على الشاشة وفي الصوت) */
+function abbr(k,mode,quran){const x=E.words(k),n=x.n.length;if(n<=16)return null;
+ if(quran){const T=x.tok,ti=x.ti,head=c=>T.slice(0,ti[c-1]+1).join(' '),tail=c=>T.slice(ti[n-c]).join(' ');return mode==='tail'?head(3)+' … '+tail(7):head(9)+'\u00a0…'}
+ const I=x.itok;return mode==='tail'?I.slice(0,3).join(' ')+' … '+I.slice(-7).join(' '):I.slice(0,9).join(' ')+'\u00a0…'}
+function vals(q,st,quran){const v={kind:kindS(q)};const p=E.text(q),r=E.span(q);
+ switch(q.t){case'read':v.q=(quran?p.u:p.i)+(p.full?'':'\u00a0…');v.qf=quran;v.ref=E.posT(q.k,st);v.stop=r?(r.b===q.k?'آخر الآية':E.posT(r.b,st)):'';
+   v.sim=E.similar(q.k,p.w).map(x=>x.ks.map(k=>E.posT(k,st)).join('، ')+(x.more?' …':'')).join('، ');break;
+  case'next':case'prev':v.q=abbr(q.k,q.t==='next'?'tail':'head',quran)||(quran?p.u:p.i);v.qf=quran;v.ref=E.posT(q.k,st);v.stop=r&&r.a!==r.b?E.stopTxt(q,st):r?'':'—';if(r){const w=E.words(q.t==='next'?r.a:r.b).itok;v.ans=w.slice(0,3).join(' ')+(w.length>3?'\u00a0…':'')}else v.ans='—';break;
+  case'surah':v.q=(p.full&&abbr(q.k,'head',quran))||(quran?p.u:p.i)+(p.full?'':'\u00a0…');v.qf=quran;v.ref=E.posT(q.k,st);v.ans=E.ansTxt(q).replace(/^سورة /,'');break;
+  case'first':case'last':v.q='سورة '+P.sname(q.s);if(r){v.ref=E.posT(r.a,st);v.stop=E.posT(r.b,st)}break;
+  case'order':v.q='سورة '+P.sname(q.s);v.ans=E.ansTxt(q).replace(/^سورة /,'');break;
+  case'free':v.q=String(q.q||'');v.ans=String(q.a||'');break}
+ return v}
+function toPlan(x,mi,o={}){const m=x.models[mi]||x.models[0],st=x.look,quran=o.quran!==false,qs=m.qs;const V=qs.map(q=>q.head?null:vals(q,st,quran));
+ const live=qs.filter(q=>!q.head),kinds=new Set(live.map(kindS));
+ const cols=x.cols.map(col=>{const cell=(q,i)=>{if(q.head)return'';const ov=q.c&&q.c[col.id];if(ov!=null&&ov!=='')return String(ov);if(col.t==='note')return q.note||'';const v=V[i][col.t];return v!=null?String(v):''};
+  let hide=col.vis==='hide';if(!col.vis){if(col.t==='kind')hide=live.length>0&&kinds.size<=1;else if(col.t==='stop'||col.t==='ans'||col.t==='sim')hide=qs.every((q,i)=>q.head||!cell(q,i))}return{col,hide,cell}});
+ const kc=cols.find(c=>c.col.t==='kind');const one=kc&&kc.hide&&!kc.col.vis&&live.length?kindL(live[0]):null;
+ const crowd=cols.filter(c=>!c.hide).length>=8;
+ const pcols=cols.map(c=>({id:c.col.id,t:c.col.t==='num'?'num':c.col.t==='q'?'q':c.col.t==='check'?'check':'text',name:c.col.name||(c.col.t==='q'&&one?one:ECOL[c.col.t]),hide:c.hide,wrap:/^(ans|note|sim|text)$/.test(c.col.t)||undefined,minW:c.col.t==='grade'?(crowd?.075:.09):c.col.t==='note'?(crowd?.11:.14):c.col.t==='text'?(crowd?.1:.12):undefined}));
+ const rows=qs.map((q,i)=>{if(q.head)return{head:q.head};const c={};cols.forEach(cc=>{if(cc.col.t==='num'){const ov=q.c&&q.c[cc.col.id];if(ov)c[cc.col.id]=ov;return}c[cc.col.id]=cc.cell(q,i)});
+  const qc=cols.find(cc=>cc.col.t==='q');const r={c};if(V[i].qf&&!(qc&&q.c&&q.c[qc.col.id]))r.qf=1;return r});
+ const named=(x.info||[]).some(it=>/اسم الطالب/.test(it.k||''));let sub=(x.sub!=null&&x.sub!==''?x.sub:x.label||'');
+ if(x.models.length>1&&m.name&&!(m.student&&named))sub=(sub?sub+' — ':'')+m.name;
+ const info=(x.info||[]).map(it=>({k:it.k,v:/اسم الطالب/.test(it.k||'')&&!(it.v||'').trim()&&m.student?m.name:it.v}));
+ return{title:(x.title||'').trim()||'اختبار',sub,label:x.label,level:x.level,units:x.units,bism:x.bism,info,foot:x.foot,look:Object.assign({},x.look),cols:pcols,rows,ms:{every:0}}}
+const PDRAW=async(x,mi,o)=>{await E.init();return PlanDraw.render(toPlan(x,mi,o))};
+
+/* ---------- شاشة الاختبار ---------- */
+let pvT=null,pvN=0,last=null;
+function stale(){last=null;if(App.current()==='e-hub')drawPreview()}
+function drawPreview(){clearTimeout(pvT);pvT=setTimeout(async()=>{if(!ex)return;const my=++pvN;const r=await PDRAW(ex,ex.mi);if(my!==pvN)return;last=r;
+ const cv=$('cv'),pg=r.pages[0];cv.width=Math.round(pg.width/2);cv.height=Math.round(pg.height/2);cv.getContext('2d').drawImage(pg,0,0,cv.width,cv.height);
+ cv.setAttribute('aria-label','معاينة ورقة الممتحن: '+(r.pages.length>1?nPages(r.pages.length):'صفحة واحدة')+'، الهوية '+r.meta.look.n+'. اضغط «صفها وافحصها» لتسمع وصفها.');document.body.dataset.examReady='1'},120)}
+const modelName=(m,i)=>m.name||(ex.models.length>1?modelLbl(i):'النموذج');
+function hubUI(){const T=PlanDraw.look(toPlan(ex,ex.mi)),n=nOf(qsOf());$('name').textContent=ex.name||autoName(ex);
+ $('info').textContent=nQ(n)+(ex.models.length>1?' في '+modelName(M(),ex.mi)+' من '+nM(ex.models.length):'')+' · الهوية: '+T.n+(ex.level?' · '+P.levelTitle(ex.level):'');
+ $('qsSub').textContent=n?nQ(n)+'، '+E.brief(qsOf().find(q=>!q.head),ex.look):'لا أسئلة بعد';
+ $('modelsSub').textContent=ex.models.length>1?nM(ex.models.length)+': '+ex.models.slice(0,3).map(modelName).join('، ')+(ex.models.length>3?'، …':''):'نموذج واحد. الصق أسماء الطلاب ليكون لكل طالب نموذج';
+ $('headSub').textContent=((ex.title||'').trim()||'بلا عنوان')+(ex.level?' · '+P.levelTitle(ex.level):'');
+ $('colsSub').textContent=ex.cols.filter(c=>c.vis!=='hide').map(colName).join('، ');
+ $('lookSub').textContent=T.n+((ex.look.id||'auto')==='auto'?' (تلقائي)':'')+' · '+(ex.look.orient==='landscape'?'بالعرض':'بالطول');
+ $('descOut').hidden=true;drawPreview()}
+R['e-hub']=need(hubUI);App.on('e-hub',R['e-hub']);
+function issues(meta){const blocks=ex.blocks||[],sc=ex.gen&&ex.gen.scope;const w=[];ex.models.forEach((m,i)=>{E.check(m.qs,{blocks,scope:sc}).forEach(t=>w.push((ex.models.length>1?modelName(m,i)+'، ':'')+t))});return w.concat(PlanDraw.check(toPlan(ex,ex.mi),meta))}
+$('descBtn').onclick=async()=>{const r=last||await PDRAW(ex,ex.mi);last=r;const d=PlanDraw.describe(toPlan(ex,ex.mi),r.meta),w=[...new Set(issues(r.meta))];
+ const t=d+' '+(w.length?'تنبيهات: '+w.join(' '):'الفحص سليم: كل بداية لا تحتمل إلا موضعًا واحدًا، وكل النصوص تتسع لخاناتها.');$('descOut').textContent=t;$('descOut').hidden=false;announce(t)};
+$('undo').onclick=doUndo;$('undo2').onclick=doUndo;$('qUndo').onclick=doUndo;
+$('start').onclick=()=>{if(!nOf(qsOf())){announce('لا أسئلة في هذا الاختبار بعد.');return}xi=0;App.go('e-exam')};
+
+/* ---------- الأسئلة ---------- */
+function fillModels(sel){sel.innerHTML='';ex.models.forEach((m,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=modelName(m,i)+' ('+nQ(nOf(m.qs))+')';sel.append(o)});sel.value=String(ex.mi)}
+function qText(i){const q=qsOf()[i];if(!q)return'';if(q.head)return'عنوان فاصل: '+q.head;const n=qsOf().slice(0,i+1).filter(x=>!x.head).length;return'السؤال '+A(n)+': '+E.brief(q,ex.look)+(q.note?' ملاحظة: '+q.note:'')}
+function qsUI(){const qs=qsOf(),ol=$('qList');ol.innerHTML='';$('qsModelBox').hidden=ex.models.length<2;if(ex.models.length>1)fillModels($('qsModel'));
+ $('qsHint').textContent=qs.length?nQ(nOf(qs))+(ex.models.length>1?' في '+modelName(M(),ex.mi):'')+'. اختر سؤالًا لتسمعه كاملًا وتعدّله.':'لا أسئلة بعد. اضغط «سؤال جديد»، أو اصنعها تلقائيًا من شاشة الاختبار.';
+ qs.forEach((q,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='item';b.innerHTML='<span class="tx"><b></b></span>'+CHEV;b.querySelector('b').textContent=qText(i);b.onclick=()=>{qi=i;App.go('e-q')};li.append(b);ol.append(li)})}
+R['e-qs']=need(qsUI);App.on('e-qs',R['e-qs']);
+$('qsModel').onchange=()=>{ex.mi=+$('qsModel').value;save();qsUI();announce(modelName(M(),ex.mi)+': '+nQ(nOf(qsOf()))+'.')};
+const k0=()=>ex.blocks&&ex.blocks.length?ex.blocks[0][0]:0;
+$('addQ').onclick=async()=>{await E.init();snap('إضافة سؤال');const amt=ex.gen&&ex.gen.amt?Object.assign({},ex.gen.amt):{u:'line',n:7.5};const q={t:'read',k:k0(),amt};E.fillW([q],{blocks:ex.blocks,scope:ex.gen&&ex.gen.scope});
+ qsOf().push(q);qi=qsOf().length-1;save();App.go('e-q',{focus:false});$('qPos').focus();$('qPos').select();announce('أُضيف سؤال «اقرأ من قوله تعالى». اكتب موضعه، مثل: الملك ١، أو كلمات من أول الآية، أو غيّر نوعه.')};
+$('addHead').onclick=()=>{snap('إضافة عنوان فاصل');qsOf().push({head:'القسم '+P.ordinal(qsOf().filter(q=>q.head).length+1)});qi=qsOf().length-1;save();App.go('e-q',{focus:false});$('qHead').focus();$('qHead').select();announce('أُضيف عنوان فاصل في آخر الأسئلة. اكتب نصه.')};
+
+/* ---------- تحرير سؤال ---------- */
+const TYPES=['read','next','prev','first','last','surah','order','free'];
+(()=>{const s=$('qType');TYPES.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=E.KN[t];s.append(o)});const o=document.createElement('option');o.value='head';o.textContent='عنوان فاصل';s.append(o)})();
+const show=(id,v)=>{$(id).hidden=!v};
+function qShowUI(){const q=qsOf()[qi];if(!q)return;const el=$('qShow');if(q.head){el.textContent=q.head;el.className='hint';return}const s=E.show(q);el.className=s.quran?'qtxt':'hint';el.textContent=s.q;
+ $('qSum').textContent=E.say(q,ex.look)}
+function qUI(){const qs=qsOf(),q=qs[qi];if(!q){App.go('e-qs',{replace:true});return}const n=qs.length;const num=qs.slice(0,qi+1).filter(x=>!x.head).length;
+ $('qTitle').textContent=q.head?'عنوان فاصل ('+A(qi+1)+' من '+A(n)+')':'السؤال '+A(num)+' من '+A(nOf(qs))+(ex.models.length>1?' — '+modelName(M(),ex.mi):'');
+ $('qPrev').disabled=qi===0;$('qNext').disabled=qi>=n-1;$('qUp').disabled=qi===0;$('qDown').disabled=qi>=n-1;$('qRep').disabled=!!q.head||q.t==='free';$('qSay').disabled=$('qAns').disabled=!!q.head;
+ const t=q.head?'head':q.t;$('qType').value=t;
+ show('qfHead',t==='head');show('qfPos',E.AYAH_T.has(t));show('qfW',t==='read'||t==='surah');show('qfSurah',t==='first'||t==='last'||t==='order');show('qfDir',t==='order');
+ show('qfAmt',t==='read'||t==='next'||t==='prev'||t==='first'||t==='last');show('qfFree',t==='free');show('qfNote',t!=='head');$('qCells').hidden=t==='head';
+ if(t==='head'){$('qHead').value=q.head;$('qShow').textContent=q.head;$('qShow').className='hint';$('qSum').textContent='يفصل بين الأسئلة ولا يُحسب سؤالًا.';return}
+ if(E.AYAH_T.has(t))$('qPos').value=E.posT(q.k,ex.look);
+ if(t==='read'||t==='surah'){$('qW').value=E.qWords(q);$('qW').max=E.nWords(q.k);wHint()}
+ if(t==='first'||t==='last'||t==='order')$('qSurah').value=P.sname(q.s);if(t==='order')setR('edir',q.dir==='prev'?'prev':'next');
+ if($('qfAmt').hidden===false){const bk=t==='prev'||t==='last';$('qAmtL').textContent=t==='next'||t==='prev'?'مقدار الجواب':'مقدار القراءة';fillAmt($('qAmt'),bk);const key=amtKey(q.amt);$('qAmt').value=key;$('qAmtXBox').hidden=key!=='x';$('qAmtX').value=key==='x'?amtShow(q.amt,bk,ex.look):'';
+  $('qX').checked=!!q.x;$('qX').parentNode.hidden=t==='first'||t==='last'}
+ if(t==='free'){$('qQ').value=q.q||'';$('qA').value=q.a||''}$('qNote').value=q.note||'';cellsUI(q);qShowUI()}
+R['e-q']=need(qUI);App.on('e-q',R['e-q']);
+function wHint(){const q=qsOf()[qi];const p=E.text(q),sc=E.scopeFor(ex.blocks||[],q.k,ex.gen&&ex.gen.scope),m=E.minWords(q.k,sc);
+ $('qWHint').textContent='البداية: «'+p.i+'» ('+A(p.w)+' من '+A(p.n)+' كلمات). '+(m===Infinity?'نص هذه الآية يتكرر في '+E.whereTxt(ex.blocks||[],q.k,ex.gen&&ex.gen.scope)+'، فلا تتميز بدايتها.':p.w<m?'تحتمل أكثر من موضع؛ أطِلها إلى '+A(m)+' كلمات على الأقل.':'لا تحتمل إلا هذا الموضع.')}
+const edit=(label,f,msg)=>{const q=qsOf()[qi];snap(label);f(q);save();qUI();if(msg)announce(typeof msg==='function'?msg(q):msg)};
+$('qType').onchange=()=>{const t=$('qType').value,q0=qsOf()[qi];snap('تغيير نوع السؤال');const old=Object.assign({},q0);let q;
+ const kOf=()=>old.k!=null?old.k:old.s?P.surahR(old.s)[0]:k0(),sOf=()=>old.s||(old.k!=null?P.surahOf(old.k):ex.blocks&&ex.blocks.length?P.surahOf(ex.blocks[0][0]):1);
+ if(t==='head')q={head:old.q||E.KN[old.t]||'عنوان'};
+ else if(t==='read'){q={t,k:kOf(),amt:ex.gen&&ex.gen.amt?Object.assign({},ex.gen.amt):{u:'line',n:7.5}};E.fillW([q],{blocks:ex.blocks,scope:ex.gen&&ex.gen.scope})}
+ else if(t==='next'||t==='prev'){q={t,k:kOf(),amt:{u:'ayah',n:1}};if(t==='prev'&&q.k===P.surahR(P.surahOf(q.k))[0]&&q.k+1<=P.surahR(P.surahOf(q.k))[1])q.k++;if(t==='next'&&q.k===P.surahR(P.surahOf(q.k))[1]&&q.k>P.surahR(P.surahOf(q.k))[0])q.k--}
+ else if(t==='surah'){q={t,k:kOf()};if(q.k===P.surahR(P.surahOf(q.k))[0]&&q.k<P.surahR(P.surahOf(q.k))[1])q.k++}
+ else if(t==='first'||t==='last')q={t,s:sOf(),amt:{u:'ayah',n:3}};
+ else if(t==='order')q={t,s:sOf(),dir:'next'};
+ else q={t:'free',q:old.head||'',a:''};
+ if(old.note&&!q.head)q.note=old.note;if(old.c&&!q.head)q.c=old.c;qsOf()[qi]=q;save();qUI();announce('صار السؤال: '+(q.head?'عنوانًا فاصلًا':E.brief(q,ex.look)));if(t==='free')$('qQ').focus()};
+/* كل خانة تتجاهل ما لا يخص نوع السؤال الحالي وما لم يتغير: فتغيير النوع بعد الكتابة لا يطبّق الكتابة على النوع الجديد */
+const cq=()=>qsOf()[qi]||{};
+$('qHead').addEventListener('change',()=>{const q=cq(),v=$('qHead').value.trim()||'عنوان';if(!q.head||v===q.head)return;edit('تعديل العنوان الفاصل',q=>{q.head=v},'حُفظ العنوان الفاصل.')});
+$('qPos').addEventListener('change',async()=>{await E.init();const v=$('qPos').value.trim(),q=cq();if(!E.AYAH_T.has(q.t))return;if(!v){$('qPos').value=E.posT(q.k,ex.look);return}const p=E.posOf(v);
+ if(p.error){announce(p.error);$('qPos').focus();return}if(p.k===q.k&&(!p.typed||q.t!=='read'||p.typed===q.w))return;
+ edit('تغيير الموضع',q=>{q.k=p.k;if(q.t==='read'){q.w=p.typed||null;if(!q.w)E.fillW([q],{blocks:ex.blocks,scope:ex.gen&&ex.gen.scope});if(q.amt&&q.amt.u==='to'&&q.amt.k<q.k)q.amt={u:'ayah',n:1}}if(q.t==='surah')delete q.w;delete q.seg},
+  q=>E.placeTxt(q.k)+'. '+E.say(q,ex.look,{sim:true}))});
+const setW=w=>{const q=cq();if(q.t!=='read'&&q.t!=='surah')return;w=Math.max(1,Math.min(E.nWords(q.k),Math.round(w)||1));if(w===E.qWords(q)){announce('البداية: «'+E.text(q).i+'». '+$('qWHint').textContent.replace(/^البداية: «[^»]*» /,''));return}edit('تغيير طول البداية',q=>{q.w=w},q=>{const p=E.text(q);return'البداية: «'+p.i+'». '+$('qWHint').textContent.replace(/^البداية: «[^»]*» /,'')})};
+$('qW').addEventListener('change',()=>{const q=cq(),w=Math.round(+QNAT($('qW').value));if(q.t!=='read'&&q.t!=='surah'||w===E.qWords(q))return;setW(w)});$('qWm').onclick=()=>setW(E.qWords(qsOf()[qi])-1);$('qWp').onclick=()=>setW(E.qWords(qsOf()[qi])+1);
+$('qSurah').addEventListener('change',()=>{const q=cq();if(!['first','last','order'].includes(q.t))return;const v=$('qSurah').value.trim().replace(/^سور[ةه]\s+/,'');const s=Q.surahOf(v);if(!s){announce('لم أعرف السورة «'+v+'».');$('qSurah').focus();return}if(s===q.s)return;
+ edit('تغيير السورة',q=>{q.s=s},q=>E.say(q,ex.look)+(q.t==='order'?' '+E.answer(q,ex.look):''))});
+document.querySelectorAll('[name=edir]').forEach(r=>r.onchange=()=>edit('تغيير ترتيب السور',q=>{q.dir=chk('edir')},q=>E.say(q,ex.look)+' '+E.answer(q,ex.look)));
+$('qAmt').onchange=()=>{const k=$('qAmt').value;if(k==='x'){$('qAmtXBox').hidden=false;$('qAmtX').focus();return}edit('تغيير المقدار',q=>{q.amt=amtOf(k)},q=>{const r=E.span(q);return'المقدار: '+E.amtTxt(q.amt,q.t==='prev'||q.t==='last')+(r?'، '+(r.a===r.b?E.posT(r.a,ex.look):'من '+E.posT(r.a,ex.look)+' إلى '+E.posT(r.b,ex.look)):'')+(r&&r.clamped?'. قُصّر ليبقى داخل '+(q.lim?'المقرر':'السورة'):'')+'.'})};
+$('qAmtX').addEventListener('change',()=>{const q=cq();if(!['read','next','prev','first','last'].includes(q.t)||$('qAmtXBox').hidden||!$('qAmtX').value.trim())return;const r=amtParse($('qAmtX').value,q.t==='read'||q.t==='next'||q.t==='prev',q.k);if(r.error){announce(r.error);$('qAmtX').focus();return}
+ if(r.amt.u==='to'&&(q.t==='prev'?r.amt.k>=q.k:q.t==='next'?r.amt.k<=q.k:r.amt.k<q.k)){announce('الموضع في غير جهته: '+(q.t==='prev'?'يكون قبل الآية.':'يكون بعد الآية.'));return}if(JSON.stringify(r.amt)===JSON.stringify(q.amt))return;
+ edit('تغيير المقدار',q=>{q.amt=r.amt},q=>{const s=E.span(q);return'المقدار: '+amtShow(q.amt,q.t==='prev'||q.t==='last',ex.look)+(s?'، من '+E.posT(s.a,ex.look)+' إلى '+E.posT(s.b,ex.look):'')+'.'})});
+$('qX').onchange=()=>edit('تجاوز السورة',q=>{q.x=$('qX').checked||undefined},()=>$('qX').checked?'يجوز أن يتجاوز المقدار آخر السورة.':'يقف المقدار عند آخر السورة.');
+$('qQ').addEventListener('change',()=>{const q=cq(),v=$('qQ').value.trim();if(q.t!=='free'||v===(q.q||''))return;edit('تعديل نص السؤال',q=>{q.q=v},'حُفظ نص السؤال.')});
+$('qA').addEventListener('change',()=>{const q=cq(),v=$('qA').value.trim();if(q.t!=='free'||v===(q.a||''))return;edit('تعديل الجواب',q=>{q.a=v},'حُفظ الجواب.')});
+$('qNote').addEventListener('change',()=>{const q=cq(),v=$('qNote').value.trim();if(q.head||v===(q.note||''))return;edit('تعديل الملاحظة',q=>{if(v)q.note=v;else delete q.note},v?'حُفظت الملاحظة.':'حُذفت الملاحظة.')});
+/* خانات الورقة: ما يُكتب تلقائيًا، ويغلبه ما يكتبه المعلّم */
+function cellsUI(q){const box=$('qCellBox');box.innerHTML='';const st=ex.look,v=vals(q,st,false);
+ ex.cols.forEach(col=>{if(col.t==='num'||col.t==='note')return;const id='e-qc-'+col.id,w=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');i.type='text';i.id=id;i.autocomplete='off';l.htmlFor=id;l.textContent=colName(col)+(col.vis==='hide'?' (مخفي)':'');
+  const auto=v[col.t]||'';i.value=q.c&&q.c[col.id]||'';i.placeholder=auto?'تلقائي: '+auto:(col.t==='grade'||col.t==='text'||col.t==='check'?'فارغ للكتابة باليد':'تلقائي: فارغ');
+  i.addEventListener('change',()=>{const val=i.value.trim();if(qsOf()[qi]!==q||val===(q.c&&q.c[col.id]||''))return;snap('تعديل خانة «'+colName(col)+'»');q.c=q.c||{};if(val)q.c[col.id]=val;else delete q.c[col.id];if(!Object.keys(q.c).length)delete q.c;save();announce(val?'كُتب «'+val+'» في «'+colName(col)+'».':'رجعت «'+colName(col)+'» إلى '+(auto?'التلقائي: '+auto:'الفراغ')+'.')});
+  w.append(l,i);box.append(w)})}
+$('qSay').onclick=async()=>{await E.init();const q=qsOf()[qi];if(q&&!q.head)announce(E.say(q,ex.look))};
+$('qAns').onclick=async()=>{await E.init();const q=qsOf()[qi];if(q&&!q.head)announce(E.answer(q,ex.look))};
+const moveTo=(i,msg)=>{qi=i;qUI();announce(msg||qText(qi))};
+$('qPrev').onclick=()=>{if(qi>0)moveTo(qi-1)};$('qNext').onclick=()=>{if(qi<qsOf().length-1)moveTo(qi+1)};
+$('qUp').onclick=()=>{if(qi<1)return;snap('نقل السؤال');const Z=qsOf();[Z[qi-1],Z[qi]]=[Z[qi],Z[qi-1]];save();moveTo(qi-1,'نُقل إلى المكان '+A(qi)+'.')};
+$('qDown').onclick=()=>{const Z=qsOf();if(qi>=Z.length-1)return;snap('نقل السؤال');[Z[qi+1],Z[qi]]=[Z[qi],Z[qi+1]];save();moveTo(qi+1,'نُقل إلى المكان '+A(qi+2)+'.')};
+$('qDup').onclick=()=>{snap('تكرار السؤال');qsOf().splice(qi+1,0,J(JSON.stringify(qsOf()[qi])));save();moveTo(qi+1,'كُرّر السؤال، وأنت الآن في نسخته. غيّر موضعها.')};
+$('qDel').onclick=()=>{snap('حذف السؤال');qsOf().splice(qi,1);save();if(!qsOf().length){App.back();announce('حُذف السؤال، ولم تبق أسئلة. للتراجع اضغط «تراجع».');return}qi=Math.min(qi,qsOf().length-1);qUI();announce('حُذف السؤال. أنت الآن في: '+qText(qi)+'. للتراجع اضغط «تراجع».')};
+$('qRep').onclick=async()=>{await E.init();const q=qsOf()[qi];if(!q||q.head)return;const used=keysOf(ex);if(!ex.gen||ex.gen.avoid!==false)usedOther(ex.id).forEach(k=>used.add(k));
+ const n=E.replace(q,{blocks:ex.blocks,used,scope:ex.gen&&ex.gen.scope});if(!n){announce('لم أجد بديلًا من النوع نفسه في هذا الجزء من المقرر دون تكرار.');return}
+ snap('وضع بديل');if(n.t==='read'&&q.w)n.w=Math.max(E.minWords(n.k,E.scopeFor(ex.blocks||[],n.k,ex.gen&&ex.gen.scope)),Math.min(E.nWords(n.k),q.d?E.DIFF[q.d]||3:3));qsOf()[qi]=n;save();qUI();announce('البديل: '+E.say(n,ex.look))};
+
+/* ---------- الصنع التلقائي ---------- */
+(()=>{const fs=$('gTypes');['read','next','prev','surah','first','last','order'].forEach(t=>{const l=document.createElement('label');l.className='opt';const c=document.createElement('input');c.type='checkbox';c.name='etype';c.value=t;l.append(c,' '+E.KN[t]);fs.append(l)});
+ fillAmt($('gAmt'));fillAmt($('gAmt2'),false,true)})();
+/* مقدار جواب كتبه المعلّم في سطر الصنع وليس في القائمة: يبقى خيارًا فيها باسمه */
+let cur2=null;
+function genRead(){const types=[...document.querySelectorAll('[name=etype]:checked')].map(c=>c.value);const ak=$('gAmt').value;let amt=amtOf(ak);
+ if(ak==='x'){const r=amtParse($('gAmtX').value,false);if(r.error)return{error:r.error,field:'gAmtX'};amt=r.amt}
+ return{g:{text:$('gPor').value.trim(),types,diff:chk('ediff')||'medium',minW:Math.max(0,Math.round(+QNAT($('gMinW').value)||0)),scope:chk('escope')||'portion',amt,amt2:$('gAmt2').value==='cur'&&cur2?Object.assign({},cur2):amtOf($('gAmt2').value)||{u:'ayah',n:1},cross:$('gCross').checked,avoidFirst:$('gFirst').checked,avoid:$('gAvoid').checked,orderDir:chk('eodir')||'next',models:Math.max(1,Math.min(60,Math.round(+QNAT($('gModels').value)||1)))}}}
+function genUI(){const g=Object.assign(G0(),ex.gen||{});$('gPor').value=g.text||'';document.querySelectorAll('[name=etype]').forEach(c=>c.checked=(g.types||['read']).includes(c.value));setR('ediff',g.diff||'medium');$('gMinW').value=g.minW||0;setR('escope',g.scope||'portion');
+ const ak=amtKey(g.amt);$('gAmt').value=ak;$('gAmtXBox').hidden=ak!=='x';$('gAmtX').value=ak==='x'?E.amtTxt(g.amt):'';const k2=amtKey(g.amt2);$('gAmt2').querySelectorAll('option[value=cur]').forEach(o=>o.remove());cur2=null;
+ if(k2==='x'){cur2=Object.assign({},g.amt2);const o=document.createElement('option');o.value='cur';o.textContent=E.amtTxt(g.amt2);$('gAmt2').append(o)}$('gAmt2').value=k2==='x'?'cur':k2;
+ $('gCross').checked=!!g.cross;$('gFirst').checked=!!g.avoidFirst;$('gAvoid').checked=g.avoid!==false;setR('eodir',g.orderDir||'next');$('gModels').value=ex.models.length>1?ex.models.length:(g.models||1);setR('emode','replace');$('gList').hidden=true;dirShow();porCheck()}
+R['e-gen']=need(genUI);App.on('e-gen',R['e-gen']);
+const dirShow=()=>{$('gDirBox').hidden=!document.querySelector('[name=etype][value=order]').checked};
+document.querySelectorAll('[name=etype]').forEach(c=>c.addEventListener('change',dirShow));
+$('gAmt').onchange=()=>{const x=$('gAmt').value==='x';$('gAmtXBox').hidden=!x;if(x)$('gAmtX').focus()};
+function porCheck(){const v=$('gPor').value.trim();if(!v){$('gPorOut').textContent='';return}const r=E.parseQuick(v);if(r.error){$('gPorOut').textContent=r.error;return}
+ $('gPorOut').textContent=r.spec.parts.map(p=>(p.level?P.levelTitle(p.level)+': ':'')+p.label+'، '+cntQ(p.n)+(p.auto?' (العدد تلقائي)':'')).join('؛ ')+'.'}
+let porT;$('gPor').addEventListener('input',()=>{clearTimeout(porT);porT=setTimeout(porCheck,350)});$('gPor').addEventListener('change',()=>{clearTimeout(porT);porCheck()});
+$('gPrev').onclick=async()=>{await E.init();const G=genRead();const ol=$('gList');ol.innerHTML='';if(G.error){ol.hidden=true;announce(G.error);if($(G.field))$(G.field).focus();return}
+ if(!G.g.types.length){announce('اختر نوعًا واحدًا من الأسئلة على الأقل.');return}const r=runGen(ex,G.g,chk('emode'));if(r.error){ol.hidden=true;announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}
+ r.res.models[0].forEach(q=>{const li=document.createElement('li');li.textContent=E.brief(q,ex.look);ol.append(li)});ol.hidden=false;pending=r;pendingG=G.g;
+ announce('سيُصنع '+sumGen(r)+'. '+(r.res.notes.length?'تنبيه: '+r.res.notes.join(' ')+' ':'')+'أسئلة '+(r.res.models.length>1?'النموذج الأول':'الاختبار')+' بعد هذا الزر، وزر «اصنع الأسئلة» يعتمدها كما سمعتها.')};
+let pending=null,pendingG=null;
+$('gGo').onclick=async()=>{await E.init();const G=genRead();if(G.error){announce(G.error);if($(G.field))$(G.field).focus();return}if(!G.g.types.length){announce('اختر نوعًا واحدًا من الأسئلة على الأقل.');return}
+ const mode=chk('emode');const same=pending&&JSON.stringify(pendingG)===JSON.stringify(G.g);const r=same?pending:runGen(ex,G.g,mode);pending=null;pendingG=null;
+ if(r.error){announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}snap('صنع الأسئلة');applyGen(ex,G.g,r,mode);save();App.back();
+ announce('صُنع '+sumGen(r)+(mode==='append'?' وأُضيفت بعد الأسئلة السابقة':'')+'. '+firstSay()+(r.res.notes.length?' تنبيه: '+r.res.notes.join(' '):''))};
+['gPor','gMinW','gAmtX','gModels'].forEach(id=>$(id).addEventListener('input',()=>{pending=null}));document.querySelectorAll('#e-gen input,#e-gen select').forEach(e=>e.addEventListener('change',()=>{if(e.id!=='e-gPrev')pending=null}));
+
+/* ---------- النماذج والطلاب ---------- */
+function modelsUI(){const ol=$('mList');ol.innerHTML='';$('mInfo').textContent=(ex.models.length>1?'في الاختبار '+nM(ex.models.length)+'، لكل نموذج أسئلته. ':'في الاختبار نموذج واحد. ')+(ex.gen?'تُصنع النماذج بإعدادات «اصنع الأسئلة تلقائيًا».':'هذا الاختبار مكتوب باليد، فالنماذج الجديدة نسخ منه تعدّلها.');
+ $('mNames').value=ex.models.filter(m=>m.student).map(m=>m.name).join('\n');$('mN').value=ex.models.length;$('mName').value=M().name||'';
+ ex.models.forEach((m,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='item';if(i===ex.mi)b.setAttribute('aria-current','true');b.innerHTML='<span class="tx"><b></b><small></small></span>'+CHEV;
+  b.querySelector('b').textContent=modelName(m,i)+(i===ex.mi?' (الحالي)':'');b.querySelector('small').textContent=nQ(nOf(m.qs))+(m.qs.find(q=>!q.head)?'، أولها: '+E.brief(m.qs.find(q=>!q.head),ex.look):'');
+  b.onclick=()=>{ex.mi=i;save();App.go('e-qs');announce(modelName(m,i)+': '+nQ(nOf(m.qs))+'.')};li.append(b);ol.append(li)})}
+R['e-models']=need(modelsUI);App.on('e-models',R['e-models']);
+const namesOf=t=>String(t||'').split(/\r?\n|[،,؛]/).map(x=>x.replace(/^\s*(?:\d+|[٠-٩]+)\s*[-.)–]\s*/,'').trim()).filter(Boolean);
+async function remodel(n,names){await E.init();if(n<1||n>60){announce('عدد النماذج من ١ إلى ٦٠.');return}
+ if(ex.gen&&ex.gen.text){const g=Object.assign({},ex.gen,{models:n});const r=runGen(ex,g,'replace');if(r.error){announce(r.error);return}snap('صنع النماذج');const keep=ex.models;ex.models=[];applyGen(ex,g,r,'replace');
+  ex.models.forEach((m,i)=>{if(names){m.name=names[i];m.student=true}else{m.name=n>1?modelLbl(i):'';m.student=false}});ex.mi=0;save();modelsUI();
+  announce('صُنع '+nM(n)+(names?' بأسماء الطلاب':'')+'، '+nQ(nOf(ex.models[0].qs))+' في كل نموذج، ولا يشترك نموذجان في آية.'+(r.res.notes.length?' تنبيه: '+r.res.notes.join(' '):''));return}
+ snap('صنع النماذج');const base=J(JSON.stringify(M().qs));ex.models=[];for(let i=0;i<n;i++)ex.models.push({name:names?names[i]:n>1?modelLbl(i):'',student:!!names,qs:J(JSON.stringify(base))});ex.mi=0;save();modelsUI();
+ announce('صُنع '+nM(n)+(names?' بأسماء الطلاب':'')+'، كلها نسخ من الأسئلة نفسها لأن الاختبار مكتوب باليد. عدّل أسئلة كل نموذج من القائمة، أو اصنع الأسئلة تلقائيًا لتختلف.')}
+$('mGo').onclick=()=>{const names=namesOf($('mNames').value);if(!names.length){announce('اكتب أسماء الطلاب، كل اسم في سطر.');$('mNames').focus();return}remodel(names.length,names)};
+$('mNGo').onclick=()=>remodel(Math.round(+QNAT($('mN').value)||1),null);
+$('mName').addEventListener('change',()=>{snap('تسمية النموذج');M().name=$('mName').value.trim();save();modelsUI();announce('حُفظ اسم النموذج.')});
+$('mDup').onclick=()=>{snap('نسخ النموذج');const c=J(JSON.stringify(M()));c.name=(M().name||modelName(M(),ex.mi))+' (نسخة)';c.student=false;ex.models.splice(ex.mi+1,0,c);ex.mi++;save();modelsUI();announce('نُسخ النموذج، وأنت الآن في نسخته: '+c.name+'.')};
+$('mDel').onclick=()=>{if(ex.models.length<2){announce('لا بد من نموذج واحد على الأقل.');return}snap('حذف النموذج');const nm=modelName(M(),ex.mi);ex.models.splice(ex.mi,1);ex.mi=Math.min(ex.mi,ex.models.length-1);save();modelsUI();announce('حُذف '+nm+'. للتراجع اضغط «تراجع» في شاشة الاختبار.')};
+
+/* ---------- وضع الممتحن ---------- */
+let xi=0,reveal=false,refOn=false,clock=null,left=0;
+const XS='muin-xscale';let xs=+LS.get(XS)||1;
+const xq=()=>qsOf()[xi];
+function stopClock(){if(clock){clearInterval(clock);clock=null}$('xClockBtn').textContent='ابدأ العدّاد'}
+function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=new C(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.45);setTimeout(()=>a.close&&a.close(),900)}catch(e){}}
+function clockShow(){const c=$('xClock');c.hidden=!(+$('xTime').value)&&!clock;c.textContent=A(Math.floor(left/60))+':'+A(String(left%60).padStart(2,'0'));c.classList.toggle('low',left<=10)}
+function startClock(){stopClock();left=+$('xTime').value||60;clockShow();$('xClock').hidden=false;$('xClockBtn').textContent='أوقف العدّاد';clock=setInterval(()=>{if(App.current()!=='e-exam'){stopClock();return}left--;clockShow();if(left===10)announce('بقيت عشر ثوانٍ.');if(left<=0){stopClock();clockShow();beep();announce('انتهى الوقت.')}},1000)}
+function xUI(){if(App.current()!=='e-exam')return;fillModels($('xModel'));$('xModel').parentNode.hidden=ex.models.length<2;$('xTime').value=String(ex.timer||0);
+ $('xStage').style.setProperty('--xs',xs);xi=Math.max(0,Math.min(xi,qsOf().length-1));xShow(true)}
+function xShow(speak){const qs=qsOf(),q=xq();reveal=false;stopClock();if(!q){$('xNum').textContent='لا أسئلة';$('xQ').textContent='';return}
+ const n=qs.slice(0,xi+1).filter(x=>!x.head).length,N=nOf(qs);$('xPrev').disabled=xi===0;$('xNext').disabled=xi>=qs.length-1;
+ const st=ex.look;let say;
+ if(q.head){$('xNum').textContent='';$('xQ').textContent=q.head;$('xQ').className='xq plain';$('xA').hidden=true;$('xRef').hidden=true;say='عنوان فاصل: '+q.head+'.'}
+ else{const s=E.show(q);$('xNum').textContent='السؤال '+A(n)+' من '+A(N)+' — '+kindL(q);$('xQ').textContent=s.q;$('xQ').className='xq'+(s.quran?'':' plain');$('xA').textContent=s.a||'';$('xA').className='xa'+(s.aq?'':' plain');$('xA').hidden=true;
+  $('xRef').textContent=[E.refTxt(q,st),q.t==='read'||q.t==='next'||q.t==='prev'?(E.stopTxt(q,st)?'إلى '+E.stopTxt(q,st):''):''].filter(Boolean).join('، ');$('xRef').hidden=!refOn||!$('xRef').textContent;
+  say='السؤال '+A(n)+' من '+A(N)+'. '+E.say(q,st)}
+ $('xSay').textContent=say;$('xShow').textContent='اكشف الجواب';if(speak)announce(say);if(!q.head&&+$('xTime').value)startClock();else clockShow()}
+R['e-exam']=()=>{if(!current()){App.go('e-new',{replace:true});return}E.init().then(xUI)};App.on('e-exam',R['e-exam']);
+const xGo=d=>{const qs=qsOf();const i=xi+d;if(i<0||i>=qs.length){announce(d>0?'هذا آخر سؤال.':'هذا أول سؤال.');return}xi=i;xShow(true)};
+$('xNext').onclick=()=>xGo(1);$('xPrev').onclick=()=>xGo(-1);
+$('xRepeat').onclick=()=>{announce($('xSay').textContent)};
+$('xAns').onclick=()=>{const q=xq();if(!q||q.head)return;announce(E.answer(q,ex.look))};
+$('xShow').onclick=()=>{const q=xq();if(!q||q.head)return;reveal=!reveal;$('xA').hidden=!reveal||!$('xA').textContent;$('xShow').textContent=reveal?'أخفِ الجواب':'اكشف الجواب';if(reveal)stopClock();
+ announce(reveal?($('xA').textContent?'ظهر الجواب على الشاشة. '+E.answer(q,ex.look):'لا جواب لهذا السؤال.'):'أُخفي الجواب.')};
+$('xRefBtn').onclick=()=>{refOn=!refOn;$('xRefBtn').textContent=refOn?'أخفِ الموضع':'أظهر الموضع';$('xRef').hidden=!refOn||!$('xRef').textContent;announce(refOn?'الموضع ظاهر للطلاب: '+($('xRef').textContent||'لا موضع لهذا السؤال')+'.':'الموضع مخفي.')};
+$('xClockBtn').onclick=()=>{if(clock){stopClock();announce('أوقفت العدّاد عند '+A(left)+' ثانية.');return}if(!+$('xTime').value){$('xTime').value='60';ex.timer=60;save()}startClock();announce('بدأ العدّاد: '+$('xTime').selectedOptions[0].textContent+'.')};
+$('xTime').onchange=()=>{ex.timer=+$('xTime').value;save();stopClock();clockShow();announce(ex.timer?'العدّاد '+$('xTime').selectedOptions[0].textContent+' لكل سؤال، ويبدأ مع كل سؤال.':'بلا عدّاد.')};
+$('xModel').onchange=()=>{ex.mi=+$('xModel').value;save();xi=0;xShow(true)};
+const xsSet=v=>{xs=Math.max(.6,Math.min(2.6,Math.round(v*10)/10));LS.set(XS,String(xs));$('xStage').style.setProperty('--xs',xs);announce('حجم الخط '+A(Math.round(xs*100))+'٪.')};
+$('xSmaller').onclick=()=>xsSet(xs-.2);$('xBigger').onclick=()=>xsSet(xs+.2);
+$('xFull').onclick=async()=>{const s=$('xStage');try{if(document.fullscreenElement){await document.exitFullscreen();return}await s.requestFullscreen();announce('ملء الشاشة. PageDown للسؤال التالي، وPageUp للسابق، وEsc للخروج.')}catch(e){announce('ملء الشاشة غير متاح هنا.')}};
+document.addEventListener('keydown',e=>{if(App.current()!=='e-exam'||e.altKey||e.ctrlKey||e.metaKey)return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(e.key==='PageDown'){e.preventDefault();xGo(1)}else if(e.key==='PageUp'){e.preventDefault();xGo(-1)}});
+App.on('e-hub',()=>{stopClock()});App.on('e-list',()=>{stopClock()});
+
+/* ---------- العنوان والرأس ---------- */
+function headUI(){$('title').value=ex.title||'';$('sub').value=ex.sub||'';$('sub').placeholder=ex.label?'تلقائي: '+ex.label:'';$('lvl').value=ex.level?ex.level.n:0;$('lvlS').value=ex.level&&ex.level.sfx||'';
+ $('infoT').value=(ex.info||[]).map(x=>(x.k||'')+':'+(x.v?' '+x.v:'')).join('\n');$('foot').value=ex.foot||'';$('bism').checked=ex.bism!==false;$('badge').checked=ex.look.badge!==false;$('ident').checked=ex.look.ident!==false}
+R['e-head']=need(headUI);App.on('e-head',R['e-head']);
+const hIn=(id,fn,label)=>{const e=$(id);let sn=false;e.addEventListener('focus',()=>{sn=false});e.addEventListener('input',()=>{if(!sn){snap(label);sn=true}fn(e);later()})};
+hIn('title',e=>{ex.title=e.value},'تعديل العنوان');hIn('sub',e=>{ex.sub=e.value.trim()?e.value:null},'تعديل السطر تحت العنوان');hIn('foot',e=>{ex.foot=e.value},'تعديل سطر الأسفل');
+hIn('infoT',e=>{ex.info=e.value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.search(/[:：]/);return i<0?{k:l,v:''}:{k:l.slice(0,i).trim(),v:l.slice(i+1).trim()}})},'تعديل سطور الرأس');
+const lvlSet=()=>{const n=Math.round(+QNAT($('lvl').value)||0),sfx=$('lvlS').value.trim();snap('تغيير المستوى');ex.level=n>0&&n<=60?{n,sfx}:null;save();const T=PlanDraw.look(toPlan(ex,ex.mi));announce(ex.level?P.levelTitle(ex.level)+'. الهوية: '+T.n+'.':'بلا مستوى. الهوية: '+T.n+'.')};
+$('lvl').addEventListener('change',lvlSet);$('lvlS').addEventListener('change',lvlSet);
+$('bism').onchange=()=>{snap('البسملة');ex.bism=$('bism').checked;save();announce($('bism').checked?'البسملة ظاهرة.':'البسملة مخفية.')};
+$('badge').onchange=()=>{snap('الشارة');ex.look.badge=$('badge').checked;save();announce($('badge').checked?'الشارة ظاهرة.':'الشارة مخفية.')};
+$('ident').onchange=()=>{snap('الهوية في أسفل الصفحة');ex.look.ident=$('ident').checked;save();announce($('ident').checked?'يظهر اسمك واسم الحلقة والشعار.':'لا يظهر اسمك ولا اسم الحلقة ولا الشعار.')};
+
+/* ---------- الأعمدة ---------- */
+(()=>{const s=$('colType');ADDABLE.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=ECOL[t]+': '+ECOLD[t];s.append(o)})})();
+const visTxt=c=>c.vis==='hide'?' (مخفي)':c.vis==='show'?' (ظاهر دائمًا)':'';
+function colsUI(){const ol=$('colList');ol.innerHTML='';const pl=toPlan(ex,ex.mi);ex.cols.forEach((c,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='item';const hid=pl.cols[i].hide;
+  b.innerHTML='<span class="tx"><b></b><small></small></span>'+CHEV;b.querySelector('b').textContent=A(i+1)+'. '+colName(c)+visTxt(c)+(!c.vis&&hid?' (مخفي الآن تلقائيًا)':'');b.querySelector('small').textContent=ECOLD[c.t]||'';b.onclick=()=>{ci=i;App.go('e-col')};li.append(b);ol.append(li)})}
+R['e-cols']=need(colsUI);App.on('e-cols',R['e-cols']);
+$('colAdd').onclick=()=>{const t=$('colType').value,nm=$('colName').value.trim();snap('إضافة عمود');ex.cols.push({id:uid(),t,name:nm||undefined});$('colName').value='';save();colsUI();announce('أُضيف العمود «'+colName(ex.cols[ex.cols.length-1])+'» في آخر الجدول من اليسار. اختره من القائمة لنقله.')};
+function colUI(){const c=ex.cols[ci];if(!c){App.go('e-cols',{replace:true});return}$('colTitle').textContent='العمود '+A(ci+1)+' من '+A(ex.cols.length)+': '+colName(c);$('colDesc').textContent=ECOLD[c.t]||'';
+ $('colN').value=c.name||'';$('colN').placeholder=ECOL[c.t]||'';$('colShow').value=c.vis||'auto';$('colR').disabled=ci===0;$('colL').disabled=ci>=ex.cols.length-1}
+R['e-col']=need(colUI);App.on('e-col',R['e-col']);
+hIn('colN',e=>{const c=ex.cols[ci];c.name=e.value.trim()||undefined;$('colTitle').textContent='العمود '+A(ci+1)+' من '+A(ex.cols.length)+': '+colName(c)},'تسمية العمود');
+$('colShow').onchange=()=>{snap('ظهور العمود');const v=$('colShow').value,c=ex.cols[ci];if(v==='auto')delete c.vis;else c.vis=v;save();announce(v==='hide'?'أُخفي العمود من الورقة، وتبقى خاناته محفوظة.':v==='show'?'العمود ظاهر دائمًا ولو كانت خاناته فارغة.':'العمود ظاهر ما دام فيه شيء.')};
+$('colR').onclick=()=>{if(ci<1)return;snap('نقل العمود');const C=ex.cols;[C[ci-1],C[ci]]=[C[ci],C[ci-1]];ci--;save();colUI();announce('نُقل العمود يمينًا، فصار رقم '+A(ci+1)+'.')};
+$('colL').onclick=()=>{if(ci>=ex.cols.length-1)return;snap('نقل العمود');const C=ex.cols;[C[ci+1],C[ci]]=[C[ci],C[ci+1]];ci++;save();colUI();announce('نُقل العمود يسارًا، فصار رقم '+A(ci+1)+'.')};
+$('colDel').onclick=()=>{if(ex.cols.length<2){announce('لا بد من عمود واحد على الأقل.');return}snap('حذف العمود');const c=ex.cols.splice(ci,1)[0];ex.models.forEach(m=>m.qs.forEach(q=>{if(q.c)delete q.c[c.id]}));save();App.back();announce('حُذف العمود «'+colName(c)+'». للتراجع اضغط «تراجع» في شاشة الاختبار.')};
+
+/* ---------- كتابة الأسئلة نصًا ---------- */
+function textUI(){$('textArea').value=E.toText(qsOf(),ex.look);$('textErr').hidden=true}
+R['e-text']=need(textUI);App.on('e-text',R['e-text']);
+$('textApply').onclick=async()=>{await E.init();const r=E.parseText($('textArea').value);const blocks=ex.blocks||[];E.fillW(r.qs,{blocks,scope:ex.gen&&ex.gen.scope});
+ const old=qsOf();r.qs.forEach(q=>{if(q.head)return;const o=old.find(x=>!x.head&&x.t===q.t&&x.k===q.k&&x.s===q.s);if(o&&o.c)q.c=o.c;if(q.t==='read'&&!q.d&&o&&o.d)q.d=o.d});
+ if(!blocks.length){const ks=r.qs.filter(q=>q.k!=null).map(q=>q.k);if(ks.length){const a=Math.min(...ks),b=Math.max(...ks);ex.blocks=[[P.surahR(P.surahOf(a))[0],P.surahR(P.surahOf(b))[1]]]}}
+ snap('كتابة الأسئلة نصًا');M().qs=r.qs;save();const errs=r.errors.map(e=>'السطر '+A(e.line)+': '+e.msg),w=E.check(r.qs,{blocks:ex.blocks||[],scope:ex.gen&&ex.gen.scope});
+ $('textErr').textContent=errs.concat(w).join(' ');$('textErr').hidden=!errs.length&&!w.length;announce('طُبّق النص: '+nQ(nOf(r.qs))+'.'+(errs.length?' لم أفهم: '+errs.join(' '):'')+(w.length?' تنبيهات: '+w.join(' '):''))};
+$('textCopy').onclick=async()=>{const ok=await copyText($('textArea').value);announce(ok?'نُسخ النص.':'تعذّر النسخ.')};
+
+/* ---------- الهوية والشكل ---------- */
+function lookUI(){const fs=$('looks');fs.querySelectorAll('label').forEach(e=>e.remove());const auto=PlanDraw.look(Object.assign(toPlan(ex,ex.mi),{look:Object.assign({},ex.look,{id:'auto'})}));
+ const add=(v,t,d)=>{const l=document.createElement('label');l.className='opt';const r=document.createElement('input');r.type='radio';r.name='elook';r.value=v;const sp=document.createElement('span');sp.textContent=t;
+  const dd=document.createElement('small');dd.id='e-lk-'+v;dd.textContent=d;dd.style.display='block';dd.style.color='var(--mute)';r.setAttribute('aria-describedby',dd.id);const w=document.createElement('span');w.append(sp,dd);l.append(r,w);fs.append(l)};
+ add('auto','تلقائي حسب '+(ex.level?'المستوى':'المقرر')+': '+auto.n,'لكل مستوى هوية، كما في الخطط: الأول زمرّدي، والثاني فيروزي، والثالث عنّابي، وهكذا.');
+ PlanDraw.KEYS.forEach(k=>{const L=PlanDraw.LOOKS[k];add(k,L.n,PlanDraw.FRAMES[L.frame]+'، وخلفية '+PlanDraw.BGS[L.bg]+'، وشارة '+PlanDraw.BADGES[L.badge]+'، والعنوان بخط '+(PlanDraw.FONTN[L.tf]||L.tf)+'.')});
+ setR('elook',ex.look.id||'auto');fs.querySelectorAll('[name=elook]').forEach(r=>r.onchange=()=>{snap('تغيير الهوية');ex.look.id=r.value;save();const T=PlanDraw.look(toPlan(ex,ex.mi));announce('الهوية: '+T.n+'. '+PlanDraw.FRAMES[T.frame]+'.')});
+ setR('eorient',ex.look.orient||'portrait');setR('edigits',ex.look.digits||'ar');setR('epos',ex.look.pos||'space');setR('ehead',ex.look.head||'auto');$('lines').checked=ex.look.lines!==false}
+R['e-look']=need(lookUI);App.on('e-look',R['e-look']);
+[['eorient','orient','اتجاه الصفحة'],['edigits','digits','الأرقام'],['epos','pos','كتابة الموضع'],['ehead','head','مكان الشارة']].forEach(([n,k,l])=>document.querySelectorAll(`[name=${n}]`).forEach(r=>r.onchange=()=>{snap(l);ex.look[k]=r.value;save();announce(l+': '+r.parentNode.textContent.trim()+'.')}));
+$('lines').onchange=()=>{snap('الخطوط المنقّطة');ex.look.lines=$('lines').checked;save();announce($('lines').checked?'تظهر خطوط منقّطة للكتابة.':'بلا خطوط منقّطة.')};
+
+/* ---------- التنزيل والمشاركة ---------- */
+const fname=s=>String(s||'اختبار').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'اختبار';
+async function pdfOf(pages){const{jsPDF}=window.jspdf;let d=null;for(const cv of pages){const land=cv.width>cv.height,w=land?297:210,h=land?210:297;if(!d)d=new jsPDF({orientation:land?'l':'p',unit:'mm',format:'a4',compress:true});else d.addPage('a4',land?'l':'p');d.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',0,0,w,h,undefined,'FAST')}return d.output('blob')}
+let busy=false;async function guard(btn,fn){if(busy){announce('انتظر حتى ينتهي العمل الحالي.');return}busy=true;const bs=[btn].filter(Boolean);bs.forEach(b=>b.disabled=true);try{await fn()}catch(e){console.error(e);announce('تعذّر إكمال العملية. حاول مرة أخرى.')}finally{busy=false;bs.forEach(b=>b.disabled=false)}}
+const which=()=>chk('ewhich')==='all'&&ex.models.length>1?ex.models.map((m,i)=>i):[ex.mi];
+const tag=list=>list.length>1?' - '+nM(list.length):ex.models.length>1?' - '+modelName(M(),ex.mi):'';
+async function renderAll(list,o){const out=[];for(const i of list){const r=await PDRAW(ex,i,o);out.push({i,r})}return out}
+async function exportPdf(btn,list){await guard(btn,async()=>{announce('جارٍ تجهيز ملف PDF…');const R2=await renderAll(list||which());const pages=R2.flatMap(x=>x.r.pages);const blob=await pdfOf(pages),name=fname(ex.name+tag(list||which()))+'.pdf';
+ const res=await Files.save(name,blob);const w=[...new Set(issues(R2[0].r.meta))];announce(Files.say(res,name)+(res==='saved'||res==='downloaded'?' فيه '+nPages(pages.length)+((list||which()).length>1?' لـ'+nM((list||which()).length):'')+'.'+(w.length?' تنبيهات: '+w.join(' '):''):''))})}
+$('pdf').onclick=e=>exportPdf(e.currentTarget,[ex.mi]);$('xPdf').onclick=e=>exportPdf(e.currentTarget);
+$('xPng').onclick=e=>guard(e.currentTarget,async()=>{announce('جارٍ تجهيز الصورة…');const list=which(),R2=await renderAll(list),base=fname(ex.name+tag(list));const pages=R2.flatMap(x=>x.r.pages.map((pg,k)=>({pg,nm:(list.length>1?modelName(ex.models[x.i],x.i)+(x.r.pages.length>1?' - '+(k+1):''):(R2[0].r.pages.length>1?String(k+1):''))})));let blob,name;
+ if(pages.length===1){blob=await new Promise(ok=>pages[0].pg.toBlob(ok,'image/png'));name=base+'.png'}
+ else{const z=new JSZip();for(const p of pages)z.file(fname(base+' - '+p.nm)+'.png',await new Promise(ok=>p.pg.toBlob(ok,'image/png')));blob=await z.generateAsync({type:'blob'});name=base+'.zip'}
+ announce(Files.say(await Files.save(name,blob),name)+(pages.length>1?' فيه '+A(pages.length)+' صور في ملف مضغوط.':''))});
+$('xDocx').onclick=e=>guard(e.currentTarget,async()=>{const list=which();const pairs=[];for(const i of list){const pl=toPlan(ex,i,{quran:false}),r=await PlanDraw.render(pl);pairs.push([pl,r.meta])}
+ const blob=await Plans.docxOf(pairs),name=fname(ex.name+tag(list))+'.docx';announce(Files.say(await Files.save(name,blob),name)+(list.length>1?' لكل نموذج صفحة.':''))});
+function qLine(q,st,ans){const p=E.text(q),r=E.span(q);switch(q.t){
+ case'read':return'اقرأ من قوله تعالى: «'+p.i+(p.full?'':' …')+'»'+(ans?' ('+E.posT(q.k,st)+'، إلى '+E.stopTxt(q,st)+')':'');
+ case'next':return'ما الآية التي بعد قوله تعالى: «'+p.i+'»؟'+(ans?' ('+E.posT(q.k,st)+')':'');
+ case'prev':return'ما الآية التي قبل قوله تعالى: «'+p.i+'»؟'+(ans?' ('+E.posT(q.k,st)+')':'');
+ case'first':case'last':return E.kindTxt(q)+'، '+E.amtTxt(q.amt,q.t==='last')+(ans&&r?' (من '+E.posT(r.a,st)+' إلى '+E.posT(r.b,st)+')':'');
+ case'surah':return'في أي سورة قوله تعالى: «'+p.i+'»؟'+(ans?' — الجواب: '+E.ansTxt(q)+'، الآية '+A(P.sa(q.k).a):'');
+ case'order':return E.kindTxt(q)+(ans?' — الجواب: '+E.ansTxt(q):'');
+ case'free':return String(q.q||'')+(ans&&q.a?' — الجواب: '+q.a:'');default:return''}}
+function plainText(x,list,ans){const L=[],st=x.look;list.forEach((mi,j)=>{const m=x.models[mi];if(j)L.push('','———','');L.push('*'+((x.title||'').trim()||'اختبار')+'*');const sub=x.sub!=null&&x.sub!==''?x.sub:x.label||'';if(x.level)L.push(P.levelTitle(x.level));if(sub)L.push(sub);
+ if(x.models.length>1)L.push(m.student?'الطالب: '+m.name:modelName(m,mi));L.push('');let n=0;m.qs.forEach(q=>{if(q.head){L.push('','*'+q.head+'*');return}n++;L.push(A(n)+') '+qLine(q,st,ans)+(ans&&q.note?' — ملاحظة: '+q.note:''))});if(x.foot)L.push('',x.foot)});
+ return L.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('aria-hidden','true');ta.style.cssText='position:fixed;opacity:0;top:0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}ta.remove();return ok}}
+$('xCopy').onclick=async()=>{await E.init();const list=which(),t=plainText(ex,list,$('xWithAns').checked);const ok=await copyText(t);announce(ok?'نُسخ نص '+(list.length>1?nM(list.length):'الأسئلة')+': '+nQ(nOf(ex.models[list[0]].qs))+(list.length>1?' في كل نموذج':'')+'. الصقه في الواتساب أو في أي مكان.':'تعذّر النسخ. افتح «كتابة الأسئلة نصًا» وانسخ منه.')};
+$('xShare').onclick=async()=>{await E.init();const t=plainText(ex,which(),$('xWithAns').checked);if(navigator.share){try{await navigator.share({title:ex.name,text:t});announce('شاركت نص الأسئلة.');return}catch(e){if(e&&e.name==='AbortError'){announce('أُلغيت المشاركة.');return}}}
+ const ok=await copyText(t);announce(ok?'المشاركة غير متاحة هنا، فنسختُ النص لتلصقه حيث تشاء.':'تعذّرت المشاركة والنسخ.')};
+App.on('e-export',()=>{if(!current()){App.go('e-new',{replace:true});return}$('xWhichBox').hidden=ex.models.length<2;$('xWhichCur').textContent=ex.models.length>1?'النموذج الحالي: '+modelName(M(),ex.mi):'النموذج الحالي';if(ex.models.length<2)setR('ewhich','cur')});
+
+/* ---------- ملف الاختبار ---------- */
+App.on('e-file',()=>{if(!current()){App.go('e-new',{replace:true});return}$('fname').value=ex.name||''});
+$('fname').addEventListener('input',()=>{ex.name=$('fname').value;ex.autoName=!$('fname').value.trim();if(ex.autoName)ex.name='';later()});
+$('fDup').onclick=()=>{flush();const x=norm(J(JSON.stringify(ex)));x.id=uid();x.name=(ex.name||autoName(ex))+' (نسخة)';x.autoName=false;ex=x;undo=[];save();App.go('e-hub',{replace:true});announce('نُسخ الاختبار، وأنت الآن في النسخة: '+x.name+'. غيّر مقرره من «اصنع الأسئلة تلقائيًا».')};
+$('fSave').onclick=async()=>{flush();const blob=new Blob([JSON.stringify({app:'muin',kind:'exam',v:1,exam:ex},null,1)],{type:'application/json'}),name=fname(ex.name)+'.json';announce(Files.say(await Files.save(name,blob),name))};
+$('fOpen').onclick=()=>$('fFile').click();$('openFile').onclick=()=>$('fFile').click();
+$('fFile').onchange=async()=>{const f=$('fFile').files[0];$('fFile').value='';if(!f)return;let o=null;try{o=J(await f.text())}catch(e){}
+ if(!o||o.app!=='muin'||o.kind!=='exam'||!o.exam||!Array.isArray(o.exam.models)){announce(o&&o.app==='muin'&&o.kind==='plan'?'هذا ملف خطة، وليس اختبارًا. افتحه من قسم الخطط.':'هذا الملف ليس ملف اختبار من مُعين المعلّم.');return}
+ flush();const x=norm(o.exam);x.id=uid();ex=x;undo=[];save();App.go('e-hub',{replace:true});announce('فُتح الاختبار «'+ex.name+'» وأُضيف إلى اختباراتك: '+nQ(nOf(ex.models[0].qs))+(ex.models.length>1?' في كل نموذج من '+nM(ex.models.length):'')+'.')};
+$('fDel').onclick=()=>{const b=$('fDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد: احذف الاختبار نهائيًا';announce('سيُحذف الاختبار «'+ex.name+'». اضغط الزر مرة أخرى للتأكيد.');setTimeout(()=>{b.dataset.sure='';b.textContent='احذف الاختبار'},8000);return}
+ b.dataset.sure='';b.textContent='احذف الاختبار';const id=ex.id,nm=ex.name;clearTimeout(saveT);saveT=null;LS.del(EK(id));idx.list=idx.list.filter(x=>x.id!==id);idx.cur=idx.list[0]?idx.list[0].id:null;saveIdx();ex=null;undo=[];homeInfo();App.go('e-list');announce('حُذف الاختبار «'+nm+'».')};
+
+/* للاختبارات والنسخ الاحتياطي */
+window.Exams={get exam(){return ex},open:openEx,create:createFrom,toPlan,plainText,save,flush,load:()=>{loadIdx();return idx},usedOther,render:(mi,o)=>PDRAW(ex,mi==null?ex.mi:mi,o)};
+App.on('s-home',homeInfo);homeInfo();
+})();
+</script>
 <script data-app>/* مُعين المعلّم — الإصدار الأول: النسخ الاحتياطي والاستعادة، وحماية البيانات، والدرس النموذجي، والتثبيت والتحديث، وعن التطبيق */
 'use strict';
 const REL=(()=>{
  /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
- const VER={"v":"1.0","b":"2026.12.10-1b8cc5d1ff","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
+ const VER={"v":"1.0","b":"2026.12.10-e17ed879f5","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
  const el=id=>document.getElementById(id);
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
  const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
  /* بيانات التطبيق في التخزين: مفاتيح مُعين والتجويد، دون مفاتيح النسخ الاحتياطي نفسها */
  const OURS=k=>/^(muin-|ts-)/.test(k)&&!/^muin-bk-/.test(k);
- const LKEY=/^ts-lesson-(?!v1$)/,PKEY=/^muin-plan-/,PIDX='muin-plans';
+ const LKEY=/^ts-lesson-(?!v1$)/,PKEY=/^muin-plan-/,PIDX='muin-plans',EKEY=/^muin-exam-/,EIDX='muin-exams';
  const ORG0='حلقة تحفيظ القرآن الكريم';
  const C0=(n,zero,...f)=>n?cnt(n,...f):zero;
- const nLessons=n=>C0(n,'لا دروس','درس واحد','درسان','دروس','درسًا'),nPlansR=n=>C0(n,'لا خطط','خطة واحدة','خطتان','خطط','خطة');
+ const nLessons=n=>C0(n,'لا دروس','درس واحد','درسان','دروس','درسًا'),nPlansR=n=>C0(n,'لا خطط','خطة واحدة','خطتان','خطط','خطة'),nExamsR=n=>C0(n,'لا اختبارات','اختبار واحد','اختباران','اختبارات','اختبارًا');
+ const what=(l,p,e)=>nLessons(l)+(p?' و'+nPlansR(p):'')+(e?' و'+nExamsR(e):'');
  const nMedia=n=>C0(n,'لا ملفات وسائط','ملف وسائط واحد','ملفا وسائط','ملفات وسائط','ملف وسائط');
  const MB=b=>{const n=b/1048576;return n<1?'أقل من ميغابايت':AR(n<10?n.toFixed(1):String(Math.round(n))).replace('.','٫')+' ميغابايت'};
  const dateAr=t=>{try{return new Date(t).toLocaleDateString('ar-u-nu-arab-ca-gregory',{day:'numeric',month:'long',year:'numeric'})}catch(e){return String(t)}};
@@ -7676,7 +8710,7 @@ const REL=(()=>{
  function refs(lessonJsons,fxJson){const ids=new Set();
   for(const j of lessonJsons){const L=J(j);if(!L)continue;(L.slides||[]).forEach(s=>{if(s.audio&&s.audio.id)ids.add(s.audio.id);if(s.img&&s.img.id)ids.add(s.img.id);if(s.media)Object.values(s.media).forEach(m=>m&&m.id&&ids.add(m.id))})}
   const fx=J(fxJson);if(fx&&fx.mine)Object.values(fx.mine).forEach(m=>m&&m.id&&ids.add(m.id));return ids}
- function stats(){const ks=keys(),L=ks.filter(k=>LKEY.test(k));return{ks,lessons:L.length,plans:ks.filter(k=>PKEY.test(k)).length,ids:refs(L.map(k=>ls.get(k)),ls.get('ts-fx'))}}
+ function stats(){const ks=keys(),L=ks.filter(k=>LKEY.test(k));return{ks,lessons:L.length,plans:ks.filter(k=>PKEY.test(k)).length,exams:ks.filter(k=>EKEY.test(k)).length,ids:refs(L.map(k=>ls.get(k)),ls.get('ts-fx'))}}
  const lastBk=()=>+ls.get('muin-bk-last')||0;
 
  /* ---------- حفظ نسخة احتياطية ---------- */
@@ -7687,14 +8721,14 @@ const REL=(()=>{
    const z=new JSZip();let n=0,miss=0,size=0;
    for(const id of st.ids){const m=await DB.get(id);if(!m||!m.blob){miss++;continue}z.file('media/'+id,m.blob);z.file('media/'+id+'.json',JSON.stringify({name:m.name||'',type:m.type||m.blob.type||''}));n++;size+=m.blob.size}
    const idx=J(store[IDX])||{list:[]};
-   const meta={app:'muin',kind:'backup',v:1,created:Date.now(),ver:VER.b,lessons:st.lessons,plans:st.plans,media:n,names:(idx.list||[]).map(m=>m.name||'')};
+   const meta={app:'muin',kind:'backup',v:1,created:Date.now(),ver:VER.b,lessons:st.lessons,plans:st.plans,exams:st.exams,media:n,names:(idx.list||[]).map(m=>m.name||'')};
    z.file('backup.json',JSON.stringify(meta,null,1),{compression:'DEFLATE'});
    z.file('storage.json',JSON.stringify(store),{compression:'DEFLATE'});
    z.file('اقرأني.txt','هذه نسخة احتياطية من تطبيق «مُعين المعلّم»، فيها دروسك وتسجيلاتك وهويتك وإعداداتك.\nلاستعادتها: افتح التطبيق، ثم «المزيد»، ثم «النسخ الاحتياطي»، ثم «اختر ملف النسخة».\nلا تفكّ هذا الملف ولا تعدّل فيه.\n',{compression:'DEFLATE'});
    let lastP=0;const blob=await z.generateAsync({type:'blob'},u=>{if(size>3e7&&u.percent-lastP>=25){lastP=u.percent;announce('جارٍ التجهيز: '+AR(Math.round(u.percent))+'٪')}});
    const d=new Date(),p2=x=>String(x).padStart(2,'0'),name=`مُعين المعلّم - نسخة احتياطية ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.zip`;
    const r=await Files.save(name,blob);ok=r==='saved'||r==='downloaded';
-   if(ok){ls.set('muin-bk-last',String(Date.now()));announce(`حُفظت النسخة الاحتياطية: فيها ${nLessons(st.lessons)}${st.plans?' و'+nPlansR(st.plans):''} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss?' تنبيه: '+cnt(miss,'ملف واحد','ملفان','ملفات','ملفًا')+' من الوسائط لم يُعثر عليه.':''}`)}
+   if(ok){ls.set('muin-bk-last',String(Date.now()));announce(`حُفظت النسخة الاحتياطية: فيها ${what(st.lessons,st.plans,st.exams)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss?' تنبيه: '+cnt(miss,'ملف واحد','ملفان','ملفات','ملفًا')+' من الوسائط لم يُعثر عليه.':''}`)}
    else announce(Files.say(r,name))}
   catch(e){announce('تعذّر حفظ النسخة الاحتياطية. حاول مرة أخرى.')}
   finally{busy=false;btns.forEach(b=>b.disabled=false);refresh()}return ok}
@@ -7708,9 +8742,9 @@ const REL=(()=>{
    const meta=J(await mj.async('string'));if(!meta||meta.app!=='muin'||meta.kind!=='backup'||!z.file('storage.json'))throw 0;
    if(meta.v>1){announce('هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.');return}
    const store=J(await z.file('storage.json').async('string'));if(!store||typeof store!=='object')throw 0;
-   const media=Object.keys(z.files).filter(p=>/^media\/[^/]+$/.test(p)&&!/\.json$/.test(p)),nl=Object.keys(store).filter(k=>LKEY.test(k)).length,np=Object.keys(store).filter(k=>PKEY.test(k)).length;
+   const media=Object.keys(z.files).filter(p=>/^media\/[^/]+$/.test(p)&&!/\.json$/.test(p)),nl=Object.keys(store).filter(k=>LKEY.test(k)).length,np=Object.keys(store).filter(k=>PKEY.test(k)).length,ne=Object.keys(store).filter(k=>EKEY.test(k)).length;
    pend={z,meta,store,media};
-   const t=`نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${nLessons(nl)}${np?' و'+nPlansR(np):''} و${nMedia(media.length)}${store['muin-id']?'، والهوية':''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك الحالية، أو استبدال كل شيء.`;
+   const t=`نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl,np,ne)} و${nMedia(media.length)}${store['muin-id']?'، والهوية':''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك الحالية، أو استبدال كل شيء.`;
    el('bkInfoTxt').textContent=t;el('bkInfo').hidden=false;announce(t)}
   catch(e){announce('هذا الملف ليس نسخة احتياطية من مُعين المعلّم، أو أنه تالف.')}}
 
@@ -7733,12 +8767,13 @@ const REL=(()=>{
      if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{loc.list.push(m);byId.set(m.id,m)}rep.added++}
      else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep.updated++}else rep.kept++}
     if(!loc.cur&&bk.cur)loc.cur=bk.cur;put(IDX,JSON.stringify(loc));
-    /* الخطط: تُدمج القائمتان، والأحدث يغلب */
-    if(store[PIDX]){const lp=J(ls.get(PIDX))||{cur:null,list:[]},bp=J(store[PIDX])||{cur:null,list:[]};lp.list=lp.list||[];const by=new Map(lp.list.map(m=>[m.id,m]));
-     for(const m of bp.list||[]){const k='muin-plan-'+m.id;if(typeof store[k]!=='string')continue;const l=by.get(m.id);
-      if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{lp.list.push(m);by.set(m.id,m)}rep.padd=(rep.padd||0)+1}
-      else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep.pupd=(rep.pupd||0)+1}}
-     if(!lp.cur&&bp.cur)lp.cur=bp.cur;put(PIDX,JSON.stringify(lp))}
+    /* الخطط والاختبارات: تُدمج القائمتان، والأحدث يغلب */
+    const mergeIdx=(IK,pre,ad,up)=>{if(!store[IK])return;const lp=J(ls.get(IK))||{cur:null,list:[]},bp=J(store[IK])||{cur:null,list:[]};lp.list=lp.list||[];const by=new Map(lp.list.map(m=>[m.id,m]));
+     for(const m of bp.list||[]){const k=pre+m.id;if(typeof store[k]!=='string')continue;const l=by.get(m.id);
+      if(!l||ls.get(k)==null){put(k,store[k]);if(l)Object.assign(l,m);else{lp.list.push(m);by.set(m.id,m)}rep[ad]=(rep[ad]||0)+1}
+      else if((m.upd||0)>(l.upd||0)){put(k,store[k]);Object.assign(l,m);rep[up]=(rep[up]||0)+1}}
+     if(!lp.cur&&bp.cur)lp.cur=bp.cur;put(IK,JSON.stringify(lp))};
+    mergeIdx(PIDX,'muin-plan-','padd','pupd');mergeIdx(EIDX,'muin-exam-','eadd','eupd');
     /* الهوية: يُكمَل الناقص فقط */
     if(store['muin-id']){const a=J(ls.get('muin-id'))||{},b=J(store['muin-id'])||{};for(const k in b)if(a[k]==null||a[k]==='')a[k]=b[k];put('muin-id',JSON.stringify(a))}
     for(const k of['muin-id-logo','muin-id-sig'])if(typeof store[k]==='string'&&ls.get(k)==null)put(k,store[k]);
@@ -7747,21 +8782,22 @@ const REL=(()=>{
     if(store['ts-fx']){const a=J(ls.get('ts-fx')),b=J(store['ts-fx'])||{};if(!a)put('ts-fx',store['ts-fx']);else{a.mine=a.mine||{};for(const k in(b.mine||{}))if(!a.mine[k]&&b.mine[k])a.mine[k]=b.mine[k];put('ts-fx',JSON.stringify(a))}}
     /* اسمك واسم حلقتك في التصميم: يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي) */
     if(typeof store['muin-v1']==='string'){const a=J(ls.get('muin-v1')),b=J(store['muin-v1'])||{};if(!a)put('muin-v1',store['muin-v1']);else{for(const k of['signer','org'])if(b[k]&&(!a[k]||(k==='org'&&a[k]===ORG0)))a[k]=b[k];put('muin-v1',JSON.stringify(a))}}
-    for(const[k,v]of Object.entries(store)){if(!OURS(k)||LKEY.test(k)||k===IDX||k===PIDX||PKEY.test(k)||/^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k)||typeof v!=='string')continue;if(ls.get(k)==null)put(k,v)}}
+    for(const[k,v]of Object.entries(store)){if(!OURS(k)||LKEY.test(k)||k===IDX||k===PIDX||PKEY.test(k)||k===EIDX||EKEY.test(k)||/^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k)||typeof v!=='string')continue;if(ls.get(k)==null)put(k,v)}}
    if((meta.created||0)>lastBk())ls.set('muin-bk-last',String(meta.created));
    const parts=[];if(rep.added)parts.push('أُضيف '+nLessons(rep.added));if(rep.updated)parts.push('حُدّث '+nLessons(rep.updated)+' إلى نسخته الأحدث');if(rep.kept)parts.push('بقي '+nLessons(rep.kept)+' كما هو لأن نسختك أحدث');
    if(rep.padd)parts.push('أُضيفت '+nPlansR(rep.padd));if(rep.pupd)parts.push('حُدّثت '+nPlansR(rep.pupd)+' إلى نسختها الأحدث');
-   let msg=`اكتملت الاستعادة${mode==='replace'?' واستُبدل كل شيء':''}: ${parts.join('، و')||'لم يتغير شيء من الدروس والخطط'}، و${nMedia(mOk)}.`;
+   if(rep.eadd)parts.push('أُضيف '+nExamsR(rep.eadd));if(rep.eupd)parts.push('حُدّث '+nExamsR(rep.eupd)+' إلى نسخته الأحدث');
+   let msg=`اكتملت الاستعادة${mode==='replace'?' واستُبدل كل شيء':''}: ${parts.join('، و')||'لم يتغير شيء من الدروس والخطط والاختبارات'}، و${nMedia(mOk)}.`;
    if(mFail||wFail)msg+=` تعذّر حفظ ${cnt(mFail+wFail,'عنصر واحد','عنصرين','عناصر','عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
    ls.set('muin-bk-msg',msg);location.reload()}
   catch(e){window.__exp=false;window.__restoring=false;bs.forEach(b=>b.disabled=false);announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.')}}
 
  /* ---------- التذكير وحماية البيانات ---------- */
  function remind(){const c=el('bkRemind');if(!c)return;const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
-  const show=st.lessons>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
+  const show=st.lessons+st.plans+st.exams>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
   if(show)el('bkRemindTxt').textContent=last?`آخر نسخة احتياطية حفظتها ${ago(last)}. احفظ نسخة جديدة حتى لا يضيع شيء من عملك.`:'لم تحفظ نسخة احتياطية من عملك بعد. احفظها حتى لا يضيع شيء إن تغيّر جهازك أو مُسحت بيانات المتصفح.'}
  function refresh(){const st=stats(),last=lastBk();
-  const t=`عندك ${nLessons(st.lessons)}${st.plans?' و'+nPlansR(st.plans):''} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
+  const t=`عندك ${what(st.lessons,st.plans,st.exams)} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
   if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';remind()}
  async function persistUI(){const t=el('bkPersistTxt'),b=el('bkPersist');const S=navigator.storage;
   if(!S||!S.persisted){t.textContent='هذا المتصفح لا يتيح حماية البيانات من الحذف، فاحفظ نسخة احتياطية بانتظام.';b.hidden=true}
