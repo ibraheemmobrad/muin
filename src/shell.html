@@ -108,12 +108,26 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
 .status:empty,.status.gone{display:none}
 /* شريط التبويب السفلي */
-.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
-.tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;padding:4px}
-.tabbar button svg{width:26px;height:26px;padding:2px 10px;box-sizing:content-box;border-radius:14px}
+.tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
+.tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(11px,3.3vw,13px);font-weight:600;padding:4px 1px;letter-spacing:-.2px}
+.tabbar button span{white-space:nowrap}
+.tabbar button svg{width:26px;height:26px;padding:2px clamp(4px,2vw,10px);box-sizing:content-box;border-radius:14px}
 .tabbar button[aria-current=page]{color:var(--main)}
 .tabbar button[aria-current=page] svg{background:color-mix(in srgb,var(--main) 16%,transparent)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* الاختبارات: نص المصحف بخط المجمع للطلاب، ووضع الممتحن */
+.qtxt{font:400 30px/2.1 "KFGQPC HAFS Uthmanic Script",serif;color:var(--ink);text-align:center;margin:10px 0;overflow-wrap:anywhere}
+.xstage{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:18px 16px 22px;margin:0 0 14px;text-align:center;min-height:42vh;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.xstage:fullscreen{background:#fbf8ef;color:#1d2b26;padding:4vh 5vw;justify-content:center;overflow:auto}
+.xstage .xnum{color:var(--mute);font-weight:700;margin:0}.xstage:fullscreen .xnum{color:#55615c;font-size:2.4vh}
+.xstage .xq{font:400 calc(34px * var(--xs,1))/2.05 "KFGQPC HAFS Uthmanic Script",serif;margin:6px 0;overflow-wrap:anywhere}
+.xstage .xq.plain{font:700 calc(28px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
+.xstage:fullscreen .xq{font-size:calc(5.2vh * var(--xs,1))}.xstage:fullscreen .xq.plain{font-size:calc(4.4vh * var(--xs,1))}
+.xstage .xa{font:400 calc(26px * var(--xs,1))/2 "KFGQPC HAFS Uthmanic Script",serif;border-top:2px dashed var(--line);padding-top:10px;margin:8px 0 0;color:var(--main)}
+.xstage .xa.plain{font:700 calc(24px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
+.xstage:fullscreen .xa{font-size:calc(4vh * var(--xs,1));color:#0f5e46}
+.xstage .xref{font-weight:700;color:var(--main);margin:0}.xstage .xclock{font:800 56px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--main);margin:6px 0 0}
+.xstage .xclock.low{color:var(--danger)}.xstage:fullscreen .xclock{font-size:9vh}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -137,12 +151,14 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true">__I_table__</span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
+  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true">__I_quiz__</span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
  </ul>
  <h2 class="sec-title">تابع عملك</h2>
  <ul class="list">
   <li><button class="item" data-go="d-hub"><span class="ic" aria-hidden="true">__I_brush__</span><span class="tx"><b>آخر تصميم</b><small id="homeDoc"></small></span>__I_chev__</button></li>
   <li><button class="item" data-go="t-hub"><span class="ic" aria-hidden="true">__I_video__</span><span class="tx"><b>آخر درس تجويد</b><small id="homeLesson"></small></span>__I_chev__</button></li>
   <li><button class="item" data-go="p-list" id="homePlanBtn"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>آخر خطة</b><small id="homePlan"></small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="e-list" id="homeExamBtn"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>آخر اختبار</b><small id="homeExam"></small></span>__I_chev__</button></li>
  </ul>
  <ul class="list">
   <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true">__I_help__</span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span>__I_chev__</button></li>
@@ -660,6 +676,202 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card"><button type="button" class="block danger" id="p-fDel">احذف الخطة</button></div>
 </section>
 
+<!-- ================= الاختبارات ================= -->
+<section class="screen" id="e-list" data-title="الاختبارات" data-tab="exams" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px" id="e-listHint"></p>
+ <ol class="list" id="e-examList" aria-label="اختباراتي"></ol>
+ <button type="button" class="fab" data-go="e-new">__I_plus__ اختبار جديد</button>
+</section>
+
+<section class="screen" id="e-new" data-title="اختبار جديد" data-tab="exams" hidden>
+ <div class="card"><h2>اكتب الاختبار في سطر</h2>
+  <label for="e-quick">الاختبار المطلوب</label>
+  <input type="text" id="e-quick" autocomplete="off" placeholder="مثل: اختبار الحزب ٥٣، ٥ أسئلة" aria-describedby="e-quickHint">
+  <p class="hint" id="e-quickHint">أمثلة: «اختبار الحزب ٥٣، ٥ أسئلة»، «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، «ربط ٦ أسئلة من سورة الملك آيتين»، «٣ أسئلة من الحزب ٥٣ وسؤالان من الحزب ٥٤، ٤ نماذج». وبعدها تعدّل ما تشاء.</p>
+  <button type="button" class="block" id="e-quickGo">اصنع الاختبار</button></div>
+ <h2 class="sec-title" id="e-tplH">أو ابدأ من قالب</h2>
+ <ul class="list" aria-labelledby="e-tplH">
+  <li><button type="button" class="item" data-etpl="read"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>اختبار حفظ</b><small>«اقرأ من قوله تعالى» موزعة على المقرر بالتساوي</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-etpl="link"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>اختبار ربط</b><small>ما الآية التي بعدها، وما الآية التي قبلها</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-etpl="contest"><span class="ic" aria-hidden="true">__I_star__</span><span class="tx"><b>مسابقة منوعة</b><small>الأنواع كلها، وعدّاد للوقت في وضع الممتحن</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-etpl="surahs"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>أسئلة السور</b><small>أوائل السور وأواخرها، وترتيبها، وفي أي سورة الآية</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-etpl="blank"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>اختبار تكتب أسئلته</b><small>سطر لكل سؤال، من رقم الآية أو من كلماتها</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="e-openFile"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>افتح اختبارًا من ملف</b><small>ملف اختبار حفظته من مُعين المعلّم، على هذا الجهاز أو غيره</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<section class="screen" id="e-hub" data-title="الاختبار" data-tab="exams" hidden>
+ <div class="card preview"><h2 id="e-name"></h2><p id="e-info"></p>
+  <canvas id="e-cv" width="827" height="1170" role="img" aria-label="معاينة ورقة الممتحن"></canvas>
+  <div class="grid3"><button type="button" class="tonal" id="e-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="e-pdf">نزّل PDF</button><button type="button" class="tonal" id="e-undo">تراجع</button></div>
+  <p class="hint" id="e-descOut" hidden></p>
+  <button type="button" class="block" id="e-start">ابدأ الاختبار: وضع الممتحن</button></div>
+ <h2 class="sec-title">الأسئلة</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="e-qs"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>الأسئلة</b><small id="e-qsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-gen"><span class="ic" aria-hidden="true">__I_spark__</span><span class="tx"><b>اصنع الأسئلة تلقائيًا</b><small>من المقرر، بالأنواع والصعوبة والمقدار</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-models"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>النماذج والطلاب</b><small id="e-modelsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-text"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>كتابة الأسئلة نصًا</b><small>كل سؤال في سطر</small></span>__I_chev__</button></li>
+ </ul>
+ <h2 class="sec-title">الورقة والإخراج</h2>
+ <ul class="list">
+  <li><button type="button" class="item" data-go="e-head"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="e-headSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-cols"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>الأعمدة</b><small id="e-colsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-look"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>الهوية والشكل</b><small id="e-lookSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-export"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>التنزيل والمشاركة</b><small>PDF، صورة، Word، نص للواتساب، ورقة لكل نموذج</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="e-file"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>ملف الاختبار</b><small>الاسم والنسخ والحذف والحفظ ملفًا</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<section class="screen" id="e-qs" data-title="الأسئلة" data-tab="exams" hidden>
+ <div class="card" id="e-qsModelBox" hidden><label for="e-qsModel">النموذج</label><select id="e-qsModel"></select></div>
+ <p class="hint" style="margin:0 8px 10px" id="e-qsHint"></p>
+ <ol class="list" id="e-qList" aria-label="أسئلة الاختبار" aria-describedby="e-qsHint"></ol>
+ <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="e-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="e-undo2">تراجع</button></div>
+ <button type="button" class="fab" id="e-addQ">__I_plus__ سؤال جديد</button>
+</section>
+
+<section class="screen" id="e-q" data-title="السؤال" data-tab="exams" hidden>
+ <div class="card"><h2 id="e-qTitle"></h2>
+  <p class="qtxt" id="e-qShow" aria-hidden="true"></p>
+  <p class="hint" id="e-qSum"></p>
+  <div class="grid2"><button type="button" class="tonal" id="e-qSay">اسمع السؤال</button><button type="button" class="tonal" id="e-qAns">اسمع الجواب</button></div></div>
+ <div class="card" id="e-qBody">
+  <label for="e-qType">نوع السؤال</label><select id="e-qType"></select>
+  <div id="e-qfHead"><label for="e-qHead">نص العنوان الفاصل</label><input type="text" id="e-qHead" autocomplete="off" aria-describedby="e-qHeadHint"><p class="hint" id="e-qHeadHint">يفصل بين الأسئلة، مثل: القسم الثاني، ولا يُحسب سؤالًا.</p></div>
+  <div id="e-qfPos"><label for="e-qPos">الموضع</label><input type="text" id="e-qPos" autocomplete="off" aria-describedby="e-qPosHint"><p class="hint" id="e-qPosHint">اسم السورة ورقم الآية، مثل: الملك ١، أو كلمات من أول الآية.</p></div>
+  <div id="e-qfW"><label for="e-qW">عدد كلمات البداية</label><input type="number" id="e-qW" min="1" max="200" inputmode="numeric" aria-describedby="e-qWHint">
+   <div class="grid2"><button type="button" class="alt" id="e-qWm">قصّرها كلمة</button><button type="button" class="alt" id="e-qWp">أطِلها كلمة</button></div><p class="hint" id="e-qWHint"></p></div>
+  <div id="e-qfSurah"><label for="e-qSurah">السورة</label><input type="text" id="e-qSurah" autocomplete="off" placeholder="مثل: الملك"></div>
+  <fieldset class="opts two" id="e-qfDir"><legend>المطلوب</legend><label class="opt"><input type="radio" name="edir" value="next"> السورة التي بعدها</label><label class="opt"><input type="radio" name="edir" value="prev"> السورة التي قبلها</label></fieldset>
+  <div id="e-qfAmt"><label for="e-qAmt" id="e-qAmtL">المقدار</label><select id="e-qAmt"></select>
+   <div id="e-qAmtXBox" hidden><label for="e-qAmtX">المقدار مكتوبًا</label><input type="text" id="e-qAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر، أو الملك ١٠" aria-describedby="e-qAmtXHint"><p class="hint" id="e-qAmtXHint">عدد آيات أو أسطر، أو موضع يقف عنده الطالب.</p></div>
+   <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-qX"> يجوز أن يتجاوز آخر السورة</label></div>
+  <div id="e-qfFree"><label for="e-qQ">نص السؤال</label><textarea id="e-qQ" rows="3"></textarea><label for="e-qA">الجواب</label><input type="text" id="e-qA" autocomplete="off"></div>
+  <div id="e-qfNote"><label for="e-qNote">ملاحظة للممتحن</label><input type="text" id="e-qNote" autocomplete="off" placeholder="مثل: انتبه للمتشابه"></div></div>
+ <div class="card" id="e-qCells"><h2>خانات الورقة</h2><p class="hint">اترك الخانة فارغة لتُكتب تلقائيًا، أو اكتب ما تريد فيغلب.</p><div id="e-qCellBox"></div></div>
+ <div class="card"><div class="grid2"><button type="button" class="tonal" id="e-qPrev">السؤال السابق</button><button type="button" class="tonal" id="e-qNext">السؤال التالي</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qRep">ضع بديلًا له</button><button type="button" class="alt" id="e-qDup">كرّره</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qUp">انقله لأعلى</button><button type="button" class="alt" id="e-qDown">انقله لأسفل</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-qUndo">تراجع</button><button type="button" class="danger" id="e-qDel">احذف السؤال</button></div></div>
+</section>
+
+<section class="screen" id="e-gen" data-title="اصنع الأسئلة تلقائيًا" data-tab="exams" hidden>
+ <div class="card"><label for="e-gPor">المقرر وعدد الأسئلة</label><input type="text" id="e-gPor" autocomplete="off" placeholder="مثل: الحزب ٥٣، ٥ أسئلة" aria-describedby="e-gPorHint e-gPorOut">
+  <p class="hint" id="e-gPorHint">حزب أو جزء أو سورة أو مستوى أو مدى، ومعه عدد الأسئلة. ولأكثر من مقرر: ٣ أسئلة من الحزب ٥٣ وسؤالان من الحزب ٥٤.</p><p class="hint" id="e-gPorOut"></p></div>
+ <div class="card"><fieldset class="opts one" id="e-gTypes"><legend>أنواع الأسئلة، تتوزع بالتناوب</legend></fieldset>
+  <fieldset class="opts one" id="e-gDirBox"><legend>في ترتيب السور، السؤال عن</legend><label class="opt"><input type="radio" name="eodir" value="next" checked> السورة التي بعدها</label><label class="opt"><input type="radio" name="eodir" value="prev"> السورة التي قبلها</label><label class="opt"><input type="radio" name="eodir" value="both"> الاثنتين بالتناوب</label></fieldset></div>
+ <div class="card"><fieldset class="opts one"><legend>الصعوبة: طول بداية السؤال</legend><label class="opt"><input type="radio" name="ediff" value="easy"> سهل: خمس كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="medium" checked> متوسط: ثلاث كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="hard"> صعب: أقل ما تتميز به الآية، ولو كلمة</label></fieldset>
+  <label for="e-gMinW">أو عدد كلمات تختاره</label><input type="number" id="e-gMinW" min="0" max="30" inputmode="numeric" aria-describedby="e-gMinWHint"><p class="hint" id="e-gMinWHint">صفر يعني حسب الصعوبة. وتطول البداية تلقائيًا إن لم تتميز الآية بأقل منها.</p>
+  <fieldset class="opts two"><legend>تتميز البداية في</legend><label class="opt"><input type="radio" name="escope" value="portion" checked> المقرر</label><label class="opt"><input type="radio" name="escope" value="quran"> المصحف كله</label></fieldset></div>
+ <div class="card"><label for="e-gAmt">مقدار القراءة في «اقرأ» وأوائل السور وأواخرها</label><select id="e-gAmt"></select>
+  <div id="e-gAmtXBox" hidden><label for="e-gAmtX">المقدار مكتوبًا</label><input type="text" id="e-gAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر"></div>
+  <label for="e-gAmt2">مقدار الجواب في «ما بعدها» و«ما قبلها»</label><select id="e-gAmt2"></select>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gCross"> يجوز أن يتجاوز المقدار آخر السورة</label>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gFirst"> لا تبدأ «اقرأ» من أول سورة</label>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div>
+ <div class="card"><label for="e-gModels">عدد النماذج</label><input type="number" id="e-gModels" min="1" max="60" value="1" inputmode="numeric" aria-describedby="e-gModelsHint"><p class="hint" id="e-gModelsHint">لكل نموذج أسئلة مختلفة لا تشترك مع غيرها في آية. ولتسمية النماذج بأسماء الطلاب: «النماذج والطلاب».</p>
+  <fieldset class="opts two"><legend>عند الصنع</legend><label class="opt"><input type="radio" name="emode" value="replace" checked> استبدل الأسئلة الحالية</label><label class="opt"><input type="radio" name="emode" value="append"> أضفها بعد الأسئلة الحالية</label></fieldset>
+  <button type="button" class="tonal block" id="e-gPrev">اقرأ الأسئلة قبل الصنع</button>
+  <ol id="e-gList" class="plain" hidden aria-label="الأسئلة التي ستُصنع"></ol>
+  <button type="button" class="block" id="e-gGo">اصنع الأسئلة</button></div>
+</section>
+
+<section class="screen" id="e-models" data-title="النماذج والطلاب" data-tab="exams" hidden>
+ <div class="card"><p class="hint" id="e-mInfo"></p>
+  <label for="e-mNames">أسماء الطلاب</label><textarea id="e-mNames" rows="7" aria-describedby="e-mHint"></textarea>
+  <p class="hint" id="e-mHint">اسم في كل سطر، أو الصقها كما هي. لكل طالب نموذج بأسئلة مختلفة لا يشترك مع غيره في آية، ويُكتب اسمه في ورقته.</p>
+  <button type="button" class="block" id="e-mGo">اصنع نموذجًا لكل طالب</button></div>
+ <div class="card"><label for="e-mN">أو عدد النماذج دون أسماء</label><input type="number" id="e-mN" min="1" max="60" inputmode="numeric">
+  <button type="button" class="block tonal" id="e-mNGo">اصنع النماذج</button></div>
+ <h2 class="sec-title" id="e-mListH">النماذج الحالية</h2>
+ <ol class="list" id="e-mList" aria-labelledby="e-mListH"></ol>
+ <div class="card"><label for="e-mName">اسم النموذج الحالي</label><input type="text" id="e-mName" autocomplete="off">
+  <div class="grid2"><button type="button" class="alt" id="e-mDup">انسخ النموذج الحالي</button><button type="button" class="danger" id="e-mDel">احذف النموذج الحالي</button></div></div>
+</section>
+
+<section class="screen" id="e-exam" data-title="وضع الممتحن" data-tab="exams" hidden>
+ <div class="card"><div class="grid2"><div><label for="e-xModel">النموذج</label><select id="e-xModel"></select></div><div><label for="e-xTime">العدّاد لكل سؤال</label><select id="e-xTime"><option value="0">بلا عدّاد</option><option value="20">٢٠ ثانية</option><option value="30">٣٠ ثانية</option><option value="45">٤٥ ثانية</option><option value="60">دقيقة</option><option value="90">دقيقة ونصف</option><option value="120">دقيقتان</option><option value="180">٣ دقائق</option><option value="300">٥ دقائق</option></select></div></div></div>
+ <div class="xstage" id="e-xStage">
+  <p class="xnum" id="e-xNum"></p>
+  <p class="xq" id="e-xQ" aria-hidden="true"></p>
+  <p class="xref" id="e-xRef" hidden></p>
+  <p class="xa" id="e-xA" hidden aria-hidden="true"></p>
+  <p class="xclock" id="e-xClock" hidden aria-hidden="true"></p>
+ </div>
+ <p class="sr" id="e-xSay"></p>
+ <div class="card"><div class="grid2"><button type="button" id="e-xPrev">السابق</button><button type="button" id="e-xNext">التالي</button></div>
+  <div class="grid3"><button type="button" class="tonal" id="e-xRepeat">أعد السؤال</button><button type="button" class="tonal" id="e-xAns">الجواب لي</button><button type="button" class="tonal" id="e-xShow">اكشف الجواب</button></div>
+  <div class="grid3"><button type="button" class="alt" id="e-xRefBtn">أظهر الموضع</button><button type="button" class="alt" id="e-xClockBtn">ابدأ العدّاد</button><button type="button" class="alt" id="e-xFull">ملء الشاشة</button></div>
+  <div class="grid2"><button type="button" class="alt" id="e-xSmaller">صغّر الخط</button><button type="button" class="alt" id="e-xBigger">كبّر الخط</button></div>
+  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» تسمعه وحدك، و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق.</p></div>
+</section>
+
+<section class="screen" id="e-head" data-title="العنوان والرأس" data-tab="exams" hidden>
+ <div class="card"><label for="e-title">العنوان</label><input type="text" id="e-title" autocomplete="off" placeholder="مثل: اختبار الحفظ">
+  <label for="e-sub">السطر تحت العنوان</label><input type="text" id="e-sub" autocomplete="off" aria-describedby="e-subHint"><p class="hint" id="e-subHint">اتركه فارغًا ليُكتب المقرر تلقائيًا.</p>
+  <div class="grid2"><div><label for="e-lvl">المستوى</label><input type="number" id="e-lvl" min="0" max="60" inputmode="numeric" aria-describedby="e-lvlHint"></div><div><label for="e-lvlS">حرف بعد المستوى</label><input type="text" id="e-lvlS" maxlength="4" autocomplete="off" placeholder="مثل: ب"></div></div>
+  <p class="hint" id="e-lvlHint">صفر يعني بلا مستوى. لكل مستوى هوية تلقائية، ويظهر في الشارة.</p></div>
+ <div class="card"><label for="e-infoT">سطور الرأس</label><textarea id="e-infoT" rows="4" aria-describedby="e-infoHint"></textarea><p class="hint" id="e-infoHint">كل سطر: الاسم ثم نقطتان ثم القيمة، مثل: التاريخ: الخميس. اترك القيمة فارغة ليظهر خط منقّط للكتابة باليد. و«اسم الطالب» يُكتب تلقائيًا في نموذج كل طالب.</p>
+  <label for="e-foot">سطر في أسفل الصفحة</label><input type="text" id="e-foot" autocomplete="off" placeholder="مثل: بالتوفيق يا أبطال"></div>
+ <div class="card"><label class="opt"><input type="checkbox" id="e-bism"> البسملة في أعلى الصفحة</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-badge"> الشارة: المستوى أو رقم الحزب أو الجزء</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-ident"> اسمك واسم الحلقة والشعار، من «هويتي»</label></div>
+</section>
+
+<section class="screen" id="e-cols" data-title="أعمدة الورقة" data-tab="exams" hidden>
+ <p class="hint" style="margin:0 8px 10px">الأعمدة بترتيبها من اليمين. ما كانت خاناته فارغة كلها من «الجواب» و«إلى» يُخفى وحده، و«السؤال» يُخفى إن تشابهت الأسئلة فيُكتب نوعها فوق النص.</p>
+ <ol class="list" id="e-colList" aria-label="الأعمدة"></ol>
+ <div class="card"><h2>أضف عمودًا</h2><label for="e-colType">نوع العمود</label><select id="e-colType"></select>
+  <label for="e-colName">اسم العمود</label><input type="text" id="e-colName" autocomplete="off" placeholder="مثل: التجويد">
+  <button type="button" class="block" id="e-colAdd">أضف العمود</button></div>
+</section>
+
+<section class="screen" id="e-col" data-title="العمود" data-tab="exams" hidden>
+ <div class="card"><h2 id="e-colTitle"></h2><p class="hint" id="e-colDesc"></p>
+  <label for="e-colN">اسم العمود</label><input type="text" id="e-colN" autocomplete="off">
+  <label for="e-colShow">الظهور في الورقة</label><select id="e-colShow"><option value="auto">تلقائي</option><option value="show">ظاهر دائمًا</option><option value="hide">مخفي</option></select>
+  <div class="grid2"><button type="button" class="alt" id="e-colR">انقله يمينًا</button><button type="button" class="alt" id="e-colL">انقله يسارًا</button></div>
+  <button type="button" class="block danger" id="e-colDel">احذف العمود</button></div>
+</section>
+
+<section class="screen" id="e-text" data-title="كتابة الأسئلة نصًا" data-tab="exams" hidden>
+ <div class="card"><p class="hint" id="e-textHint">كل سؤال في سطر، مثل: «اقرأ من الملك ١، ٤ كلمات، نصف صفحة»، «اقرأ من تبارك الذي بيده الملك إلى ١٠»، «بعد البقرة ٢٥٥»، «قبل يس ٣٦»، «ما السورة: الرحمن ١٣»، «أول سورة الملك، ٣ آيات»، «آخر سورة الحشر، صفحة»، «بعد سورة يس»، «سؤال: كم آيات الفاتحة؟ | الجواب: سبع». والسطر الذي يبدأ بـ # عنوان فاصل، وبعد | ملاحظة: تكتب ملاحظة للممتحن.</p>
+  <label for="e-textArea">الأسئلة</label><textarea id="e-textArea" rows="14" aria-describedby="e-textHint"></textarea>
+  <div class="grid2"><button type="button" class="block" id="e-textApply">طبّق النص</button><button type="button" class="tonal" id="e-textCopy">انسخ النص</button></div>
+  <p class="hint" id="e-textErr" hidden></p></div>
+</section>
+
+<section class="screen" id="e-look" data-title="الهوية والشكل" data-tab="exams" hidden>
+ <div class="card"><fieldset class="opts one" id="e-looks"><legend>الهوية</legend></fieldset></div>
+ <div class="card">
+  <fieldset class="opts two"><legend>اتجاه الصفحة</legend><label class="opt"><input type="radio" name="eorient" value="portrait" checked> بالطول</label><label class="opt"><input type="radio" name="eorient" value="landscape"> بالعرض</label></fieldset>
+  <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="edigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="edigits" value="en"> إنجليزية: 12</label></fieldset>
+  <fieldset class="opts one"><legend>كتابة الموضع</legend><label class="opt"><input type="radio" name="epos" value="space" checked> الفتح ١٧</label><label class="opt"><input type="radio" name="epos" value="glued"> الفتح١٧</label><label class="opt"><input type="radio" name="epos" value="paren"> الفتح (١٧)</label></fieldset>
+  <fieldset class="opts one"><legend>الشارة في الرأس</legend><label class="opt"><input type="radio" name="ehead" value="auto" checked> تلقائي</label><label class="opt"><input type="radio" name="ehead" value="tall"> كبيرة فوق العنوان</label><label class="opt"><input type="radio" name="ehead" value="side"> صغيرة بجانب العنوان</label></fieldset>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-lines"> خطوط منقّطة للكتابة باليد في الأعمدة الفارغة</label></div>
+</section>
+
+<section class="screen" id="e-export" data-title="التنزيل والمشاركة" data-tab="exams" hidden>
+ <div class="card"><h2>ورقة الممتحن</h2>
+  <fieldset class="opts one" id="e-xWhichBox"><legend>النماذج</legend><label class="opt"><input type="radio" name="ewhich" value="cur" checked> <span id="e-xWhichCur">النموذج الحالي</span></label><label class="opt"><input type="radio" name="ewhich" value="all"> كل النماذج، لكل نموذج ورقته</label></fieldset>
+  <button type="button" class="block" id="e-xPdf">نزّل PDF للطباعة</button>
+  <div class="grid2"><button type="button" class="tonal" id="e-xPng">نزّل صورة</button><button type="button" class="tonal" id="e-xDocx">نزّل ملف Word</button></div></div>
+ <div class="card"><h2>نص الأسئلة</h2>
+  <label class="opt"><input type="checkbox" id="e-xWithAns"> اكتب الأجوبة والمواضع، للممتحن</label>
+  <div class="grid2"><button type="button" class="tonal" id="e-xCopy">انسخ النص</button><button type="button" class="tonal" id="e-xShare">شارك النص</button></div>
+  <p class="hint">النص بالرسم الإملائي، يصلح للواتساب ولقارئ الشاشة. وملف Word جدول قابل للتعديل بالرسم الإملائي.</p></div>
+</section>
+
+<section class="screen" id="e-file" data-title="ملف الاختبار" data-tab="exams" hidden>
+ <div class="card"><label for="e-fname">اسم الاختبار في قائمتك</label><input type="text" id="e-fname" autocomplete="off"></div>
+ <ul class="list">
+  <li><button type="button" class="item" id="e-fDup"><span class="ic" aria-hidden="true">__I_plus__</span><span class="tx"><b>انسخ الاختبار</b><small>نسخة مستقلة تعدّلها، مثل اختبار الحزب التالي</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="e-fSave"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>احفظ الاختبار ملفًا</b><small>لتنقله إلى جهاز آخر، أو ترسله لمعلم</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" id="e-fOpen"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>افتح ملف اختبار</b><small>يُضاف إلى اختباراتك</small></span>__I_chev__</button></li>
+ </ul>
+ <input type="file" id="e-fFile" accept=".json,application/json" hidden aria-label="ملف الاختبار">
+ <div class="card"><button type="button" class="block danger" id="e-fDel">احذف الاختبار</button></div>
+</section>
+
 <!-- ================= المزيد ================= -->
 <section class="screen" id="s-more" data-title="المزيد" data-tab="more" data-root hidden>
  <ul class="list" id="updList" hidden><li><button type="button" class="item" id="updBtn"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>حدّث التطبيق الآن</b><small>وصلت نسخة أحدث، اضغط لتشغيلها</small></span>__I_chev__</button></li></ul>
@@ -674,13 +886,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
  <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
-  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
 <section class="screen" id="s-backup" data-title="النسخ الاحتياطي" data-tab="more" hidden>
  <div class="card"><h2>احفظ نسخة احتياطية</h2>
-  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، والخطط، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
+  <p>تجمع النسخة كل عملك في ملف واحد: دروس التجويد وتسجيلاتها ومقاطعها، والخطط، والاختبارات، وهويتك، وإعداداتك. احتفظ بها في بريدك أو في Drive، فتستعيد منها كل شيء على أي جهاز.</p>
   <p class="hint" id="bkStat"></p>
   <button type="button" class="block" id="bkSave">احفظ نسخة احتياطية الآن</button></div>
  <div class="card"><h2>استعد من نسخة</h2>
@@ -701,11 +913,11 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 
 <section class="screen" id="s-guide" data-title="كيف أبدأ" data-tab="more" hidden>
  <div class="card prose"><h2>أهلًا بك في مُعين المعلّم</h2>
-  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint، وخطط حفظ ومراجعة منسّقة. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
+  <p>يصنع لك ما يحتاجه معلم القرآن: شهادات وبطاقات وخطابات، ودروس تجويد مسجّلة بصوتك تُصدَّر فيديو أو PowerPoint، وخطط حفظ ومراجعة منسّقة، وأسئلة اختبارات ومسابقات من المصحف. صُمّم ليُستعمل كاملًا بقارئ الشاشة ولوحة المفاتيح، ويعمل دون إنترنت.</p>
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة خمسة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٥.</li>
+  <li>في أسفل الشاشة ستة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والاختبارات، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٦.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -730,16 +942,22 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
   <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
   <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
+ <div class="card prose"><h2>أول اختبار أو مسابقة</h2><ol>
+  <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
+  <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة ٣ نماذج»، ثم «اصنع الاختبار».</li>
+  <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
+  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«التكملة لي» و«اكشف الجواب».</li>
+  <li>من «النماذج والطلاب» الصق أسماء الطلاب فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل ورقة الممتحن PDF أو Word، أو انسخ الأسئلة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
-  <p>دروسك وخططك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
+  <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
   <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
  <div class="card prose"><h2>ثبّت التطبيق على جوالك</h2><ul>
   <li>أندرويد: افتح رابط التطبيق في كروم، ثم قائمة المتصفح، ثم «تثبيت التطبيق».</li>
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
   <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
  <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> المزيد.</p>
-  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة.</p></div>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
 <section class="screen" id="s-about" data-title="عن التطبيق" data-tab="more" hidden>
@@ -753,6 +971,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li><b>نص المصحف:</b> إصدار مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الإصدار ٣٫٠) كما هو دون تعديل، من تجميع <bdi>quran.ws</bdi> المنشور برخصة <bdi>CC BY 4.0</bdi>.</li>
   <li><b>خط المصحف:</b> «<bdi>KFGQPC HAFS Uthmanic Script</bdi>» ملك مجمع الملك فهد، يُستعمل كما هو دون تعديل ودون بيع وفق رخصته.</li>
   <li><b>ترقيم الصفحات والأحزاب في الخطط:</b> صفحات مصحف المدينة المعتاد وبدايات الأحزاب وأرباعها من مكتبة <bdi>quran-meta</bdi> برخصة <bdi>MIT</bdi>.</li>
+  <li><b>أسئلة الاختبارات:</b> من نص المصحف نفسه؛ تُختار بداية كل سؤال بأقل عدد من الكلمات يميّزها في المقرر أو في المصحف كله، ويُسمع السؤال بالنص الإملائي المقابل لها كلمة بكلمة.</li>
   <li><b>طريقة المد والجزر في خطط التثبيت:</b> من ابتكار الشيخ محمد الحوطي رحمه الله، ومولّدها في التطبيق مبني على خطط معلّم طبّقها مع طلابه.</li>
   <li><b>الخطوط العربية:</b> <bdi>IBM Plex Sans Arabic</bdi>، و<bdi>Baloo Bhaijaan 2</bdi>، و<bdi>Lalezar</bdi>، و<bdi>Cairo</bdi>، و<bdi>Readex Pro</bdi>، و<bdi>Amiri</bdi>، و<bdi>Amiri Quran</bdi>، و<bdi>Noto Naskh Arabic</bdi>، و<bdi>Reem Kufi</bdi>، و<bdi>Aref Ruqaa</bdi>، و<bdi>Marhey</bdi>، كلها برخصة <bdi>SIL Open Font License 1.1</bdi>.</li>
   <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div>
@@ -765,6 +984,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <button type="button" data-tab="design">__I_brush__<span>التصميم</span></button>
  <button type="button" data-tab="tajweed">__I_video__<span>التجويد</span></button>
  <button type="button" data-tab="plans">__I_table__<span>الخطط</span></button>
+ <button type="button" data-tab="exams">__I_quiz__<span>الاختبارات</span></button>
  <button type="button" data-tab="more">__I_dots__<span>المزيد</span></button>
 </nav>
 </div>
@@ -779,6 +999,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 <script data-app>/*PLANCORE*/</script>
 <script data-app>/*PLANDRAW*/</script>
 <script data-app>/*PLANS*/</script>
+<script data-app>/*EXAMCORE*/</script>
+<script data-app>/*EXAM*/</script>
 <script data-app>/*REL*/</script>
 </body>
 </html>

@@ -38,6 +38,9 @@ const PlanDraw=(()=>{
  const oct=(c,x,y,R,rot=0)=>starP(c,x,y,R,R*.7654,8,rot+Math.PI/8);
  let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
  const font=(w,sz,f)=>`${w} ${Math.round(sz)}px "${f}"`;
+ const QF='KFGQPC HAFS Uthmanic Script',QS=1.16;
+ /* التفاف النص على أسطر لا يتجاوز كلٌّ منها العرض (الكلمة الأطول من العرض تبقى في سطرها) */
+ const wrap=(c,t,maxW)=>{const L=[];let cur='';String(t).split(' ').filter(Boolean).forEach(x=>{const t2=cur?cur+' '+x:x;if(!cur||c.measureText(t2).width<=maxW)cur=t2;else{L.push(cur);cur=x}});if(cur)L.push(cur);return L};
  function fitFont(c,t,w,f,max,min){let s=max;for(;s>min;s-=1){c.font=font(w.wt||w,s,f);if(c.measureText(t).width<=w.w)return s}return min}
  /* ---------- الإطارات ---------- */
  function frame(c,W,H,s,T){const o=40*s,k=T.frame;c.save();c.lineJoin='round';c.lineCap='round';let top=0;
@@ -121,7 +124,7 @@ const PlanDraw=(()=>{
   if(l1){c.font=font('700',R*.22,T.bf);c.fillStyle=mix(T.main,T.ink,.3);c.fillText(l1,x,y-inner*.18)}
   const s2=fitFont(c,l2,{w:inner*1.62,wt:tw(T.tf)},T.tf,l1?R*.42:R*.6,R*.2);c.font=font(tw(T.tf),s2,T.tf);c.fillStyle=T.main;c.fillText(l2,x,l1?y+inner*.5:y+s2*.35);c.restore()}
  /* ---------- القيم في الخانات ---------- */
- const COLN={num:'رقم الدرس',from:'من',to:'إلى',range:'المقطع',amount:'المقدار',pct:'الإنجاز',date:'التاريخ',day:'اليوم',text:'الملاحظات',check:'تم'};
+ const COLN={num:'رقم الدرس',from:'من',to:'إلى',range:'المقطع',amount:'المقدار',pct:'الإنجاز',date:'التاريخ',day:'اليوم',text:'الملاحظات',check:'تم',q:'النص'};
  const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
  function pctTxt(v,st){const dec=st&&st.pct==='int'?0:2;let t=dec?(Math.round(v*100)/100).toFixed(2).replace(/\.?0+$/,''):String(Math.round(v));return(st&&st.digits==='en'?t:PlanCore.D(t,st).replace('.','٫'))+(st&&st.digits==='en'?'%':'٪')}
  /* يحسب الخانات كلها: الترقيم والإنجاز والتواريخ، والنص الذي كتبه المعلّم يغلب الحساب */
@@ -134,7 +137,7 @@ const PlanDraw=(()=>{
     case'amount':return r.a!=null?PlanCore.amountTxt(r.a,r.b):'';
     case'pct':{const m=r.m!=null?r.m:(ev>0&&((idx+1)%ev===0||idx+1===tot));return m&&tot?pctTxt(100*(idx+1)/tot,st):''}
     case'date':return dates[idx]?dateTxt(dates[idx],plan.sched):'';case'day':return dates[idx]?DAYS[dates[idx].getDay()]:'';default:return''}};
-   cols.forEach(c=>{const v=r.c&&r.c[c.id];out[c.id]=v!=null&&v!==''?String(v):auto(c)});return out})}
+   cols.forEach(c=>{const v=r.c&&r.c[c.id];out[c.id]=v!=null&&v!==''?String(v):auto(c)});if(r.qf)out._q=1;return out})}
  function schedule(plan,n){const S=plan.sched;if(!S||!S.start)return[];const d=new Date(S.start+'T12:00:00');if(isNaN(d))return[];const days=S.days&&S.days.length?S.days:[0,1,2,3,4],skip=new Set(S.off||[]),out=[];
   for(let g=0;out.length<n&&g<n*8+30;g++){const iso=d.toISOString().slice(0,10);if(days.includes(d.getDay())&&!skip.has(iso))out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
  function dateTxt(d,S){const cal=S&&S.cal||'hijri',en=false;try{const h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab',{day:'numeric',month:'long'}).format(d).replace(/\s*هـ$/,''),g=new Intl.DateTimeFormat('ar-u-nu-arab',{day:'numeric',month:'numeric'}).format(d);return cal==='greg'?g:cal==='both'?h+' ('+g+')':h}catch(e){return d.toISOString().slice(0,10)}}
@@ -183,21 +186,36 @@ const PlanDraw=(()=>{
   if(mode==='auto'){mode='tall';const hT=header(measC,true,'tall',true);if((y1-footH-hT-90*s)/Math.max(1,nRows)<74*s)mode='side'}
   const hTall=header(measC,true,mode,true);
   const tableH1=y1-footH-hTall,tableHn=y1-footH-hShort;
-  const MAXR=150*s,MINR=68*s;
+  /* صفوف أطول قليلًا إن كان في الجدول نص قرآني طويل يلتف على أسطر (الاختبارات)، لا في الخطط */
+  const qCols=cols.filter(c=>c.t==='q');let MAXR=150*s;const MINR=68*s;
+  if(qCols.length){let need=1;C.forEach(r=>{if(r.head)return;qCols.forEach(col=>{const t=r[col.id]||'';if(!t)return;measC.font=r._q?font('400',40*s*QS,QF):font('500',40*s,T.bf);need=Math.max(need,Math.ceil(measC.measureText(t).width/((x1-x0)*.42)))})});
+   MAXR=Math.min(240*s,Math.max(150*s,Math.min(4,need)*40*s*QS*1.42+30*s))}
   let hh=Math.min(104*s,Math.max(74*s,tableH1/(nRows+1)*1.1));
   let rh=Math.min(MAXR,(tableH1-hh)/Math.max(1,nRows));
   let perPage=[nRows];
   if(rh<MINR){rh=MINR;hh=78*s;const p1=Math.max(1,Math.floor((tableH1-hh)/rh)),pn=Math.max(1,Math.floor((tableHn-hh)/rh));perPage=[p1];let left=nRows-p1;while(left>0){perPage.push(Math.min(pn,left));left-=pn}}
   /* حجم الخط وعرض الأعمدة */
-  const pad=16*s,bf=T.bf;const meas=(t,sz,w)=>{measC.font=font(w,sz,bf);return measC.measureText(t).width};
+  const pad=16*s,bf=T.bf;const meas=(t,sz,w,q)=>{measC.font=q?font('400',sz*QS,QF):font(w,sz,bf);return measC.measureText(t).width};
+  /* عمود النص القرآني يلتف على أسطر بحسب ارتفاع الصف، فيُقاس عرضه بأطول كلمة وبطول النص مقسومًا على الأسطر */
+  const qLines=sz=>Math.max(1,Math.min(4,Math.floor(rh*.86/(sz*QS*1.42))));
+  const qWant=(t,sz,q)=>{if(!t)return 0;const words=t.split(' ');let lw=0;words.forEach(x=>lw=Math.max(lw,meas(x,sz,'500',q)));return Math.max(lw,meas(t,sz,'500',q)/qLines(sz)*1.12)};
   let fs=Math.max(28*s,Math.min(46*s,rh*.4)),hfs=Math.max(28*s,Math.min(40*s,hh*.42));
+  /* عمود يلتف نصه الطويل على سطرين بالخط كاملًا (الجواب والملاحظات في الاختبارات) */
+  const halves=t=>{const ws=t.split(' ');if(ws.length<3)return null;const h=Math.ceil(ws.length/2);return[ws.slice(0,h).join(' '),ws.slice(h).join(' ')]};
+  const two=(t,sz)=>{const one=meas(t,sz,'500'),hv=halves(t);if(!hv||rh<sz*2.4)return one;return Math.min(one,Math.max(meas(hv[0],sz,'500'),meas(hv[1],sz,'500'))+pad)};
   const TW_=x1-x0;let widths=null,flexIdx=[];
-  for(let tries=0;tries<30;tries++){const nat=cols.map(col=>{let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,meas(r[col.id]||'',fs,col.t==='num'||col.t==='pct'?bw(bf):'500'))});
+  /* عرض كل عمود بطبيعة نصه. وعمود النص (الاختبارات) يأخذ ما يحتاجه، فإن طال جدًا أخذ ما يبقى من العرض (ولا يقل عن ٣٠٪ ولا يزيد على ٤٥٪) فيصغُر نصه وحده ولا يصغُر الجدول كله */
+  const natOf=qk=>{const nat=cols.map(col=>{if(col.t==='q')return 0;let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,col.wrap?two(r[col.id]||'',fs):meas(r[col.id]||'',fs,col.t==='num'||col.t==='pct'?bw(bf):'500'))});
     if(col.t==='check')w=Math.max(w,fs*1.3);if(col.t==='num')w=Math.max(w,fs*1.7);return w+2*pad});
+   const qi=cols.map((c,i)=>c.t==='q'?i:-1).filter(i=>i>=0);if(!qi.length)return nat;
+   const O=nat.reduce((a,w,i)=>a+(flexIdx.includes(i)?Math.max(w,TW_*(cols[i].minW||.16)):w),0),room=Math.min(TW_*.45,Math.max(TW_*.3,TW_-O))/qi.length;
+   qi.forEach(i=>{const col=cols[i];let w=meas(col.name||COLN[col.t],hfs,bw(bf));C.forEach(r=>{if(!r.head)w=Math.max(w,qWant(r[col.id]||'',Math.max(fs*qk,22*s),!!r._q))});nat[i]=Math.min(room,w+2*pad)});return nat};
+  for(let tries=0;tries<30;tries++){
    flexIdx=cols.map((col,i)=>col.t==='text'&&C.every(r=>r.head||!(r[col.id]||'').trim())?i:-1).filter(i=>i>=0);
-   const min=nat.map((w,i)=>flexIdx.includes(i)?Math.max(w,TW_*.16):w),sum=min.reduce((a,b)=>a+b,0);
-   if(sum<=TW_){const extra=TW_-sum;widths=min.slice();if(flexIdx.length){const fe=extra*.75/flexIdx.length;flexIdx.forEach(i=>widths[i]+=fe);const rest=extra*.25;widths=widths.map(w=>w+rest/widths.length)}else widths=widths.map(w=>w+extra/widths.length);break}
-   if(fs<=22*s&&hfs<=22*s){widths=min.map(w=>w*TW_/sum);warn.push('الجدول عريض جدًا على الصفحة، فصغُر الخط. جرّب الاتجاه بالعرض أو قلّل الأعمدة.');break}
+   /* النص القرآني بحجم خط الجدول، فإن ضاق صغُر قليلًا قبل أن يصغُر خط الجدول كله، وفي آخر الأمر أكثر */
+   const last=fs<=22*s&&hfs<=22*s;let min,sum;for(const qk of qCols.length?[1,.86,.72]:[1]){const nat=natOf(qk);min=nat.map((w,i)=>flexIdx.includes(i)?Math.max(w,TW_*(cols[i].minW||.16)):w);sum=min.reduce((a,b)=>a+b,0);if(sum<=TW_)break}
+   if(sum<=TW_){const extra=TW_-sum;widths=min.slice();const qi=cols.map((c,i)=>c.t==='q'?i:-1).filter(i=>i>=0);if(qi.length){const fe=extra*.6/qi.length;qi.forEach(i=>widths[i]+=fe);const rest=extra*.4;if(flexIdx.length)flexIdx.forEach(i=>widths[i]+=rest/flexIdx.length);else widths=widths.map(w=>w+rest/widths.length)}else if(flexIdx.length){const fe=extra*.75/flexIdx.length;flexIdx.forEach(i=>widths[i]+=fe);const rest=extra*.25;widths=widths.map(w=>w+rest/widths.length)}else widths=widths.map(w=>w+extra/widths.length);break}
+   if(last){widths=min.map(w=>w*TW_/sum);warn.push('الجدول عريض جدًا على الصفحة، فصغُر الخط. جرّب الاتجاه بالعرض أو قلّل الأعمدة.');break}
    fs=Math.max(22*s,fs*.94);hfs=Math.max(22*s,hfs*.94)}
   /* الرسم صفحةً صفحة */
   let at=0;const nums=[];
@@ -215,7 +233,12 @@ const PlanDraw=(()=>{
     let x=x1;const rowN=at+j+1;cols.forEach((col,i)=>{const w=widths[i],t=r[col.id]||'',cx=x-w/2,cy=y+rh/2;
      if(col.t==='num'&&t){c.fillStyle=mix(T.paper,T.main,.13);c.beginPath();c.arc(cx,cy,Math.min(rh*.36,fs*.95),0,7);c.fill();c.fillStyle=T.main;c.font=font(bw(bf),fs*.95,bf);c.textAlign='center';c.fillText(t,cx,cy+fs*.33)}
      else if(col.t==='pct'&&t){c.font=font(bw(bf),fs*.86,bf);const tw2=c.measureText(t).width+fs*.9,ph=Math.min(rh*.66,fs*1.5);c.fillStyle=T.pill;rr(c,cx-tw2/2,cy-ph/2,tw2,ph,ph/2);c.fill();c.fillStyle=T.pillT;c.textAlign='center';c.fillText(t,cx,cy+fs*.3)}
+     else if(col.t==='q'&&t){const q=!!r._q,fam=q?QF:bf,wt=q?'400':'500',k=q?QS:1,maxW=w-2*pad*.6;let sz=fs,L=null,lh=0;
+      for(let i=0;i<16;i++){c.font=font(wt,sz*k,fam);lh=sz*k*(q?1.42:1.3);const W2=wrap(c,t,maxW);if(W2.length*lh<=rh*.86&&W2.every(l=>c.measureText(l).width<=maxW+1)){L=W2;break}if(sz<=fs*.6)break;sz*=.95}
+      c.fillStyle=T.ink;c.textAlign='center';const clip=!L;if(clip){warn.push('نص السؤال '+PlanCore.D(rowN)+' في عمود «'+(col.name||COLN[col.t])+'» أطول من خانته.');c.save();c.beginPath();c.rect(x-w,y,w,rh);c.clip();L=wrap(c,t,maxW)}
+      const top=cy-L.length*lh/2;L.forEach((l,li)=>c.fillText(l,cx,top+lh*(li+.5)+sz*k*(q?.3:.33)));if(clip)c.restore()}
      else if(col.t==='check'){const b=Math.min(rh*.42,fs*1.1);c.strokeStyle=T.main;c.lineWidth=3*s;rr(c,cx-b/2,cy-b/2,b,b,6*s);c.stroke();if(t){c.fillStyle=T.ink;c.font=font('500',fs*.8,bf);c.textAlign='center';c.fillText(t,cx,cy+fs*.28)}}
+     else if(t&&col.wrap&&(()=>{c.font=font('500',fs,bf);if(c.measureText(t).width<=w-2*pad*.6)return false;const hv=halves(t);return hv&&rh>=fs*2.4&&Math.max(c.measureText(hv[0]).width,c.measureText(hv[1]).width)<=w-pad})()){const hv=halves(t);c.fillStyle=T.ink;c.font=font('500',fs,bf);c.textAlign='center';c.fillText(hv[0],cx,cy-fs*.25);c.fillText(hv[1],cx,cy+fs*.95)}
      else if(t){c.fillStyle=T.ink;let sz=fs;c.font=font('500',sz,bf);let tw3=c.measureText(t).width;
       if(tw3>w-2*pad*.6){sz=fitFont(c,t,{w:w-2*pad*.6,wt:'500'},bf,fs,Math.max(18*s,fs*.72));c.font=font('500',sz,bf);tw3=c.measureText(t).width}
       if(tw3>w-2*pad*.6){const words=t.split(' '),half=Math.ceil(words.length/2),l1=words.slice(0,half).join(' '),l2=words.slice(half).join(' ');const s2=Math.min(sz,rh*.36);c.font=font('500',s2,bf);
@@ -257,4 +280,4 @@ const PlanDraw=(()=>{
  function check(plan,meta){const T=meta.look,out=meta.warn.slice();
   if(cr(T.head,T.main)<4.5)out.push('تباين عنوان الجدول ضعيف.');if(cr(T.ink,T.paper)<7)out.push('تباين نص الجدول ضعيف.');if(cr(T.pillT,T.pill)<4.5)out.push('تباين شارة الإنجاز ضعيف.');
   if(meta.fs<26*meta.s)out.push('خط الجدول صغير.');return out}
- return{LOOKS,KEYS,FRAMES,BGS,BADGES,FONTN,look,render,describe,check,cells,COLN,cr,lum,mix,sizeOf,schedule,dateTxt,pctTxt,badgeTxt}})();
+ return{LOOKS,KEYS,FRAMES,BGS,BADGES,FONTN,look,render,describe,check,cells,COLN,cr,lum,mix,sizeOf,schedule,dateTxt,pctTxt,badgeTxt,wrap}})();

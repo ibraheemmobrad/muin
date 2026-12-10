@@ -10,3 +10,4 @@ tests/.*.log
 /tests/run.js
 /tests/results.md
 tests/.plans-fx/
+tests/.exam-fx/

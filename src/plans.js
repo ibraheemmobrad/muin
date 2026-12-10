@@ -134,11 +134,13 @@ $('xPng').onclick=e=>guard(e.currentTarget,async()=>{announce('جارٍ تجهي
  if(r.pages.length===1){blob=await new Promise(ok=>r.pages[0].toBlob(ok,'image/png'));name=base+'.png'}
  else{const z=new JSZip();for(let i=0;i<r.pages.length;i++)z.file(base+' - '+(i+1)+'.png',await new Promise(ok=>r.pages[i].toBlob(ok,'image/png')));blob=await z.generateAsync({type:'blob'});name=base+'.zip'}
  announce(Files.say(await Files.save(name,blob),name)+(r.pages.length>1?' الخطة '+nPages(r.pages.length)+'، فجُمعت الصور في ملف مضغوط.':''))});
-/* ملف Word: جدول قابل للتعديل باتجاه من اليمين */
-function docxOf(p,meta){const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),hx=c=>String(c).replace('#','').toUpperCase(),T=meta.look;
+/* ملف Word: جدول قابل للتعديل باتجاه من اليمين. يقبل خطة واحدة، أو قائمة [خطة، قياساتها] فتأتي كل واحدة في صفحة */
+function docxOf(p0,meta0){const list=Array.isArray(p0)?p0:[[p0,meta0]],esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),hx=c=>String(c).replace('#','').toUpperCase();
+ const land=list[0][1].W>list[0][1].H,pw=land?16838:11906,ph=land?11906:16838,mar=850;
+ const bodies=list.map(([p,meta])=>{const T=meta.look;
  const run=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="${o.f||'Arial'}" w:hAnsi="${o.f||'Arial'}" w:cs="${o.f||'Arial'}"/>${o.b?'<w:b/><w:bCs/>':''}${o.c?`<w:color w:val="${hx(o.c)}"/>`:''}<w:sz w:val="${o.sz||24}"/><w:szCs w:val="${o.sz||24}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
  const para=(t,o={})=>`<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="${o.before||0}" w:after="${o.after==null?80:o.after}"/></w:pPr>${t?run(t,o):''}</w:p>`;
- const land=meta.W>meta.H,pw=land?16838:11906,ph=land?11906:16838,mar=850,tw=pw-2*mar,cols=p.cols.filter(c=>!c.hide),sum=meta.widths.reduce((a,b)=>a+b,0),gw=meta.widths.map(w=>Math.round(tw*w/sum));
+ const tw=pw-2*mar,cols=p.cols.filter(c=>!c.hide),sum=meta.widths.reduce((a,b)=>a+b,0),gw=meta.widths.map(w=>Math.round(tw*w/sum));
  const C=PlanDraw.cells(p),cmH=meta.rh/(meta.W/(land?29.7:21)),trh=Math.max(400,Math.round(cmH*567)),bd=hx(T.line);
  const cell=(t,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${hx(o.fill)}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${para(t,{b:o.b,c:o.c,sz:o.sz||24,after:0})}</w:tc>`;
  let rows=`<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="${Math.round(trh*1.1)}" w:hRule="atLeast"/></w:trPr>${cols.map((c,i)=>cell(colName(c),gw[i],{fill:T.main,c:T.head,b:1})).join('')}</w:tr>`;
@@ -151,6 +153,8 @@ function docxOf(p,meta){const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').
  if(p.level)body+=para(PlanCore.levelTitle(p.level),{b:1,sz:28,c:T.acc});if(sub)body+=para(sub,{b:1,sz:28});
  if(info.length)body+=para(info.map(x=>(x.k||'')+': '+((x.v||'').trim()||'……………………')).join('          '),{sz:26,after:160});
  body+=tbl;const ft=[p.foot,typeof Ident!=='undefined'&&p.look.ident!==false&&Ident.get('docs')!==false?[Ident.name()&&'المعلّم: '+Ident.name(),Ident.org()].filter(Boolean).join('   ·   '):''].filter(Boolean).join('   ·   ');if(ft)body+=para(ft,{sz:22,before:160});
+ return body});
+ const body=bodies.join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="${pw}" w:h="${ph}"${land?' w:orient="landscape"':''}/><w:pgMar w:top="${mar}" w:right="${mar}" w:bottom="${mar}" w:left="${mar}" w:header="400" w:footer="400" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
  const z=new JSZip();z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');

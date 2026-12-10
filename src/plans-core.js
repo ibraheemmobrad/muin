@@ -44,7 +44,7 @@ const PlanCore=(()=>{
  const levelTitle=l=>l?'المستوى '+ordinal(l.n)+(l.sfx?' '+l.sfx:''):'';
  const norm=t=>QNAT(String(t||'')).replace(/[«»"']/g,' ').replace(/\s+/g,' ').trim();
  /* موضع واحد: يعيد ترتيب الآية، أو {error}. role: from (أول الشيء) أو to (آخره) */
- function pos(t,role='from'){let x=norm(t).replace(/^(من|إلى|الى|حتى)\s+/,'').trim();if(!x)return{error:'الموضع فارغ.'};
+ function pos(t,role='from'){let x=norm(t).replace(/^(من|إلى|الى|حتى)\s+/,'').replace(/[\s،,؛.]+$/,'').trim();if(!x)return{error:'الموضع فارغ.'};
   const edge=(r)=>role==='to'?r[1]:r[0];let m;
   if(m=x.match(/^(?:ال)?صفح[ةه]\s*(\d+)$/)){const p=+m[1];return p>=1&&p<=604?{k:edge(pageR(p))}:{error:'رقم الصفحة بين ١ و٦٠٤.'}}
   if(m=x.match(/^(?:ال)?جزء\s*(\d+)$/)){const j=+m[1];return j>=1&&j<=30?{k:edge(juzR(j))}:{error:'رقم الجزء بين ١ و٣٠.'}}
@@ -75,7 +75,7 @@ const PlanCore=(()=>{
    if(mm){k2=/حزب|حزاب/.test(mm[1])?'hizb':/جزء|جزاء/.test(mm[1])?'juz':/صفح/.test(mm[1])?'page':'surah';tk=mm[2];kind=k2}
    else if(/^\d/.test(tk))k2=kind;
    if(k2==='juz'&&!/^\d/.test(tk)){const w=WN[qn(tk).trim()];if(w)tk=String(w)}
-   if(k2&&k2!=='surah'){const r=tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);if(!r)return{error:'لم أفهم «'+tk+'».'};let a=+r[1],b=r[2]?+r[2]:a;if(b<a)[a,b]=[b,a];
+   if(k2&&k2!=='surah'){if(!tk)return{error:k2==='hizb'?'اكتب رقم الحزب، مثل: الحزب ٥٣.':k2==='juz'?'اكتب رقم الجزء، مثل: الجزء ٣٠.':'اكتب رقم الصفحة، مثل: الصفحة ٥٨٢.'};const r=tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);if(!r)return{error:'لم أفهم «'+tk+'».'};let a=+r[1],b=r[2]?+r[2]:a;if(b<a)[a,b]=[b,a];
     const max=k2==='hizb'?60:k2==='juz'?30:604;if(a<1||b>max)return{error:(k2==='hizb'?'رقم الحزب بين ١ و٦٠.':k2==='juz'?'رقم الجزء بين ١ و٣٠.':'رقم الصفحة بين ١ و٦٠٤.')};
     for(let i=a;i<=b;i++)units.push([k2,i]);const R=k2==='hizb'?hizbR:k2==='juz'?juzR:pageR;blocks.push([R(a)[0],R(b)[1]]);continue}
    if(!tk)return{error:'اكتب اسم السورة بعد كلمة «سورة».'};
