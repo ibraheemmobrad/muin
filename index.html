@@ -825,6 +825,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card" id="p-genPor"><label for="p-portion">المقرر</label><input type="text" id="p-portion" autocomplete="off" placeholder="مثل: الحزب ٥١" aria-describedby="p-porHint p-porOut">
   <p class="hint" id="p-porHint">حزب أو جزء أو صفحات أو سور أو مدى، مثل: الحزب ٥١، الجزء ٢٦، جزء عم، الأحزاب ٥٧ و٥٩ و٦٠، المستوى ٨ (آخر ثمانية أحزاب)، من الملك إلى الناس.</p>
   <p class="hint" id="p-porOut"></p></div>
+ <div class="card" id="p-gOrder"><fieldset class="opts two"><legend>يبدأ الطالب</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> <span id="p-ordF">من أول المقرر</span></label><label class="opt"><input type="radio" name="pord" value="rev"> <span id="p-ordR">من آخره، مثل البدء بالناس</span></label></fieldset><p class="hint">والصفحات الزائدة، والدرس الناقص في المقدار الثابت، بترتيب حفظ الطالب: «الأولى» أول ما يحفظه.</p></div>
  <div class="card" id="p-gMadd"><p class="hint">طريقة الشيخ محمد الحوطي رحمه الله: يُقسم المقرر مقاطع، ويبدأ الطالب بآخرها، ثم يرجع مقطعًا مقطعًا ويربط ما بعده، ثم يختم بالمقرر كاملًا.</p>
   <label for="p-mUnit">طول المقطع</label><select id="p-mUnit"><option value="auto">تلقائي: صفحتان في الحزب، وخمس صفحات في الجزء</option><option value="1">صفحة</option><option value="2">صفحتان</option><option value="3">٣ صفحات</option><option value="4">٤ صفحات</option><option value="5">٥ صفحات</option></select>
   <label for="p-mSegs">المقاطع</label><textarea id="p-mSegs" rows="6" aria-describedby="p-mSegsHint"></textarea>
@@ -838,7 +839,6 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
   <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>
  <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
- <div class="card" id="p-gOrder"><fieldset class="opts two"><legend>ترتيب الدروس</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> من أول المقرر</label><label class="opt"><input type="radio" name="pord" value="rev"> من آخره، مثل البدء بالناس</label></fieldset></div>
  <div class="card"><label for="p-gMs">الإنجاز يُكتب</label><select id="p-gMs"></select>
   <fieldset class="opts two"><legend>عند التطبيق</legend><label class="opt"><input type="radio" name="pmode" value="replace" checked> استبدل الصفوف الحالية</label><label class="opt"><input type="radio" name="pmode" value="append"> أضفها بعد الصفوف الحالية</label></fieldset>
   <button type="button" class="tonal" id="p-genPrev">اقرأ الصفوف قبل التطبيق</button>
@@ -7206,7 +7206,7 @@ const PlanCore=(()=>{
   const pat=o.pattern||maddPattern(segs.length,o.halves);return{segs,rows:pat.map(([i,j])=>({a:segs[i-1][0],b:segs[j-1][1],seg:[i,j]})),u}}
  const LET='أبجدهوزحطيكلمنسعفصقرشتثخذضظغ';
  const segName=i=>LET[i-1]||QAR(i);
- /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأخيرة ---------- */
+ /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأولى أو الأخيرة بترتيب حفظ الطالب ---------- */
  function unitsOf(a,b){const U=[a];for(let p=pageOf(a)+1;p<=pageOf(b);p++)U.push(pStart(p));
   if(U.length>1&&!isPS(a)&&tpages(a,U[1]-1)<.5)U.splice(1,1);
   if(U.length>1&&!isPE(b)&&tpages(U[U.length-1],b)<.5)U.pop();return U}
@@ -7220,23 +7220,32 @@ const PlanCore=(()=>{
  function snapSurah(k,lim){const s=surahOf(k);if(SS[s-1]===k)return k;const prev=SS[s-1],next=s<114?SS[s]:null;let best=k,bd=lim;
   const dp=pages(prev,k-1);if(dp<=bd){bd=dp;best=prev}if(next!=null){const dn=pages(k,next-1);if(dn<bd){bd=dn;best=next}}return best}
  function split(blocks,n,o={}){const sz=blocks.map(([a,b])=>pages(a,b)),c=share(sz,n),out=[];
+  /* «الزائد في الدروس الأولى أو الأخيرة» بترتيب الدروس نفسه: إن بدأ الطالب من آخر المقرر صار أول دروسه آخرَ المقرر في المصحف */
+  const xs=(o.extra==='start')!==!!o.reverse;
   blocks.forEach(([a,b],i)=>{const U=unitsOf(a,b),m=c[i];let R;
-   if(U.length<m)R=cutLen(a,b,m);else{const q=Math.floor(U.length/m),r=U.length%m,S=[];let at=0;for(let j=0;j<m;j++){S.push(U[at]);at+=q+((o.extra==='start'?j<r:j>=m-r)?1:0)}
+   if(U.length<m)R=cutLen(a,b,m);else{const q=Math.floor(U.length/m),r=U.length%m,S=[];let at=0;for(let j=0;j<m;j++){S.push(U[at]);at+=q+((xs?j<r:j>=m-r)?1:0)}
     let st=S.slice(1);if(o.snap)st=st.map(k=>snapSurah(k,o.snapLim||.4));st=[...new Set(st)].filter(k=>k>a&&k<=b).sort((x,y)=>x-y);
     const P=[a,...st,b+1];R=P.slice(0,-1).map((s,j)=>[s,P[j+1]-1])}
    out.push(...R)});
   return o.reverse?out.reverse():out}
  /* ---------- مقدار ثابت لكل درس ---------- */
- function byAmount(blocks,amt,unit,o={}){const out=[];amt=Math.max(.05,+amt||1);
-  for(const[a,b]of blocks){
-   if(unit==='ayah'){const n=Math.max(1,Math.round(amt));for(let s=a;s<=b;s+=n)out.push([s,Math.min(b,s+n-1)])}
-   else if(unit==='surah'){const n=Math.max(1,Math.round(amt));let s=a;while(s<=b){let e=s,c=0;while(e<=b&&c<n){const sr=surahR(surahOf(e));e=Math.min(b,sr[1])+1;c++}out.push([s,e-1]);s=e}}
-   else if(unit==='rub'){const n=Math.max(1,Math.round(amt));const cut=[...RB].filter(k=>k>a&&k<=b);const P=[a,...cut.filter((_,i)=>(i+1)%n===0),b+1];
-    const pp=[...new Set(P)].sort((x,y)=>x-y);for(let i=0;i+1<pp.length;i++)out.push([pp[i],pp[i+1]-1])}
-   else{if(amt>=1&&Math.abs(amt-Math.round(amt))<1e-9){const U=unitsOf(a,b),n=Math.round(amt);const P=[];for(let i=0;i<U.length;i+=n)P.push(U[i]);P.push(b+1);
-     for(let i=0;i+1<P.length;i++){if(i===P.length-2&&P.length>2&&pages(P[i],b)<n/2){out[out.length-1][1]=b;break}out.push([P[i],P[i+1]-1])}}
-    else{const per=Math.max(1,Math.round(pages(a,b)/amt));out.push(...cutLen(a,b,per))}}}
-  return o.reverse?out.reverse():out}
+ function byAmount(blocks,amt,unit,o={}){const out=[],rv=!!o.reverse;amt=Math.max(.05,+amt||1);
+  /* من آخر المقرر يُعدّ المقدار من آخره، فيأتي الدرس الناقص آخرَ الدروس لا أولها */
+  for(const[a,b]of rv?blocks.slice().reverse():blocks){const R=[];const fin=F=>R.push(...(rv?F.reverse():F));
+   if(unit==='ayah'){const n=Math.max(1,Math.round(amt));if(rv)for(let e=b;e>=a;e-=n)R.push([Math.max(a,e-n+1),e]);else for(let s=a;s<=b;s+=n)R.push([s,Math.min(b,s+n-1)])}
+   else if(unit==='surah'){const n=Math.max(1,Math.round(amt));
+    if(rv){let e=b;while(e>=a){let s=e,c=0;while(s>=a&&c<n){s=Math.max(a,surahR(surahOf(s))[0])-1;c++}R.push([s+1,e]);e=s}}
+    else{let s=a;while(s<=b){let e=s,c=0;while(e<=b&&c<n){e=Math.min(b,surahR(surahOf(e))[1])+1;c++}R.push([s,e-1]);s=e}}}
+   else if(unit==='rub'){const n=Math.max(1,Math.round(amt));const cut=[...RB].filter(k=>k>a&&k<=b),m=cut.length;
+    const pp=[...new Set([a,...cut.filter((_,i)=>rv?(m-i)%n===0:(i+1)%n===0),b+1])].sort((x,y)=>x-y);const F=[];for(let i=0;i+1<pp.length;i++)F.push([pp[i],pp[i+1]-1]);fin(F)}
+   else{if(amt>=1&&Math.abs(amt-Math.round(amt))<1e-9){const U=unitsOf(a,b),n=Math.round(amt),L=U.length;
+     if(rv){const P=[a];for(let i=1;i<L;i++)if((L-i)%n===0)P.push(U[i]);P.push(b+1);const F=[];for(let i=0;i+1<P.length;i++)F.push([P[i],P[i+1]-1]);
+      if(F.length>1&&pages(F[0][0],F[0][1])<n/2){F[1][0]=F[0][0];F.shift()}fin(F)}
+     else{const P=[];for(let i=0;i<L;i+=n)P.push(U[i]);P.push(b+1);
+      for(let i=0;i+1<P.length;i++){if(i===P.length-2&&P.length>2&&pages(P[i],b)<n/2){R[R.length-1][1]=b;break}R.push([P[i],P[i+1]-1])}}}
+    else fin(cutLen(a,b,Math.max(1,Math.round(pages(a,b)/amt))))}
+   out.push(...R)}
+  return out}
  /* ---------- الفحص: أخطاء المواضع والفجوات والتداخل ---------- */
  function validate(rows,o={}){const out=[];let prev=null;
   rows.forEach((r,i)=>{if(r.head)return;const n=QAR(i+1);if(r.a==null||r.b==null){if(o.needPos)out.push('الصف '+n+': لم يُحدَّد من أين وإلى أين.');return}
@@ -7786,9 +7795,14 @@ let segAuto='';
 const MSO=[['auto','تلقائي'],['1','في كل درس'],['2','كل درسين'],['3','كل ٣ دروس'],['4','كل ٤ دروس'],['5','كل ٥ دروس'],['6','كل ٦ دروس'],['7','كل ٧ دروس'],['10','كل ١٠ دروس'],['9999','في آخر درس فقط'],['0','لا يُكتب']];
 function fillMs(sel,v){sel.innerHTML='';MSO.forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t;sel.append(o)});sel.value=MSO.some(x=>x[0]===String(v))?String(v):'auto'}
 function genShow(){const t=chk('pgen');$('gMadd').hidden=t!=='madd';$('gSplit').hidden=t!=='split';$('gAmount').hidden=t!=='amount';$('gList').hidden=t!=='list';$('genPor').hidden=t==='list';$('gOrder').hidden=t==='madd'||t==='list';$('genList').hidden=true}
-function porCheck(){const t=chk('pgen');if(t==='list'){$('porOut').textContent='';return}const v=$('portion').value.trim();if(!v){$('porOut').textContent='';return}const p=PlanCore.portion(v);
+/* «يبدأ الطالب» بأسماء المقرر نفسه: من أوله (الزلزلة) أو من آخره (الناس) */
+function ordNames(p){const ok=p&&!p.error&&p.blocks&&p.blocks.length;let f='',e='';if(ok)[f,e]=PlanCore.rangeTxt(p.blocks[0][0],p.blocks[p.blocks.length-1][1],{});
+ $('ordF').textContent=ok?'من أول المقرر: '+f:'من أول المقرر';$('ordR').textContent=ok?'من آخره: '+e:'من آخره، مثل البدء بالناس'}
+function porCheck(){const t=chk('pgen');if(t==='list'){$('porOut').textContent='';ordNames(null);return}const v=$('portion').value.trim();if(!v){$('porOut').textContent='';ordNames(null);return}const p=PlanCore.portion(v);ordNames(p);
  if(p.error){$('porOut').textContent=p.error;return}const pg=p.blocks.reduce((s,[a,b])=>s+PlanCore.pages(a,b),0);
- $('porOut').textContent=(p.level?PlanCore.levelTitle(p.level)+': ':'')+p.label+'، '+p.blocks.map(([a,b])=>{const[f,e]=PlanCore.rangeTxt(a,b,{});return f===e?'سورة '+f:'من '+f+' إلى '+e}).join('، ')+'، نحو '+nPages(Math.max(1,Math.round(pg)))+'.';
+ /* المقرر المكتوب مدىً («من الزلزلة إلى الناس») لا يُقرأ مرتين */
+ const bt=p.blocks.map(([a,b])=>{const[f,e]=PlanCore.rangeTxt(a,b,{});return f===e?'سورة '+f:'من '+f+' إلى '+e}).join('، ');
+ $('porOut').textContent=(p.level?PlanCore.levelTitle(p.level)+': ':'')+(p.label===bt?'':p.label+'، ')+bt+'، نحو '+nPages(Math.max(1,Math.round(pg)))+'.';
  if(t==='madd')reseg(false)}
 function reseg(force){const v=$('portion').value.trim(),p=PlanCore.portion(v);if(p.error||p.blocks.length!==1){if(force)announce(p.error||'المد والجزر يحتاج مقررًا متصلًا.');return}
  if(!force&&$('mSegs').value.trim()&&$('mSegs').value.trim()!==segAuto.trim())return;const u=$('mUnit').value,r=PlanCore.madd(p.blocks[0][0],p.blocks[0][1],{u:u==='auto'?undefined:+u});
@@ -7803,8 +7817,13 @@ R['p-gen']=genUI;App.on('p-gen',genUI);
 document.querySelectorAll('[name=pgen]').forEach(r=>r.onchange=()=>{genShow();porCheck();const t=chk('pgen');announce(t==='madd'?'المد والجزر: اكتب المقرر، وتُحسب المقاطع تلقائيًا.':t==='split'?'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.':t==='amount'?'مقدار ثابت: اكتب المقرر والمقدار لكل درس.':'مقاطع تكتبها: كل درس في سطر.')});
 let porT;$('portion').addEventListener('input',()=>{clearTimeout(porT);porT=setTimeout(porCheck,350)});$('portion').addEventListener('change',()=>{clearTimeout(porT);porCheck()});
 $('mUnit').onchange=()=>{reseg(true)};$('mReseg').onclick=()=>reseg(true);
+/* القائمة المعاينة: كل درس بمقداره، فيُعرف أين وقعت الصفحات الزائدة */
+function prevList(r){const ol=$('genList');ol.innerHTML='';r.rows.forEach(x=>{const li=document.createElement('li');const[f,e]=PlanCore.rangeTxt(x.a,x.b,plan.look);li.textContent=(f===e?'سورة '+f:'من '+f+' إلى '+e)+'، '+PlanCore.amountTxt(x.a,x.b);ol.append(li)});ol.hidden=false}
 $('genPrev').onclick=async()=>{await PlanCore.init();const g=genRead(),r=generate(g);const ol=$('genList');ol.innerHTML='';if(r.error){ol.hidden=true;announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}
- r.rows.forEach(x=>{const li=document.createElement('li');const[f,e]=PlanCore.rangeTxt(x.a,x.b,plan.look);li.textContent=f===e?'سورة '+f:'من '+f+' إلى '+e;ol.append(li)});ol.hidden=false;announce('ستُصنع '+nRows(r.rows.length)+'، '+sumRows(r.rows)+' القائمة كاملة بعد هذا الزر.')};
+ prevList(r);announce('ستُصنع '+nRows(r.rows.length)+'، '+sumRows(r.rows)+' القائمة كاملة بعد هذا الزر.')};
+/* لا تبقى قائمة معاينة قديمة: أي تغيير في الإعدادات يعيد حسابها بصمت */
+let prevT;const prevRe=()=>{clearTimeout(prevT);prevT=setTimeout(()=>{if($('genList').hidden||!PlanCore.ready())return;const r=generate(genRead());if(r.error){$('genList').hidden=true;return}prevList(r)},300)};
+$('gen').addEventListener('change',prevRe);$('gen').addEventListener('input',prevRe);
 $('genGo').onclick=async()=>{await PlanCore.init();const g=genRead(),r=generate(g);if(r.error){announce(r.error);if(r.field&&$(r.field))$(r.field).focus();return}
  snap('ملء الصفوف');const mode=chk('pmode');applyGen(plan,g,r,mode);save();App.back();
  announce('صُنعت '+nRows(r.rows.length)+(mode==='append'?' وأُضيفت بعد الصفوف السابقة':'')+' بطريقة '+GENN[g.type]+'، '+sumRows(r.rows)+' اضغط «صفها وافحصها» لتسمع وصف الصفحة.')};
@@ -8712,7 +8731,7 @@ App.on('s-home',homeInfo);homeInfo();
 'use strict';
 const REL=(()=>{
  /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
- const VER={"v":"1.0","b":"2026.12.10-3ed806c637","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
+ const VER={"v":"1.0","b":"2026.12.10-3b99811706","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
  const el=id=>document.getElementById(id);
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
  const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
