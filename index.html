@@ -353,7 +353,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .fab svg{width:24px;height:24px}
 /* شريط الإعلانات */
 .status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
-.status:empty,.status.gone{display:none}
+/* شريط الإعلان لا يُزال من الصفحة: فارغًا أو بعد أن يختفي بصريًا يبقى في متناول قارئ الشاشة حتى الإعلان التالي، وفي وضع الممتحن لا يظهر أبدًا فلا يرى الطلاب الجواب */
+.status:empty,.status.gone,body[data-screen="e-exam"] .status{width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;box-shadow:none}
 /* شريط التبويب السفلي */
 .tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(11px,3.3vw,13px);font-weight:600;padding:4px 1px;letter-spacing:-.2px}
@@ -371,6 +372,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .xstage .xq.plain{font:700 calc(28px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
 .xstage:fullscreen .xq{font-size:calc(5.2vh * var(--xs,1))}.xstage:fullscreen .xq.plain{font-size:calc(4.4vh * var(--xs,1))}
 .xstage .xa{font:400 calc(26px * var(--xs,1))/2 "KFGQPC HAFS Uthmanic Script",serif;border-top:2px dashed var(--line);padding-top:10px;margin:8px 0 0;color:var(--main)}
+.xstage .xa .xay{display:block}
+#e-xMine ul{list-style:none;margin:0;padding:0}
 .xstage .xa.plain{font:700 calc(24px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
 .xstage:fullscreen .xa{font-size:calc(4vh * var(--xs,1));color:#0f5e46}
 .xstage .xref{font-weight:700;color:var(--main);margin:0}.xstage .xclock{font:800 56px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--main);margin:6px 0 0}
@@ -1046,12 +1049,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <p class="xa" id="e-xA" hidden aria-hidden="true"></p>
   <p class="xclock" id="e-xClock" hidden aria-hidden="true"></p>
  </div>
- <p class="sr" id="e-xSay"></p>
+ <p class="sr" id="e-xSay" tabindex="-1"></p>
+ <div class="sr" id="e-xMine" role="region" aria-label="الجواب"><h2 id="e-xMineH" tabindex="-1"></h2><ul id="e-xMineL" role="list"></ul></div>
  <div class="card"><div class="grid2"><button type="button" id="e-xPrev">السابق</button><button type="button" id="e-xNext">التالي</button></div>
   <div class="grid3"><button type="button" class="tonal" id="e-xRepeat">أعد السؤال</button><button type="button" class="tonal" id="e-xAns">الجواب لي</button><button type="button" class="tonal" id="e-xShow">اكشف الجواب</button></div>
   <div class="grid3"><button type="button" class="alt" id="e-xRefBtn">أظهر الموضع</button><button type="button" class="alt" id="e-xClockBtn">ابدأ العدّاد</button><button type="button" class="alt" id="e-xFull">ملء الشاشة</button></div>
   <div class="grid2"><button type="button" class="alt" id="e-xSmaller">صغّر الخط</button><button type="button" class="alt" id="e-xBigger">كبّر الخط</button></div>
-  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» تسمعه وحدك، و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق.</p></div>
+  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» ينقلك إلى الجواب: كل آية في سطر تنتقل بينها بالسهم، فتتابع قراءة الطالب، ويبقى حتى السؤال التالي ولا يراه الطلاب. و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق، وإن كنت في الجواب انتقلت إلى السؤال التالي ثم جوابه.</p></div>
 </section>
 
 <section class="screen" id="e-head" data-title="العنوان والرأس" data-tab="exams" hidden>
@@ -1193,7 +1197,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>
   <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
-  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (تسمعه وحدك) و«اكشف الجواب» (يظهر على الشاشة).</li>
+  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (ينقلك إلى الجواب آيةً آية تتابع به قراءة الطالب، ولا يراه الطلاب) و«اكشف الجواب» (يظهر على الشاشة).</li>
   <li>من «النماذج والطلاب» الصق أسماء الطلاب فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
   <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
@@ -5042,7 +5046,7 @@ const App=(()=>{
  const q=id=>document.getElementById(id);
  const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',plans:'p-list',exams:'e-list',more:'s-more'};
  let stack=['s-home'];const hooks={};
- function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);
+ function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);document.body.dataset.screen=id;
   q('scrTitle').textContent=s.dataset.title;document.title=s.dataset.title==='مُعين المعلّم'?'مُعين المعلّم':s.dataset.title+' — مُعين المعلّم';
   q('backBtn').hidden=stack.length<2;
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===s.dataset.tab?'page':'false'));
@@ -8023,6 +8027,8 @@ const ExamCore=(()=>{
  const approx=(a,b)=>{const p=Math.round(PlanCore.lines(a,b)/15*4)/4;if(p<.25)return'';const w=Math.floor(p),f=p-w,F=f===.25?'ربع':f===.5?'نصف':f===.75?'ثلاثة أرباع':'';
   if(!w)return F+' صفحة';const W=w===1?'صفحة':w===2?'صفحتان':A(w)+(w<=10?' صفحات':' صفحة');return W+(F?' و'+F:'')};
  const ayWord=n=>n===1?'آية واحدة':n===2?'آيتان':n<=10?A(n)+' آيات':A(n)+' آية';
+ /* مفعولًا به بعد «يقرأ»: آيتين */
+ const ayObj=n=>n===2?'آيتين':ayWord(n);
  function placeTxt(k){return'سورة '+sn(sOf(k))+'، الآية '+A(ayN(k))+'، في الصفحة '+A(PlanCore.pageOf(k))}
  function simTxt(k,w,st){return similar(k,w).map(x=>(x.kind==='same'?'تأتي هذه البداية أيضًا في: ':'تشبه بدايتها في أول '+A(x.w)+' كلمات: ')+x.ks.map(z=>posT(z,st)).join('، ')+(x.more?' وغيرها':'')+'.').join(' ')}
  /* الوصف المسموع الكامل للسؤال (بلا الجواب) */
@@ -8030,8 +8036,8 @@ const ExamCore=(()=>{
   switch(q.t){
    case'read':out.push('اقرأ من قوله تعالى: '+p.i+'.');out.push('الموضع: '+placeTxt(q.k)+'.');
     if(r){const L=PlanCore.lines(r.a,r.b);const ap=approx(r.a,r.b);out.push(r.b===q.k?'يقرأ إلى آخر الآية.':'يقرأ إلى '+(sOf(r.b)===sOf(q.k)?'الآية '+A(ayN(r.b)):posT(r.b,st))+'، '+ayWord(r.b-r.a+1)+(L>=3&&ap?'، نحو '+ap:'')+'، وآخرها: '+tail(D.i[r.b])+'.')}break;
-   case'next':out.push('ما الآية التي بعد قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه آخر آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+'.');break;
-   case'prev':out.push('ما الآية التي قبل قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه أول آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+' قبلها.');break;
+   case'next':out.push('ما الآية التي بعد قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه آخر آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayObj(r.b-r.a+1)+'.');break;
+   case'prev':out.push('ما الآية التي قبل قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه أول آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayObj(r.b-r.a+1)+' قبلها.');break;
    case'first':case'last':out.push(kindTxt(q)+'، '+amtTxt(q.amt,q.t==='last')+'.');if(r)out.push('من الآية '+A(ayN(r.a))+' إلى الآية '+A(ayN(r.b))+'.');break;
    case'surah':out.push('في أي سورة قوله تعالى: '+p.i+'؟');break;
    case'order':out.push(kindTxt(q));break;
@@ -8046,12 +8052,25 @@ const ExamCore=(()=>{
    case'surah':return'الجواب: '+ansTxt(q)+'، الآية '+A(ayN(q.k))+'.';
    case'order':return'الجواب: '+ansTxt(q)+'.';case'free':return ansTxt(q)?'الجواب: '+ansTxt(q):'لم يُكتب جواب.';default:return''}}
  /* ما يُعرض للطلاب على الشاشة (العثماني)، والجواب عند كشفه */
- function show(q){const p=text(q),r=span(q);const ayu=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.u[k]+' ۝'+A(ayN(k)));return out.join(' ')};
-  switch(q.t){case'read':return{q:p.u+(p.full?'':' …'),quran:true,a:r?((p.ru?p.ru+' ۝'+A(ayN(q.k)):'')+(r.b>q.k?' '+ayu(q.k+1,r.b):'')).trim():'',aq:true};
-   case'next':case'prev':return{q:p.u,quran:true,a:r?ayu(r.a,r.b):'—',aq:!!r};
-   case'first':case'last':return{q:kindTxt(q),quran:false,a:r?ayu(r.a,r.b):'',aq:true};
-   case'surah':return{q:p.u,quran:true,a:ansTxt(q),aq:false};
-   default:return{q:kindTxt(q),quran:false,a:ansTxt(q),aq:false}}}
+ function show(q){const p=text(q),r=span(q);const ayl=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.u[k]+' ۝'+A(ayN(k)));return out};
+  /* al: الجواب سطرًا سطرًا، كل آية في سطرها */
+  const o=(q2,quran,al,aq)=>({q:q2,quran,a:al.join(' '),al,aq});
+  switch(q.t){case'read':return o(p.u+(p.full?'':' …'),true,r?(p.ru?[p.ru+' ۝'+A(ayN(q.k))]:[]).concat(r.b>q.k?ayl(q.k+1,r.b):[]):[],true);
+   case'next':case'prev':return o(p.u,true,r?ayl(r.a,r.b):['—'],!!r);
+   case'first':case'last':return o(kindTxt(q),false,r?ayl(r.a,r.b):[],true);
+   case'surah':return o(p.u,true,[ansTxt(q)].filter(Boolean),false);
+   default:return o(kindTxt(q),false,[ansTxt(q)].filter(Boolean),false)}}
+ /* الجواب للمعلّم آيةً آية: عنوان فيه المدى وعدد الآيات، وقائمة كل آية فيها بنصها الإملائي يسبقها رقمها، فيتابع بها قراءة الطالب.
+    في «اقرأ» تأتي الآية الأولى كاملة لأن الطالب يبدأ من أولها */
+ function answerList(q,st){const r=span(q);
+  const ayat=(a,b)=>{const one=sOf(a)===sOf(b),out=[];for(let k=a;k<=b;k++)out.push((one?'الآية '+A(ayN(k)):posT(k,st))+': '+D.i[k]);return out};
+  const head=(a,b)=>'الجواب: '+(a===b?posT(a,st):'من '+posT(a,st)+' إلى '+posT(b,st)+'، '+amtTxt({u:'ayah',n:b-a+1}));
+  switch(q.t){case'read':return r?{head:head(q.k,r.b),items:ayat(q.k,r.b)}:{head:'الجواب',items:[]};
+   case'next':case'prev':case'first':case'last':return r?{head:head(r.a,r.b),items:ayat(r.a,r.b)}:{head:'الجواب',items:[answer(q,st)]};
+   case'surah':return{head:'الجواب',items:[ansTxt(q)+'، الآية '+A(ayN(q.k))]};
+   case'order':return{head:'الجواب',items:[ansTxt(q)]};
+   case'free':{const t=ansTxt(q);return{head:'الجواب',items:t?t.split(/\n+/).map(x=>x.trim()).filter(Boolean):['لم يُكتب جواب.']}}
+   default:return{head:'الجواب',items:[]}}}
 
  /* ---------- الصنع التلقائي ---------- */
  function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -8244,7 +8263,7 @@ const ExamCore=(()=>{
    const r=span(q);if(r&&r.clamped)out.push(L+': قُصّر المقدار '+(q.lim?'ليبقى داخل المقرر':'ليبقى داخل السورة')+'.')});
   return out}
 
- return{KINDS,KN,DIFF,DIFFN,AYAH_T,init,ready,words,align,prompt,nWords,scope,where,minWords,fullUnique,scopeFor,whereTxt,similar,fwd,back,span,canNext,canPrev,amtTxt,
+ return{KINDS,KN,DIFF,DIFFN,AYAH_T,init,ready,words,align,prompt,nWords,scope,where,minWords,fullUnique,scopeFor,whereTxt,answerList,similar,fwd,back,span,canNext,canPrev,amtTxt,
   text,kindTxt,ansTxt,refTxt,stopTxt,brief,say,answer,show,placeTxt,generate,replace,segs,parseQuick,takeAmt,parseLine,parseText,lineOf,toText,check,qWords,rng,posT,fillW,posTo,posOf,keyOf}})();
 if(typeof module!=='undefined')module.exports={ExamCore};
 </script>
@@ -8556,21 +8575,27 @@ function clockShow(){const c=$('xClock');c.hidden=!(+$('xTime').value)&&!clock;c
 function startClock(){stopClock();left=+$('xTime').value||60;clockShow();$('xClock').hidden=false;$('xClockBtn').textContent='أوقف العدّاد';clock=setInterval(()=>{if(App.current()!=='e-exam'){stopClock();return}left--;clockShow();if(left===10)announce('بقيت عشر ثوانٍ.');if(left<=0){stopClock();clockShow();beep();announce('انتهى الوقت.')}},1000)}
 function xUI(){if(App.current()!=='e-exam')return;fillModels($('xModel'));$('xModel').parentNode.hidden=ex.models.length<2;$('xTime').value=String(ex.timer||0);
  $('xStage').style.setProperty('--xs',xs);xi=Math.max(0,Math.min(xi,qsOf().length-1));xShow(true)}
-function xShow(speak){const qs=qsOf(),q=xq();reveal=false;stopClock();if(!q){$('xNum').textContent='لا أسئلة';$('xQ').textContent='';return}
+/* الجواب للمعلّم: قائمة ثابتة بعد السؤال، كل آية في سطر، مخفية عن الطلاب، تتغير مع السؤال ولا تختفي */
+function mineFill(q){const L=!q?{head:'لا أسئلة.',items:[]}:q.head?{head:'عنوان فاصل، لا جواب له.',items:[]}:E.answerList(q,ex.look);
+ $('xMineH').textContent=L.head;$('xMineL').replaceChildren(...L.items.map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
+const inMine=()=>{const a=document.activeElement;return!!a&&(a===$('xSay')||$('xMine').contains(a))};
+function xShow(speak){const qs=qsOf(),q=xq(),was=inMine();reveal=false;stopClock();if(!q){$('xNum').textContent='لا أسئلة';$('xQ').textContent='';mineFill(null);return}
  const n=qs.slice(0,xi+1).filter(x=>!x.head).length,N=nOf(qs);$('xPrev').disabled=xi===0;$('xNext').disabled=xi>=qs.length-1;
  const st=ex.look;let say;
  if(q.head){$('xNum').textContent='';$('xQ').textContent=q.head;$('xQ').className='xq plain';$('xA').hidden=true;$('xRef').hidden=true;say='عنوان فاصل: '+q.head+'.'}
- else{const s=E.show(q);$('xNum').textContent='السؤال '+A(n)+' من '+A(N)+' — '+kindL(q);$('xQ').textContent=s.q;$('xQ').className='xq'+(s.quran?'':' plain');$('xA').textContent=s.a||'';$('xA').className='xa'+(s.aq?'':' plain');$('xA').hidden=true;
+ else{const s=E.show(q);$('xNum').textContent='السؤال '+A(n)+' من '+A(N)+' — '+kindL(q);$('xQ').textContent=s.q;$('xQ').className='xq'+(s.quran?'':' plain');$('xA').replaceChildren(...s.al.map(t=>{const d=document.createElement('span');d.className='xay';d.textContent=t;return d}));$('xA').className='xa'+(s.aq?'':' plain');$('xA').hidden=true;
   $('xRef').textContent=[E.refTxt(q,st),q.t==='read'||q.t==='next'||q.t==='prev'?(E.stopTxt(q,st)?'إلى '+E.stopTxt(q,st):''):''].filter(Boolean).join('، ');$('xRef').hidden=!refOn||!$('xRef').textContent;
   say='السؤال '+A(n)+' من '+A(N)+'. '+E.say(q,st)}
- $('xSay').textContent=say;$('xShow').textContent='اكشف الجواب';if(speak)announce(say);if(!q.head&&+$('xTime').value)startClock();else clockShow()}
+ $('xSay').textContent=say;mineFill(q);$('xShow').textContent='اكشف الجواب';
+ /* من كان في الجواب ينتقل إلى السؤال الجديد فيقرؤه قارئ الشاشة، وبعده جوابه مباشرة */
+ if(speak){if(was&&document.activeElement!==$('xSay'))$('xSay').focus({preventScroll:true});else announce(say)}if(!q.head&&+$('xTime').value)startClock();else clockShow()}
 R['e-exam']=()=>{if(!current()){App.go('e-new',{replace:true});return}E.init().then(xUI)};App.on('e-exam',R['e-exam']);
 const xGo=d=>{const qs=qsOf();const i=xi+d;if(i<0||i>=qs.length){announce(d>0?'هذا آخر سؤال.':'هذا أول سؤال.');return}xi=i;xShow(true)};
 $('xNext').onclick=()=>xGo(1);$('xPrev').onclick=()=>xGo(-1);
 $('xRepeat').onclick=()=>{announce($('xSay').textContent)};
-$('xAns').onclick=()=>{const q=xq();if(!q||q.head)return;announce(E.answer(q,ex.look))};
+$('xAns').onclick=()=>{$('xMineH').focus({preventScroll:true})};
 $('xShow').onclick=()=>{const q=xq();if(!q||q.head)return;reveal=!reveal;$('xA').hidden=!reveal||!$('xA').textContent;$('xShow').textContent=reveal?'أخفِ الجواب':'اكشف الجواب';if(reveal)stopClock();
- announce(reveal?($('xA').textContent?'ظهر الجواب على الشاشة. '+E.answer(q,ex.look):'لا جواب لهذا السؤال.'):'أُخفي الجواب.')};
+ announce(reveal?($('xA').textContent?'ظهر الجواب على الشاشة.':'لا جواب لهذا السؤال.'):'أُخفي الجواب.')};
 $('xRefBtn').onclick=()=>{refOn=!refOn;$('xRefBtn').textContent=refOn?'أخفِ الموضع':'أظهر الموضع';$('xRef').hidden=!refOn||!$('xRef').textContent;announce(refOn?'الموضع ظاهر للطلاب: '+($('xRef').textContent||'لا موضع لهذا السؤال')+'.':'الموضع مخفي.')};
 $('xClockBtn').onclick=()=>{if(clock){stopClock();announce('أوقفت العدّاد عند '+A(left)+' ثانية.');return}if(!+$('xTime').value){$('xTime').value='60';ex.timer=60;save()}startClock();announce('بدأ العدّاد: '+$('xTime').selectedOptions[0].textContent+'.')};
 $('xTime').onchange=()=>{ex.timer=+$('xTime').value;save();stopClock();clockShow();announce(ex.timer?'العدّاد '+$('xTime').selectedOptions[0].textContent+' لكل سؤال، ويبدأ مع كل سؤال.':'بلا عدّاد.')};
@@ -8687,7 +8712,7 @@ App.on('s-home',homeInfo);homeInfo();
 'use strict';
 const REL=(()=>{
  /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
- const VER={"v":"1.0","b":"2026.12.10-e17ed879f5","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
+ const VER={"v":"1.0","b":"2026.12.10-3ed806c637","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
  const el=id=>document.getElementById(id);
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
  const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
