@@ -4,7 +4,7 @@ const App=(()=>{
  const q=id=>document.getElementById(id);
  const roots={home:'s-home',design:'d-hub',tajweed:'t-lessons',plans:'p-list',exams:'e-list',more:'s-more'};
  let stack=['s-home'];const hooks={};
- function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);
+ function show(id,focus=true){document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);const s=q(id);document.body.dataset.screen=id;
   q('scrTitle').textContent=s.dataset.title;document.title=s.dataset.title==='مُعين المعلّم'?'مُعين المعلّم':s.dataset.title+' — مُعين المعلّم';
   q('backBtn').hidden=stack.length<2;
   document.querySelectorAll('.tabbar button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===s.dataset.tab?'page':'false'));

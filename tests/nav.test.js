@@ -37,7 +37,8 @@ await T('2.3 الشاشات المخفية لا تصلها لوحة المفات
  ids.delete('-');ok([...ids].every(x=>x==='s-home'),[...ids])});
 await T('2.4 شريط التبويب منطقة تنقل لها اسم، وزر الرجوع له اسم',async()=>{const p=await page();ok(await p.getAttribute('.tabbar','aria-label')==='الأقسام','');ok(await p.getAttribute('#backBtn','aria-label')==='رجوع','')});
 await T('2.5 الإعلانات تبقى في منطقة الحالة المقروءة، ويختفي شريطها بصريًا بعد قليل',async()=>{const p=await page();await hub(p);await p.click('#t-slides li:nth-child(2) button');await p.waitForTimeout(300);
- ok(await p.isVisible('#status'),'لا يظهر');ok(await p.getAttribute('#status','role')==='status','role');await p.waitForTimeout(9000);ok(await p.isHidden('#status'),'لم يختفِ')});
+ ok(await p.isVisible('#status'),'لا يظهر');ok(await p.getAttribute('#status','role')==='status','role');await p.waitForTimeout(9000);
+ const st=await p.evaluate(()=>{const s=document.getElementById('status'),r=s.getBoundingClientRect();return{w:r.width,h:r.height,d:getComputedStyle(s).display,t:s.textContent}});ok(st.w<=1&&st.h<=1,'لم يختفِ بصريًا');ok(st.d!=='none'&&st.t.length>0,'لم يبقَ مقروءًا لقارئ الشاشة')});
 // الجوال
 await T('3.1 الجوال (٣٩٠): لا تمرير أفقي في أي شاشة',async()=>{const p=await page();const bad=[];for(const s of SCREENS){await p.evaluate(s=>App.go(s),s);await p.waitForTimeout(80);const w=await p.evaluate(()=>document.documentElement.scrollWidth);if(w>391)bad.push(s+':'+w)}ok(!bad.length,bad.join(' '))});
 await T('3.2 الجوال: كل زر ظاهر بارتفاع ٤٤ على الأقل للمس',async()=>{const p=await page();const bad=[];for(const s of SCREENS){await p.evaluate(s=>App.go(s),s);await p.waitForTimeout(80);

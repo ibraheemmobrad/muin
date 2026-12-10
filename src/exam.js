@@ -306,21 +306,27 @@ function clockShow(){const c=$('xClock');c.hidden=!(+$('xTime').value)&&!clock;c
 function startClock(){stopClock();left=+$('xTime').value||60;clockShow();$('xClock').hidden=false;$('xClockBtn').textContent='أوقف العدّاد';clock=setInterval(()=>{if(App.current()!=='e-exam'){stopClock();return}left--;clockShow();if(left===10)announce('بقيت عشر ثوانٍ.');if(left<=0){stopClock();clockShow();beep();announce('انتهى الوقت.')}},1000)}
 function xUI(){if(App.current()!=='e-exam')return;fillModels($('xModel'));$('xModel').parentNode.hidden=ex.models.length<2;$('xTime').value=String(ex.timer||0);
  $('xStage').style.setProperty('--xs',xs);xi=Math.max(0,Math.min(xi,qsOf().length-1));xShow(true)}
-function xShow(speak){const qs=qsOf(),q=xq();reveal=false;stopClock();if(!q){$('xNum').textContent='لا أسئلة';$('xQ').textContent='';return}
+/* الجواب للمعلّم: قائمة ثابتة بعد السؤال، كل آية في سطر، مخفية عن الطلاب، تتغير مع السؤال ولا تختفي */
+function mineFill(q){const L=!q?{head:'لا أسئلة.',items:[]}:q.head?{head:'عنوان فاصل، لا جواب له.',items:[]}:E.answerList(q,ex.look);
+ $('xMineH').textContent=L.head;$('xMineL').replaceChildren(...L.items.map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
+const inMine=()=>{const a=document.activeElement;return!!a&&(a===$('xSay')||$('xMine').contains(a))};
+function xShow(speak){const qs=qsOf(),q=xq(),was=inMine();reveal=false;stopClock();if(!q){$('xNum').textContent='لا أسئلة';$('xQ').textContent='';mineFill(null);return}
  const n=qs.slice(0,xi+1).filter(x=>!x.head).length,N=nOf(qs);$('xPrev').disabled=xi===0;$('xNext').disabled=xi>=qs.length-1;
  const st=ex.look;let say;
  if(q.head){$('xNum').textContent='';$('xQ').textContent=q.head;$('xQ').className='xq plain';$('xA').hidden=true;$('xRef').hidden=true;say='عنوان فاصل: '+q.head+'.'}
- else{const s=E.show(q);$('xNum').textContent='السؤال '+A(n)+' من '+A(N)+' — '+kindL(q);$('xQ').textContent=s.q;$('xQ').className='xq'+(s.quran?'':' plain');$('xA').textContent=s.a||'';$('xA').className='xa'+(s.aq?'':' plain');$('xA').hidden=true;
+ else{const s=E.show(q);$('xNum').textContent='السؤال '+A(n)+' من '+A(N)+' — '+kindL(q);$('xQ').textContent=s.q;$('xQ').className='xq'+(s.quran?'':' plain');$('xA').replaceChildren(...s.al.map(t=>{const d=document.createElement('span');d.className='xay';d.textContent=t;return d}));$('xA').className='xa'+(s.aq?'':' plain');$('xA').hidden=true;
   $('xRef').textContent=[E.refTxt(q,st),q.t==='read'||q.t==='next'||q.t==='prev'?(E.stopTxt(q,st)?'إلى '+E.stopTxt(q,st):''):''].filter(Boolean).join('، ');$('xRef').hidden=!refOn||!$('xRef').textContent;
   say='السؤال '+A(n)+' من '+A(N)+'. '+E.say(q,st)}
- $('xSay').textContent=say;$('xShow').textContent='اكشف الجواب';if(speak)announce(say);if(!q.head&&+$('xTime').value)startClock();else clockShow()}
+ $('xSay').textContent=say;mineFill(q);$('xShow').textContent='اكشف الجواب';
+ /* من كان في الجواب ينتقل إلى السؤال الجديد فيقرؤه قارئ الشاشة، وبعده جوابه مباشرة */
+ if(speak){if(was&&document.activeElement!==$('xSay'))$('xSay').focus({preventScroll:true});else announce(say)}if(!q.head&&+$('xTime').value)startClock();else clockShow()}
 R['e-exam']=()=>{if(!current()){App.go('e-new',{replace:true});return}E.init().then(xUI)};App.on('e-exam',R['e-exam']);
 const xGo=d=>{const qs=qsOf();const i=xi+d;if(i<0||i>=qs.length){announce(d>0?'هذا آخر سؤال.':'هذا أول سؤال.');return}xi=i;xShow(true)};
 $('xNext').onclick=()=>xGo(1);$('xPrev').onclick=()=>xGo(-1);
 $('xRepeat').onclick=()=>{announce($('xSay').textContent)};
-$('xAns').onclick=()=>{const q=xq();if(!q||q.head)return;announce(E.answer(q,ex.look))};
+$('xAns').onclick=()=>{$('xMineH').focus({preventScroll:true})};
 $('xShow').onclick=()=>{const q=xq();if(!q||q.head)return;reveal=!reveal;$('xA').hidden=!reveal||!$('xA').textContent;$('xShow').textContent=reveal?'أخفِ الجواب':'اكشف الجواب';if(reveal)stopClock();
- announce(reveal?($('xA').textContent?'ظهر الجواب على الشاشة. '+E.answer(q,ex.look):'لا جواب لهذا السؤال.'):'أُخفي الجواب.')};
+ announce(reveal?($('xA').textContent?'ظهر الجواب على الشاشة.':'لا جواب لهذا السؤال.'):'أُخفي الجواب.')};
 $('xRefBtn').onclick=()=>{refOn=!refOn;$('xRefBtn').textContent=refOn?'أخفِ الموضع':'أظهر الموضع';$('xRef').hidden=!refOn||!$('xRef').textContent;announce(refOn?'الموضع ظاهر للطلاب: '+($('xRef').textContent||'لا موضع لهذا السؤال')+'.':'الموضع مخفي.')};
 $('xClockBtn').onclick=()=>{if(clock){stopClock();announce('أوقفت العدّاد عند '+A(left)+' ثانية.');return}if(!+$('xTime').value){$('xTime').value='60';ex.timer=60;save()}startClock();announce('بدأ العدّاد: '+$('xTime').selectedOptions[0].textContent+'.')};
 $('xTime').onchange=()=>{ex.timer=+$('xTime').value;save();stopClock();clockShow();announce(ex.timer?'العدّاد '+$('xTime').selectedOptions[0].textContent+' لكل سؤال، ويبدأ مع كل سؤال.':'بلا عدّاد.')};

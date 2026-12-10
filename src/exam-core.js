@@ -123,6 +123,8 @@ const ExamCore=(()=>{
  const approx=(a,b)=>{const p=Math.round(PlanCore.lines(a,b)/15*4)/4;if(p<.25)return'';const w=Math.floor(p),f=p-w,F=f===.25?'ربع':f===.5?'نصف':f===.75?'ثلاثة أرباع':'';
   if(!w)return F+' صفحة';const W=w===1?'صفحة':w===2?'صفحتان':A(w)+(w<=10?' صفحات':' صفحة');return W+(F?' و'+F:'')};
  const ayWord=n=>n===1?'آية واحدة':n===2?'آيتان':n<=10?A(n)+' آيات':A(n)+' آية';
+ /* مفعولًا به بعد «يقرأ»: آيتين */
+ const ayObj=n=>n===2?'آيتين':ayWord(n);
  function placeTxt(k){return'سورة '+sn(sOf(k))+'، الآية '+A(ayN(k))+'، في الصفحة '+A(PlanCore.pageOf(k))}
  function simTxt(k,w,st){return similar(k,w).map(x=>(x.kind==='same'?'تأتي هذه البداية أيضًا في: ':'تشبه بدايتها في أول '+A(x.w)+' كلمات: ')+x.ks.map(z=>posT(z,st)).join('، ')+(x.more?' وغيرها':'')+'.').join(' ')}
  /* الوصف المسموع الكامل للسؤال (بلا الجواب) */
@@ -130,8 +132,8 @@ const ExamCore=(()=>{
   switch(q.t){
    case'read':out.push('اقرأ من قوله تعالى: '+p.i+'.');out.push('الموضع: '+placeTxt(q.k)+'.');
     if(r){const L=PlanCore.lines(r.a,r.b);const ap=approx(r.a,r.b);out.push(r.b===q.k?'يقرأ إلى آخر الآية.':'يقرأ إلى '+(sOf(r.b)===sOf(q.k)?'الآية '+A(ayN(r.b)):posT(r.b,st))+'، '+ayWord(r.b-r.a+1)+(L>=3&&ap?'، نحو '+ap:'')+'، وآخرها: '+tail(D.i[r.b])+'.')}break;
-   case'next':out.push('ما الآية التي بعد قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه آخر آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+'.');break;
-   case'prev':out.push('ما الآية التي قبل قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه أول آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayWord(r.b-r.a+1)+' قبلها.');break;
+   case'next':out.push('ما الآية التي بعد قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه آخر آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayObj(r.b-r.a+1)+'.');break;
+   case'prev':out.push('ما الآية التي قبل قوله تعالى: '+p.i+'؟');out.push('الموضع: '+placeTxt(q.k)+'.');if(!r)out.push('تنبيه: هذه أول آية في سورتها.');else if(r.b>r.a)out.push('يقرأ '+ayObj(r.b-r.a+1)+' قبلها.');break;
    case'first':case'last':out.push(kindTxt(q)+'، '+amtTxt(q.amt,q.t==='last')+'.');if(r)out.push('من الآية '+A(ayN(r.a))+' إلى الآية '+A(ayN(r.b))+'.');break;
    case'surah':out.push('في أي سورة قوله تعالى: '+p.i+'؟');break;
    case'order':out.push(kindTxt(q));break;
@@ -146,12 +148,25 @@ const ExamCore=(()=>{
    case'surah':return'الجواب: '+ansTxt(q)+'، الآية '+A(ayN(q.k))+'.';
    case'order':return'الجواب: '+ansTxt(q)+'.';case'free':return ansTxt(q)?'الجواب: '+ansTxt(q):'لم يُكتب جواب.';default:return''}}
  /* ما يُعرض للطلاب على الشاشة (العثماني)، والجواب عند كشفه */
- function show(q){const p=text(q),r=span(q);const ayu=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.u[k]+' ۝'+A(ayN(k)));return out.join(' ')};
-  switch(q.t){case'read':return{q:p.u+(p.full?'':' …'),quran:true,a:r?((p.ru?p.ru+' ۝'+A(ayN(q.k)):'')+(r.b>q.k?' '+ayu(q.k+1,r.b):'')).trim():'',aq:true};
-   case'next':case'prev':return{q:p.u,quran:true,a:r?ayu(r.a,r.b):'—',aq:!!r};
-   case'first':case'last':return{q:kindTxt(q),quran:false,a:r?ayu(r.a,r.b):'',aq:true};
-   case'surah':return{q:p.u,quran:true,a:ansTxt(q),aq:false};
-   default:return{q:kindTxt(q),quran:false,a:ansTxt(q),aq:false}}}
+ function show(q){const p=text(q),r=span(q);const ayl=(a,b)=>{const out=[];for(let k=a;k<=b;k++)out.push(D.u[k]+' ۝'+A(ayN(k)));return out};
+  /* al: الجواب سطرًا سطرًا، كل آية في سطرها */
+  const o=(q2,quran,al,aq)=>({q:q2,quran,a:al.join(' '),al,aq});
+  switch(q.t){case'read':return o(p.u+(p.full?'':' …'),true,r?(p.ru?[p.ru+' ۝'+A(ayN(q.k))]:[]).concat(r.b>q.k?ayl(q.k+1,r.b):[]):[],true);
+   case'next':case'prev':return o(p.u,true,r?ayl(r.a,r.b):['—'],!!r);
+   case'first':case'last':return o(kindTxt(q),false,r?ayl(r.a,r.b):[],true);
+   case'surah':return o(p.u,true,[ansTxt(q)].filter(Boolean),false);
+   default:return o(kindTxt(q),false,[ansTxt(q)].filter(Boolean),false)}}
+ /* الجواب للمعلّم آيةً آية: عنوان فيه المدى وعدد الآيات، وقائمة كل آية فيها بنصها الإملائي يسبقها رقمها، فيتابع بها قراءة الطالب.
+    في «اقرأ» تأتي الآية الأولى كاملة لأن الطالب يبدأ من أولها */
+ function answerList(q,st){const r=span(q);
+  const ayat=(a,b)=>{const one=sOf(a)===sOf(b),out=[];for(let k=a;k<=b;k++)out.push((one?'الآية '+A(ayN(k)):posT(k,st))+': '+D.i[k]);return out};
+  const head=(a,b)=>'الجواب: '+(a===b?posT(a,st):'من '+posT(a,st)+' إلى '+posT(b,st)+'، '+amtTxt({u:'ayah',n:b-a+1}));
+  switch(q.t){case'read':return r?{head:head(q.k,r.b),items:ayat(q.k,r.b)}:{head:'الجواب',items:[]};
+   case'next':case'prev':case'first':case'last':return r?{head:head(r.a,r.b),items:ayat(r.a,r.b)}:{head:'الجواب',items:[answer(q,st)]};
+   case'surah':return{head:'الجواب',items:[ansTxt(q)+'، الآية '+A(ayN(q.k))]};
+   case'order':return{head:'الجواب',items:[ansTxt(q)]};
+   case'free':{const t=ansTxt(q);return{head:'الجواب',items:t?t.split(/\n+/).map(x=>x.trim()).filter(Boolean):['لم يُكتب جواب.']}}
+   default:return{head:'الجواب',items:[]}}}
 
  /* ---------- الصنع التلقائي ---------- */
  function rng(seed){let a=(seed>>>0)||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -344,6 +359,6 @@ const ExamCore=(()=>{
    const r=span(q);if(r&&r.clamped)out.push(L+': قُصّر المقدار '+(q.lim?'ليبقى داخل المقرر':'ليبقى داخل السورة')+'.')});
   return out}
 
- return{KINDS,KN,DIFF,DIFFN,AYAH_T,init,ready,words,align,prompt,nWords,scope,where,minWords,fullUnique,scopeFor,whereTxt,similar,fwd,back,span,canNext,canPrev,amtTxt,
+ return{KINDS,KN,DIFF,DIFFN,AYAH_T,init,ready,words,align,prompt,nWords,scope,where,minWords,fullUnique,scopeFor,whereTxt,answerList,similar,fwd,back,span,canNext,canPrev,amtTxt,
   text,kindTxt,ansTxt,refTxt,stopTxt,brief,say,answer,show,placeTxt,generate,replace,segs,parseQuick,takeAmt,parseLine,parseText,lineOf,toText,check,qWords,rng,posT,fillW,posTo,posOf,keyOf}})();
 if(typeof module!=='undefined')module.exports={ExamCore};

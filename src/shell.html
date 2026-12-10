@@ -106,7 +106,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .fab svg{width:24px;height:24px}
 /* شريط الإعلانات */
 .status{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom));width:min(660px,calc(100% - 20px));margin:0;background:#1f2b26;color:#f3efe4;border-radius:14px;padding:10px 16px;font-weight:600;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.25);max-height:30vh;overflow:auto}
-.status:empty,.status.gone{display:none}
+/* شريط الإعلان لا يُزال من الصفحة: فارغًا أو بعد أن يختفي بصريًا يبقى في متناول قارئ الشاشة حتى الإعلان التالي، وفي وضع الممتحن لا يظهر أبدًا فلا يرى الطلاب الجواب */
+.status:empty,.status.gone,body[data-screen="e-exam"] .status{width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;box-shadow:none}
 /* شريط التبويب السفلي */
 .tabbar{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(0 0 0/.06)}
 .tabbar button{border:0;border-radius:0;background:transparent;color:var(--mute);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(11px,3.3vw,13px);font-weight:600;padding:4px 1px;letter-spacing:-.2px}
@@ -124,6 +125,8 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
 .xstage .xq.plain{font:700 calc(28px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
 .xstage:fullscreen .xq{font-size:calc(5.2vh * var(--xs,1))}.xstage:fullscreen .xq.plain{font-size:calc(4.4vh * var(--xs,1))}
 .xstage .xa{font:400 calc(26px * var(--xs,1))/2 "KFGQPC HAFS Uthmanic Script",serif;border-top:2px dashed var(--line);padding-top:10px;margin:8px 0 0;color:var(--main)}
+.xstage .xa .xay{display:block}
+#e-xMine ul{list-style:none;margin:0;padding:0}
 .xstage .xa.plain{font:700 calc(24px * var(--xs,1))/1.6 "IBM Plex Sans Arabic",sans-serif}
 .xstage:fullscreen .xa{font-size:calc(4vh * var(--xs,1));color:#0f5e46}
 .xstage .xref{font-weight:700;color:var(--main);margin:0}.xstage .xclock{font:800 56px/1 "IBM Plex Sans Arabic",sans-serif;color:var(--main);margin:6px 0 0}
@@ -799,12 +802,13 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <p class="xa" id="e-xA" hidden aria-hidden="true"></p>
   <p class="xclock" id="e-xClock" hidden aria-hidden="true"></p>
  </div>
- <p class="sr" id="e-xSay"></p>
+ <p class="sr" id="e-xSay" tabindex="-1"></p>
+ <div class="sr" id="e-xMine" role="region" aria-label="الجواب"><h2 id="e-xMineH" tabindex="-1"></h2><ul id="e-xMineL" role="list"></ul></div>
  <div class="card"><div class="grid2"><button type="button" id="e-xPrev">السابق</button><button type="button" id="e-xNext">التالي</button></div>
   <div class="grid3"><button type="button" class="tonal" id="e-xRepeat">أعد السؤال</button><button type="button" class="tonal" id="e-xAns">الجواب لي</button><button type="button" class="tonal" id="e-xShow">اكشف الجواب</button></div>
   <div class="grid3"><button type="button" class="alt" id="e-xRefBtn">أظهر الموضع</button><button type="button" class="alt" id="e-xClockBtn">ابدأ العدّاد</button><button type="button" class="alt" id="e-xFull">ملء الشاشة</button></div>
   <div class="grid2"><button type="button" class="alt" id="e-xSmaller">صغّر الخط</button><button type="button" class="alt" id="e-xBigger">كبّر الخط</button></div>
-  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» تسمعه وحدك، و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق.</p></div>
+  <p class="hint">يظهر للطلاب نص المصحف، وتسمع أنت السؤال بالنص الإملائي. «الجواب لي» ينقلك إلى الجواب: كل آية في سطر تنتقل بينها بالسهم، فتتابع قراءة الطالب، ويبقى حتى السؤال التالي ولا يراه الطلاب. و«اكشف الجواب» يظهره على الشاشة. ومن لوحة المفاتيح: PageDown للتالي، وPageUp للسابق، وإن كنت في الجواب انتقلت إلى السؤال التالي ثم جوابه.</p></div>
 </section>
 
 <section class="screen" id="e-head" data-title="العنوان والرأس" data-tab="exams" hidden>
@@ -946,7 +950,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
   <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>
   <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
-  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (تسمعه وحدك) و«اكشف الجواب» (يظهر على الشاشة).</li>
+  <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (ينقلك إلى الجواب آيةً آية تتابع به قراءة الطالب، ولا يراه الطلاب) و«اكشف الجواب» (يظهر على الشاشة).</li>
   <li>من «النماذج والطلاب» الصق أسماء الطلاب فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
   <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
