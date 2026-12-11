@@ -14,27 +14,11 @@
   }
   const IDX = 'muin-exams',
     EK = id => 'muin-exam-' + id;
+  /* مخزن البيانات (Store): القراءة فورية، والحفظ لا يفشل بصمت (يقول للمعلّم ما تعذّر حفظه ولماذا) */
   const LS = {
-    get: k => {
-      try {
-        return localStorage.getItem(k);
-      } catch (e) {
-        return null;
-      }
-    },
-    set: (k, v) => {
-      try {
-        localStorage.setItem(k, v);
-        return true;
-      } catch (e) {
-        return false;
-      }
-    },
-    del: k => {
-      try {
-        localStorage.removeItem(k);
-      } catch (e) {}
-    }
+    get: k => Store.get(k),
+    set: (k, v, what) => Store.set(k, v, what),
+    del: k => Store.remove(k)
   };
   const J = s => {
     try {
@@ -202,7 +186,7 @@
   }
   function saveIdx() {
     if (window.__restoring) return;
-    LS.set(IDX, JSON.stringify(idx));
+    LS.set(IDX, JSON.stringify(idx), 'قائمة الاختبارات');
   }
   function fresh(kind) {
     return {
@@ -257,12 +241,7 @@
     if (!ex || window.__restoring) return;
     ex.upd = Date.now();
     if (ex.autoName) ex.name = autoName(ex);
-    if (!LS.set(EK(ex.id), JSON.stringify(ex))) {
-      announce(
-        'تعذّر الحفظ: ذاكرة المتصفح ممتلئة. احذف بعض الاختبارات أو الدروس القديمة، أو احفظ نسخة احتياطية ثم احذفها.'
-      );
-      return;
-    }
+    if (!LS.set(EK(ex.id), JSON.stringify(ex), 'الاختبار')) return;
     const m = { id: ex.id, name: ex.name, n: nOf(ex.models[0].qs), models: ex.models.length, upd: ex.upd },
       i = idx.list.findIndex(x => x.id === ex.id);
     if (i < 0) idx.list.unshift(m);
@@ -390,6 +369,27 @@
   }
   R['e-list'] = listUI;
   App.on('e-list', listUI);
+
+  /* عُدّلت الاختبارات في نافذة أخرى: تُقرأ القائمة من جديد، ويُفتح الاختبار المفتوح بآخر ما حُفظ منه،
+     فلا تكتب هذه النافذة نسختها القديمة فوقه */
+  Store.on(c => {
+    if (window.__restoring) return;
+    const mine = ex && c.keys.includes(EK(ex.id));
+    if (!mine && !c.keys.includes(IDX)) return;
+    if (mine) {
+      clearTimeout(saveT);
+      saveT = null;
+      const x = J(LS.get(EK(ex.id)));
+      ex = x ? norm(x) : null;
+      undo = [];
+      qi = 0;
+    }
+    loadIdx();
+    homeInfo();
+    const at = App.current();
+    if (!ex && /^e-/.test(at) && !['e-list', 'e-new'].includes(at)) App.go('e-list', { focus: false });
+    else refresh();
+  });
 
   /* ---------- الصنع ---------- */
   const G0 = () => ({
@@ -2034,7 +2034,7 @@
   };
   const xsSet = v => {
     xs = Math.max(0.6, Math.min(2.6, Math.round(v * 10) / 10));
-    LS.set(XS, String(xs));
+    LS.set(XS, String(xs), 'حجم الخط');
     $('xStage').style.setProperty('--xs', xs);
     announce('حجم الخط ' + A(Math.round(xs * 100)) + '٪.');
   };

@@ -178,7 +178,7 @@ await T('2.10 وضع الممتحن: يُعلَن السؤال بالنص الإ
  await hush(p);await p.keyboard.press('PageUp');await said(p,/^السؤال ١ من ٥\./);eq(await p.textContent('#e-xMineH'),L.head);await p.focus('#e-xPrev');
  await hush(p);await p.click('#e-xShow');eq(await said(p,/^ظهر الجواب/),'ظهر الجواب على الشاشة.');ok(await p.isVisible('#e-xA'),'');eq(await p.$$eval('#e-xA .xay',x=>x.map(y=>y.textContent)),await p.evaluate(()=>ExamCore.show(Exams.exam.models[0].qs[0]).al),'سطر لكل آية على الشاشة');eq(await p.textContent('#e-xShow'),'أخفِ الجواب');await hush(p);await p.click('#e-xShow');await said(p,/^أُخفي الجواب\.$/);ok(await p.isHidden('#e-xA'),'');
  await hush(p);await p.click('#e-xRefBtn');ok(/^الموضع ظاهر للطلاب: .+[٠-٩]+، إلى .+\.$/.test(await said(p,/^الموضع ظاهر/)),await p.textContent('#status'));ok(await p.isVisible('#e-xRef'),'');await hush(p);await p.click('#e-xNext');await said(p,/^السؤال ٢/);ok(await p.isVisible('#e-xRef'),'الموضع اختفى مع السؤال التالي');
- await hush(p);await p.click('#e-xBigger');await said(p,/^حجم الخط ١٢٠٪\.$/);eq(await p.evaluate(()=>localStorage.getItem('muin-xscale')),'1.2');eq(await p.evaluate(()=>document.getElementById('e-xStage').style.getPropertyValue('--xs')),'1.2');
+ await hush(p);await p.click('#e-xBigger');await said(p,/^حجم الخط ١٢٠٪\.$/);eq(await p.evaluate(()=>Store.get('muin-xscale')),'1.2');eq(await p.evaluate(()=>document.getElementById('e-xStage').style.getPropertyValue('--xs')),'1.2');
  await p.selectOption('#e-xTime','20');await said(p,/^العدّاد ٢٠ ثانية لكل سؤال، ويبدأ مع كل سؤال\.$/);await hush(p);await p.click('#e-xNext');await said(p,/^السؤال ٣/);ok(await p.isVisible('#e-xClock'),'العدّاد لم يظهر');
  await p.waitForTimeout(2300);ok(/^٠:١[٧٨]$/.test(await p.textContent('#e-xClock')),await p.textContent('#e-xClock'));await hush(p);await p.click('#e-xClockBtn');await said(p,/^أوقفت العدّاد عند [٠-٩]+ ثانية\.$/);
  const t1=await p.textContent('#e-xClock');await p.waitForTimeout(1300);eq(await p.textContent('#e-xClock'),t1,'العدّاد لم يقف');
@@ -255,7 +255,7 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
  await go(p,'e-head');await p.fill('#e-title','عنوان آخر');await p.waitForTimeout(450);eq((await ex(p)).name,'اختبار أحمد الشهري','الاسم المكتوب تغيّر مع العنوان');
  await go(p,'e-file');await hush(p);await p.click('#e-fDup');await said(p,/^نُسخ الاختبار، وأنت الآن في النسخة: اختبار أحمد الشهري \(نسخة\)\./);eq(await p.evaluate(()=>Exams.load().list.length),3);
  const idD=(await ex(p)).id;await go(p,'e-file');await hush(p);await p.click('#e-fDel');await said(p,/^سيُحذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\. اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.evaluate(()=>Exams.load().list.length),3);
- await hush(p);await p.click('#e-fDel');await said(p,/^حُذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\.$/);eq(await cur(p),'e-list');eq(await p.evaluate(()=>Exams.load().list.length),2);ok(await p.evaluate(id=>localStorage.getItem('muin-exam-'+id)===null,idD),'بقي في الذاكرة');
+ await hush(p);await p.click('#e-fDel');await said(p,/^حُذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\.$/);eq(await cur(p),'e-list');eq(await p.evaluate(()=>Exams.load().list.length),2);ok(await p.evaluate(id=>Store.get('muin-exam-'+id)===null,idD),'بقي في الذاكرة');
  await go(p,'e-new');const[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#e-openFile')]);ok(fc,'');noErr(p);await close(p)});
 
 await T('2.17 الحفظ: الاختبار يبقى بعد إغلاق الصفحة، وآخر ما كُتب لا يضيع ولو أُغلقت فورًا، و«آخر اختبار» في الرئيسية يفتح آخر ما عُمل عليه، والتراجع حين لا شيء',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await mk(p,'مسابقة جزء عم ٨ أسئلة');
@@ -268,12 +268,12 @@ await T('2.17 الحفظ: الاختبار يبقى بعد إغلاق الصفح
 await T('2.18 النسخة الاحتياطية تشمل الاختبارات: تُعدّ وتُذكر، وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');const idA=(await ex(p)).id;await mk(p,'مسابقة جزء عم ٨ أسئلة');const idB=(await ex(p)).id;
  await go(p,'s-backup');ok(/ واختباران /.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));await hush(p);const d=await download(p,'#bkSave');ok(/فيها .* واختباران /.test(await said(p,/^حُفظت النسخة الاحتياطية/)),'');
  const z=await JSZip.loadAsync(fs.readFileSync(d.f));const st=JSON.parse(await z.file('storage.json').async('string'));ok(st['muin-exam-'+idA]&&st['muin-exam-'+idB]&&st['muin-exams'],'الاختبارات ليست في النسخة');eq(JSON.parse(await z.file('backup.json').async('string')).exams,2);
- await p.evaluate(([a,b])=>{Exams.open(a);Exams.exam.title='عنوان أحدث';Exams.save();localStorage.removeItem('muin-exam-'+b);const i=JSON.parse(localStorage.getItem('muin-exams'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;localStorage.setItem('muin-exams',JSON.stringify(i))},[idA,idB]);
+ await p.evaluate(([a,b])=>{Exams.open(a);Exams.exam.title='عنوان أحدث';Exams.save();Store.remove('muin-exam-'+b);const i=JSON.parse(Store.get('muin-exams'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;Store.set('muin-exams',JSON.stringify(i));return Store.flush()},[idA,idB]);
  await p.reload();await ready(p);eq(await p.evaluate(()=>Exams.load().list.length),1);
  await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',d.f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ واختباران /.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
  await Promise.all([p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),p.click('#bkMerge')]);await ready(p);
  const msg=await said(p,/^اكتملت الاستعادة/);ok(/أُضيف اختبار واحد/.test(msg)&&!/حُدّث/.test(msg),msg);
- const r=await p.evaluate(([a,b])=>{const A=JSON.parse(localStorage.getItem('muin-exam-'+a)),B=JSON.parse(localStorage.getItem('muin-exam-'+b));return{n:Exams.load().list.length,ta:A&&A.title,nb:B&&B.models[0].qs.length}},[idA,idB]);
+ const r=await p.evaluate(([a,b])=>{const A=JSON.parse(Store.get('muin-exam-'+a)),B=JSON.parse(Store.get('muin-exam-'+b));return{n:Exams.load().list.length,ta:A&&A.title,nb:B&&B.models[0].qs.length}},[idA,idB]);
  eq(r,{n:2,ta:'عنوان أحدث',nb:8});noErr(p);await close(p)});
 
 await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفيها اختبار (فاتح وداكن)، ولا تمرير أفقي في ٣٢٠ و٣٦٠ و٣٩٠، والتبويبات الست تتسع بأسمائها، وكل زر ٤٤ على الأقل',async()=>{

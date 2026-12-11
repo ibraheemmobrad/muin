@@ -6,9 +6,9 @@
 cd "$(dirname "$0")/.." || exit 1
 [ -n "$SKIP_BUILD" ] || npm run build --silent || exit 1
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
-SUF=""; SUITES="design nav muin tajweed quran release plans exam"
+SUF=""; SUITES="data design nav muin tajweed quran release plans exam"
 # اختبارات الإصدار تختبر النسختين معًا في كل تشغيل
-[ "$APP" = "site" ] && SUF="-site" && SUITES="design nav muin tajweed quran plans exam"
+[ "$APP" = "site" ] && SUF="-site" && SUITES="data design nav muin tajweed quran plans exam"
 FAIL=0
 for t in $SUITES; do node tests/$t.test.js > tests/.$t$SUF.log 2>&1 || FAIL=1; done
 for t in $SUITES; do f=tests/results-$t.md; [ "$t" != release ] && f=tests/results-$t$SUF.md; grep -h -E "^# |نجح|❌" "$f"; done

@@ -14,28 +14,11 @@
   }
   const IDX = 'muin-plans',
     PK = id => 'muin-plan-' + id;
-  /* التخزين المحلي قد يكون معطّلًا (تصفح خاص أو إعدادات مقيّدة): لا يكسر ذلك الصفحة */
+  /* مخزن البيانات (Store): القراءة فورية، والحفظ لا يفشل بصمت (يقول للمعلّم ما تعذّر حفظه ولماذا) */
   const LS = {
-    get: k => {
-      try {
-        return localStorage.getItem(k);
-      } catch (e) {
-        return null;
-      }
-    },
-    set: (k, v) => {
-      try {
-        localStorage.setItem(k, v);
-        return true;
-      } catch (e) {
-        return false;
-      }
-    },
-    del: k => {
-      try {
-        localStorage.removeItem(k);
-      } catch (e) {}
-    }
+    get: k => Store.get(k),
+    set: (k, v, what) => Store.set(k, v, what),
+    del: k => Store.remove(k)
   };
   const J = s => {
     try {
@@ -86,7 +69,7 @@
   }
   function saveIdx() {
     if (window.__restoring) return;
-    LS.set(IDX, JSON.stringify(idx));
+    LS.set(IDX, JSON.stringify(idx), 'قائمة الخطط');
   }
   function fresh(kind) {
     const p = {
@@ -144,10 +127,7 @@
     if (!plan || window.__restoring) return;
     plan.upd = Date.now();
     if (plan.autoName) plan.name = autoName(plan);
-    if (!LS.set(PK(plan.id), JSON.stringify(plan))) {
-      announce('تعذّر الحفظ: ذاكرة المتصفح ممتلئة. احذف بعض الخطط أو الدروس القديمة، أو احفظ نسخة احتياطية ثم احذفها.');
-      return;
-    }
+    if (!LS.set(PK(plan.id), JSON.stringify(plan), 'الخطة')) return;
     const m = {
         id: plan.id,
         name: plan.name,
@@ -272,6 +252,26 @@
   }
   R['p-list'] = listUI;
   App.on('p-list', listUI);
+
+  /* عُدّلت الخطط في نافذة أخرى: تُقرأ القائمة من جديد، وتُفتح الخطة المفتوحة بآخر ما حُفظ منها،
+     فلا تكتب هذه النافذة نسختها القديمة فوقه */
+  Store.on(c => {
+    if (window.__restoring) return;
+    const mine = plan && c.keys.includes(PK(plan.id));
+    if (!mine && !c.keys.includes(IDX)) return;
+    if (mine) {
+      clearTimeout(saveT);
+      saveT = null;
+      const p = J(LS.get(PK(plan.id)));
+      plan = p ? norm(p) : null;
+      undo = [];
+    }
+    loadIdx();
+    homeInfo();
+    const at = App.current();
+    if (!plan && /^p-/.test(at) && !['p-list', 'p-new'].includes(at)) App.go('p-list', { focus: false });
+    else refresh();
+  });
 
   /* ---------- المقرر والمولّدات ---------- */
   const msAuto = (type, n) => (type === 'madd' ? (n <= 11 ? 3 : 5) : n <= 10 ? 2 : n <= 20 ? 5 : 10);

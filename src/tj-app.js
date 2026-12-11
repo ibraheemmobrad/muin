@@ -1,5 +1,3 @@
-/* نسخة الصفحة كما فُتحت (هذا آخر ملف، فكل الأكواد موجودة الآن) */
-window.__SELF = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 /* استوديو دروس التجويد — الواجهة والحفظ والتصدير */
 ('use strict');
 const $ = id => document.getElementById(id === 'status' ? id : 't-' + id);
@@ -32,64 +30,26 @@ const secs = d => {
   );
 };
 
-/* ---------- تخزين الوسائط (تسجيلات وصور) ---------- */
+/* ---------- تخزين الوسائط (تسجيلات وصور ومقاطع) ----------
+   في مخزن البيانات (Media في src/data/store.ts). الحفظ يُنتظر ويرمي الخطأ إن تعذّر، فلا يُشار في الدرس
+   إلى ملف لم يُحفظ، ويُقال للمعلّم السبب (Media.why). */
 const DB = {
-  db: null,
-  mem: new Map(),
-  async open() {
-    try {
-      this.db = await new Promise((ok, no) => {
-        const r = indexedDB.open('tajweed-studio', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('media');
-        r.onsuccess = () => ok(r.result);
-        r.onerror = () => no(r.error);
-      });
-    } catch (e) {
-      this.db = null;
-    }
-  },
-  tx(mode, fn) {
-    return new Promise((ok, no) => {
-      const t = this.db.transaction('media', mode),
-        r = fn(t.objectStore('media'));
-      t.oncomplete = () => ok(r && r.result);
-      t.onerror = () => no(t.error);
-    });
-  },
-  async put(id, v) {
-    this.mem.set(id, v);
-    if (this.db)
-      try {
-        await this.tx('readwrite', s => s.put(v, id));
-      } catch (e) {}
-  },
-  async get(id) {
-    if (!id) return null;
-    if (this.mem.has(id)) return this.mem.get(id);
-    if (!this.db) return null;
-    try {
-      const v = await this.tx('readonly', s => s.get(id));
-      if (v) this.mem.set(id, v);
-      return v || null;
-    } catch (e) {
-      return null;
-    }
-  },
-  async del(id) {
-    this.mem.delete(id);
-    if (this.db)
-      try {
-        await this.tx('readwrite', s => s.delete(id));
-      } catch (e) {}
-  },
-  async clear() {
-    this.mem.clear();
-    if (this.db)
-      try {
-        await this.tx('readwrite', s => s.clear());
-      } catch (e) {}
-  }
+  open: async () => {},
+  put: (id, v) => Media.put(id, v),
+  get: id => Media.get(id),
+  del: id => Media.del(id),
+  clear: () => Media.clear()
 };
+/* معرّفات الوسائط التي يشير إليها درس */
+function mediaOf(L, out = new Set()) {
+  ((L && L.slides) || []).forEach(s => {
+    if (!s) return;
+    if (s.audio && s.audio.id) out.add(s.audio.id);
+    if (s.img && s.img.id) out.add(s.img.id);
+    if (s.media) Object.values(s.media).forEach(m => m && m.id && out.add(m.id));
+  });
+  return out;
+}
 const imgCache = new Map();
 async function ensureImg(s) {
   await ensureMed(s);
@@ -552,7 +512,12 @@ async function setMedia(k, f) {
     return;
   }
   const id = uid();
-  await DB.put(id, { blob: f, name: f.name, type: t });
+  try {
+    await DB.put(id, { blob: f, name: f.name, type: t });
+  } catch (er) {
+    announce('تعذّر حفظ المقطع «' + f.name + '»: ' + Media.why(er));
+    return;
+  }
   const s = S(),
     old = s.media && s.media[k],
     el = L[s.layout]().find(e => e.f === k) || {};
@@ -691,7 +656,7 @@ function save() {
 }
 function loadLesson(id) {
   try {
-    const j = localStorage.getItem(lkey(id));
+    const j = Store.get(lkey(id));
     return j ? normalize(JSON.parse(j)) : null;
   } catch (e) {
     return null;
@@ -700,7 +665,7 @@ function loadLesson(id) {
 function loadLib() {
   let x = null;
   try {
-    x = JSON.parse(localStorage.getItem(IDX));
+    x = JSON.parse(Store.get(IDX));
   } catch (e) {}
   if (x && x.list) {
     lib = x;
@@ -710,7 +675,7 @@ function loadLib() {
   lib = { cur: null, list: [] };
   let old = null;
   try {
-    const j = localStorage.getItem(KEY);
+    const j = Store.get(KEY);
     old = j ? normalize(JSON.parse(j)) : null;
   } catch (e) {}
   const l = old || sample();
@@ -777,11 +742,25 @@ function syncLessons() {
     });
   $('lessonCount').textContent = cnt(lib.list.length, 'درس واحد', 'درسان', 'دروس', 'درسًا');
 }
-let saveT;
+let saveT = 0;
 const later = () => {
   clearTimeout(saveT);
-  saveT = setTimeout(save, 300);
+  saveT = setTimeout(() => {
+    saveT = 0;
+    save();
+  }, 300);
 };
+/* ما عُدِّل في آخر لحظة يُحفظ قبل أن تُغلق الصفحة أو تذهب إلى الخلفية */
+const flushLater = () => {
+  if (!saveT) return;
+  clearTimeout(saveT);
+  saveT = 0;
+  save();
+};
+addEventListener('pagehide', flushLater);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushLater();
+});
 function snap() {
   undo.push(JSON.stringify({ lesson, cur }));
   if (undo.length > 40) undo.shift();
@@ -1313,7 +1292,12 @@ async function setPic(f) {
     return;
   }
   const id = uid();
-  await DB.put(id, { blob: f, name: f.name, type: f.type });
+  try {
+    await DB.put(id, { blob: f, name: f.name, type: f.type });
+  } catch (er) {
+    announce('تعذّر حفظ الصورة ' + f.name + ': ' + Media.why(er));
+    return;
+  }
   S().img = { id, name: f.name };
   later();
   syncEdit();
@@ -1617,6 +1601,8 @@ async function decode(blob, rate = 48000) {
   const ac = new OfflineAudioContext(2, 1, rate);
   return await ac.decodeAudioData(buf);
 }
+/* يُرفق التسجيل بالشريحة بعد أن يُحفظ فعلًا. يعيد true، أو false إن تعذّرت قراءته،
+   أو null إن تعذّر حفظه (والسبب في attach.why) */
 async function attach(slide, blob, name) {
   let ab;
   try {
@@ -1625,7 +1611,12 @@ async function attach(slide, blob, name) {
     return false;
   }
   const id = uid();
-  await DB.put(id, { blob, name, type: blob.type });
+  try {
+    await DB.put(id, { blob, name, type: blob.type });
+  } catch (e) {
+    attach.why = Media.why(e);
+    return null;
+  }
   slide.audio = { id, name, dur: ab.duration };
   return true;
 }
@@ -1636,8 +1627,15 @@ $('audioFile').onchange = async e => {
   if (!f) return;
   announce('جارٍ قراءة التسجيل…');
   snap();
-  if (!(await attach(S(), f, f.name))) {
-    announce('تعذّرت قراءة الملف الصوتي ' + f.name + '. جرّب صيغة MP3 أو M4A أو WAV.');
+  const r = await attach(S(), f, f.name);
+  if (!r) {
+    undo.pop();
+    $('undoBtn').disabled = !undo.length;
+    announce(
+      r === null
+        ? 'تعذّر حفظ التسجيل ' + f.name + ': ' + attach.why
+        : 'تعذّرت قراءة الملف الصوتي ' + f.name + '. جرّب صيغة MP3 أو M4A أو WAV.'
+    );
     return;
   }
   later();
@@ -1699,21 +1697,26 @@ $('bulkFile').onchange = async e => {
   announce('جارٍ قراءة ' + cnt(fs.length, 'ملف واحد', 'ملفين', 'ملفات', 'ملفًا') + '…');
   const done = [],
     bad = [];
+  let why = '';
   for (let i = 0; i < fs.length; i++) {
     const k = from + i;
     if (k >= lesson.slides.length) {
       bad.push(fs[i].name + ' (لا توجد شريحة له)');
       continue;
     }
-    if (await attach(lesson.slides[k], fs[i], fs[i].name)) done.push(`الشريحة ${AR(k + 1)}: ${fs[i].name}`);
-    else bad.push(fs[i].name + ' (تعذّرت قراءته)');
+    const r = why ? null : await attach(lesson.slides[k], fs[i], fs[i].name);
+    if (r) done.push(`الشريحة ${AR(k + 1)}: ${fs[i].name}`);
+    else if (r === null) {
+      why = why || attach.why;
+      bad.push(fs[i].name + ' (لم يُحفظ)');
+    } else bad.push(fs[i].name + ' (تعذّرت قراءته)');
   }
   later();
   syncList();
   audioInfo();
   lessonInfo();
   announce(
-    `أُرفق ${cnt(done.length, 'تسجيل واحد', 'تسجيلان', 'تسجيلات', 'تسجيلًا')}. ${done.join('، ')}.${bad.length ? ' لم يُرفق: ' + bad.join('، ') + '.' : ''}`
+    `أُرفق ${cnt(done.length, 'تسجيل واحد', 'تسجيلان', 'تسجيلات', 'تسجيلًا')}. ${done.join('، ')}.${bad.length ? ' لم يُرفق: ' + bad.join('، ') + '.' : ''}${why ? ' تعذّر الحفظ: ' + why : ''}`
   );
 };
 /* التسجيل من الميكروفون: يعمل حين تُفتح الأداة في متصفح عادي */
@@ -1746,12 +1749,17 @@ $('recBtn').onclick = async () => {
     $('recBtn').textContent = 'ابدأ التسجيل';
     const b = new Blob(ch, { type: ch[0] ? ch[0].type : 'audio/webm' });
     snap();
-    if (await attach(slide, b, `تسجيل الشريحة ${AR(lesson.slides.indexOf(slide) + 1)}`)) {
+    const r = await attach(slide, b, `تسجيل الشريحة ${AR(lesson.slides.indexOf(slide) + 1)}`);
+    if (r) {
       later();
       syncList();
       audioInfo();
       announce('حُفظ التسجيل، مدته ' + secs(slide.audio.dur) + '. اضغط «استمع» لمراجعته.');
-    } else announce('تعذّر حفظ التسجيل.');
+    } else {
+      undo.pop();
+      $('undoBtn').disabled = !undo.length;
+      announce(r === null ? 'تعذّر حفظ التسجيل: ' + attach.why : 'تعذّرت قراءة التسجيل. حاول التسجيل مرة أخرى.');
+    }
   };
   rec.start();
   $('recBtn').textContent = 'أوقف التسجيل';
@@ -1961,14 +1969,17 @@ async function over(ctx, seg, loc, SM) {
 /* المؤثرات الصوتية: إعداد عام لكل الدروس */
 const FXK = 'ts-fx',
   FXD = { style: 'soft', ticks: 'last3', vol: 'mid', mine: {} };
-let FX = (() => {
+const fxRead = () => {
+  let o;
   try {
-    return Object.assign({}, FXD, JSON.parse(localStorage.getItem(FXK) || '{}'));
+    o = Object.assign({}, FXD, JSON.parse(Store.get(FXK) || '{}'));
   } catch (e) {
-    return Object.assign({}, FXD);
+    o = Object.assign({}, FXD);
   }
-})();
-FX.mine = FX.mine || {};
+  o.mine = o.mine || {};
+  return o;
+};
+let FX = fxRead();
 const fxSave = () => {
   Store.set(FXK, JSON.stringify(FX), 'إعدادات المؤثرات الصوتية');
 };
@@ -2194,16 +2205,21 @@ $('fxFile').onchange = async e => {
     return;
   }
   const old = FX.mine[fxWhich];
-  if (old) await DB.del(old.id);
   const id = 'fx-' + fxWhich + '-' + uid();
-  await DB.put(id, { blob: f, name: f.name });
+  try {
+    await DB.put(id, { blob: f, name: f.name });
+  } catch (er) {
+    announce('تعذّر حفظ الصوت ' + f.name + ': ' + Media.why(er));
+    return;
+  }
+  if (old) Media.drop([old.id]);
   FX.mine[fxWhich] = { id, name: f.name };
   fxSave();
   fxSync();
   announce((fxWhich === 'reveal' ? 'صار صوت ظهور الإجابة: ' : 'صار صوت «ردّد»: ') + f.name + '. اضغط «استمع» لتجربته.');
 };
 $('fxClearMine').onclick = async () => {
-  for (const k of ['reveal', 'repeat']) if (FX.mine[k]) await DB.del(FX.mine[k].id);
+  Media.drop(['reveal', 'repeat'].filter(k => FX.mine[k]).map(k => FX.mine[k].id));
   FX.mine = {};
   fxSave();
   fxSync();
@@ -2974,7 +2990,12 @@ $('openFile').onchange = async e => {
       if (!m) continue;
       const meta = z.file(p + '.json') ? JSON.parse(await z.file(p + '.json').async('string')) : {};
       const blob = new Blob([await z.file(p).async('arraybuffer')], { type: meta.type || '' });
-      await DB.put(m[1], { blob, name: meta.name || m[1], type: meta.type });
+      try {
+        await DB.put(m[1], { blob, name: meta.name || m[1], type: meta.type });
+      } catch (er) {
+        announce('تعذّر فتح الدرس: لم تُحفظ تسجيلاته. ' + Media.why(er));
+        return;
+      }
     }
     save();
     L2.id = uid();
@@ -3063,9 +3084,17 @@ $('delLesson').onclick = () => {
   }
   delArm = 0;
   b.textContent = 'احذف هذا الدرس';
-  try {
-    localStorage.removeItem(lkey(lesson.id));
-  } catch (e) {}
+  /* الدرس وفهرس الدروس ووسائطه التي لا يشير إليها غيره تُحذف معًا في معاملة واحدة */
+  const keep = new Set();
+  Store.keys().forEach(k => {
+    if (/^ts-lesson-/.test(k) && k !== lkey(lesson.id))
+      try {
+        mediaOf(JSON.parse(Store.get(k)), keep);
+      } catch (e) {}
+  });
+  Object.values(FX.mine || {}).forEach(m => m && m.id && keep.add(m.id));
+  Media.drop([...mediaOf(lesson)].filter(id => !keep.has(id)));
+  Store.remove(lkey(lesson.id));
   lib.list = lib.list.filter(m => m.id !== lesson.id);
   const next = lib.list.map(m => loadLesson(m.id)).find(Boolean);
   const l =
@@ -3191,6 +3220,38 @@ $('txtIn').onclick = () => {
     `أُنشئت ${cnt(r.slides.length, 'شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة')} من النص.${r.bad.length ? ' لم أعرف هذه الأنماط: ' + r.bad.join('، ') + '.' : ''} احتُفظ بتسجيلات الشرائح التي بقي نمطها كما هو. يمكنك التراجع.`
   );
 };
+/* عُدّلت الدروس في نافذة أخرى: يُقرأ الفهرس من جديد، ويُفتح الدرس المفتوح بآخر ما حُفظ منه،
+   فلا تكتب هذه النافذة نسختها القديمة فوقه. وإن حُذف هناك فُتح غيره. */
+Store.on(c => {
+  if (window.__exp || !lesson) return;
+  if (c.keys.includes(FXK)) {
+    FX = fxRead();
+    fxSync();
+  }
+  const ix = c.keys.includes(IDX),
+    mine = lesson.id && c.keys.includes(lkey(lesson.id));
+  if (!ix && !mine) return;
+  if (ix)
+    try {
+      const x = JSON.parse(Store.get(IDX));
+      if (x && x.list) lib = x;
+    } catch (e) {}
+  if (mine) {
+    clearTimeout(saveT);
+    saveT = 0;
+    const l = loadLesson(lesson.id) || lib.list.map(m => loadLesson(m.id)).find(Boolean);
+    if (l) {
+      lesson = l;
+      cur = Math.min(cur, lesson.slides.length - 1);
+      undo = [];
+      $('undoBtn').disabled = true;
+      pstep = null;
+      syncAll();
+    }
+  }
+  syncLessons();
+});
+
 /* ---------- البدء ---------- */
 (async () => {
   await DB.open();

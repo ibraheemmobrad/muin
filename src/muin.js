@@ -261,6 +261,7 @@
     homeInfo();
     const o = { type, theme: S.theme };
     F.forEach(f => (o[f] = $(f).value));
+    /* المحتوى والشكل يُحفظان معًا في معاملة واحدة */
     if (Store.set('muin-v1', JSON.stringify(o), 'التصميم')) Store.set('muin-design-v1', JSON.stringify(S), 'التصميم');
   }
   function syncControls() {
@@ -1579,25 +1580,29 @@
     });
 
   /* ---------- restore state ---------- */
-  try {
-    const o = JSON.parse(localStorage.getItem('muin-v1') || 'null');
-    if (o) {
-      F.forEach(f => {
-        if (o[f] != null) $(f).value = o[f];
-      });
-      type = o.type in TYPES ? o.type : 'certificate';
-      if (THEMES[o.theme] && o.theme !== 'green') {
-        S.theme = o.theme;
-        S.style = null;
+  /* آخر تصميم محفوظ: عند الفتح، وحين يُعدَّل في نافذة أخرى */
+  function loadSaved() {
+    try {
+      const o = JSON.parse(Store.get('muin-v1') || 'null');
+      if (o) {
+        F.forEach(f => {
+          if (o[f] != null) $(f).value = o[f];
+        });
+        type = o.type in TYPES ? o.type : 'certificate';
+        if (THEMES[o.theme] && o.theme !== 'green') {
+          S.theme = o.theme;
+          S.style = null;
+        }
       }
-    }
-    const d = JSON.parse(localStorage.getItem('muin-design-v1') || 'null');
-    if (d && THEMES[d.theme] && FONTS[d.tf] && FONTS[d.bf] && DECORS[d.decor]) {
-      const fr = freshDesign();
-      S = { ...fr, ...d, ov: { ...fr.ov, ...(d.ov && typeof d.ov === 'object' ? d.ov : {}) } };
-      if (S.style && !STYLES[S.style]) S.style = null;
-    }
-  } catch (e) {}
+      const d = JSON.parse(Store.get('muin-design-v1') || 'null');
+      if (d && THEMES[d.theme] && FONTS[d.tf] && FONTS[d.bf] && DECORS[d.decor]) {
+        const fr = freshDesign();
+        S = { ...fr, ...d, ov: { ...fr.ov, ...(d.ov && typeof d.ov === 'object' ? d.ov : {}) } };
+        if (S.style && !STYLES[S.style]) S.style = null;
+      }
+    } catch (e) {}
+  }
+  loadSaved();
   if (!$('title').value) {
     const d = TYPES[type].def;
     $('title').value = d.title;
@@ -1607,12 +1612,18 @@
   }
   if (!$('slides').value) $('slides').value = TYPES.slides.def.slides;
   if (!$('date').value) $('date').value = hijri;
-  try {
-    if (!localStorage.getItem('muin-v1') && !$('org').value) $('org').value = 'حلقة تحفيظ القرآن الكريم';
-  } catch (e) {}
+  if (!Store.get('muin-v1') && !$('org').value) $('org').value = 'حلقة تحفيظ القرآن الكريم';
   setType(type, true);
   syncControls();
   render();
+  Store.on(c => {
+    if (window.__restoring || !c.keys.some(k => k === 'muin-v1' || k === 'muin-design-v1')) return;
+    loadSaved();
+    setType(type, true);
+    syncControls();
+    homeInfo();
+    render();
+  });
 
   /* ---------- Claude: voice, listening, writing, design eye ---------- */
   let tts = null;

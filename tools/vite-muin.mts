@@ -7,8 +7,9 @@
 // وفي وضع التطوير (npm run dev) تُخدم الأقسام نفسها من المصدر مباشرة دون تصغير.
 //
 // أقسام التطبيق المكتوبة قبل الانتقال (src/*.js) سكربتات عادية تتشارك النطاق العام: يبقى كل قسم سكربتًا مستقلًا بترتيبه
-// كما كان (فلا يوقف خطأ في قسم ما بعده، ويبقى وضع 'use strict' لكل ملف)، وتُنفَّذ قبل أي وحدة حديثة،
-// ويخرج منها كل قسم حين يُعاد بناؤه بـ React وTypeScript.
+// كما كان (فلا يوقف خطأ في قسم ما بعده، ويبقى وضع 'use strict' لكل ملف)، ويخرج منها كل قسم حين يُعاد بناؤه بـ React وTypeScript.
+// في الصفحة كتلٌ لا تُنفَّذ بنفسها (<script type="text/plain" data-part>)، يشغّلها src/data/boot.ts بترتيبها
+// بعد أن يفتح مخزن البيانات ويملأ الذاكرة منه، فتجد الأقسام بياناتها جاهزة.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -173,8 +174,9 @@ const libCode = async (k: string) => {
 export function muin(mode: Mode): Plugin {
   const VER = version();
   let serve = false;
-  /** وسوم الأقسام القديمة بترتيبها، تُضاف في آخر الصفحة */
-  let tags = '';
+  /** كتل الأقسام القديمة بترتيبها، تُضاف في آخر الصفحة؛ وفي الرابط المثبت روابط تنزيلها المبكر في رأس الصفحة */
+  let tags = '',
+    head = '';
 
   return {
     name: 'muin',
@@ -197,15 +199,21 @@ export function muin(mode: Mode): Plugin {
         /* ‎.bin لا ‎.gz: فلا يفكّ GitHub Pages ضغطها من تلقاء نفسه، ويفكّه التطبيق */
         const hafs = emit('hafs', '.bin', read(QDATA));
         const parts = legacy({ lib: k => libs[k], hafs, ver: VER });
-        const out: string[] = [];
-        for (const p of parts)
-          out.push(`<script data-app src="${emit(p.name, '.js', await small(p.name, p.code))}"></script>`);
+        const out: string[] = [],
+          pre: string[] = [];
+        for (const p of parts) {
+          const u = emit(p.name, '.js', await small(p.name, p.code));
+          out.push(`<script type="text/plain" data-app data-part="${p.name}" data-src="${u}"></script>`);
+          /* يبدأ تنزيلها مع الصفحة، وتُشغَّل حين يجهز مخزن البيانات */
+          pre.push(`<link rel="preload" as="script" href="${u}">`);
+        }
         tags = out.join('\n');
+        head = pre.join('\n');
       } else {
         const hafs = `data:application/octet-stream;base64,${read(QDATA).toString('base64')}`;
         const out: string[] = [];
         for (const p of legacy({ lib: () => '', hafs, ver: VER }))
-          out.push(`<script data-app>${inline(p.name, await small(p.name, p.code))}</script>`);
+          out.push(`<script type="text/plain" data-app data-part="${p.name}">${inline(p.name, await small(p.name, p.code))}</script>`);
         /* المكتبات كتل نصية لا تُنفَّذ عند الفتح، ينفّذها Libs.load عند أول حاجة */
         for (const k of Object.keys(LIBS))
           out.push(`<script type="text/plain" data-app id="lib-${k}">${inline(k, await libCode(k))}</script>`);
@@ -227,7 +235,9 @@ export function muin(mode: Mode): Plugin {
           html = html.replace(tc, tc + '\n' + SITE_HEAD);
         }
         if (serve) {
-          const dev = LEGACY.map(n => `<script data-app src="${DEV}${n}.js"></script>`).join('\n');
+          const dev = LEGACY.map(
+            n => `<script type="text/plain" data-app data-part="${n}" data-src="${DEV}${n}.js"></script>`
+          ).join('\n');
           html = html.replace('</body>', () => dev + '\n</body>');
         }
         return html;
@@ -276,9 +286,10 @@ export function muin(mode: Mode): Plugin {
       const page = bundle['index.html'];
       if (!page || page.type !== 'asset') throw new Error('index.html missing from bundle');
       let html = String(page.source);
-      /* الأقسام القديمة في آخر الصفحة كما كانت، فتُنفَّذ قبل الوحدات الحديثة (المؤجلة بطبعها) */
-      if (!html.includes('</body>')) throw new Error('</body> missing');
+      /* الأقسام القديمة في آخر الصفحة كتلًا، يشغّلها src/data/boot.ts بعد أن يجهز مخزن البيانات */
+      if (!html.includes('</body>') || !html.includes('</head>')) throw new Error('</body> or </head> missing');
       html = html.replace('</body>', () => tags + '\n</body>');
+      if (head) html = html.replace('</head>', () => head + '\n</head>');
       if (mode === 'portable') {
         /* أجزاء التطبيق تُعلَّم، فيعرف زر «نزّل نسخة من التطبيق» ما يحفظه مما أضافته صفحة تستضيفه */
         html = html

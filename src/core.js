@@ -154,7 +154,7 @@ document.getElementById('selfBtn').onclick = async () => {
       }, 60);
     };
   /* في الرابط المثبت أجزاء التطبيق ملفات مستقلة، فتُنزَّل نسخة الملف الواحد التي بجانبها */
-  if (document.querySelector('script[data-app][src]')) {
+  if (document.querySelector('script[data-part][data-src]')) {
     let blob = null;
     tell('جارٍ تجهيز نسخة التطبيق…');
     try {
@@ -169,11 +169,8 @@ document.getElementById('selfBtn').onclick = async () => {
     tell(Files.say(r, name) + (r === 'saved' || r === 'downloaded' ? ' افتحه بالمتصفح متى شئت.' : ''));
     return;
   }
+  /* __SELF: الصفحة كما وصلت قبل أن يُشغَّل أي جزء منها (src/data/boot.ts)، وفيها الأجزاء كلها نصوصًا */
   const d = new DOMParser().parseFromString(window.__SELF, 'text/html');
-  /* __SELF يُلتقط قبل أن يصل المتصفح إلى أجزاء التطبيق التي بعده، فتُضاف هنا من الصفحة نفسها بترتيبها */
-  const live = [...document.querySelectorAll('script[data-app]')],
-    have = d.querySelectorAll('script[data-app]').length;
-  live.slice(have).forEach(x => d.body.appendChild(d.importNode(x, true)));
   d.querySelectorAll('script:not([data-app]),link,iframe,style:not([data-app])').forEach(n => n.remove());
   d.querySelectorAll('head>*').forEach(n => {
     if (!/^(META|TITLE|STYLE)$/.test(n.tagName) && !(n.tagName === 'SCRIPT' && n.hasAttribute('data-app'))) n.remove();
@@ -186,80 +183,28 @@ document.getElementById('selfBtn').onclick = async () => {
   tell(Files.say(r, name) + (r === 'saved' || r === 'downloaded' ? ' افتحه بالمتصفح متى شئت.' : ''));
 };
 
-/* ---------- الحفظ في المتصفح: لا يفشل بصمت ----------
-   كل حفظ يمر من هنا، فإن امتلأت ذاكرة الحفظ أو منع المتصفح الحفظ قيل ذلك للمعلّم مرة كل دقيقة على الأكثر،
-   وإذا عاد الحفظ يعمل بعد ذلك قيل له إن آخر تعديل حُفظ. */
-const Store = (() => {
-  const bad = new Set();
-  let said = 0;
-  /* أضيق حد معروف في المتصفحات: ٥ ميغابايت، والحرف يُعدّ بايتين */
-  const LIMIT = 5 * 1048576;
-  const say = m => {
-    const s = document.getElementById('status');
-    if (!s) return;
-    s.textContent = '';
-    setTimeout(() => {
-      s.textContent = m;
-    }, 60);
-  };
-  const full = e =>
-    !!e &&
-    (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
-  function set(k, v, what) {
-    try {
-      localStorage.setItem(k, v);
-    } catch (e) {
-      bad.add(k);
-      const now = Date.now();
-      if (now - said > 60000) {
-        said = now;
-        say(
-          'تعذّر حفظ ' +
-            (what || 'التعديل') +
-            (full(e)
-              ? ': ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.'
-              : ': المتصفح لا يسمح للتطبيق بالحفظ الآن.')
-        );
-      }
-      return false;
-    }
-    if (bad.delete(k) && !bad.size) {
-      said = 0;
-      say('عاد الحفظ يعمل، وحُفظ آخر تعديل.');
-    }
-    return true;
-  }
-  /* ما في مخزن النصوص الآن بالبايت */
-  function used() {
-    let n = 0;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        n += (k.length + (localStorage.getItem(k) || '').length) * 2;
-      }
-    } catch (e) {}
-    return n;
-  }
-  return { set, used, LIMIT, full };
-})();
+/* ---------- الحفظ ----------
+   Store وMedia من مخزن البيانات (src/data/store.ts): يُفتح ويُملأ قبل أن تُشغَّل الأقسام، فالقراءة فورية،
+   وكل حفظ لا يفشل بصمت. */
 
 /* ---------- مظهر التطبيق ---------- */
 (() => {
   const k = 'muin-apptheme';
-  let v = 'auto';
-  try {
-    v = localStorage.getItem(k) || 'auto';
-  } catch (e) {}
   const apply = v => {
+    if (v !== 'light' && v !== 'dark') v = 'auto';
     if (v === 'auto') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = v;
+    const r = document.querySelector(`input[name=apptheme][value=${v}]`);
+    if (r) r.checked = true;
   };
-  apply(v);
-  const r = document.querySelector(`input[name=apptheme][value=${v}]`);
-  if (r) r.checked = true;
+  apply(Store.get(k) || 'auto');
   document.getElementById('appTheme').addEventListener('change', e => {
     apply(e.target.value);
     Store.set(k, e.target.value, 'مظهر التطبيق');
+  });
+  /* غيّره في نافذة أخرى */
+  Store.on(c => {
+    if (c.keys.includes(k)) apply(Store.get(k) || 'auto');
   });
 })();
 
@@ -277,31 +222,45 @@ const Store = (() => {
 /* ---------- هويتي: اسم المعلّم والحلقة (مشتركان مع التصميم)، والشعار والتوقيع ---------- */
 const Ident = (() => {
   const K = 'muin-id',
-    imgs = {};
+    imgs = {},
+    urls = {};
   let o = {};
-  try {
-    o = JSON.parse(localStorage.getItem(K) || '{}') || {};
-  } catch (e) {
-    o = {};
-  }
-  const el = id => document.getElementById(id);
-  function load(k) {
-    const d = o[k] && localStorage.getItem(K + '-' + k);
-    if (!d) {
-      delete imgs[k];
-      return Promise.resolve();
+  const read = () => {
+    try {
+      o = JSON.parse(Store.get(K) || '{}') || {};
+    } catch (e) {
+      o = {};
     }
-    return new Promise(ok => {
+  };
+  read();
+  const el = id => document.getElementById(id);
+  /* الشعار والتوقيع صورتان في مخزن الوسائط: ident-logo وident-sig */
+  const mid = k => 'ident-' + k;
+  function unload(k) {
+    delete imgs[k];
+    if (urls[k]) URL.revokeObjectURL(urls[k]);
+    delete urls[k];
+  }
+  async function load(k) {
+    const m = o[k] ? await Media.get(mid(k)) : null;
+    /* حين يحفظ التطبيق كما كان قبل الإصدار (وضع local) قد تكون الصورة نصًّا: muin-id-logo */
+    const d = !m && o[k] && Store.mode !== 'idb' ? Store.get(K + '-' + k) : null;
+    if (!(m && m.blob) && !d) return unload(k);
+    const u = m && m.blob ? URL.createObjectURL(m.blob) : d;
+    await new Promise(ok => {
       const im = new Image();
       im.onload = () => {
+        unload(k);
         imgs[k] = im;
+        if (u !== d) urls[k] = u;
         ok();
       };
       im.onerror = () => {
-        delete imgs[k];
+        if (u !== d) URL.revokeObjectURL(u);
+        unload(k);
         ok();
       };
-      im.src = d;
+      im.src = u;
     });
   }
   const ready = Promise.all([load('logo'), load('sig')]);
@@ -309,7 +268,16 @@ const Ident = (() => {
   function store() {
     Store.set(K, JSON.stringify(o), 'هويتك');
   }
-  /* الصورة تُصغَّر وتُحفظ داخل المتصفح (PNG لتبقى الخلفية الشفافة) */
+  /* عُدّلت الهوية في نافذة أخرى */
+  Store.on(async c => {
+    const t = c.keys.includes(K),
+      im = ['logo', 'sig'].filter(k => c.media.includes(mid(k)));
+    if (!t && !im.length) return;
+    if (t) read();
+    await Promise.all((t ? ['logo', 'sig'] : im).map(load));
+    fire();
+  });
+  /* الصورة تُصغَّر وتُحفظ صورةً في مخزن الوسائط (PNG لتبقى الخلفية الشفافة) */
   async function setImg(k, file) {
     let bm;
     try {
@@ -323,11 +291,14 @@ const Ident = (() => {
     c.width = Math.max(1, Math.round(bm.width * sc));
     c.height = Math.max(1, Math.round(bm.height * sc));
     c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-    const d = c.toDataURL('image/png');
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+    if (!blob) throw new Error('bad');
     try {
-      localStorage.setItem(K + '-' + k, d);
+      await Media.put(mid(k), { blob, name: file.name || 'صورة', type: 'image/png' });
     } catch (e) {
-      throw new Error('space');
+      const er = new Error('space');
+      er.why = Media.why(e);
+      throw er;
     }
     o[k] = file.name || 'صورة';
     store();
@@ -337,10 +308,9 @@ const Ident = (() => {
   }
   function rmImg(k) {
     delete o[k];
-    try {
-      localStorage.removeItem(K + '-' + k);
-    } catch (e) {}
-    delete imgs[k];
+    Media.drop([mid(k)]);
+    Store.remove(K + '-' + k);
+    unload(k);
     store();
     fire();
   }

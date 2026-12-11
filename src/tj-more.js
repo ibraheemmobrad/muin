@@ -507,7 +507,7 @@ setTimeout(
     } catch (x) {
       announce(
         x.message === 'space'
-          ? 'لا توجد مساحة كافية لحفظ الصورة، اختر صورة أصغر.'
+          ? 'تعذّر حفظ ' + nm + ': ' + (x.why || 'لا توجد مساحة كافية.')
           : 'تعذّرت قراءة الصورة، اختر صورة أخرى (PNG أو JPG).'
       );
     }
@@ -560,13 +560,17 @@ let SER = null;
 const serAll = () => {
   if (!SER) {
     try {
-      SER = JSON.parse(localStorage.getItem(SERK) || '[]');
+      SER = JSON.parse(Store.get(SERK) || '[]');
     } catch (e) {
       SER = [];
     }
   }
   return SER;
 };
+/* عُدّلت السلاسل في نافذة أخرى: تُقرأ من جديد عند الحاجة */
+Store.on(c => {
+  if (c.keys.includes(SERK)) SER = null;
+});
 const serGet = id => serAll().find(x => x.id === id) || null;
 function serStore() {
   Store.set(SERK, JSON.stringify(SER), 'السلسلة');
@@ -823,12 +827,7 @@ function serMake(kind) {
     sfx: true,
     slides
   };
-  try {
-    localStorage.setItem(lkey(L2.id), JSON.stringify(L2));
-  } catch (e) {
-    announce('لا توجد مساحة كافية.');
-    return;
-  }
+  if (!Store.set(lkey(L2.id), JSON.stringify(L2), 'الدرس')) return;
   lib.list.push({ id: L2.id, name: L2.name, n: slides.length, world: L2.world, upd: Date.now() });
   writeIdx();
   syncLessons();

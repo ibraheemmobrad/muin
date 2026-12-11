@@ -1,0 +1,87 @@
+// بدء التطبيق: يُفتح مخزن البيانات (ويُنقل ما في localStorage أول مرة) وتُملأ الذاكرة منه،
+// ثم تُشغَّل أقسام التطبيق القديمة بترتيبها، فتجد بياناتها جاهزة تقرؤها فورًا كما كانت تقرأ localStorage.
+//
+// الأقسام في الصفحة كتل لا تُنفَّذ بنفسها: <script type="text/plain" data-part="…">
+//   في الرابط المثبت: data-src رابط ملف القسم، فيُحمَّل سكربتًا عاديًا (async=false يحفظ الترتيب).
+//   في الملف الواحد: نص القسم داخل الكتلة، فيُنفَّذ سكربتًا عاديًا من نصه.
+// كل قسم سكربت مستقل كما كان: خطأ في قسم لا يوقف ما بعده.
+import { openData, message, type Opened } from './open';
+import { Store, Media, st } from './store';
+import { MIRROR } from './kinds';
+import { say, sayWhenReady } from './say';
+
+declare global {
+  interface Window {
+    Store: typeof Store;
+    Media: typeof Media;
+    /** نص الصفحة كما وصلت، قبل أن يغيّرها شيء: منه تُصنع «نسخة من التطبيق» في الملف الواحد */
+    __SELF?: string;
+    /** نتيجة فتح المخزن (للاختبارات وصفحة النسخ الاحتياطي) */
+    __data?: Opened;
+  }
+}
+
+/** مظهر التطبيق من أول لحظة (نسخة منه تبقى في localStorage لهذا) */
+function earlyTheme() {
+  try {
+    const v = localStorage.getItem([...MIRROR][0]);
+    if (v === 'dark' || v === 'light') document.documentElement.dataset.theme = v;
+  } catch {
+    /* المظهر التلقائي */
+  }
+}
+
+/** يشغّل الأقسام بترتيبها، ويكتمل بعد آخرها */
+function runParts(): Promise<void> {
+  const parts = [...document.querySelectorAll<HTMLScriptElement>('script[type="text/plain"][data-part]')];
+  return new Promise(ok => {
+    let left = 0;
+    const one = () => {
+      if (--left <= 0) ok();
+    };
+    for (const p of parts) {
+      const s = document.createElement('script');
+      const src = p.dataset.src;
+      if (src) {
+        left++;
+        s.async = false;
+        s.src = src;
+        s.onload = one;
+        s.onerror = () => {
+          say('تعذّر تحميل جزء من التطبيق (' + p.dataset.part + '). تأكد من اتصالك بالإنترنت ثم أعد فتح التطبيق.');
+          one();
+        };
+        p.after(s);
+      } else {
+        s.textContent = p.textContent;
+        /* يُنفَّذ القسم لحظة إضافته، ثم يُرفع نصه المكرر من الصفحة */
+        p.after(s);
+        s.remove();
+      }
+    }
+    if (!left) ok();
+  });
+}
+
+export async function boot() {
+  /* الملف الواحد: تُحفظ الصفحة كما وصلت (فيها الأقسام والمكتبات نصوصًا) */
+  if (document.querySelector('script[data-part]:not([data-src])'))
+    window.__SELF = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  earlyTheme();
+  let o: Opened;
+  try {
+    o = await openData();
+  } catch {
+    st.mode = 'memory';
+    o = { mode: 'memory', problem: 'open' };
+  }
+  window.__data = o;
+  window.Store = Store;
+  window.Media = Media;
+  await runParts();
+  const m = message(o);
+  if (m) {
+    if (o.problem === 'blocked') say(m);
+    else sayWhenReady(m);
+  }
+}

@@ -4,27 +4,11 @@ const REL = (() => {
   /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
   const VER = /*VER*/ { v: '1.0', b: 'dev', date: '', site: '' };
   const el = id => document.getElementById(id);
+  /* مخزن البيانات (src/data/store.ts) */
   const ls = {
-    get: k => {
-      try {
-        return localStorage.getItem(k);
-      } catch (e) {
-        return null;
-      }
-    },
-    set: (k, v) => {
-      try {
-        localStorage.setItem(k, v);
-        return true;
-      } catch (e) {
-        return false;
-      }
-    },
-    del: k => {
-      try {
-        localStorage.removeItem(k);
-      } catch (e) {}
-    }
+    get: k => Store.get(k),
+    set: (k, v) => Store.set(k, v),
+    del: k => Store.remove(k)
   };
   const J = s => {
     try {
@@ -35,6 +19,27 @@ const REL = (() => {
   };
   /* بيانات التطبيق في التخزين: مفاتيح مُعين والتجويد، دون مفاتيح النسخ الاحتياطي نفسها */
   const OURS = k => /^(muin-|ts-)/.test(k) && !/^muin-bk-/.test(k);
+  /* الشعار والتوقيع: صورتان في مخزن الوسائط، وفي النسخة الاحتياطية نصّان (data URL) كما كانا، فتُستعاد في كل إصدار */
+  const IMG = { 'muin-id-logo': 'ident-logo', 'muin-id-sig': 'ident-sig' };
+  const dataUrl = b =>
+    new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.onerror = () => no(r.error);
+      r.readAsDataURL(b);
+    });
+  const blobOf = u => {
+    const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(u || '');
+    if (!m || !m[2]) return null;
+    try {
+      const bin = atob(m[3]),
+        a = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      return new Blob([a], { type: m[1] || 'image/png' });
+    } catch (e) {
+      return null;
+    }
+  };
   const LKEY = /^ts-lesson-(?!v1$)/,
     PKEY = /^muin-plan-/,
     PIDX = 'muin-plans',
@@ -75,14 +80,7 @@ const REL = (() => {
 
   /* ---------- ما في التطبيق الآن ---------- */
   function keys() {
-    const a = [];
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && OURS(k)) a.push(k);
-      }
-    } catch (e) {}
-    return a;
+    return Store.keys().filter(OURS);
   }
   function refs(lessonJsons, fxJson) {
     const ids = new Set();
@@ -129,6 +127,10 @@ const REL = (() => {
       const st = stats(),
         store = {};
       st.ks.forEach(k => (store[k] = ls.get(k)));
+      for (const [k, id] of Object.entries(IMG)) {
+        const m = await Media.get(id);
+        if (m && m.blob) store[k] = await dataUrl(m.blob);
+      }
       const z = (await Libs.load('jszip'), new JSZip());
       let n = 0,
         miss = 0,
@@ -248,41 +250,36 @@ const REL = (() => {
       return;
     }
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
+    if (Store.mode === 'memory') {
+      announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
+      return;
+    }
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
     window.__restoring = true;
     try {
-      /* ١) الوسائط أولًا */
-      let mOk = 0,
-        mFail = 0;
-      if (mode === 'replace') await DB.clear();
+      /* ١) كل ما في الملف يُقرأ أولًا، ولا يتغير شيء قبل أن يجهز كله */
+      const med = {};
       for (const p of media) {
         const id = p.slice(6);
         const mf = z.file(p + '.json'),
           m2 = mf ? J(await mf.async('string')) || {} : {};
         const blob = new Blob([await z.file(p).async('arraybuffer')], { type: m2.type || '' });
-        try {
-          if (!DB.db) throw 0;
-          await DB.tx('readwrite', s => s.put({ blob, name: m2.name || id, type: m2.type || '' }, id));
-          mOk++;
-        } catch (e) {
-          mFail++;
-        }
+        med[id] = { blob, name: m2.name || id, type: m2.type || '' };
       }
-      /* ٢) الدروس والإعدادات */
+      /* ٢) الدروس والإعدادات: kv هو ما سيُكتب (null حذف)، وcur يقرأ ما سيكون بعد الكتابة */
+      const kv = {},
+        cur = k => (k in kv ? kv[k] : ls.get(k)),
+        put = (k, v) => (kv[k] = v);
       const rep = { added: 0, updated: 0, kept: 0 };
-      let wFail = 0;
-      const put = (k, v) => {
-        if (!ls.set(k, v)) wFail++;
-      };
       if (mode === 'replace') {
-        keys().forEach(k => ls.del(k));
+        keys().forEach(k => put(k, null));
         for (const [k, v] of Object.entries(store)) if (OURS(k) && typeof v === 'string') put(k, v);
         rep.added = Object.keys(store).filter(k => LKEY.test(k)).length;
       } else {
-        const loc = J(ls.get(IDX)) || { cur: null, list: [] },
+        const loc = J(cur(IDX)) || { cur: null, list: [] },
           bk = J(store[IDX]) || { cur: null, list: [] };
         loc.list = loc.list || [];
         const byId = new Map(loc.list.map(m => [m.id, m]));
@@ -290,7 +287,7 @@ const REL = (() => {
           const k = lkey(m.id);
           if (typeof store[k] !== 'string') continue;
           const l = byId.get(m.id);
-          if (!l || ls.get(k) == null) {
+          if (!l || cur(k) == null) {
             put(k, store[k]);
             if (l) Object.assign(l, m);
             else {
@@ -309,7 +306,7 @@ const REL = (() => {
         /* الخطط والاختبارات: تُدمج القائمتان، والأحدث يغلب */
         const mergeIdx = (IK, pre, ad, up) => {
           if (!store[IK]) return;
-          const lp = J(ls.get(IK)) || { cur: null, list: [] },
+          const lp = J(cur(IK)) || { cur: null, list: [] },
             bp = J(store[IK]) || { cur: null, list: [] };
           lp.list = lp.list || [];
           const by = new Map(lp.list.map(m => [m.id, m]));
@@ -317,7 +314,7 @@ const REL = (() => {
             const k = pre + m.id;
             if (typeof store[k] !== 'string') continue;
             const l = by.get(m.id);
-            if (!l || ls.get(k) == null) {
+            if (!l || cur(k) == null) {
               put(k, store[k]);
               if (l) Object.assign(l, m);
               else {
@@ -338,16 +335,16 @@ const REL = (() => {
         mergeIdx(EIDX, 'muin-exam-', 'eadd', 'eupd');
         /* الهوية: يُكمَل الناقص فقط */
         if (store['muin-id']) {
-          const a = J(ls.get('muin-id')) || {},
+          const a = J(cur('muin-id')) || {},
             b = J(store['muin-id']) || {};
           for (const k in b) if (a[k] == null || a[k] === '') a[k] = b[k];
           put('muin-id', JSON.stringify(a));
         }
-        for (const k of ['muin-id-logo', 'muin-id-sig'])
-          if (typeof store[k] === 'string' && ls.get(k) == null) put(k, store[k]);
+        for (const k of Object.keys(IMG))
+          if (typeof store[k] === 'string' && cur(k) == null && !(await Media.get(IMG[k]))) put(k, store[k]);
         /* السلاسل: تُضاف الناقصة. والمؤثرات: تُكمَل أصواتك الخاصة الناقصة */
         if (store['ts-series']) {
-          const a = J(ls.get('ts-series')) || [],
+          const a = J(cur('ts-series')) || [],
             b = J(store['ts-series']) || [],
             have = new Set(a.map(x => x && x.id));
           b.forEach(x => {
@@ -356,7 +353,7 @@ const REL = (() => {
           put('ts-series', JSON.stringify(a));
         }
         if (store['ts-fx']) {
-          const a = J(ls.get('ts-fx')),
+          const a = J(cur('ts-fx')),
             b = J(store['ts-fx']) || {};
           if (!a) put('ts-fx', store['ts-fx']);
           else {
@@ -367,7 +364,7 @@ const REL = (() => {
         }
         /* اسمك واسم حلقتك في التصميم: يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي) */
         if (typeof store['muin-v1'] === 'string') {
-          const a = J(ls.get('muin-v1')),
+          const a = J(cur('muin-v1')),
             b = J(store['muin-v1']) || {};
           if (!a) put('muin-v1', store['muin-v1']);
           else {
@@ -388,10 +385,23 @@ const REL = (() => {
             typeof v !== 'string'
           )
             continue;
-          if (ls.get(k) == null) put(k, v);
+          if (cur(k) == null) put(k, v);
         }
       }
-      if ((meta.created || 0) > lastBk()) ls.set('muin-bk-last', String(meta.created));
+      if ((meta.created || 0) > lastBk()) put('muin-bk-last', String(meta.created));
+      /* الشعار والتوقيع صورتان في مخزن الوسائط (إلا إن كان التطبيق يحفظ كما كان قبل الإصدار) */
+      if (Store.mode === 'idb')
+        for (const [k, id] of Object.entries(IMG)) {
+          if (!(k in kv)) continue;
+          const b = kv[k] && blobOf(kv[k]);
+          if (b) {
+            med[id] = { blob: b, name: (J(cur('muin-id')) || {})[k.slice(8)] || 'صورة', type: b.type };
+            delete kv[k];
+          } else if (kv[k] == null) delete kv[k];
+        }
+      /* ٣) يُكتب كل شيء في معاملة واحدة: إن تعذّر شيء لم يتغير شيء */
+      const fails = await Store.commit({ kv, media: med, clearMedia: mode === 'replace' });
+      const nMed = Object.keys(med).filter(id => !Object.values(IMG).includes(id)).length;
       const parts = [];
       if (rep.added) parts.push('أُضيف ' + nLessons(rep.added));
       if (rep.updated) parts.push('حُدّث ' + nLessons(rep.updated) + ' إلى نسخته الأحدث');
@@ -400,22 +410,72 @@ const REL = (() => {
       if (rep.pupd) parts.push('حُدّثت ' + nPlansR(rep.pupd) + ' إلى نسختها الأحدث');
       if (rep.eadd) parts.push('أُضيف ' + nExamsR(rep.eadd));
       if (rep.eupd) parts.push('حُدّث ' + nExamsR(rep.eupd) + ' إلى نسخته الأحدث');
-      let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات'}، و${nMedia(mOk)}.`;
-      if (mFail || wFail)
-        msg += ` تعذّر حفظ ${cnt(mFail + wFail, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
+      let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات'}، و${nMedia(nMed)}.`;
+      if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
+      await Store.flush();
       location.reload();
     } catch (e) {
       window.__exp = false;
       window.__restoring = false;
       bs.forEach(b => (b.disabled = false));
-      announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.');
+      announce('تعذّرت الاستعادة، ولم يتغير شيء من بياناتك. ' + Media.why(e));
     }
   }
 
   /* ---------- التذكير وحماية البيانات ---------- */
   /* ذاكرة النصوص إذا قاربت الامتلاء تسبق تذكير النسخة الاحتياطية، فالحفظ نفسه سيتوقف بعدها */
-  const textPct = () => Math.min(100, Math.round((Store.used() * 100) / Store.LIMIT));
+  /* المساحة: في المخزن الجديد ما يستعمله التطبيق مما يتيحه المتصفح له في الجهاز (يُقرأ من المتصفح ويُحفظ هنا)،
+     وحين يحفظ التطبيق كما كان قبل الإصدار: مخزن النصوص ذو الخمسة ميغابايت */
+  let est = null;
+  const GB = b => {
+    const n = b / 1073741824;
+    return AR(n < 10 ? String(Math.round(n * 10) / 10) : String(Math.round(n))).replace('.', '٫') + ' غيغابايت';
+  };
+  const size = b => (b >= 1073741824 ? GB(b) : MB(b));
+  const pctOf = (a, b) => (b ? Math.min(100, Math.round((a * 100) / b)) : 0);
+  const textPct = () =>
+    Store.mode === 'idb' ? (est ? pctOf(est.usage, est.quota) : 0) : pctOf(Store.used(), Store.LIMIT);
+  const pctAr = pc => (pc < 1 ? 'أقل من ١٪' : AR(pc) + '٪');
+  function meter() {
+    const t = el('bkText'),
+      u = el('bkUse');
+    if (!t) return;
+    const pc = textPct();
+    if (Store.mode === 'memory') {
+      t.textContent =
+        'هذا المتصفح لا يسمح للتطبيق بالحفظ: ما تصنعه يبقى حتى تغلق الصفحة، فاحفظ نسخة احتياطية قبل الإغلاق.';
+      if (u) u.textContent = '';
+    } else if (Store.mode === 'idb') {
+      t.textContent = est
+        ? 'مساحة الحفظ: يستعمل التطبيق ' +
+          size(est.usage) +
+          ' من نحو ' +
+          size(est.quota) +
+          ' يتيحها له المتصفح على هذا الجهاز، أي ' +
+          pctAr(pc) +
+          '.' +
+          (pc >= 80 ? ' قاربت الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس والتسجيلات.' : '')
+        : 'مساحة الحفظ: لا يذكر هذا المتصفح المساحة المتاحة للتطبيق.';
+      if (u) u.textContent = '';
+    } else
+      t.textContent =
+        'مخزن النصوص (الدروس والخطط والاختبارات والتصميم): ' +
+        MB(Store.used()) +
+        ' من نحو ٥ ميغابايت، أي ' +
+        AR(pc) +
+        '٪.' +
+        (pc >= 80 ? ' قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.' : '');
+  }
+  /* تُقرأ المساحة من المتصفح ثم يُحدَّث العدّاد والتنبيه */
+  function measure() {
+    if (Store.mode !== 'idb') return;
+    Store.space().then(e => {
+      est = e;
+      meter();
+      remind();
+    });
+  }
   function remind() {
     const c = el('bkRemind');
     if (!c) return;
@@ -423,7 +483,9 @@ const REL = (() => {
     if (pc >= 85) {
       c.hidden = false;
       el('bkRemindTxt').textContent =
-        `امتلأت ذاكرة الحفظ في المتصفح بنحو ${AR(pc)}٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.`;
+        Store.mode === 'idb'
+          ? `امتلأت مساحة الحفظ المتاحة للتطبيق في جهازك بنحو ${AR(pc)}٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو التسجيلات، حتى لا يتوقف الحفظ.`
+          : `امتلأت ذاكرة الحفظ في المتصفح بنحو ${AR(pc)}٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.`;
       return;
     }
     const st = stats(),
@@ -444,16 +506,9 @@ const REL = (() => {
     const t = `عندك ${what(st.lessons, st.plans, st.exams)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
     if (el('bkStat')) el('bkStat').textContent = t;
     if (el('bkSub')) el('bkSub').textContent = last ? 'آخر نسخة ' + ago(last) : 'احفظ كل عملك في ملف واحد';
-    const pc = textPct();
-    if (el('bkText'))
-      el('bkText').textContent =
-        'مخزن النصوص (الدروس والخطط والاختبارات والتصميم): ' +
-        MB(Store.used()) +
-        ' من نحو ٥ ميغابايت، أي ' +
-        AR(pc) +
-        '٪.' +
-        (pc >= 80 ? ' قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.' : '');
+    meter();
     remind();
+    measure();
   }
   async function persistUI() {
     const t = el('bkPersistTxt'),
@@ -469,7 +524,7 @@ const REL = (() => {
         : 'قد يحذف المتصفح بيانات التطبيق إذا امتلأت ذاكرة الجهاز. اطلب الحماية، واحفظ نسخة احتياطية بانتظام.';
       b.hidden = !!p;
     }
-    if (S && S.estimate) {
+    if (Store.mode === 'local' && S && S.estimate) {
       const e = await S.estimate().catch(() => null);
       if (e && e.usage != null)
         el('bkUse').textContent = 'المساحة التي يستعملها التطبيق على هذا الجهاز: ' + MB(e.usage) + '.';
@@ -729,6 +784,7 @@ const REL = (() => {
     location.reload();
   };
   App.on('s-home', remind);
+  measure();
   App.on('s-more', () => {
     refresh();
     instUI();

@@ -309,7 +309,7 @@ await T('2.17 ملف الخطة: يُحفظ ويُفتح على جهاز جدي�
  await go(p,'p-file');await p.fill('#p-fname','');await p.waitForTimeout(600);pl=await plan(p);eq([pl.name,pl.autoName],['خطة التثبيت — الحزب (٥١)',true]);
  await hush(p);await p.click('#p-fDup');eq(await said(p,/^نُسخت/),'نُسخت الخطة، وأنت الآن في النسخة: خطة التثبيت — الحزب (٥١) (نسخة). غيّر مقررها من «املأ الصفوف تلقائيًا».');eq((await p.evaluate(()=>Plans.load().list)).length,2);
  const id=(await plan(p)).id;await go(p,'p-file');await hush(p);await p.click('#p-fDel');await said(p,/اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.textContent('#p-fDel'),'تأكيد: احذف الخطة نهائيًا');eq((await p.evaluate(()=>Plans.load().list)).length,2,'حُذفت من الضغطة الأولى');
- await hush(p);await p.click('#p-fDel');await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>localStorage.getItem('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
+ await hush(p);await p.click('#p-fDel');await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>Store.get('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
  noErr(p);await close(p)});
 await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، وآخر تعديل لا يضيع، و«تابع عملك» في الرئيسية يفتح آخر خطة، والقائمة تفتح أي خطة',async()=>{const p=await page();
  await mk(p,GM('الحزب ٥١'));await mk(p,GS('المستوى ٨'));await go(p,'p-head');await p.fill('#p-title','خطة مراجعة محمد');await p.reload();await ready(p);
@@ -320,12 +320,12 @@ await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، �
 await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const idA=(await plan(p)).id;await mk(p,GS('المستوى ٨'));const idB=(await plan(p)).id;
  await go(p,'s-backup');ok(/ وخطتان /.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));const d=await download(p,'#bkSave');
  const z=await JSZip.loadAsync(fs.readFileSync(d.f));const all=(await Promise.all(Object.keys(z.files).filter(n=>!z.files[n].dir&&/\.json$/.test(n)).map(n=>z.file(n).async('string')))).join('\n');ok(all.includes('muin-plan-'+idA)&&all.includes('muin-plan-'+idB),'الخطط ليست في النسخة');
- await p.evaluate(([a,b])=>{Plans.open(a);Plans.plan.title='عنوان أحدث';Plans.save();localStorage.removeItem('muin-plan-'+b);const i=JSON.parse(localStorage.getItem('muin-plans'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;localStorage.setItem('muin-plans',JSON.stringify(i))},[idA,idB]);
+ await p.evaluate(([a,b])=>{Plans.open(a);Plans.plan.title='عنوان أحدث';Plans.save();Store.remove('muin-plan-'+b);const i=JSON.parse(Store.get('muin-plans'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;Store.set('muin-plans',JSON.stringify(i));return Store.flush()},[idA,idB]);
  await p.reload();await ready(p);eq((await p.evaluate(()=>Plans.load().list)).length,1);
  await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',d.f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ وخطتان /.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
  await Promise.all([p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),p.click('#bkMerge')]);await ready(p);
  const msg=await said(p,/^اكتملت الاستعادة/);ok(/أُضيفت خطة واحدة/.test(msg)&&!/حُدّثت/.test(msg),msg);
- const r=await p.evaluate(([a,b])=>{const A=JSON.parse(localStorage.getItem('muin-plan-'+a)),B=JSON.parse(localStorage.getItem('muin-plan-'+b));return{n:Plans.load().list.length,ta:A&&A.title,tb:B&&B.title,rb:B&&B.rows.length}},[idA,idB]);
+ const r=await p.evaluate(([a,b])=>{const A=JSON.parse(Store.get('muin-plan-'+a)),B=JSON.parse(Store.get('muin-plan-'+b));return{n:Plans.load().list.length,ta:A&&A.title,tb:B&&B.title,rb:B&&B.rows.length}},[idA,idB]);
  eq(r,{n:2,ta:'عنوان أحدث',tb:'خطة المراجعة',rb:10});noErr(p);await close(p)});
 await T('2.20 التراجع حين لا شيء يُتراجع عنه، والدليل يشرح أول خطة، و«عن التطبيق» يذكر مصدر ترقيم الصفحات والأحزاب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');
  await hush(p);await p.click('#p-undo');eq(await said(p,/^لا شيء/),'لا شيء للتراجع عنه.');
