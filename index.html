@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-Dls7yBC4.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C3mhVu2G.css">
+  <script type="module" crossorigin src="./assets/index-B_dHWwok.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-ieGK70sN.css">
 <link rel="preload" as="script" href="./assets/libs-121b3281.js">
 <link rel="preload" as="script" href="./assets/core-8a5bd4b4.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
@@ -22,12 +22,12 @@
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
 <link rel="preload" as="script" href="./assets/tj-app-97999952.js">
 <link rel="preload" as="script" href="./assets/tj-more-1165ecdf.js">
-<link rel="preload" as="script" href="./assets/plans-core-5106b1bc.js">
+<link rel="preload" as="script" href="./assets/plans-core-6c55a767.js">
 <link rel="preload" as="script" href="./assets/plans-draw-edab0149.js">
-<link rel="preload" as="script" href="./assets/plans-76954d7d.js">
+<link rel="preload" as="script" href="./assets/plans-f284313f.js">
 <link rel="preload" as="script" href="./assets/exam-core-06dbe984.js">
 <link rel="preload" as="script" href="./assets/exam-7eb9e87b.js">
-<link rel="preload" as="script" href="./assets/release-dcf523ae.js">
+<link rel="preload" as="script" href="./assets/release-9343ff86.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -398,11 +398,21 @@
   <p class="hint" id="p-mSegsHint">كل مقطع في سطر، مثل: من الأحقاف ١ إلى الأحقاف ٢٠. تُحسب من المقرر تلقائيًا، ويمكنك تعديلها أو زيادتها أو إنقاصها.</p>
   <button type="button" class="alt" id="p-mReseg">احسب المقاطع من جديد</button>
   <fieldset class="opts two" id="p-mHalves"><legend>النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</legend><label class="opt"><input type="radio" name="phalf" value="less" checked> الأقل أولًا</label><label class="opt"><input type="radio" name="phalf" value="more-first"> الأكثر أولًا</label></fieldset>
-  <fieldset class="opts" id="p-mGrow" aria-describedby="p-mGrowHint"><legend>زيادة مقدار المراجعة مع كثرة المرور</legend><label class="opt"><input type="radio" name="pgrow" value="off"> بلا زيادة: مقطعان في كل درس مراجعة</label><label class="opt"><input type="radio" name="pgrow" value="gentle"> هادئة: ثلاثة مقاطع بعد ٦ مرات، وأربعة بعد ١٢</label><label class="opt"><input type="radio" name="pgrow" value="medium" checked> متوسطة: ثلاثة بعد ٤ مرات، وأربعة بعد ٨، وستة بعد ١٤</label><label class="opt"><input type="radio" name="pgrow" value="fast"> سريعة: ثلاثة بعد ٣ مرات، وأربعة بعد ٦، وستة بعد ١٠، وثمانية بعد ١٥</label></fieldset>
-  <p class="hint" id="p-mGrowHint">كل مرور ناجح يقوّي الحفظ ويسهّل القراءة، فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس. المقطع الجديد يبقى وحده دائمًا.</p>
-  <fieldset class="opts two" id="p-mGrowWhen"><legend>تُطبَّق الزيادة</legend><label class="opt"><input type="radio" name="pgwhen" value="long" checked> في الخطط الطويلة فقط: أكثر من ٨ مقاطع</label><label class="opt"><input type="radio" name="pgwhen" value="always"> في كل خطة</label></fieldset>
-  <label for="p-mCap">أكثر عدد من الصفحات في درس المراجعة</label><input type="text" id="p-mCap" value="20" inputmode="numeric" aria-describedby="p-mCapHint">
-  <p class="hint" id="p-mCapHint">لا يكبر درس المراجعة فوق هذا العدد، إلا مقطعين متجاورين كما في الطريقة الأصلية. اختيارك هنا يبقى للخطط القادمة.</p></div>
+  <h3 id="p-mGrowH">زيادة مقدار المراجعة مع كثرة المرور</h3>
+  <p class="hint">كل مرور ناجح يقوّي الحفظ ويسهّل القراءة، فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس. المقطع الجديد يبقى وحده دائمًا.</p>
+  <label for="p-mProf">ابدأ من إعدادات</label><select id="p-mProf"></select>
+  <h4 id="p-mRulesH">قواعد الزيادة</h4>
+  <p class="hint" id="p-mRulesHint">في كل قاعدة: بعد كم مرة يمر فيها الطالب على المقطع، وكم مقطعًا يراجع حينها في الدرس. قبل أول قاعدة يراجع مقطعين.</p>
+  <div id="p-mRules" role="group" aria-labelledby="p-mRulesH" aria-describedby="p-mRulesHint"></div>
+  <p class="hint" id="p-mRulesNone" hidden>لا قواعد: يبقى مقطعان في كل درس مراجعة.</p>
+  <button type="button" class="alt" id="p-mRuleAdd">أضف قاعدة</button>
+  <div class="grid2"><div><label for="p-mCap">أكثر صفحات درس المراجعة</label><input type="text" id="p-mCap" value="٢٠" inputmode="numeric" aria-describedby="p-mCapHint"></div>
+  <div><label for="p-mMin">تبدأ الزيادة من عدد المقاطع</label><input type="text" id="p-mMin" value="٩" inputmode="numeric" aria-describedby="p-mMinHint"></div></div>
+  <p class="hint" id="p-mCapHint">لا يكبر درس المراجعة فوق السقف، إلا مقطعين متجاورين كما في الطريقة الأصلية.</p>
+  <p class="hint" id="p-mMinHint">تُطبَّق القواعد إن كانت مقاطع الخطة بهذا العدد فأكثر: ١ لكل خطة، و٩ للخطط الطويلة فقط.</p>
+  <label for="p-mProfName">احفظ هذه الإعدادات باسم، مثل اسم الطالب</label><input type="text" id="p-mProfName" autocomplete="off">
+  <div class="grid2"><button type="button" class="alt" id="p-mProfSave">احفظ الإعدادات</button><button type="button" class="alt" id="p-mProfDel" disabled>احذف الإعدادات المختارة</button></div>
+  <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div>
  <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
   <fieldset class="opts two"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="end" checked> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label></fieldset>
   <label class="opt"><input type="checkbox" id="p-sSnap"> ابدأ الدرس من أول السورة إن كانت أقرب من نصف صفحة</label></div>
@@ -818,11 +828,11 @@
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
 <script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-97999952.js"></script>
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-1165ecdf.js"></script>
-<script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-5106b1bc.js"></script>
+<script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-6c55a767.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-edab0149.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-76954d7d.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-f284313f.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-06dbe984.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-7eb9e87b.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-dcf523ae.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-9343ff86.js"></script>
 </body>
 </html>
