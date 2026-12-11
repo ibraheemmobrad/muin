@@ -299,14 +299,16 @@ const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣،
  {name:'١٥ سؤالًا ما بعدها',line:'اختبار الجزء ٢٩، ١٥ سؤالًا ما بعدها'},{name:'بالعرض',line:'مسابقة منوعة جزء تبارك ١٢ سؤالًا',look:{orient:'landscape'}},
  {name:'مكتوب بعناوين وأسئلة حرة',text:'# القسم الأول\nاقرأ من الملك ١، ٤ كلمات، نصف صفحة\nبعد البقرة ٢٥٥\nقبل يس ٣٦\n# القسم الثاني\nسؤال: اذكر ثلاثة أحكام من أحكام النون الساكنة والتنوين مع مثال لكل حكم | الجواب: الإظهار والإدغام والإقلاب\nما السورة: الرحمن ١٤\nأول سورة الملك، ٣ آيات\nآخر سورة الحشر، صفحة'},
  {name:'طالب ونماذج',line:'اختبار الحزب ٥٣، ٦ أسئلة اقرأ وما قبلها، ٣ نماذج',info:[{k:'اسم الطالب',v:''},{k:'الدرجة',v:''},{k:'التاريخ',v:''}]}];
-async function qa(p,cases,keys){return p.evaluate(async([cases,keys])=>{const out=[];const inter=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2;
- for(const cs of cases){if(cs.line){const r=await Exams.create(cs.line);if(r.error)return'تعذّر «'+cs.line+'»: '+r.error}else{await Exams.create('اختبار الحزب ٥٣، ٣ أسئلة');const r=ExamCore.parseText(cs.text);ExamCore.fillW(r.qs,{blocks:[],scope:'quran'});Exams.exam.models[0].qs=r.qs;Exams.save()}
+/* بذرة ثابتة: الأسئلة نفسها في كل تشغيل، فلا تتغير النتيجة بالمصادفة */
+const SEED0=1;
+async function qa(p,cases,keys){return p.evaluate(async([cases,keys,SEED])=>{const out=[];const inter=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>2&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>2;
+ for(const cs of cases){if(cs.line){const r=await Exams.create(cs.line,{seed:SEED});if(r.error)return'تعذّر «'+cs.line+'»: '+r.error}else{await Exams.create('اختبار الحزب ٥٣، ٣ أسئلة',{seed:SEED});const r=ExamCore.parseText(cs.text);ExamCore.fillW(r.qs,{blocks:[],scope:'quran'});Exams.exam.models[0].qs=r.qs;Exams.save()}
   const x=Exams.exam;if(cs.info)x.info=cs.info;
   for(const id of keys){x.look=Object.assign({},x.look,{id},cs.look||{});const pl=Exams.toPlan(x,x.mi),r=await PlanDraw.render(pl),m=r.meta,c=m.content,s=m.s;
    const bx=m.boxes,ov=[];for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++)if(inter(bx[i],bx[j]))ov.push(bx[i].k+'×'+bx[j].k);
    const outB=bx.filter(b=>b.x0<c.x0-2||b.x1>c.x1+2||b.y0<c.y0-12*s||b.y1>c.foot+2).map(b=>b.k);
    out.push({cs:cs.name,id,n:m.look.n,w:PlanDraw.check(pl,m),ov,outB,pages:r.pages.length,sum:m.perPage.reduce((a,b)=>a+b,0),rows:pl.rows.length,rhcm:m.rh/(m.W/(m.W>m.H?29.7:21)),land:m.W>m.H,fs:m.fs/s,qf:pl.rows.filter(r=>r.qf).length,cols:m.cols.length})}}
- return out},[cases,keys])}
+ return out},[cases,keys,SEED0])}
 await T('3.1 كل هوية من الاثنتي عشرة في سبع أوراق (خمسة أسئلة، وربط بآيات طويلة، ومسابقة منوعة، وخمسة عشر سؤالًا، وبالعرض، وأسئلة حرة بعناوين، ونماذج بسطور رأس): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا سؤال ضائع، وصفحة واحدة، وخط مقروء',async()=>{const p=await page();
  const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
@@ -326,4 +328,12 @@ await T('3.3 النص الطويل لا يخرج عن خانته دون تنبي
  await p.evaluate(()=>{Exams.exam.models[0].qs[1]={t:'free',q:'اشرح '.repeat(200),a:''};Exams.save()});await go(p,'e-hub');await hush(p);await p.click('#e-descBtn');const d=await said(p,/^صفحة واحدة/);
  ok(/أعمدته من اليمين: م، السؤال، النص، الموضع، إلى، الدرجة، ملاحظات/.test(d)||/أعمدته من اليمين: م، /.test(d),d.slice(0,400));ok(/تنبيهات: .*نص السؤال ٢ في عمود «النص» أطول من خانته/.test(d),d.slice(-300));
  await p.evaluate(()=>{Exams.exam.models[0].qs.splice(1,1);Exams.save()});await go(p,'e-hub');await hush(p);await p.click('#e-descBtn');ok(/الفحص سليم/.test(await said(p,/^صفحة واحدة/)),await p.textContent('#status'));noErr(p);await close(p)});
+
+await T('3.4 مسابقة تجتمع فيها أسئلة طويلة مصادفةً: تُصنع ثانيةً ببذرة مشتقة فيبقى خط الجدول مقروءًا (٢٦ فأكثر) دون تنبيه، والبذرة نفسها تصنع الاختبار نفسه',async()=>{
+ const run=async seed=>{const p=await page();const r=await p.evaluate(async seed=>{const L='مسابقة منوعة جزء عم ١٢ سؤالًا';const res=await Exams.create(L,{seed});if(res.error)return res.error;
+  const x=Exams.exam,pl=Exams.toPlan(x,x.mi),rr=await PlanDraw.render(pl);return{used:x.gen.seed,fs:rr.meta.fs/rr.meta.s,pages:rr.pages.length,w:PlanDraw.check(pl,rr.meta),qs:JSON.stringify(x.models.map(m=>m.qs))}},seed);noErr(p);await close(p);return r};
+ /* البذرة ٢ تصنع أول مرة ورقة خطها أصغر من ٢٦ بالهوية التلقائية (قيس قبل الإصلاح وبعده) */
+ const a=await run(2);ok(typeof a==='object',a);eq(a.used,(2+0x9e3779b9)>>>0,'البذرة المشتقة الأولى');ok(a.fs>=26,'الخط '+a.fs.toFixed(1));eq(a.pages,1);ok(!a.w.some(t=>/خط الجدول صغير/.test(t)),a.w.join(' | '));
+ const b=await run(2);eq(b.qs,a.qs,'البذرة نفسها تصنع الأسئلة نفسها');eq(b.used,a.used);
+ const c=await run(1);eq(c.used,1,'ورقة مقروءة من أول مرة لا تُعاد');ok(c.fs>=26)});
 };

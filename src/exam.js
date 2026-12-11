@@ -458,9 +458,11 @@
       sp
     };
   }
-  function runGen(x, g, mode) {
+  /** seed: بذرة بعينها بدل العشوائية (لإعادة الصنع ببذرة مشتقة) */
+  function runGen(x, g, mode, seed) {
     const s = specOf(g);
     if (s.error) return s;
+    if (seed != null) s.spec.seed = seed;
     const o = { used: g.avoid !== false ? usedOther(x.id) : new Set() };
     if (mode === 'append') o.base = x.models.map(m => m.qs);
     const r = E.generate(s.spec, o);
@@ -496,7 +498,7 @@
     x.units = parts.length === 1 ? P.portion(parts[0].text).units || [] : [];
     const lv = parts.length === 1 && parts[0].level ? parts[0].level : null;
     if (lv) x.level = lv;
-    x.gen = Object.assign({}, g, { text: partsTxt(parts), types: sp.types, models: Mn });
+    x.gen = Object.assign({}, g, { text: partsTxt(parts), types: sp.types, models: Mn, seed: sp.seed });
   }
   function sumGen(r) {
     const n = r.res.models[0].length,
@@ -509,8 +511,32 @@
     );
   }
 
+  /* قد تجتمع أسئلة طويلة مصادفةً فيصغر خط الجدول عن المقروء لتبقى الورقة صفحة واحدة (نحو ورقة من عشرين في مسابقة
+     جزء عمّ باثني عشر سؤالًا). فتُصنع ثانيةً ببذرة مشتقة من الأولى، فتبقى النتيجة قابلة للإعادة، حتى أربع مرات،
+     ويبقى أوسعها خطًا. يُقاس بهوية الورقة نفسها */
+  const LEGIBLE = 26;
+  async function legible(x, g, r) {
+    const size = async () => {
+      const m = (await PlanDraw.render(toPlan(x, 0))).meta;
+      return m.fs / m.s;
+    };
+    let best = { r, fs: await size() },
+      last = r;
+    for (let i = 1; i < 5 && best.fs < LEGIBLE; i++) {
+      const r2 = runGen(x, g, 'replace', (r.spec.seed + i * 0x9e3779b9) >>> 0);
+      if (r2.error) break;
+      applyGen(x, g, r2, 'replace');
+      last = r2;
+      const fs = await size();
+      if (fs > best.fs) best = { r: r2, fs };
+    }
+    if (best.r !== last) applyGen(x, g, best.r, 'replace');
+    return best.r;
+  }
+
   /* سطر واحد يصنع الاختبار */
-  async function createFrom(line) {
+  /** o.seed: بذرة بعينها فيُصنع الاختبار نفسه كل مرة */
+  async function createFrom(line, o = {}) {
     await E.init();
     const q = E.parseQuick(line);
     if (q.error) return { error: q.error };
@@ -525,9 +551,10 @@
       models: sp.models || 1,
       text: partsTxt(sp.parts)
     });
-    const r = runGen(x, g, 'replace');
-    if (r.error) return r;
-    applyGen(x, g, r, 'replace');
+    const r0 = runGen(x, g, 'replace', o.seed);
+    if (r0.error) return r0;
+    applyGen(x, g, r0, 'replace');
+    const r = await legible(x, g, r0);
     flush();
     ex = x;
     undo = [];

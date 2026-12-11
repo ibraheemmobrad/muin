@@ -5,7 +5,9 @@ const ROOT=path.resolve(__dirname,'..'),{FILE}=require('./lib'),FX=path.join(__d
 const {ExamCore:E,PlanCore:P,QAR}=require('./exam-node.js');
 fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 const results=[];let browser;const t0=Date.now();
-async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,600)])}process.stdout.write('.')}
+/* ONLY=3. مثلًا: تُشغَّل الاختبارات التي تبدأ أسماؤها به وحدها، ولا يُكتب ملف النتائج */
+const ONLY=process.env.ONLY;
+async function T(name,fn){if(ONLY&&!name.startsWith(ONLY))return;try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,600)])}process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(typeof m==='string'?m:JSON.stringify(m))};
 const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),(m?m+': ':'')+JSON.stringify(a)+' ≠ '+JSON.stringify(b));
 const AR=n=>String(n).replace(/\d/g,x=>'٠١٢٣٤٥٦٧٨٩'[x]);
@@ -132,4 +134,4 @@ await require('./exam-ui.js')({T,ok,eq,AR,E,P,FILE,FX,browser,audit});
 await browser.close();report()})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});
 function report(){const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
  const md='# نتائج اختبارات الاختبارات والمسابقات\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
- fs.writeFileSync(require('./lib').results('exam'),md);console.log('\n'+md);process.exit(fail?1:0)}
+ if(!ONLY)fs.writeFileSync(require('./lib').results('exam'),md);console.log('\n'+md);process.exit(fail?1:0)}
