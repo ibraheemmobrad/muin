@@ -278,6 +278,14 @@ await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المس
   const r=await q.evaluate(async G=>{await Q.load();await Libs.load('jszip','jspdf');return{h:REL.hosted,q:Q.find('الفاتحة 1').items.length,b:REL.ver.b,v:App.current(),more:typeof flushSave==='function'&&typeof hlMatch==='function',libs:G.slice(0,2).every(g=>!!window[g])}},LIBG);ok(r.h===false&&r.q===1&&r.b===BUILD&&r.v==='s-home'&&r.more&&r.libs,r);
   await q.evaluate(()=>App.go('s-guide'));await q.click('#guideSample');await until(async()=>(await q.evaluate(()=>App.current()))==='t-hub',10000,'الدرس النموذجي في النسخة');ok(!errs.length,errs.join('|'))}finally{await ctx2.close()}});
 
+await T('4.8 الملف الواحد يعمل في صفحة تمنع الجلب كصفحة Claude: المصحف ومكتبات التصدير دون fetch',async()=>{const ctx=await browser.newContext();try{const q=await ctx.newPage();const errs=[],net=[];q.on('pageerror',e=>errs.push(e.message));
+ const CSP="connect-src 'none'";await q.route(u=>u.hostname!=='csp.test',r=>{net.push(r.request().url());r.abort()});
+ await q.route('http://csp.test/',r=>r.fulfill({status:200,headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':CSP},body:fs.readFileSync(path.join(ROOT,'dist','index.html'))}));
+ await q.goto('http://csp.test/');await ready(q);
+ const r=await q.evaluate(async G=>{const v=[];document.addEventListener('securitypolicyviolation',e=>v.push(e.violatedDirective+' '+e.blockedURI));
+  await Q.load();await Libs.load('jszip','jspdf','pptx','mp4','webm');await new Promise(r=>setTimeout(r,200));return{q:Q.find('الفاتحة 1').items.length,ayat:Q.data.length||Object.keys(Q.data).length,libs:G.every(g=>!!window[g]),v}},LIBG);
+ ok(r.q===1&&r.libs&&!r.v.length,r);ok(!errs.length,errs.join('|'));ok(!net.length,'طلبات: '+net.join(' '))}finally{await ctx.close()}});
+
 // ٥) الحفظ لا يفشل بصمت
 await T('5.1 الحفظ لا يفشل بصمت: الدرس والتصميم يقولان إن امتلأت الذاكرة مرة في الدقيقة، ثم «عاد الحفظ يعمل»، ومخزن النصوص في النسخ الاحتياطي، وتنبيه الرئيسية قرب الامتلاء',async()=>{const p=await page();try{
  /* ذاكرة ممتلئة لمفاتيح بعينها فقط */

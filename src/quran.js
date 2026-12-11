@@ -74,7 +74,10 @@ const Q = {
     if (this.data) return Promise.resolve(this.data);
     if (!this.p)
       this.p = (async () => {
-        const bin = new Uint8Array(await (await fetch(QURL)).arrayBuffer());
+        /* في الملف الواحد البيانات مضمّنة (data:) فتُفكّ هنا مباشرة: صفحات مثل Claude تمنع جلبها بـ fetch */
+        const bin = QURL.startsWith('data:')
+          ? Uint8Array.from(atob(QURL.slice(QURL.indexOf(',') + 1)), c => c.charCodeAt(0))
+          : new Uint8Array(await (await fetch(QURL)).arrayBuffer());
         /* إن فكّ الخادم الضغط في الطريق وصل نصًا جاهزًا */
         const gz = bin[0] === 0x1f && bin[1] === 0x8b;
         const txt = gz
