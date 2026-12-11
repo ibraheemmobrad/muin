@@ -1,9 +1,9 @@
 // اختبارات واجهة التطبيق: الشاشات والتبويب والرجوع وسهولة الوصول على الجوال
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html';
+const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true,hasTouch:!!o.touch});const p=await ctx.newPage();p.errors=[];p.net=[];
- p.on('pageerror',e=>p.errors.push(e.message));await p.route(/^(?!file:)/,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});
+ p.on('pageerror',e=>p.errors.push(e.message));await p.route(external,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});
  if(!o.noPlan)await p.evaluate(()=>Plans.create({type:'madd',portion:'الحزب ٥١',u:'auto',halves:'less',ms:'auto'}));return p}
 async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(m)};
@@ -61,10 +61,12 @@ await T('4.5 تشغيل الدرس ينتقل إلى المعاينة ويظهر
 await T('5.1 مظهر التطبيق الداكن يُحفظ',async()=>{const ctx=await browser.newContext();const p=await ctx.newPage();await p.goto(FILE);await p.waitForSelector('body[data-ready]');await p.evaluate(()=>App.go('s-more'));await p.check('input[name=apptheme][value=dark]');
  ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='dark','');await p.reload();await p.waitForSelector('body[data-ready]');ok(await p.evaluate(()=>document.documentElement.dataset.theme)==='dark','لم يُحفظ')});
 await T('5.2 نسخة التطبيق تُنزَّل وتعمل وحدها وتفتح على الرئيسية',async()=>{const p=await page();await p.evaluate(()=>App.go('t-export'));await p.evaluate(()=>App.go('s-more'));const[d]=await Promise.all([p.waitForEvent('download'),p.click('#selfBtn')]);const f=path.join(__dirname,'.fixtures','copy-app.html');fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(await d.path(),f);
- ok(d.suggestedFilename()==='مُعين المعلّم.html',d.suggestedFilename());const ctx=await browser.newContext();const q=await ctx.newPage();const errs=[];q.on('pageerror',e=>errs.push(e.message));await q.route(/^(?!file:)/,r=>r.abort());await q.goto('file://'+f);await q.waitForSelector('body[data-ready]');
+ ok(d.suggestedFilename()==='مُعين المعلّم.html',d.suggestedFilename());const ctx=await browser.newContext();const q=await ctx.newPage();const errs=[];q.on('pageerror',e=>errs.push(e.message));await q.route(external,r=>r.abort());await q.goto('file://'+f);await q.waitForSelector('body[data-ready]');
  ok(!errs.length,errs.join('|'));const v=await q.$$eval('.screen',s=>s.filter(x=>!x.hidden).map(x=>x.id));ok(v.join()==='s-home',v);
- const n=await q.evaluate(()=>({scripts:document.querySelectorAll('script[data-app]').length,all:typeof REL==='object'&&typeof flushSave==='function'}));const n0=await p.evaluate(()=>document.querySelectorAll('script[data-app]').length);ok(n.scripts===n0&&n.all,'أجزاء التطبيق في النسخة '+JSON.stringify(n)+' من '+n0)});
+ /* أجزاء التطبيق كلها في النسخة بترتيبها، ومكتبات التصدير كتل نصية فيها تعمل دون إنترنت */
+ const parts='script[data-app]:not([type="text/plain"])',n=await q.evaluate(async P=>{await Libs.load('jszip','jspdf');return{scripts:document.querySelectorAll(P).length,libs:document.querySelectorAll('script[data-app][type="text/plain"]').length,all:typeof REL==='object'&&typeof flushSave==='function',zip:typeof JSZip==='function'&&!!window.jspdf}},parts);
+ const n0=await p.evaluate(P=>document.querySelectorAll(P).length,parts);ok(n.scripts===n0&&n.libs===5&&n.all&&n.zip,'أجزاء التطبيق في النسخة '+JSON.stringify(n)+' من '+n0)});
 await T('5.3 التنقل في كل الشاشات لا يطلب شيئًا من الإنترنت ولا يُحدث أخطاء',async()=>{const p=await page();for(const s of SCREENS)await p.evaluate(s=>App.go(s),s);ok(!p.net.length,p.net.join(' '));ok(!p.errors.length,p.errors.join('|'))});
 await browser.close();const pass=results.filter(r=>r[0]==='✅').length,fail=results.filter(r=>r[0]==='❌').length;
 const md=`# نتائج اختبارات واجهة التطبيق\n\nنجح ${pass} وفشل ${fail} — المدة ${Math.round((Date.now()-t0)/1000)} ثانية\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`).join('\n')+'\n';
-fs.writeFileSync(__dirname+'/results-nav.md',md);console.log('\n'+md);process.exit(fail?1:0)})();
+fs.writeFileSync(require('./lib').results('nav'),md);console.log('\n'+md);process.exit(fail?1:0)})();

@@ -2,156 +2,634 @@
    ترقيم صفحات مصحف المدينة المعتاد (٦٠٤ صفحات) وبدايات أرباع الأحزاب من مكتبة quran-meta (رخصة MIT).
    كل عدد هو الفرق عن الذي قبله بالأساس ٣٦، والقيمة ترتيب الآية في المصحف كله بدءًا من الصفر. */
 'use strict';
-const PlanCore=(()=>{
- const PSTR='0 7 5 b 8 5 8 b 9 4 8 7 7 5 5 8 4 7 7 7 8 7 4 8 a 6 7 5 5 4 6 6 8 5 4 5 6 3 4 8 3 4 4 3 5 5 5 7 1 4 9 6 7 7 8 8 7 9 9 7 6 8 9 8 7 6 b 8 8 5 4 8 8 7 6 8 6 6 5 3 5 4 3 7 4 7 7 8 6 9 5 7 5 3 7 4 8 8 6 7 6 7 7 8 8 5 3 3 4 4 4 6 8 5 5 4 5 7 7 6 6 6 7 6 8 5 5 7 8 a 9 8 9 8 7 9 5 8 9 4 7 9 8 6 7 6 5 4 5 6 8 b b 8 7 6 8 6 a 6 8 6 8 9 g a 7 6 6 6 4 4 7 8 9 8 b 8 8 9 8 7 5 7 9 8 6 6 7 7 6 5 5 4 7 7 7 7 4 7 7 7 6 7 5 6 5 7 6 8 6 5 8 9 b 8 9 8 a 9 9 8 7 7 9 9 8 8 9 9 a 7 9 b 9 a a 8 8 7 6 9 b 6 9 8 9 8 8 5 8 5 a 6 8 6 5 8 6 9 9 a f g k j k f 8 c 8 8 c a 8 7 8 6 9 8 8 a 7 a a b b 9 8 9 b a 8 b b 5 7 7 b 8 8 d 9 e d b e d d d c j f p e d c b b f c a a e b 9 d f 9 9 b b 5 a 8 7 8 8 9 9 8 6 h a f h f f f e a a 7 4 5 7 a 5 3 5 9 9 c b c c a j k l n s p n o n l d 9 d 9 b 8 d c a 8 8 7 7 8 7 9 b 7 7 a 8 9 7 8 7 7 b b a 9 8 9 9 a b 8 9 6 b 9 a 6 9 7 8 5 8 7 4 8 b 7 7 8 9 8 9 9 8 7 c 8 6 d f d e g d o r p q o r t g a g j m a 5 b a 9 7 9 b 7 8 9 9 8 7 9 9 8 b 8 b 9 9 9 8 8 a 5 7 9 d 7 c c b e d d g i l k d 9 a a 9 6 8 7 b 8 a 9 9 6 8 5 5 7 7 f k g o l n h i q i o l m m o r r y q n 8 7 6 5 6 5 a 4 6 7 8 5 6 7 9 8 7 7 9 9 5 7 7 5 c e j r i q s t f i d f j i u s q k p v u p v 16 t p s r m w u n r t q r c i l h e e',RSTR='0 w i g f h e i i g j c e g e a a a 9 b i i j n i k k k i f f b c c m g e c e l d f e b f e a g f f c o n n f l g g e a f u g i n t p e f i i l j k f i f c e f i i b i f r i j p i h k n o m n n o o f e g i i p 1d 1e t l o f l i m r k t t f j o o x 11 14 1i s s p s m w u i j m j z 13 18 k e i c k w p 1f 1n 1y 1b q t q n h m p d p k o u n s n k h d k 9 n e m n q w w 19 1p 1q 1m v 18 o l n k k p s g m k e o q x 1d 1i q k o n n c d v 1d 1h 1f 19 1b 26 22 11 e d j k l e q c c u 1g 1y 1i 1b 1l 1m 1r 2e 1z 1j 1s 23 1v 1s';
- const dec=s=>{let t=0;return s.split(' ').map(x=>t+=parseInt(x,36))};
- const PG=dec(PSTR),RB=dec(RSTR),HZ=RB.filter((_,i)=>i%4===0),JZ=RB.filter((_,i)=>i%8===0);
- const NAMEFIX={34:'سبأ',42:'الشورى',78:'النبأ'};
- let N=0,LP=null,TP=null,SS=null;
- /* ---------- المقادير: طول كل آية بالأسطر تقديرًا (حروفها نسبةً إلى صفحتها، مع سطري اسم السورة والبسملة) ---------- */
- function build(){const d=Q.data;N=d.u.length;SS=d.start.slice();
-  const w=new Float64Array(N),head=new Float64Array(N),lt=new Float64Array(N);
-  for(let k=0;k<N;k++)w[k]=qn(d.i[k]).replace(/ /g,'').length+2;
-  for(let s=2;s<=114;s++)head[SS[s-1]]=s===9?1:2;
-  for(let p=1;p<=604;p++){const a=PG[p-1],b=p<604?PG[p]-1:N-1;let W=0,H=0;for(let k=a;k<=b;k++){W+=w[k];H+=head[k]}const C=Math.max(1,(p<=2?8:15)-H);for(let k=a;k<=b;k++)lt[k]=C*w[k]/W}
-  LP=new Float64Array(N+1);TP=new Float64Array(N+1);for(let k=0;k<N;k++){TP[k+1]=TP[k]+lt[k];LP[k+1]=LP[k]+lt[k]+head[k]}}
- async function init(){if(!LP){await Q.load();build()}}
- const ready=()=>!!LP;
- const bs=(A,k)=>{let lo=0,hi=A.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(A[m]<=k)lo=m;else hi=m-1}return lo};
- const pageOf=k=>bs(PG,k)+1,hizbOf=k=>bs(HZ,k)+1,juzOf=k=>bs(JZ,k)+1,rubOf=k=>bs(RB,k)+1,surahOf=k=>bs(SS,k)+1;
- const pStart=p=>PG[p-1],pEnd=p=>p<604?PG[p]-1:N-1;
- const hizbR=h=>[HZ[h-1],h<60?HZ[h]-1:N-1],juzR=j=>[JZ[j-1],j<30?JZ[j]-1:N-1],surahR=s=>[SS[s-1],s<114?SS[s]-1:N-1],pageR=p=>[pStart(p),pEnd(p)],rubR=r=>[RB[r-1],r<240?RB[r]-1:N-1];
- const lines=(a,b)=>LP[b+1]-LP[a],pages=(a,b)=>(LP[b+1]-LP[a])/15,tpages=(a,b)=>(TP[b+1]-TP[a])/15;
- const isPS=k=>PG[bs(PG,k)]===k,isPE=k=>k===N-1||isPS(k+1);
- const sname=s=>NAMEFIX[s]||Q.surahName(s);
- const sa=k=>{const s=surahOf(k);return{s,a:k-SS[s-1]+1}};
- const cntAyah=s=>(s<114?SS[s]:N)-SS[s-1];
- /* ---------- الأرقام والكتابة ---------- */
- const D=(n,st)=>st&&st.digits==='en'?String(n):QAR(n);
- function num(s,n,st){const x=D(n,st);return!st||!st.pos||st.pos==='space'?s+' '+x:st.pos==='paren'?s+' ('+x+')':s+x}
- /* من/إلى كما يكتبها المعلّم: السورة الكاملة باسمها، وداخل السورة الواحدة بالأرقام */
- function rangeTxt(a,b,st){const A=sa(a),B=sa(b),whole=A.a===1&&B.a===cntAyah(B.s);
-  if(A.s===B.s){if(whole)return[sname(A.s),sname(B.s)];return[num(sname(A.s),A.a,st),num(sname(B.s),B.a,st)]}
-  return[A.a===1?sname(A.s):num(sname(A.s),A.a,st),B.a===cntAyah(B.s)?sname(B.s):num(sname(B.s),B.a,st)]}
- /* مقدار مقروء: «صفحتان ونصف تقريبًا» */
- function amountTxt(a,b){const p=pages(a,b);if(p<.9){const n=b-a+1;return n===1?'آية واحدة':n===2?'آيتان':n<=10?QAR(n)+' آيات':QAR(n)+' آية'}
-  const h=Math.round(p*2)/2,w=Math.floor(h),half=h-w?' ونصف':'';const W=w===1?'صفحة':w===2?'صفحتان':w<=10?QAR(w)+' صفحات':QAR(w)+' صفحة';return W+half}
- /* ---------- قراءة المواضع المكتوبة ---------- */
- const WN={'عم':30,'تبارك':29,'قد سمع':28,'الذاريات':27,'الاحقاف':26};
- const ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
- function ordinal(n){if(n<=10)return ORD[n];const u=n%10,t=Math.floor(n/10),T=['','عشر','العشرون','الثلاثون','الأربعون','الخمسون','الستون','السبعون','الثمانون','التسعون'];
-  if(n<20)return(u===1?'الحادي':ORD[u])+' عشر';if(!u)return T[t];return(u===1?'الحادي':ORD[u])+' و'+T[t]}
- const levelTitle=l=>l?'المستوى '+ordinal(l.n)+(l.sfx?' '+l.sfx:''):'';
- const norm=t=>QNAT(String(t||'')).replace(/[«»"']/g,' ').replace(/\s+/g,' ').trim();
- /* موضع واحد: يعيد ترتيب الآية، أو {error}. role: from (أول الشيء) أو to (آخره) */
- function pos(t,role='from'){let x=norm(t).replace(/^(من|إلى|الى|حتى)\s+/,'').replace(/[\s،,؛.]+$/,'').trim();if(!x)return{error:'الموضع فارغ.'};
-  const edge=(r)=>role==='to'?r[1]:r[0];let m;
-  if(m=x.match(/^(?:ال)?صفح[ةه]\s*(\d+)$/)){const p=+m[1];return p>=1&&p<=604?{k:edge(pageR(p))}:{error:'رقم الصفحة بين ١ و٦٠٤.'}}
-  if(m=x.match(/^(?:ال)?جزء\s*(\d+)$/)){const j=+m[1];return j>=1&&j<=30?{k:edge(juzR(j))}:{error:'رقم الجزء بين ١ و٣٠.'}}
-  if(m=x.match(/^(?:ال)?حزب\s*(\d+)$/)){const h=+m[1];return h>=1&&h<=60?{k:edge(hizbR(h))}:{error:'رقم الحزب بين ١ و٦٠.'}}
-  if(m=x.match(/^(\d{1,3})\s*[:：]\s*(\d{1,3})$/)){const s=+m[1],a=+m[2];return ay(s,a)}
-  if(m=x.match(/^(?:سور[ةه]\s*)?(.+?)\s*[:(،,]?\s*(?:الآية|الاية|آية|اية)?\s*(\d{1,3})\s*\)?$/)){const s=Q.surahOf(m[1]);if(s)return ay(s,+m[2])}
-  const s=Q.surahOf(x.replace(/^سور[ةه]\s*/,''));if(s)return{k:edge(surahR(s))};
-  return{error:'لم أعرف الموضع «'+String(t).trim()+'». اكتب اسم السورة ورقم الآية، مثل: الحجرات ١٢.'}}
- function ay(s,a){const n=cntAyah(s);if(a<1||a>n)return{error:'سورة '+sname(s)+' فيها '+QAR(n)+' آية، فلا توجد الآية '+QAR(a)+'.'};return{k:SS[s-1]+a-1}}
- /* مدى: «من الحجرات ١٢ إلى الذاريات ٣٠» أو «الحجرات ١٢ - الذاريات ٣٠» أو «سورة الملك» أو «الصفحة ٥٠٢» */
- function range(t){const x=norm(t).replace(/^من\s+/,'');if(!x)return{error:'اكتب المدى، مثل: من الحجرات ١٢ إلى الذاريات ٣٠.'};
-  const parts=x.split(/\s+(?:إلى|الى|حتى)\s+|\s*[-–—]\s*/);
-  if(parts.length===1){const a=pos(x,'from');if(a.error)return a;const b=pos(x,'to');return{a:a.k,b:b.k}}
-  if(parts.length!==2)return{error:'اكتب بداية واحدة ونهاية واحدة.'};
-  let[f,e]=parts;const pf=f.match(/^(.*?)(\d+)$/);if(/^\d+$/.test(e)&&pf&&pf[1].trim())e=pf[1].trim()+' '+e;
-  const a=pos(f,'from');if(a.error)return a;const b=pos(e,'to');if(b.error)return b;
-  if(b.k<a.k)return{a:a.k,b:b.k,error:'النهاية قبل البداية.'};return{a:a.k,b:b.k}}
- /* المقرر: أحزاب أو أجزاء أو صفحات أو سور أو مدى، أو «المستوى ٨» (آخر ثمانية أحزاب) */
- function portion(t){const x=norm(t).replace(/^(?:ل|في\s+|على\s+)?لل(?=أحزاب|احزاب|حزب|أجزاء|اجزاء|جزء|مستو|صفح|سور)/,'ال').replace(/^ل(?=سور|جزء|حزب|صفح)/,'').replace(/(^|[،,؛;]\s*|\s+و\s*)لل(?=حزب|جزء|سور)/g,'$1ال');if(!x)return{error:'اكتب المقرر، مثل: الحزب ٥١، أو الأحزاب ٥٣ إلى ٦٠، أو المستوى ٨.'};
-  let m,level=null,body=x;
-  if(m=x.match(/^(?:ال)?مستوى\s*(\d+)\s*(?:([ء-ي])(?=[\s:]|$))?\s*:?\s*(.*)$/)){const n=+m[1];if(n<1||n>60)return{error:'رقم المستوى بين ١ و٦٠.'};
-   level={n,sfx:m[2]||''};body=m[3].trim();
-   if(!body){if(level.sfx)return{error:'اكتب أحزاب هذا المستوى بعده، مثل: المستوى ٣ '+level.sfx+': الأحزاب ٥٧ و٥٩ و٦٠.'};
-    const units=Array.from({length:n},(_,i)=>61-n+i);return{blocks:[[hizbR(61-n)[0],N-1]],level,label:labelOf('hizb',units.map(u=>['hizb',u]),null),kind:'hizb',units:units.map(u=>['hizb',u])}}}
-  const toks=body.split(/\s*[،,؛;]\s*|\s+و(?=\s*\d)|\s+و(?=ال|سور)/).map(s=>s.trim()).filter(Boolean);
-  let kind=null;const blocks=[],units=[];
-  for(let tk of toks){let k2=null;const mm=tk.match(/^(?:ال)?(أحزاب|احزاب|حزب|أجزاء|اجزاء|جزء|صفحات|صفحة|صفحه|سورة|سوره|سور)(?=\s|\d|$)\s*(.*)$/);
-   if(mm){k2=/حزب|حزاب/.test(mm[1])?'hizb':/جزء|جزاء/.test(mm[1])?'juz':/صفح/.test(mm[1])?'page':'surah';tk=mm[2];kind=k2}
-   else if(/^\d/.test(tk))k2=kind;
-   if(k2==='juz'&&!/^\d/.test(tk)){const w=WN[qn(tk).trim()];if(w)tk=String(w)}
-   if(k2&&k2!=='surah'){if(!tk)return{error:k2==='hizb'?'اكتب رقم الحزب، مثل: الحزب ٥٣.':k2==='juz'?'اكتب رقم الجزء، مثل: الجزء ٣٠.':'اكتب رقم الصفحة، مثل: الصفحة ٥٨٢.'};const r=tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);if(!r)return{error:'لم أفهم «'+tk+'».'};let a=+r[1],b=r[2]?+r[2]:a;if(b<a)[a,b]=[b,a];
-    const max=k2==='hizb'?60:k2==='juz'?30:604;if(a<1||b>max)return{error:(k2==='hizb'?'رقم الحزب بين ١ و٦٠.':k2==='juz'?'رقم الجزء بين ١ و٣٠.':'رقم الصفحة بين ١ و٦٠٤.')};
-    for(let i=a;i<=b;i++)units.push([k2,i]);const R=k2==='hizb'?hizbR:k2==='juz'?juzR:pageR;blocks.push([R(a)[0],R(b)[1]]);continue}
-   if(!tk)return{error:'اكتب اسم السورة بعد كلمة «سورة».'};
-   const r=range(tk);if(r.error)return{error:r.error};blocks.push([r.a,r.b]);units.push(['range',0])}
-  if(!blocks.length)return{error:'اكتب المقرر.'};
-  blocks.sort((p,q)=>p[0]-q[0]);const mg=[];for(const b of blocks){const l=mg[mg.length-1];if(l&&b[0]<=l[1]+1)l[1]=Math.max(l[1],b[1]);else mg.push(b.slice())}
-  const kinds=[...new Set(units.map(u=>u[0]))],k1=kinds.length===1?kinds[0]:'range';
-  return{blocks:mg,level,label:labelOf(k1,units,mg),kind:k1,units}}
- function labelOf(kind,units,blocks){const U=[...new Set(units.filter(u=>u[0]===kind).map(u=>u[1]))].sort((a,b)=>a-b);
-  if((kind==='hizb'||kind==='juz'||kind==='page')&&U.length){const one=kind==='hizb'?'الحزب':kind==='juz'?'الجزء':'الصفحة',many=kind==='hizb'?'الأحزاب':kind==='juz'?'الأجزاء':'الصفحات';
-   if(U.length===1)return one+' ('+QAR(U[0])+')';const cont=U.every((v,i)=>!i||v===U[i-1]+1);return many+' ('+(cont?QAR(U[0])+'–'+QAR(U[U.length-1]):U.map(QAR).join('، '))+')'}
-  return blocks.map(([a,b])=>{const[f,t]=rangeTxt(a,b);return f===t?'سورة '+f:'من '+f+' إلى '+t}).join('، ')}
- /* ---------- المد والجزر (طريقة الشيخ محمد الحوطي رحمه الله) ----------
+const PlanCore = (() => {
+  const PSTR =
+      '0 7 5 b 8 5 8 b 9 4 8 7 7 5 5 8 4 7 7 7 8 7 4 8 a 6 7 5 5 4 6 6 8 5 4 5 6 3 4 8 3 4 4 3 5 5 5 7 1 4 9 6 7 7 8 8 7 9 9 7 6 8 9 8 7 6 b 8 8 5 4 8 8 7 6 8 6 6 5 3 5 4 3 7 4 7 7 8 6 9 5 7 5 3 7 4 8 8 6 7 6 7 7 8 8 5 3 3 4 4 4 6 8 5 5 4 5 7 7 6 6 6 7 6 8 5 5 7 8 a 9 8 9 8 7 9 5 8 9 4 7 9 8 6 7 6 5 4 5 6 8 b b 8 7 6 8 6 a 6 8 6 8 9 g a 7 6 6 6 4 4 7 8 9 8 b 8 8 9 8 7 5 7 9 8 6 6 7 7 6 5 5 4 7 7 7 7 4 7 7 7 6 7 5 6 5 7 6 8 6 5 8 9 b 8 9 8 a 9 9 8 7 7 9 9 8 8 9 9 a 7 9 b 9 a a 8 8 7 6 9 b 6 9 8 9 8 8 5 8 5 a 6 8 6 5 8 6 9 9 a f g k j k f 8 c 8 8 c a 8 7 8 6 9 8 8 a 7 a a b b 9 8 9 b a 8 b b 5 7 7 b 8 8 d 9 e d b e d d d c j f p e d c b b f c a a e b 9 d f 9 9 b b 5 a 8 7 8 8 9 9 8 6 h a f h f f f e a a 7 4 5 7 a 5 3 5 9 9 c b c c a j k l n s p n o n l d 9 d 9 b 8 d c a 8 8 7 7 8 7 9 b 7 7 a 8 9 7 8 7 7 b b a 9 8 9 9 a b 8 9 6 b 9 a 6 9 7 8 5 8 7 4 8 b 7 7 8 9 8 9 9 8 7 c 8 6 d f d e g d o r p q o r t g a g j m a 5 b a 9 7 9 b 7 8 9 9 8 7 9 9 8 b 8 b 9 9 9 8 8 a 5 7 9 d 7 c c b e d d g i l k d 9 a a 9 6 8 7 b 8 a 9 9 6 8 5 5 7 7 f k g o l n h i q i o l m m o r r y q n 8 7 6 5 6 5 a 4 6 7 8 5 6 7 9 8 7 7 9 9 5 7 7 5 c e j r i q s t f i d f j i u s q k p v u p v 16 t p s r m w u n r t q r c i l h e e',
+    RSTR =
+      '0 w i g f h e i i g j c e g e a a a 9 b i i j n i k k k i f f b c c m g e c e l d f e b f e a g f f c o n n f l g g e a f u g i n t p e f i i l j k f i f c e f i i b i f r i j p i h k n o m n n o o f e g i i p 1d 1e t l o f l i m r k t t f j o o x 11 14 1i s s p s m w u i j m j z 13 18 k e i c k w p 1f 1n 1y 1b q t q n h m p d p k o u n s n k h d k 9 n e m n q w w 19 1p 1q 1m v 18 o l n k k p s g m k e o q x 1d 1i q k o n n c d v 1d 1h 1f 19 1b 26 22 11 e d j k l e q c c u 1g 1y 1i 1b 1l 1m 1r 2e 1z 1j 1s 23 1v 1s';
+  const dec = s => {
+    let t = 0;
+    return s.split(' ').map(x => (t += parseInt(x, 36)));
+  };
+  const PG = dec(PSTR),
+    RB = dec(RSTR),
+    HZ = RB.filter((_, i) => i % 4 === 0),
+    JZ = RB.filter((_, i) => i % 8 === 0);
+  const NAMEFIX = { 34: 'سبأ', 42: 'الشورى', 78: 'النبأ' };
+  let N = 0,
+    LP = null,
+    TP = null,
+    SS = null;
+  /* ---------- المقادير: طول كل آية بالأسطر تقديرًا (حروفها نسبةً إلى صفحتها، مع سطري اسم السورة والبسملة) ---------- */
+  function build() {
+    const d = Q.data;
+    N = d.u.length;
+    SS = d.start.slice();
+    const w = new Float64Array(N),
+      head = new Float64Array(N),
+      lt = new Float64Array(N);
+    for (let k = 0; k < N; k++) w[k] = qn(d.i[k]).replace(/ /g, '').length + 2;
+    for (let s = 2; s <= 114; s++) head[SS[s - 1]] = s === 9 ? 1 : 2;
+    for (let p = 1; p <= 604; p++) {
+      const a = PG[p - 1],
+        b = p < 604 ? PG[p] - 1 : N - 1;
+      let W = 0,
+        H = 0;
+      for (let k = a; k <= b; k++) {
+        W += w[k];
+        H += head[k];
+      }
+      const C = Math.max(1, (p <= 2 ? 8 : 15) - H);
+      for (let k = a; k <= b; k++) lt[k] = (C * w[k]) / W;
+    }
+    LP = new Float64Array(N + 1);
+    TP = new Float64Array(N + 1);
+    for (let k = 0; k < N; k++) {
+      TP[k + 1] = TP[k] + lt[k];
+      LP[k + 1] = LP[k] + lt[k] + head[k];
+    }
+  }
+  async function init() {
+    if (!LP) {
+      await Q.load();
+      build();
+    }
+  }
+  const ready = () => !!LP;
+  const bs = (A, k) => {
+    let lo = 0,
+      hi = A.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi + 1) >> 1;
+      if (A[m] <= k) lo = m;
+      else hi = m - 1;
+    }
+    return lo;
+  };
+  const pageOf = k => bs(PG, k) + 1,
+    hizbOf = k => bs(HZ, k) + 1,
+    juzOf = k => bs(JZ, k) + 1,
+    rubOf = k => bs(RB, k) + 1,
+    surahOf = k => bs(SS, k) + 1;
+  const pStart = p => PG[p - 1],
+    pEnd = p => (p < 604 ? PG[p] - 1 : N - 1);
+  const hizbR = h => [HZ[h - 1], h < 60 ? HZ[h] - 1 : N - 1],
+    juzR = j => [JZ[j - 1], j < 30 ? JZ[j] - 1 : N - 1],
+    surahR = s => [SS[s - 1], s < 114 ? SS[s] - 1 : N - 1],
+    pageR = p => [pStart(p), pEnd(p)],
+    rubR = r => [RB[r - 1], r < 240 ? RB[r] - 1 : N - 1];
+  const lines = (a, b) => LP[b + 1] - LP[a],
+    pages = (a, b) => (LP[b + 1] - LP[a]) / 15,
+    tpages = (a, b) => (TP[b + 1] - TP[a]) / 15;
+  const isPS = k => PG[bs(PG, k)] === k,
+    isPE = k => k === N - 1 || isPS(k + 1);
+  const sname = s => NAMEFIX[s] || Q.surahName(s);
+  const sa = k => {
+    const s = surahOf(k);
+    return { s, a: k - SS[s - 1] + 1 };
+  };
+  const cntAyah = s => (s < 114 ? SS[s] : N) - SS[s - 1];
+  /* ---------- الأرقام والكتابة ---------- */
+  const D = (n, st) => (st && st.digits === 'en' ? String(n) : QAR(n));
+  function num(s, n, st) {
+    const x = D(n, st);
+    return !st || !st.pos || st.pos === 'space' ? s + ' ' + x : st.pos === 'paren' ? s + ' (' + x + ')' : s + x;
+  }
+  /* من/إلى كما يكتبها المعلّم: السورة الكاملة باسمها، وداخل السورة الواحدة بالأرقام */
+  function rangeTxt(a, b, st) {
+    const A = sa(a),
+      B = sa(b),
+      whole = A.a === 1 && B.a === cntAyah(B.s);
+    if (A.s === B.s) {
+      if (whole) return [sname(A.s), sname(B.s)];
+      return [num(sname(A.s), A.a, st), num(sname(B.s), B.a, st)];
+    }
+    return [
+      A.a === 1 ? sname(A.s) : num(sname(A.s), A.a, st),
+      B.a === cntAyah(B.s) ? sname(B.s) : num(sname(B.s), B.a, st)
+    ];
+  }
+  /* مقدار مقروء: «صفحتان ونصف تقريبًا» */
+  function amountTxt(a, b) {
+    const p = pages(a, b);
+    if (p < 0.9) {
+      const n = b - a + 1;
+      return n === 1 ? 'آية واحدة' : n === 2 ? 'آيتان' : n <= 10 ? QAR(n) + ' آيات' : QAR(n) + ' آية';
+    }
+    const h = Math.round(p * 2) / 2,
+      w = Math.floor(h),
+      half = h - w ? ' ونصف' : '';
+    const W = w === 1 ? 'صفحة' : w === 2 ? 'صفحتان' : w <= 10 ? QAR(w) + ' صفحات' : QAR(w) + ' صفحة';
+    return W + half;
+  }
+  /* ---------- قراءة المواضع المكتوبة ---------- */
+  const WN = { عم: 30, تبارك: 29, 'قد سمع': 28, الذاريات: 27, الاحقاف: 26 };
+  const ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+  function ordinal(n) {
+    if (n <= 10) return ORD[n];
+    const u = n % 10,
+      t = Math.floor(n / 10),
+      T = ['', 'عشر', 'العشرون', 'الثلاثون', 'الأربعون', 'الخمسون', 'الستون', 'السبعون', 'الثمانون', 'التسعون'];
+    if (n < 20) return (u === 1 ? 'الحادي' : ORD[u]) + ' عشر';
+    if (!u) return T[t];
+    return (u === 1 ? 'الحادي' : ORD[u]) + ' و' + T[t];
+  }
+  const levelTitle = l => (l ? 'المستوى ' + ordinal(l.n) + (l.sfx ? ' ' + l.sfx : '') : '');
+  const norm = t =>
+    QNAT(String(t || ''))
+      .replace(/[«»"']/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  /* موضع واحد: يعيد ترتيب الآية، أو {error}. role: from (أول الشيء) أو to (آخره) */
+  function pos(t, role = 'from') {
+    let x = norm(t)
+      .replace(/^(من|إلى|الى|حتى)\s+/, '')
+      .replace(/[\s،,؛.]+$/, '')
+      .trim();
+    if (!x) return { error: 'الموضع فارغ.' };
+    const edge = r => (role === 'to' ? r[1] : r[0]);
+    let m;
+    if ((m = x.match(/^(?:ال)?صفح[ةه]\s*(\d+)$/))) {
+      const p = +m[1];
+      return p >= 1 && p <= 604 ? { k: edge(pageR(p)) } : { error: 'رقم الصفحة بين ١ و٦٠٤.' };
+    }
+    if ((m = x.match(/^(?:ال)?جزء\s*(\d+)$/))) {
+      const j = +m[1];
+      return j >= 1 && j <= 30 ? { k: edge(juzR(j)) } : { error: 'رقم الجزء بين ١ و٣٠.' };
+    }
+    if ((m = x.match(/^(?:ال)?حزب\s*(\d+)$/))) {
+      const h = +m[1];
+      return h >= 1 && h <= 60 ? { k: edge(hizbR(h)) } : { error: 'رقم الحزب بين ١ و٦٠.' };
+    }
+    if ((m = x.match(/^(\d{1,3})\s*[:：]\s*(\d{1,3})$/))) {
+      const s = +m[1],
+        a = +m[2];
+      return ay(s, a);
+    }
+    if ((m = x.match(/^(?:سور[ةه]\s*)?(.+?)\s*[:(،,]?\s*(?:الآية|الاية|آية|اية)?\s*(\d{1,3})\s*\)?$/))) {
+      const s = Q.surahOf(m[1]);
+      if (s) return ay(s, +m[2]);
+    }
+    const s = Q.surahOf(x.replace(/^سور[ةه]\s*/, ''));
+    if (s) return { k: edge(surahR(s)) };
+    return { error: 'لم أعرف الموضع «' + String(t).trim() + '». اكتب اسم السورة ورقم الآية، مثل: الحجرات ١٢.' };
+  }
+  function ay(s, a) {
+    const n = cntAyah(s);
+    if (a < 1 || a > n)
+      return { error: 'سورة ' + sname(s) + ' فيها ' + QAR(n) + ' آية، فلا توجد الآية ' + QAR(a) + '.' };
+    return { k: SS[s - 1] + a - 1 };
+  }
+  /* مدى: «من الحجرات ١٢ إلى الذاريات ٣٠» أو «الحجرات ١٢ - الذاريات ٣٠» أو «سورة الملك» أو «الصفحة ٥٠٢» */
+  function range(t) {
+    const x = norm(t).replace(/^من\s+/, '');
+    if (!x) return { error: 'اكتب المدى، مثل: من الحجرات ١٢ إلى الذاريات ٣٠.' };
+    const parts = x.split(/\s+(?:إلى|الى|حتى)\s+|\s*[-–—]\s*/);
+    if (parts.length === 1) {
+      const a = pos(x, 'from');
+      if (a.error) return a;
+      const b = pos(x, 'to');
+      return { a: a.k, b: b.k };
+    }
+    if (parts.length !== 2) return { error: 'اكتب بداية واحدة ونهاية واحدة.' };
+    let [f, e] = parts;
+    const pf = f.match(/^(.*?)(\d+)$/);
+    if (/^\d+$/.test(e) && pf && pf[1].trim()) e = pf[1].trim() + ' ' + e;
+    const a = pos(f, 'from');
+    if (a.error) return a;
+    const b = pos(e, 'to');
+    if (b.error) return b;
+    if (b.k < a.k) return { a: a.k, b: b.k, error: 'النهاية قبل البداية.' };
+    return { a: a.k, b: b.k };
+  }
+  /* المقرر: أحزاب أو أجزاء أو صفحات أو سور أو مدى، أو «المستوى ٨» (آخر ثمانية أحزاب) */
+  function portion(t) {
+    const x = norm(t)
+      .replace(/^(?:ل|في\s+|على\s+)?لل(?=أحزاب|احزاب|حزب|أجزاء|اجزاء|جزء|مستو|صفح|سور)/, 'ال')
+      .replace(/^ل(?=سور|جزء|حزب|صفح)/, '')
+      .replace(/(^|[،,؛;]\s*|\s+و\s*)لل(?=حزب|جزء|سور)/g, '$1ال');
+    if (!x) return { error: 'اكتب المقرر، مثل: الحزب ٥١، أو الأحزاب ٥٣ إلى ٦٠، أو المستوى ٨.' };
+    let m,
+      level = null,
+      body = x;
+    if ((m = x.match(/^(?:ال)?مستوى\s*(\d+)\s*(?:([ء-ي])(?=[\s:]|$))?\s*:?\s*(.*)$/))) {
+      const n = +m[1];
+      if (n < 1 || n > 60) return { error: 'رقم المستوى بين ١ و٦٠.' };
+      level = { n, sfx: m[2] || '' };
+      body = m[3].trim();
+      if (!body) {
+        if (level.sfx)
+          return { error: 'اكتب أحزاب هذا المستوى بعده، مثل: المستوى ٣ ' + level.sfx + ': الأحزاب ٥٧ و٥٩ و٦٠.' };
+        const units = Array.from({ length: n }, (_, i) => 61 - n + i);
+        return {
+          blocks: [[hizbR(61 - n)[0], N - 1]],
+          level,
+          label: labelOf(
+            'hizb',
+            units.map(u => ['hizb', u]),
+            null
+          ),
+          kind: 'hizb',
+          units: units.map(u => ['hizb', u])
+        };
+      }
+    }
+    const toks = body
+      .split(/\s*[،,؛;]\s*|\s+و(?=\s*\d)|\s+و(?=ال|سور)/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    let kind = null;
+    const blocks = [],
+      units = [];
+    for (let tk of toks) {
+      let k2 = null;
+      const mm = tk.match(/^(?:ال)?(أحزاب|احزاب|حزب|أجزاء|اجزاء|جزء|صفحات|صفحة|صفحه|سورة|سوره|سور)(?=\s|\d|$)\s*(.*)$/);
+      if (mm) {
+        k2 = /حزب|حزاب/.test(mm[1]) ? 'hizb' : /جزء|جزاء/.test(mm[1]) ? 'juz' : /صفح/.test(mm[1]) ? 'page' : 'surah';
+        tk = mm[2];
+        kind = k2;
+      } else if (/^\d/.test(tk)) k2 = kind;
+      if (k2 === 'juz' && !/^\d/.test(tk)) {
+        const w = WN[qn(tk).trim()];
+        if (w) tk = String(w);
+      }
+      if (k2 && k2 !== 'surah') {
+        if (!tk)
+          return {
+            error:
+              k2 === 'hizb'
+                ? 'اكتب رقم الحزب، مثل: الحزب ٥٣.'
+                : k2 === 'juz'
+                  ? 'اكتب رقم الجزء، مثل: الجزء ٣٠.'
+                  : 'اكتب رقم الصفحة، مثل: الصفحة ٥٨٢.'
+          };
+        const r = tk.match(/^(\d+)(?:\s*(?:-|–|إلى|الى|حتى)\s*(\d+))?$/);
+        if (!r) return { error: 'لم أفهم «' + tk + '».' };
+        let a = +r[1],
+          b = r[2] ? +r[2] : a;
+        if (b < a) [a, b] = [b, a];
+        const max = k2 === 'hizb' ? 60 : k2 === 'juz' ? 30 : 604;
+        if (a < 1 || b > max)
+          return {
+            error:
+              k2 === 'hizb' ? 'رقم الحزب بين ١ و٦٠.' : k2 === 'juz' ? 'رقم الجزء بين ١ و٣٠.' : 'رقم الصفحة بين ١ و٦٠٤.'
+          };
+        for (let i = a; i <= b; i++) units.push([k2, i]);
+        const R = k2 === 'hizb' ? hizbR : k2 === 'juz' ? juzR : pageR;
+        blocks.push([R(a)[0], R(b)[1]]);
+        continue;
+      }
+      if (!tk) return { error: 'اكتب اسم السورة بعد كلمة «سورة».' };
+      const r = range(tk);
+      if (r.error) return { error: r.error };
+      blocks.push([r.a, r.b]);
+      units.push(['range', 0]);
+    }
+    if (!blocks.length) return { error: 'اكتب المقرر.' };
+    blocks.sort((p, q) => p[0] - q[0]);
+    const mg = [];
+    for (const b of blocks) {
+      const l = mg[mg.length - 1];
+      if (l && b[0] <= l[1] + 1) l[1] = Math.max(l[1], b[1]);
+      else mg.push(b.slice());
+    }
+    const kinds = [...new Set(units.map(u => u[0]))],
+      k1 = kinds.length === 1 ? kinds[0] : 'range';
+    return { blocks: mg, level, label: labelOf(k1, units, mg), kind: k1, units };
+  }
+  function labelOf(kind, units, blocks) {
+    const U = [...new Set(units.filter(u => u[0] === kind).map(u => u[1]))].sort((a, b) => a - b);
+    if ((kind === 'hizb' || kind === 'juz' || kind === 'page') && U.length) {
+      const one = kind === 'hizb' ? 'الحزب' : kind === 'juz' ? 'الجزء' : 'الصفحة',
+        many = kind === 'hizb' ? 'الأحزاب' : kind === 'juz' ? 'الأجزاء' : 'الصفحات';
+      if (U.length === 1) return one + ' (' + QAR(U[0]) + ')';
+      const cont = U.every((v, i) => !i || v === U[i - 1] + 1);
+      return many + ' (' + (cont ? QAR(U[0]) + '–' + QAR(U[U.length - 1]) : U.map(QAR).join('، ')) + ')';
+    }
+    return blocks
+      .map(([a, b]) => {
+        const [f, t] = rangeTxt(a, b);
+        return f === t ? 'سورة ' + f : 'من ' + f + ' إلى ' + t;
+      })
+      .join('، ');
+  }
+  /* ---------- المد والجزر (طريقة الشيخ محمد الحوطي رحمه الله) ----------
     المقاطع على شبكة صفحات تبدأ من أول الجزء: صفحتان للمقطع في الأحزاب وخمس في الأجزاء.
     الجزء الصغير في طرفي المقرر (أقل من نصف مقطع) يُضم إلى جاره. */
- function maddBounds(a,b,u){const cand=new Set();
-  for(let j=juzOf(a);j<=juzOf(b);j++){const[ja,jb]=juzR(j);let p=pageOf(ja);const pe=pageOf(jb);if(pStart(p)!==ja&&u<=2)p++;
-   const st=[];for(let q=p;q<=pe;q+=u)st.push(q);if(st.length>1&&pe-st[st.length-1]+1<u)st.pop();
-   cand.add(ja);st.forEach(q=>cand.add(Math.max(pStart(q),ja)))}
-  const B=[...cand].filter(k=>k>a&&k<=b).sort((x,y)=>x-y);
-  if(B.length&&pages(a,B[0]-1)<u/2)B.shift();if(B.length&&pages(B[B.length-1],b)<u/2)B.pop();return B}
- /* ترتيب الدروس: يبدأ بآخر مقطع، ثم يرجع مقطعًا مقطعًا ويربط ما بعده أزواجًا، ثم الأزواج من الأول، ثم النصفان، ثم المقرر كاملًا */
- function maddPattern(n,halves){if(n<=1)return[[1,1]];const R=[],pairs=f=>{for(let i=f;i<=n;i+=2)R.push([i,Math.min(i+1,n)])};
-  R.push([n,n]);for(let k=n-1;k>=1;k--){R.push([k,k]);pairs(k+1)}pairs(1);
-  if(n>=5){const h=halves==='more-first'?Math.ceil(n/2):Math.floor(n/2);R.push([1,h],[h+1,n])}R.push([1,n]);
-  return R.filter((r,i)=>!i||r[0]!==R[i-1][0]||r[1]!==R[i-1][1])}
- function madd(a,b,o={}){const u=o.u||(pages(a,b)>14?5:2),B=o.bounds||maddBounds(a,b,u),S=[a,...B,b+1],segs=S.slice(0,-1).map((s,i)=>[s,S[i+1]-1]);
-  const pat=o.pattern||maddPattern(segs.length,o.halves);return{segs,rows:pat.map(([i,j])=>({a:segs[i-1][0],b:segs[j-1][1],seg:[i,j]})),u}}
- const LET='أبجدهوزحطيكلمنسعفصقرشتثخذضظغ';
- const segName=i=>LET[i-1]||QAR(i);
- /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأولى أو الأخيرة بترتيب حفظ الطالب ---------- */
- function unitsOf(a,b){const U=[a];for(let p=pageOf(a)+1;p<=pageOf(b);p++)U.push(pStart(p));
-  if(U.length>1&&!isPS(a)&&tpages(a,U[1]-1)<.5)U.splice(1,1);
-  if(U.length>1&&!isPE(b)&&tpages(U[U.length-1],b)<.5)U.pop();return U}
- function share(sizes,n){const tot=sizes.reduce((x,y)=>x+y,0),raw=sizes.map(s=>n*s/tot);let c=raw.map(r=>Math.max(1,Math.floor(r)));
-  while(c.reduce((x,y)=>x+y,0)<n){let bi=0,bv=-1e9;raw.forEach((r,i)=>{const v=r-c[i];if(v>bv){bv=v;bi=i}});c[bi]++}
-  while(c.reduce((x,y)=>x+y,0)>n){let bi=-1,bv=1e9;raw.forEach((r,i)=>{const v=r-c[i];if(c[i]>1&&v<bv){bv=v;bi=i}});if(bi<0)break;c[bi]--}return c}
- function cutLen(a,b,c){const out=[];let s=a;const L0=LP[a],L=LP[b+1]-L0;
-  for(let i=1;i<c;i++){const t=L0+L*i/c;let k=s+1,best=-1,bd=1e9;for(;k<=b;k++){const d=Math.abs(LP[k]-t);if(d<bd){bd=d;best=k}else if(LP[k]>t)break}
-   if(best<=s||best>b-(c-i-1))best=Math.min(b,s+1);if(best>b)break;out.push([s,best-1]);s=best}
-  out.push([s,b]);return out}
- function snapSurah(k,lim){const s=surahOf(k);if(SS[s-1]===k)return k;const prev=SS[s-1],next=s<114?SS[s]:null;let best=k,bd=lim;
-  const dp=pages(prev,k-1);if(dp<=bd){bd=dp;best=prev}if(next!=null){const dn=pages(k,next-1);if(dn<bd){bd=dn;best=next}}return best}
- function split(blocks,n,o={}){const sz=blocks.map(([a,b])=>pages(a,b)),c=share(sz,n),out=[];
-  /* «الزائد في الدروس الأولى أو الأخيرة» بترتيب الدروس نفسه: إن بدأ الطالب من آخر المقرر صار أول دروسه آخرَ المقرر في المصحف */
-  const xs=(o.extra==='start')!==!!o.reverse;
-  blocks.forEach(([a,b],i)=>{const U=unitsOf(a,b),m=c[i];let R;
-   if(U.length<m)R=cutLen(a,b,m);else{const q=Math.floor(U.length/m),r=U.length%m,S=[];let at=0;for(let j=0;j<m;j++){S.push(U[at]);at+=q+((xs?j<r:j>=m-r)?1:0)}
-    let st=S.slice(1);if(o.snap)st=st.map(k=>snapSurah(k,o.snapLim||.4));st=[...new Set(st)].filter(k=>k>a&&k<=b).sort((x,y)=>x-y);
-    const P=[a,...st,b+1];R=P.slice(0,-1).map((s,j)=>[s,P[j+1]-1])}
-   out.push(...R)});
-  return o.reverse?out.reverse():out}
- /* ---------- مقدار ثابت لكل درس ---------- */
- function byAmount(blocks,amt,unit,o={}){const out=[],rv=!!o.reverse;amt=Math.max(.05,+amt||1);
-  /* من آخر المقرر يُعدّ المقدار من آخره، فيأتي الدرس الناقص آخرَ الدروس لا أولها */
-  for(const[a,b]of rv?blocks.slice().reverse():blocks){const R=[];const fin=F=>R.push(...(rv?F.reverse():F));
-   if(unit==='ayah'){const n=Math.max(1,Math.round(amt));if(rv)for(let e=b;e>=a;e-=n)R.push([Math.max(a,e-n+1),e]);else for(let s=a;s<=b;s+=n)R.push([s,Math.min(b,s+n-1)])}
-   else if(unit==='surah'){const n=Math.max(1,Math.round(amt));
-    if(rv){let e=b;while(e>=a){let s=e,c=0;while(s>=a&&c<n){s=Math.max(a,surahR(surahOf(s))[0])-1;c++}R.push([s+1,e]);e=s}}
-    else{let s=a;while(s<=b){let e=s,c=0;while(e<=b&&c<n){e=Math.min(b,surahR(surahOf(e))[1])+1;c++}R.push([s,e-1]);s=e}}}
-   else if(unit==='rub'){const n=Math.max(1,Math.round(amt));const cut=[...RB].filter(k=>k>a&&k<=b),m=cut.length;
-    const pp=[...new Set([a,...cut.filter((_,i)=>rv?(m-i)%n===0:(i+1)%n===0),b+1])].sort((x,y)=>x-y);const F=[];for(let i=0;i+1<pp.length;i++)F.push([pp[i],pp[i+1]-1]);fin(F)}
-   else{if(amt>=1&&Math.abs(amt-Math.round(amt))<1e-9){const U=unitsOf(a,b),n=Math.round(amt),L=U.length;
-     if(rv){const P=[a];for(let i=1;i<L;i++)if((L-i)%n===0)P.push(U[i]);P.push(b+1);const F=[];for(let i=0;i+1<P.length;i++)F.push([P[i],P[i+1]-1]);
-      if(F.length>1&&pages(F[0][0],F[0][1])<n/2){F[1][0]=F[0][0];F.shift()}fin(F)}
-     else{const P=[];for(let i=0;i<L;i+=n)P.push(U[i]);P.push(b+1);
-      for(let i=0;i+1<P.length;i++){if(i===P.length-2&&P.length>2&&pages(P[i],b)<n/2){R[R.length-1][1]=b;break}R.push([P[i],P[i+1]-1])}}}
-    else fin(cutLen(a,b,Math.max(1,Math.round(pages(a,b)/amt))))}
-   out.push(...R)}
-  return out}
- /* ---------- الفحص: أخطاء المواضع والفجوات والتداخل ---------- */
- function validate(rows,o={}){const out=[];let prev=null;
-  rows.forEach((r,i)=>{if(r.head)return;const n=QAR(i+1);if(r.a==null||r.b==null){if(o.needPos)out.push('الصف '+n+': لم يُحدَّد من أين وإلى أين.');return}
-   if(r.b<r.a)out.push('الصف '+n+': النهاية قبل البداية.');
-   if(o.blocks&&!o.blocks.some(([a,b])=>r.a>=a&&r.b<=b))out.push('الصف '+n+': خارج المقرر.');
-   if(o.seq&&prev){if(r.a>prev.b+1&&!(o.blocks&&o.blocks.some(([a])=>a===r.a)))out.push('بين الصف '+QAR(i)+' والصف '+n+' آيات لم تدخل في أي درس.');if(r.a<=prev.b)out.push('الصف '+n+' يتداخل مع الذي قبله.')}
-   prev=r});return out}
- return{init,ready,PG,RB,HZ,JZ,get N(){return N},pageOf,hizbOf,juzOf,rubOf,surahOf,hizbR,juzR,surahR,pageR,rubR,lines,pages,tpages,isPS,isPE,sname,sa,cntAyah,rangeTxt,amountTxt,pos,range,portion,ordinal,levelTitle,maddBounds,maddPattern,madd,segName,split,unitsOf,byAmount,cutLen,validate,D}})();
-if(typeof module!=='undefined')module.exports={PlanCore};
+  function maddBounds(a, b, u) {
+    const cand = new Set();
+    for (let j = juzOf(a); j <= juzOf(b); j++) {
+      const [ja, jb] = juzR(j);
+      let p = pageOf(ja);
+      const pe = pageOf(jb);
+      if (pStart(p) !== ja && u <= 2) p++;
+      const st = [];
+      for (let q = p; q <= pe; q += u) st.push(q);
+      if (st.length > 1 && pe - st[st.length - 1] + 1 < u) st.pop();
+      cand.add(ja);
+      st.forEach(q => cand.add(Math.max(pStart(q), ja)));
+    }
+    const B = [...cand].filter(k => k > a && k <= b).sort((x, y) => x - y);
+    if (B.length && pages(a, B[0] - 1) < u / 2) B.shift();
+    if (B.length && pages(B[B.length - 1], b) < u / 2) B.pop();
+    return B;
+  }
+  /* ترتيب الدروس: يبدأ بآخر مقطع، ثم يرجع مقطعًا مقطعًا ويربط ما بعده أزواجًا، ثم الأزواج من الأول، ثم النصفان، ثم المقرر كاملًا */
+  function maddPattern(n, halves) {
+    if (n <= 1) return [[1, 1]];
+    const R = [],
+      pairs = f => {
+        for (let i = f; i <= n; i += 2) R.push([i, Math.min(i + 1, n)]);
+      };
+    R.push([n, n]);
+    for (let k = n - 1; k >= 1; k--) {
+      R.push([k, k]);
+      pairs(k + 1);
+    }
+    pairs(1);
+    if (n >= 5) {
+      const h = halves === 'more-first' ? Math.ceil(n / 2) : Math.floor(n / 2);
+      R.push([1, h], [h + 1, n]);
+    }
+    R.push([1, n]);
+    return R.filter((r, i) => !i || r[0] !== R[i - 1][0] || r[1] !== R[i - 1][1]);
+  }
+  function madd(a, b, o = {}) {
+    const u = o.u || (pages(a, b) > 14 ? 5 : 2),
+      B = o.bounds || maddBounds(a, b, u),
+      S = [a, ...B, b + 1],
+      segs = S.slice(0, -1).map((s, i) => [s, S[i + 1] - 1]);
+    const pat = o.pattern || maddPattern(segs.length, o.halves);
+    return { segs, rows: pat.map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1], seg: [i, j] })), u };
+  }
+  const LET = 'أبجدهوزحطيكلمنسعفصقرشتثخذضظغ';
+  const segName = i => LET[i - 1] || QAR(i);
+  /* ---------- التقسيم بالتساوي: صفحات كاملة متساوية العدد، والزائد للدروس الأولى أو الأخيرة بترتيب حفظ الطالب ---------- */
+  function unitsOf(a, b) {
+    const U = [a];
+    for (let p = pageOf(a) + 1; p <= pageOf(b); p++) U.push(pStart(p));
+    if (U.length > 1 && !isPS(a) && tpages(a, U[1] - 1) < 0.5) U.splice(1, 1);
+    if (U.length > 1 && !isPE(b) && tpages(U[U.length - 1], b) < 0.5) U.pop();
+    return U;
+  }
+  function share(sizes, n) {
+    const tot = sizes.reduce((x, y) => x + y, 0),
+      raw = sizes.map(s => (n * s) / tot);
+    let c = raw.map(r => Math.max(1, Math.floor(r)));
+    while (c.reduce((x, y) => x + y, 0) < n) {
+      let bi = 0,
+        bv = -1e9;
+      raw.forEach((r, i) => {
+        const v = r - c[i];
+        if (v > bv) {
+          bv = v;
+          bi = i;
+        }
+      });
+      c[bi]++;
+    }
+    while (c.reduce((x, y) => x + y, 0) > n) {
+      let bi = -1,
+        bv = 1e9;
+      raw.forEach((r, i) => {
+        const v = r - c[i];
+        if (c[i] > 1 && v < bv) {
+          bv = v;
+          bi = i;
+        }
+      });
+      if (bi < 0) break;
+      c[bi]--;
+    }
+    return c;
+  }
+  function cutLen(a, b, c) {
+    const out = [];
+    let s = a;
+    const L0 = LP[a],
+      L = LP[b + 1] - L0;
+    for (let i = 1; i < c; i++) {
+      const t = L0 + (L * i) / c;
+      let k = s + 1,
+        best = -1,
+        bd = 1e9;
+      for (; k <= b; k++) {
+        const d = Math.abs(LP[k] - t);
+        if (d < bd) {
+          bd = d;
+          best = k;
+        } else if (LP[k] > t) break;
+      }
+      if (best <= s || best > b - (c - i - 1)) best = Math.min(b, s + 1);
+      if (best > b) break;
+      out.push([s, best - 1]);
+      s = best;
+    }
+    out.push([s, b]);
+    return out;
+  }
+  function snapSurah(k, lim) {
+    const s = surahOf(k);
+    if (SS[s - 1] === k) return k;
+    const prev = SS[s - 1],
+      next = s < 114 ? SS[s] : null;
+    let best = k,
+      bd = lim;
+    const dp = pages(prev, k - 1);
+    if (dp <= bd) {
+      bd = dp;
+      best = prev;
+    }
+    if (next != null) {
+      const dn = pages(k, next - 1);
+      if (dn < bd) {
+        bd = dn;
+        best = next;
+      }
+    }
+    return best;
+  }
+  function split(blocks, n, o = {}) {
+    const sz = blocks.map(([a, b]) => pages(a, b)),
+      c = share(sz, n),
+      out = [];
+    /* «الزائد في الدروس الأولى أو الأخيرة» بترتيب الدروس نفسه: إن بدأ الطالب من آخر المقرر صار أول دروسه آخرَ المقرر في المصحف */
+    const xs = (o.extra === 'start') !== !!o.reverse;
+    blocks.forEach(([a, b], i) => {
+      const U = unitsOf(a, b),
+        m = c[i];
+      let R;
+      if (U.length < m) R = cutLen(a, b, m);
+      else {
+        const q = Math.floor(U.length / m),
+          r = U.length % m,
+          S = [];
+        let at = 0;
+        for (let j = 0; j < m; j++) {
+          S.push(U[at]);
+          at += q + ((xs ? j < r : j >= m - r) ? 1 : 0);
+        }
+        let st = S.slice(1);
+        if (o.snap) st = st.map(k => snapSurah(k, o.snapLim || 0.4));
+        st = [...new Set(st)].filter(k => k > a && k <= b).sort((x, y) => x - y);
+        const P = [a, ...st, b + 1];
+        R = P.slice(0, -1).map((s, j) => [s, P[j + 1] - 1]);
+      }
+      out.push(...R);
+    });
+    return o.reverse ? out.reverse() : out;
+  }
+  /* ---------- مقدار ثابت لكل درس ---------- */
+  function byAmount(blocks, amt, unit, o = {}) {
+    const out = [],
+      rv = !!o.reverse;
+    amt = Math.max(0.05, +amt || 1);
+    /* من آخر المقرر يُعدّ المقدار من آخره، فيأتي الدرس الناقص آخرَ الدروس لا أولها */
+    for (const [a, b] of rv ? blocks.slice().reverse() : blocks) {
+      const R = [];
+      const fin = F => R.push(...(rv ? F.reverse() : F));
+      if (unit === 'ayah') {
+        const n = Math.max(1, Math.round(amt));
+        if (rv) for (let e = b; e >= a; e -= n) R.push([Math.max(a, e - n + 1), e]);
+        else for (let s = a; s <= b; s += n) R.push([s, Math.min(b, s + n - 1)]);
+      } else if (unit === 'surah') {
+        const n = Math.max(1, Math.round(amt));
+        if (rv) {
+          let e = b;
+          while (e >= a) {
+            let s = e,
+              c = 0;
+            while (s >= a && c < n) {
+              s = Math.max(a, surahR(surahOf(s))[0]) - 1;
+              c++;
+            }
+            R.push([s + 1, e]);
+            e = s;
+          }
+        } else {
+          let s = a;
+          while (s <= b) {
+            let e = s,
+              c = 0;
+            while (e <= b && c < n) {
+              e = Math.min(b, surahR(surahOf(e))[1]) + 1;
+              c++;
+            }
+            R.push([s, e - 1]);
+            s = e;
+          }
+        }
+      } else if (unit === 'rub') {
+        const n = Math.max(1, Math.round(amt));
+        const cut = [...RB].filter(k => k > a && k <= b),
+          m = cut.length;
+        const pp = [...new Set([a, ...cut.filter((_, i) => (rv ? (m - i) % n === 0 : (i + 1) % n === 0)), b + 1])].sort(
+          (x, y) => x - y
+        );
+        const F = [];
+        for (let i = 0; i + 1 < pp.length; i++) F.push([pp[i], pp[i + 1] - 1]);
+        fin(F);
+      } else {
+        if (amt >= 1 && Math.abs(amt - Math.round(amt)) < 1e-9) {
+          const U = unitsOf(a, b),
+            n = Math.round(amt),
+            L = U.length;
+          if (rv) {
+            const P = [a];
+            for (let i = 1; i < L; i++) if ((L - i) % n === 0) P.push(U[i]);
+            P.push(b + 1);
+            const F = [];
+            for (let i = 0; i + 1 < P.length; i++) F.push([P[i], P[i + 1] - 1]);
+            if (F.length > 1 && pages(F[0][0], F[0][1]) < n / 2) {
+              F[1][0] = F[0][0];
+              F.shift();
+            }
+            fin(F);
+          } else {
+            const P = [];
+            for (let i = 0; i < L; i += n) P.push(U[i]);
+            P.push(b + 1);
+            for (let i = 0; i + 1 < P.length; i++) {
+              if (i === P.length - 2 && P.length > 2 && pages(P[i], b) < n / 2) {
+                R[R.length - 1][1] = b;
+                break;
+              }
+              R.push([P[i], P[i + 1] - 1]);
+            }
+          }
+        } else fin(cutLen(a, b, Math.max(1, Math.round(pages(a, b) / amt))));
+      }
+      out.push(...R);
+    }
+    return out;
+  }
+  /* ---------- الفحص: أخطاء المواضع والفجوات والتداخل ---------- */
+  function validate(rows, o = {}) {
+    const out = [];
+    let prev = null;
+    rows.forEach((r, i) => {
+      if (r.head) return;
+      const n = QAR(i + 1);
+      if (r.a == null || r.b == null) {
+        if (o.needPos) out.push('الصف ' + n + ': لم يُحدَّد من أين وإلى أين.');
+        return;
+      }
+      if (r.b < r.a) out.push('الصف ' + n + ': النهاية قبل البداية.');
+      if (o.blocks && !o.blocks.some(([a, b]) => r.a >= a && r.b <= b)) out.push('الصف ' + n + ': خارج المقرر.');
+      if (o.seq && prev) {
+        if (r.a > prev.b + 1 && !(o.blocks && o.blocks.some(([a]) => a === r.a)))
+          out.push('بين الصف ' + QAR(i) + ' والصف ' + n + ' آيات لم تدخل في أي درس.');
+        if (r.a <= prev.b) out.push('الصف ' + n + ' يتداخل مع الذي قبله.');
+      }
+      prev = r;
+    });
+    return out;
+  }
+  return {
+    init,
+    ready,
+    PG,
+    RB,
+    HZ,
+    JZ,
+    get N() {
+      return N;
+    },
+    pageOf,
+    hizbOf,
+    juzOf,
+    rubOf,
+    surahOf,
+    hizbR,
+    juzR,
+    surahR,
+    pageR,
+    rubR,
+    lines,
+    pages,
+    tpages,
+    isPS,
+    isPE,
+    sname,
+    sa,
+    cntAyah,
+    rangeTxt,
+    amountTxt,
+    pos,
+    range,
+    portion,
+    ordinal,
+    levelTitle,
+    maddBounds,
+    maddPattern,
+    madd,
+    segName,
+    split,
+    unitsOf,
+    byAmount,
+    cutLen,
+    validate,
+    D
+  };
+})();
+if (typeof module !== 'undefined') module.exports = { PlanCore };

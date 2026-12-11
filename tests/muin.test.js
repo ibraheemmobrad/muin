@@ -1,7 +1,7 @@
 // اختبارات مُعين المعلّم — تشغيل: node tests/run.js  (يحتاج NODE_PATH لحزم jszip و pdf-lib و axe-core)
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');
-const NM=path.resolve(__dirname,'../node_modules');const FILE='file://'+path.resolve(__dirname,'../dist/index.html');const {wrap}=require('./lib');
+const NM=path.resolve(__dirname,'../node_modules');const {wrap,FILE,external}=require('./lib');
 const LIB={'jszip.min.js':NM+'/jszip/dist/jszip.min.js','jspdf.umd.min.js':NM+'/jspdf/dist/jspdf.umd.min.js','pptxgen.bundle.js':NM+'/pptxgenjs/dist/pptxgen.bundle.js'};
 const MOCK=`(()=>{const M=window.__m={saved:[],dl:true,dlErr:null,sample:null,tts:true,dict:true,spoken:[]};
 const b64=async d=>{const u=new Uint8Array(d instanceof Blob?await d.arrayBuffer():typeof d==='string'?new TextEncoder().encode(d):d);let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
@@ -99,7 +99,7 @@ await T('6.10 دون خدمة الحفظ في Claude: يُنزَّل الملف 
 await T('6.11 ضغط التنزيل فور الفتح (قبل جاهزية الخدمة)',async()=>{const ctx=await browser.newContext();const pg=wrap(await ctx.newPage());await pg.addInitScript(MOCK.replace('setTimeout(r,50)','setTimeout(r,1500)'));
  await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');await pg.click('#pngBtn');await pg.waitForTimeout(2500);const s=await pg.evaluate(()=>__m.saved.length);ok(s===1,'رسالة: '+await pg.textContent('#status'))});
 await T('6.12 الأزرار تتعطل أثناء التجهيز ثم تعود',async()=>{const p=await page();await p.check('input[value=slides]');await settle(p);await p.click('#pptBtn');const d=await p.isDisabled('#pdfBtn');await lastSave(p);await p.waitForTimeout(200);ok(d&&!await p.isDisabled('#pdfBtn'),'')});
-await T('6.13 التصدير يعمل والشبكة مقطوعة تمامًا (المكتبات مضمّنة)',async()=>{const ctx=await browser.newContext();const pg=wrap(await ctx.newPage());const net=[];await pg.addInitScript(MOCK);await pg.route(/^(?!file:)/,r=>{net.push(r.request().url());r.abort()});await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');
+await T('6.13 التصدير يعمل والشبكة مقطوعة تمامًا (المكتبات مضمّنة)',async()=>{const ctx=await browser.newContext();const pg=wrap(await ctx.newPage());const net=[];await pg.addInitScript(MOCK);await pg.route(external,r=>{net.push(r.request().url());r.abort()});await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');
  for(const b of ['#pdfBtn','#pngBtn']){await pg.click(b);await pg.waitForTimeout(1500)}await pg.click('input[value=slides]');await pg.waitForTimeout(600);await pg.click('#pptBtn');await pg.waitForTimeout(2500);
  const s=await pg.evaluate(()=>__m.saved.map(x=>x.filename.split('.').pop()).join(','));ok(s==='pdf,png,pptx',s+' | '+await pg.textContent('#status'));ok(!net.length,net.join(' '))});
 // ---------- 7. الصياغة الذكية
@@ -195,4 +195,4 @@ await T('9.1 جوال 360px: لا تمرير أفقي',async()=>{const p=await p
 await T('9.2 جوال: كل الأزرار بحجم لمس ≥ 44px',async()=>{const p=await page({vp:{width:360,height:780}});const s=await p.$$eval('button:not([hidden]),.opt',b=>b.filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).length);ok(!s,s+' عنصر صغير')});
 await browser.close();
 const md=['# نتائج اختبارات مُعين المعلّم','',...results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`),'',`النتيجة: ${results.filter(r=>r[0]==='✅').length} / ${results.length}`].join('\n');
-fs.writeFileSync(path.resolve(__dirname,'results-muin.md'),md);console.log(md)})();
+fs.writeFileSync(require('./lib').results('muin'),md);console.log(md)})();

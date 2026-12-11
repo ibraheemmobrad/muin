@@ -1,14 +1,14 @@
-// اختبارات المصحف والتظليل والهوية والسلاسل والمخرجات — تشغيل: node build.js && node tests/quran.test.js
+// اختبارات المصحف والتظليل والهوية والسلاسل والمخرجات — تشغيل: npm run build && node tests/quran.test.js
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),{execFileSync}=require('child_process');
-const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');const {wrap}=require('./lib');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
+const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');const {wrap,FILE,external}=require('./lib');
+const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
 const results=[];let browser;const t0=Date.now();
 const LOGO=path.join(FX,'logo.png');execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=0x00AA66:s=240x120','-frames:v','1',LOGO]);
 const SIG=path.join(FX,'sig.png');execFileSync('ffmpeg',['-y','-v','error','-f','lavfi','-i','color=c=0x223399:s=400x120','-frames:v','1',SIG]);
 const BADIMG=path.join(FX,'badimg2.png');fs.writeFileSync(BADIMG,'not an image');
 async function page(o={}){const ctx=o.ctx||await browser.newContext({viewport:o.vp||{width:1300,height:1000},acceptDownloads:true});
  const p=await ctx.newPage();p.errors=[];p.net=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push('console: '+m.text())});
- await p.route(/^(?!file:|data:|blob:)/,r=>{p.net.push(r.request().url());r.abort()});
+ await p.route(external,r=>{p.net.push(r.request().url());r.abort()});
  await p.addInitScript(`window.__ann=[];document.addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('status');new MutationObserver(()=>{if(s.textContent)__ann.push(s.textContent)}).observe(s,{childList:true,characterData:true,subtree:true})})`);
  await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});await p.evaluate(()=>Q.load());return wrap(p,false)}
 async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
@@ -156,4 +156,4 @@ await T('5.9 شاشة المخرجات بلا مشكلات وصول، ولا أ�
 
 await browser.close();const pass=results.filter(r=>r[0]==='✅').length,fail=results.filter(r=>r[0]==='❌').length;
 const md=`# نتائج اختبارات المصحف والتظليل والهوية والسلاسل والمخرجات\n\nنجح ${pass} وفشل ${fail} — المدة ${Math.round((Date.now()-t0)/1000)} ثانية\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`).join('\n')+'\n';
-fs.writeFileSync(__dirname+'/results-quran.md',md);console.log('\n'+md);process.exit(fail?1:0)})();
+fs.writeFileSync(require('./lib').results('quran'),md);console.log('\n'+md);process.exit(fail?1:0)})();

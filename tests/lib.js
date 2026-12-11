@@ -8,3 +8,19 @@ function wrap(p,prefix){for(const m of ['click','fill','check','uncheck','select
    return o(sel,...a)}}
  const oe=p.waitForEvent.bind(p);return p}
 module.exports={wrap,mapSel};
+
+// نسخة التطبيق التي تُختبر: الملف الواحد dist/index.html (الأصل)، أو الرابط المثبت site/ (APP=site)
+// يُقدَّم من خادم محلي تحت /muin/ كما في GitHub Pages، وفيه عامل الخدمة والملفات المستقلة.
+const fs=require('fs'),path=require('path'),http=require('http');
+const ROOT=path.resolve(__dirname,'..'),APP=process.env.APP==='site'?'site':'portable';
+let FILE='file://'+ROOT+'/dist/index.html',ORIGIN='';
+if(APP==='site'){const SITE=path.join(ROOT,'site'),MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.ttf':'font/ttf','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
+ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=path.join(SITE,u.startsWith('/muin/')?u.slice(6)||'index.html':'\0');
+  if(!f.startsWith(SITE+path.sep)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return}
+  r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream','Cache-Control':'max-age=600'});r.end(fs.readFileSync(f))}).listen(0);
+ srv.unref();ORIGIN='http://127.0.0.1:'+srv.address().port;FILE=ORIGIN+'/muin/'}
+/** طلب إلى خارج التطبيق: يُمنع في الاختبارات (يعمل التطبيق دون إنترنت) */
+const external=u=>!(['file:','data:','blob:'].includes(u.protocol)||(ORIGIN&&u.origin===ORIGIN));
+/** ملف النتائج: لكل نسخة ملفها */
+const results=name=>path.join(__dirname,'results-'+name+(APP==='site'?'-site':'')+'.md');
+Object.assign(module.exports,{APP,FILE,ORIGIN,external,results});

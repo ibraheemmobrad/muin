@@ -1,7 +1,7 @@
 // اختبارات قسم «الاختبارات»: المحرّك على المصحف كله، والشاشات، ووضع الممتحن، والتنزيل، وجودة التصميم
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/exam.test.js   (ENGINE=1 للمحرّك وحده)
 const fs=require('fs'),path=require('path');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',FX=path.join(__dirname,'.exam-fx');
+const ROOT=path.resolve(__dirname,'..'),{FILE}=require('./lib'),FX=path.join(__dirname,'.exam-fx');
 const {ExamCore:E,PlanCore:P,QAR}=require('./exam-node.js');
 fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 const results=[];let browser;const t0=Date.now();
@@ -132,4 +132,4 @@ await require('./exam-ui.js')({T,ok,eq,AR,E,P,FILE,FX,browser,audit});
 await browser.close();report()})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});
 function report(){const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
  const md='# نتائج اختبارات الاختبارات والمسابقات\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
- fs.writeFileSync(path.join(__dirname,'results-exam.md'),md);console.log('\n'+md);process.exit(fail?1:0)}
+ fs.writeFileSync(require('./lib').results('exam'),md);console.log('\n'+md);process.exit(fail?1:0)}

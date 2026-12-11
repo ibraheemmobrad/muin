@@ -1,8 +1,8 @@
-// اختبارات استوديو دروس التجويد — تشغيل: node build.js && node tests/run.js
+// اختبارات استوديو دروس التجويد — تشغيل: npm run build && node tests/run.js
 // تحتاج playwright (مثبّت مسبقًا) و ffprobe لفحص الفيديو
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
-const JSZip=require('../node_modules/jszip');const {wrap}=require('./lib');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
+const JSZip=require('../node_modules/jszip');const {wrap,FILE,external}=require('./lib');
+const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
 // ملفات صوتية للاختبار
 function wav(name,sec,freq=440,rate=44100,amp=12000){const n=Math.round(sec*rate),b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVE',8);b.write('fmt ',12);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
  for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*freq/rate)*amp),44+i*2);const f=path.join(FX,name);fs.writeFileSync(f,b);return f}
@@ -13,7 +13,7 @@ const MOCK=`window.__m={saved:[],dl:true};window.claude={use:async n=>{await new
 const results=[];let browser;const t0=Date.now();
 async function page(o={}){const ctx=o.ctx||await browser.newContext({viewport:o.vp||{width:1300,height:1000},colorScheme:o.dark?'dark':'light',acceptDownloads:true});
  const p=await ctx.newPage();p.errors=[];p.net=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push('console: '+m.text())});
- await p.route(/^(?!file:)/,r=>{p.net.push(r.request().url());r.abort()});
+ await p.route(external,r=>{p.net.push(r.request().url());r.abort()});
  await p.addInitScript(`window.__ann=[];document.addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('status');new MutationObserver(()=>{if(s.textContent)__ann.push(s.textContent)}).observe(s,{childList:true,characterData:true,subtree:true})})`);
  if(o.mock)await p.addInitScript(o.mock===true?MOCK:o.mock);await p.goto(o.url||FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});return wrap(p,true)}
 async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;const s=Date.now();try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
@@ -346,4 +346,4 @@ await T('14.18 النص الكامل للدرس يحتفظ بالمقاطع عن
  const m=await p.evaluate(()=>lesson.slides[0].media&&lesson.slides[0].media.aud1&&lesson.slides[0].media.aud1.name);ok(m==='loud.wav','ضاع المقطع: '+m)});
 await browser.close();const pass=results.filter(r=>r[0]==='✅').length,fail=results.filter(r=>r[0]==='❌').length;
 const md=`# نتائج اختبارات استوديو دروس التجويد\n\nنجح ${pass} وفشل ${fail} — المدة ${Math.round((Date.now()-t0)/1000)} ثانية\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`).join('\n')+'\n';
-fs.writeFileSync(__dirname+'/results-tajweed.md',md);console.log('\n'+md);process.exit(fail?1:0)})();
+fs.writeFileSync(require('./lib').results('tajweed'),md);console.log('\n'+md);process.exit(fail?1:0)})();

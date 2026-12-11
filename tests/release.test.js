@@ -1,5 +1,5 @@
 // اختبارات الإصدار الأول: النسخ الاحتياطي والاستعادة، و«كيف أبدأ» والدرس النموذجي، و«عن التطبيق»، والتطبيق المستقل القابل للتثبيت
-// تشغيل: node build.js && node tests/release.test.js
+// تشغيل: npm run build && node tests/release.test.js
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',SITE=path.join(ROOT,'site');
 const JSZip=require(path.join(ROOT,'node_modules','jszip'));
@@ -37,16 +37,17 @@ async function mkZip(files){const z=new JSZip();for(const[k,v]of Object.entries(
 const META=o=>JSON.stringify(Object.assign({app:'muin',kind:'backup',v:1,created:Date.now()-2*3600e3,ver:'test',lessons:0,media:0,names:[]},o||{}));
 async function pick(p,f){await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',f)}
 async function reloadBy(p,sel){await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click(sel)]);await ready(p)}
-const BUILD=(fs.readFileSync(path.join(SITE,'sw.js'),'utf8').match(/const V='([^']+)'/)||[])[1];
+const SWSRC=fs.readFileSync(path.join(SITE,'sw.js'),'utf8'),BUILD=(SWSRC.match(/const V\s*=\s*'([^']+)'/)||[])[1],SWFILES=JSON.parse(SWSRC.match(/FILES\s*=\s*(\[[^\]]*\])/)[1]);
+const LEGACY=['libs','core','muin','quran','tj-render','tj-hl','tj-app','tj-more','plans-core','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
 const SITEURL=(()=>{try{return JSON.parse(fs.readFileSync(path.join(ROOT,'site.json'),'utf8')).url||''}catch(e){return''}})(),SITESHORT=SITEURL.replace(/^https?:\/\//,'').replace(/\/$/,'');
 
 // خادم محلي يقدّم مجلد site/ تحت /muin/ كما في GitHub Pages (ومثله يخزّن الملفات عشر دقائق)
-function serve(){const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png'};const over={},socks=new Set();
- const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(!u.startsWith('/muin/')){r.writeHead(404);r.end();return}const n=u.slice(6)||'index.html';
+function serve(){const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.ttf':'font/ttf','.webmanifest':'application/manifest+json','.png':'image/png'};const over={},hits=[],socks=new Set();
+ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(!u.startsWith('/muin/')){r.writeHead(404);r.end();return}const n=u.slice(6)||'index.html';hits.push(n);
   const send=b=>{r.writeHead(200,{'Content-Type':MIME[path.extname(n)]||'application/octet-stream','Cache-Control':'max-age=600'});r.end(b)};if(over[n]!=null)return send(over[n]);
   const f=path.join(SITE,n);if(!f.startsWith(SITE+path.sep)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);r.end();return}send(fs.readFileSync(f))});
  srv.on('connection',s=>{socks.add(s);s.on('close',()=>socks.delete(s))});
- return new Promise(res=>srv.listen(0,'127.0.0.1',()=>res({base:`http://127.0.0.1:${srv.address().port}/muin/`,over,stop:()=>new Promise(d=>{srv.close(()=>d());socks.forEach(s=>s.destroy())})})))}
+ return new Promise(res=>srv.listen(0,'127.0.0.1',()=>res({base:`http://127.0.0.1:${srv.address().port}/muin/`,over,hits,stop:()=>new Promise(d=>{srv.close(()=>d());socks.forEach(s=>s.destroy())})})))}
 let profN=0;
 async function hosted(){const dir=path.join(FX,'profile-'+(++profN));const ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:844},acceptDownloads:true});const p=ctx.pages()[0]||await ctx.newPage();
  p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.ext=[];ctx.on('request',r=>{const u=r.url();if(!/^http:\/\/127\.0\.0\.1:\d+\//.test(u)&&!/^(data|blob):/.test(u))p.ext.push(u)});return{ctx,p}}
@@ -202,32 +203,56 @@ await T('3.2 «المزيد»: الهوية فالنسخ الاحتياطي فا
 
 // ٤) التطبيق المستقل: الموقع والتثبيت والعمل دون إنترنت والتحديث
 const png=f=>{const b=fs.readFileSync(f);return b.slice(1,4).toString()==='PNG'?[b.readUInt32BE(16),b.readUInt32BE(20)]:null};
-await T('4.1 ملفات الموقع: الصفحة والبيان وعامل الخدمة والأيقونات بمقاساتها، والملف المحلي بلا بيان',async()=>{for(const f of['index.html','sw.js','manifest.webmanifest','.nojekyll'])ok(fs.existsSync(path.join(SITE,f)),'لا '+f);
+await T('4.1 ملفات الموقع: الصفحة والبيان وعامل الخدمة والأيقونات بمقاساتها، وأجزاء التطبيق والمكتبات والخطوط ملفات مستقلة ببصمة محتواها، والملف المحلي بلا بيان',async()=>{for(const f of['index.html','sw.js','manifest.webmanifest','.nojekyll','muin.html'])ok(fs.existsSync(path.join(SITE,f)),'لا '+f);
  const m=JSON.parse(fs.readFileSync(path.join(SITE,'manifest.webmanifest'),'utf8'));ok(m.name==='مُعين المعلّم'&&m.short_name&&m.lang==='ar'&&m.dir==='rtl'&&m.start_url==='./'&&m.scope==='./'&&m.id==='./'&&m.display==='standalone'&&/^#/.test(m.theme_color)&&/^#/.test(m.background_color),m);
  const sz=m.icons.map(i=>{const d=png(path.join(SITE,i.src));ok(d,'ليست PNG: '+i.src);ok(i.sizes===d.join('x'),i.src+' '+i.sizes+' ≠ '+d);return i.sizes+':'+(i.purpose||'any')});ok(sz.includes('192x192:any')&&sz.includes('512x512:any')&&sz.includes('512x512:maskable'),sz);
  const h=fs.readFileSync(path.join(SITE,'index.html'),'utf8'),d=fs.readFileSync(path.join(ROOT,'dist','index.html'),'utf8');
  for(const re of[/<link rel="manifest" href="manifest.webmanifest">/,/<link rel="apple-touch-icon" href="icons\/icon-180.png">/,/<link rel="icon" type="image\/png" sizes="32x32" href="icons\/favicon-32.png">/,/<meta name="apple-mobile-web-app-title" content="مُعين المعلّم">/,/<meta name="description" content="[^"]{20,}">/])ok(re.test(h),'لا '+re);
  for(const f of['icons/icon-180.png','icons/favicon-32.png'])ok(fs.existsSync(path.join(SITE,f)),'لا '+f);ok(png(path.join(SITE,'icons/icon-180.png')).join()==='180,180','مقاس أيقونة آبل');
- ok(!/<link\b[^>]*rel="(manifest|icon|apple-touch-icon)"/.test(d),'الملف المحلي فيه روابط الموقع');ok(h.length>d.length&&h.length-d.length<3000,'فرق الحجم '+(h.length-d.length));
- const sw=fs.readFileSync(path.join(SITE,'sw.js'),'utf8');ok(!/__BUILD__|__ICONS__/.test(sw),'عامل الخدمة لم يُملأ');ok(BUILD&&h.includes('"b":"'+BUILD+'"')&&d.includes('"b":"'+BUILD+'"'),'معرّف البناء غير متطابق');
- const files=(sw.match(/FILES=([^;]+);/)[1].match(/\.\/[^'",\]]+/g)||[]);ok(files.length>=6,files);files.forEach(f=>ok(fs.existsSync(path.join(SITE,f)),'عامل الخدمة يطلب ملفًا غير موجود: '+f))});
+ ok(!/<link\b[^>]*rel="(manifest|icon|apple-touch-icon)"/.test(d),'الملف المحلي فيه روابط الموقع');ok(fs.readFileSync(path.join(SITE,'muin.html'),'utf8')===d,'muin.html ليست نسخة الملف الواحد');
+ /* الصفحة هيكل صغير بلا شيفرة مضمّنة، وأجزاء التطبيق سكربتات مستقلة بترتيبها */
+ ok(h.length<400e3,'صفحة الرابط كبيرة '+h.length);ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(h),'في صفحة الرابط شيفرة مضمّنة');
+ const parts=[...h.matchAll(/<script data-app src="\.\/assets\/([a-z-]+)-([0-9a-f]{8})\.js"><\/script>/g)];eq(parts.map(x=>x[1]),LEGACY,'أجزاء التطبيق');
+ /* كل ملف في assets اسمه من بصمة محتواه: لا يتغير الاسم إلا بتغير المحتوى */
+ const A=path.join(SITE,'assets'),assets=fs.readdirSync(A).sort(),sha=b=>require('crypto').createHash('sha256').update(b).digest('hex').slice(0,8);
+ for(const f of assets){const m2=f.match(/^([a-z0-9-]+)-([0-9a-f]{8})\.(js|bin)$/);if(m2)eq(sha(fs.readFileSync(path.join(A,f))),m2[2],'بصمة '+f);else ok(/-[\w-]{8}\.(css|woff2|ttf)$/.test(f),'ملف بلا بصمة: '+f)}
+ for(const re of[/^jszip-/,/^jspdf-/,/^pptx-/,/^mp4-/,/^webm-/,/^hafs-[0-9a-f]{8}\.bin$/,/\.woff2$/,/\.ttf$/,/\.css$/])ok(assets.some(f=>re.test(f)),'لا ملف '+re);
+ const rel=fs.readFileSync(path.join(A,`release-${parts.find(x=>x[1]==='release')[2]}.js`),'utf8');ok(BUILD&&rel.includes('"'+BUILD+'"')&&d.includes('"'+BUILD+'"'),'معرّف البناء غير متطابق');
+ /* عامل الخدمة يعرف كل الملفات، ولا ينزّل نسخة الملف الواحد إلا حين تُطلب */
+ ok(!/__(BUILD|FILES|PORTABLE)__/.test(SWSRC),'عامل الخدمة لم يُملأ');eq(SWFILES.filter(f=>f.startsWith('./assets/')).sort(),assets.map(f=>'./assets/'+f),'ملفات عامل الخدمة');
+ for(const f of['./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'])ok(SWFILES.includes(f),'لا '+f);ok(!SWFILES.includes('./muin.html'),'نسخة الملف الواحد تُنزَّل مع التطبيق');
+ SWFILES.forEach(f=>ok(fs.existsSync(path.join(SITE,f)),'عامل الخدمة يطلب ملفًا غير موجود: '+f))});
 
 await T('4.2 الرابط المستقل: يفتح دون أخطاء ودون طلبات خارجية، ويعمل عامل الخدمة، والمتصفح يراه قابلًا للتثبيت',async()=>{const S=await serve();const{ctx,p}=await hosted();try{await p.goto(S.base);await ready(p);
  ok(await p.evaluate(()=>REL.hosted),'لم يُعرف أنه الرابط المستقل');await swReady(p);
  const sw=await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return{scope:r.scope,url:r.active&&r.active.scriptURL,keys:await caches.keys()}});ok(sw.scope===S.base&&sw.url===S.base+'sw.js',sw);ok(sw.keys.length===1&&sw.keys[0]==='muin-'+BUILD,sw.keys);
- const cached=await p.evaluate(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname),'muin-'+BUILD);for(const f of['/muin/index.html','/muin/manifest.webmanifest','/muin/icons/icon-192.png','/muin/icons/icon-512.png','/muin/icons/icon-maskable-512.png'])ok(cached.includes(f),'لم يُخزَّن '+f+' — '+cached);
+ const cached=await p.evaluate(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname),'muin-'+BUILD);const miss=SWFILES.map(f=>'/muin/'+f.slice(2)).filter(f=>!cached.includes(f));ok(!miss.length,'لم يُخزَّن: '+miss.join(' '));
+ ok(await p.evaluate(G=>G.every(g=>!(g in window)),LIBG),'حُمّلت مكتبات التصدير عند الفتح');
  const cdp=await ctx.newCDPSession(p);const am=await cdp.send('Page.getAppManifest');ok(!am.errors.length,'البيان: '+JSON.stringify(am.errors));const ie=await cdp.send('Page.getInstallabilityErrors');ok(!ie.installabilityErrors.length,'التثبيت: '+JSON.stringify(ie.installabilityErrors));
  await sleep(400);ok(await p.isHidden('#updList'),'ظهر «حدّث التطبيق» في أول زيارة');ok(!p.errors.length,p.errors.join('|'));ok(!p.ext.length,'طلبات خارجية: '+p.ext.join(' '))}finally{await ctx.close();await S.stop()}});
 
 await T('4.3 بعد أول زيارة يعمل دون إنترنت: يفتح ويتنقل ويقرأ المصحف، وتُفتح أي صفحة من الرابط',async()=>{const S=await serve();const{ctx,p}=await hosted();try{await p.goto(S.base);await ready(p);await swReady(p);
  await S.stop();await p.reload();await ready(p);ok(await p.evaluate(()=>REL.hosted),'');
  const r=await p.evaluate(async()=>{await Q.load();App.go('t-lessons');App.go('s-more');return{q:Q.find('الإخلاص 1').items.length,cur:App.current()}});ok(r.q===1&&r.cur==='s-more',r);
+ /* المكتبات والخطوط من مخزن الجهاز: تصدير PDF يعمل دون إنترنت */
+ const L=await p.evaluate(async G=>{await Libs.load('jszip','jspdf','pptx','mp4','webm');await document.fonts.load('400 40px Amiri','بسم الله');return{libs:G.every(g=>!!window[g]),font:document.fonts.check('400 40px Amiri','بسم الله')}},LIBG);ok(L.libs&&L.font,L);
+ await p.evaluate(()=>App.reveal(document.getElementById('pdfBtn')));const[dl]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#pdfBtn')]);ok(/\.pdf$/.test(dl.suggestedFilename()),dl.suggestedFilename());
+ const pf=path.join(FX,'offline.pdf');await dl.saveAs(pf);ok(fs.readFileSync(pf).slice(0,5).toString()==='%PDF-','ليس PDF');
  await p.goto(S.base+'?from=home');await ready(p);await p.goto(S.base+'index.html');await ready(p);ok(!p.errors.length,p.errors.join('|'))}finally{await ctx.close();await S.stop()}});
 
-await T('4.4 التحديث: حين يُنشر إصدار جديد يُثبَّت وحده ويُعلَن، ويبقى مخزن واحد، و«حدّث التطبيق الآن» يعيد الفتح',async()=>{const S=await serve();const{ctx,p}=await hosted();try{await p.goto(S.base);await ready(p);await swReady(p);await sleep(400);ok(await p.isHidden('#updList'),'ظهر في أول زيارة');
- S.over['sw.js']=fs.readFileSync(path.join(SITE,'sw.js'),'utf8').replace(`const V='${BUILD}'`,"const V='test-2'");ok(S.over['sw.js'].includes("const V='test-2'"),'لم يتغير الإصدار');await hush(p);
- await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل تحديث جديد للتطبيق/,30000);
- await more(p);ok(await p.isVisible('#updList'),'زر التحديث مخفي');await until(()=>p.evaluate(async()=>{const k=await caches.keys();return k.length===1&&k[0]==='muin-test-2'}),15000,'المخزن القديم');
+await T('4.4 التحديث: يُثبَّت الإصدار الجديد وحده ويُعلَن، ولا يُنزَّل إلا ما تغيّر، وتبقى الصفحة المفتوحة من قبله تعمل، ويبقى مخزنان على الأكثر، و«حدّث التطبيق الآن» يعيد الفتح',async()=>{const S=await serve();const{ctx,p}=await hosted();try{await p.goto(S.base);await ready(p);await swReady(p);await sleep(400);ok(await p.isHidden('#updList'),'ظهر في أول زيارة');
+ /* إصدار جديد تغيّرت فيه مكتبة الضغط وحدها */
+ const jz=SWFILES.find(f=>/\/jszip-/.test(f)),jzNew='./assets/jszip-00000000.js',keys=()=>p.evaluate(async()=>(await caches.keys()).sort().join());
+ const ver=(v,files)=>SWSRC.replace(/const V\s*=\s*'[^']+'/,`const V = '${v}'`).replace(/FILES\s*=\s*\[[^\]]*\]/,()=>'FILES = '+JSON.stringify(files));
+ S.over['sw.js']=ver('test-2',SWFILES.map(f=>f===jz?jzNew:f));S.over[jzNew.slice(2)]=fs.readFileSync(path.join(SITE,jz));ok(S.over['sw.js'].includes("const V = 'test-2'")&&S.over['sw.js'].includes(jzNew),'لم يتغير الإصدار');
+ await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل تحديث جديد للتطبيق/,30000);
+ eq(S.hits.filter(n=>n.startsWith('assets/')),[jzNew.slice(2)],'نُزّلت ملفات لم تتغير');
+ await more(p);ok(await p.isVisible('#updList'),'زر التحديث مخفي');const two=['muin-'+BUILD,'muin-test-2'].sort().join();await until(async()=>(await keys())===two,15000,'المخازن بعد التحديث');
+ /* الصفحة المفتوحة من الإصدار السابق تجد مكتبتها القديمة في مخزنه، لا في الإنترنت */
+ S.hits.length=0;ok(await p.evaluate(async()=>{await Libs.load('jszip');return typeof JSZip==='function'}),'لم تُحمَّل مكتبة الصفحة المفتوحة');eq(S.hits,[],'طُلبت المكتبة من الإنترنت');
+ /* إصدار ثالث: يُحذف مخزن الأول */
+ S.over['sw.js']=ver('test-3',SWFILES.map(f=>f===jz?jzNew:f));await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل تحديث جديد للتطبيق/,30000);
+ eq(S.hits.filter(n=>n.startsWith('assets/')),[],'نُزّلت ملفات لم تتغير في الإصدار الثالث');await until(async()=>(await keys())==='muin-test-2,muin-test-3',15000,'المخازن بعد الإصدار الثالث');
  await reloadBy(p,'#updBtn');ok(await p.isHidden('#updList'),'بقي بعد إعادة الفتح');ok(!p.errors.length,p.errors.join('|'))}finally{await ctx.close();await S.stop()}});
 
 await T('4.5 بطاقة التثبيت في الرابط المستقل: إرشاد المتصفح، ثم زر التثبيت حين يتيحه المتصفح، ويُعلَن الرفض والتثبيت',async()=>{const S=await serve();const{ctx,p}=await hosted();try{await p.goto(S.base);await ready(p);await more(p);
@@ -242,12 +267,15 @@ await T('4.6 في الملف المحلي: إن كان للتطبيق رابط �
  await p.evaluate(()=>{REL.ver.site='https://example.github.io/muin/';REL.instUI()});ok(await p.isVisible('#instCard'),'لم تظهر');const a=await p.$eval('#instTxt a',a=>({t:a.textContent,h:a.href}));ok(a.t==='example.github.io/muin'&&a.h==='https://example.github.io/muin/',a);
  await p.click('#s-more [data-go=s-about]');ok(await p.isVisible('#abSite'),'لا رابط في «عن التطبيق»');ok((await p.textContent('#abSite')).includes('example.github.io/muin'),await p.textContent('#abSite'));ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
-await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المستقل يحفظ ملفًا كاملًا يعمل وحده دون بيان ولا عامل خدمة',async()=>{const S=await serve();const{ctx,p}=await hosted();let f;try{await p.goto(S.base);await ready(p);await more(p);
- const[d]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#selfBtn')]);f=path.join(FX,'copy-from-site.html');await d.saveAs(f)}finally{await ctx.close();await S.stop()}
- const h=fs.readFileSync(f,'utf8');ok(!/<link\b[^>]*rel="(manifest|icon|apple-touch-icon)"/.test(h),'في النسخة روابط الموقع');ok(h.length>4e6,'النسخة ناقصة '+h.length);
- const site=fs.readFileSync(path.join(SITE,'index.html'),'utf8'),cnt=x=>(x.match(/<script data-app(="")?>/g)||[]).length;ok(cnt(h)===cnt(site)&&cnt(h)>=9,'أجزاء التطبيق في النسخة '+cnt(h)+' من '+cnt(site));
+await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المستقل يحفظ الملف الواحد كاملًا يعمل وحده دون بيان ولا عامل خدمة، وتبقى نسخته في الجهاز لما بعد انقطاع الإنترنت',async()=>{const S=await serve();const{ctx,p}=await hosted();let f;try{await p.goto(S.base);await ready(p);await swReady(p);await more(p);
+ const[d]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#selfBtn')]);f=path.join(FX,'copy-from-site.html');await d.saveAs(f);
+ /* المرة الثانية دون إنترنت: من آخر نسخة نُزّلت */
+ await S.stop();await hush(p);const[d2]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#selfBtn')]);const f2=path.join(FX,'copy-offline.html');await d2.saveAs(f2);
+ ok(fs.readFileSync(f2,'utf8')===fs.readFileSync(f,'utf8'),'النسخة دون إنترنت مختلفة');ok(!p.errors.length,p.errors.join('|'))}finally{await ctx.close();await S.stop()}
+ const h=fs.readFileSync(f,'utf8');ok(h===fs.readFileSync(path.join(ROOT,'dist','index.html'),'utf8'),'النسخة ليست الملف الواحد نفسه');ok(!/<link\b[^>]*rel="(manifest|icon|apple-touch-icon)"/.test(h),'في النسخة روابط الموقع');
+ const cnt=re=>(h.match(re)||[]).length;eq([cnt(/<script data-app>/g),cnt(/<script type="text\/plain" data-app id="lib-/g)],[LEGACY.length,LIBG.length],'أجزاء التطبيق والمكتبات في النسخة');
  const ctx2=await browser.newContext();try{const q=await ctx2.newPage();const errs=[];q.on('pageerror',e=>errs.push(e.message));await q.route(/^(?!file:)/,r=>r.abort());await q.goto('file://'+f);await ready(q);
-  const r=await q.evaluate(async()=>{await Q.load();return{h:REL.hosted,q:Q.find('الفاتحة 1').items.length,b:REL.ver.b,v:App.current(),more:typeof flushSave==='function'&&typeof hlMatch==='function'}});ok(r.h===false&&r.q===1&&r.b===BUILD&&r.v==='s-home'&&r.more,r);
+  const r=await q.evaluate(async G=>{await Q.load();await Libs.load('jszip','jspdf');return{h:REL.hosted,q:Q.find('الفاتحة 1').items.length,b:REL.ver.b,v:App.current(),more:typeof flushSave==='function'&&typeof hlMatch==='function',libs:G.slice(0,2).every(g=>!!window[g])}},LIBG);ok(r.h===false&&r.q===1&&r.b===BUILD&&r.v==='s-home'&&r.more&&r.libs,r);
   await q.evaluate(()=>App.go('s-guide'));await q.click('#guideSample');await until(async()=>(await q.evaluate(()=>App.current()))==='t-hub',10000,'الدرس النموذجي في النسخة');ok(!errs.length,errs.join('|'))}finally{await ctx2.close()}});
 
 // ٥) الحفظ لا يفشل بصمت

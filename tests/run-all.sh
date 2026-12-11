@@ -1,6 +1,15 @@
 #!/bin/sh
-# يبني التطبيق ثم يشغّل كل الاختبارات واحدًا بعد واحد (تشغيلها معًا يستنفد الذاكرة)
-cd "$(dirname "$0")/.." && node build.js || exit 1
+# يبني نسختي التطبيق ثم يشغّل الاختبارات واحدًا بعد واحد (تشغيلها معًا يستنفد الذاكرة).
+#   sh tests/run-all.sh             على الملف الواحد dist/index.html
+#   APP=site sh tests/run-all.sh    على الرابط المثبت site/ (خادم محلي، وعامل الخدمة، والملفات المستقلة)
+#   SKIP_BUILD=1 …                  دون إعادة البناء
+cd "$(dirname "$0")/.." || exit 1
+[ -n "$SKIP_BUILD" ] || npm run build --silent || exit 1
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
-for t in design nav muin tajweed quran release plans exam; do node tests/$t.test.js > tests/.$t.log 2>&1; done
-grep -h -E "^# |نجح|❌" tests/results-design.md tests/results-nav.md tests/results-muin.md tests/results-tajweed.md tests/results-quran.md tests/results-release.md tests/results-plans.md tests/results-exam.md
+SUF=""; SUITES="design nav muin tajweed quran release plans exam"
+# اختبارات الإصدار تختبر النسختين معًا في كل تشغيل
+[ "$APP" = "site" ] && SUF="-site" && SUITES="design nav muin tajweed quran plans exam"
+FAIL=0
+for t in $SUITES; do node tests/$t.test.js > tests/.$t$SUF.log 2>&1 || FAIL=1; done
+for t in $SUITES; do f=tests/results-$t.md; [ "$t" != release ] && f=tests/results-$t$SUF.md; grep -h -E "^# |نجح|❌" "$f"; done
+exit $FAIL

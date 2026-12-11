@@ -1,8 +1,8 @@
-// اختبارات جودة التصميم: كل نمط × كل عالم × كل لون — تشغيل: node build.js && node tests/design.test.js
+// اختبارات جودة التصميم: كل نمط × كل عالم × كل لون — تشغيل: npm run build && node tests/design.test.js
 // تفحص ما يمكن قياسه من «التصميم الجميل»: لا نص خارج الحواف، لا خط صغير، تباين حقيقي مع ما تحته من بكسلات،
 // لا نصوص متراكبة، عنوان ثابت الموضع، محتوى متوازن في الوسط غير محشور ولا تائه، وألوان متمايزة.
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html';
+const ROOT=path.resolve(__dirname,'..'),{FILE}=require('./lib');
 const src=fs.readFileSync(path.join(__dirname,'tajweed.test.js'),'utf8');const FULL=eval('('+src.match(/const FULL=(\{[\s\S]*?\});\nfunction probe/)[1]+')');
 /* محتوى واقعي متوسط الطول، كما يكتبه المعلم */
 const REAL={title:'أحكام النون الساكنة',sub:'الدرس الثالث',body:'النون الساكنة هي النون الخالية من الحركة\nولها أربعة أحكام عند حروف الهجاء\nالإظهار والإدغام والإقلاب والإخفاء',question:'ما حكم النون الساكنة في كلمة «مَنْ آمَنَ»؟',opta:'إظهار حلقي',optb:'إدغام بغنة',optc:'إقلاب',optd:'إخفاء حقيقي',ans:'أ',caption:'حروف الإظهار ستة: الهمزة والهاء والعين والحاء والغين والخاء',verse:'إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ فَصَلِّ لِرَبِّكَ وَانْحَرْ',hint:'انظر إلى الحرف الذي بعد النون'};
@@ -65,4 +65,4 @@ const AUDIT=([FULL,REAL,useReal,only])=>{const out=[];const L1=v=>{const m=/(\d+
  await T('5.2 اختيار لون جديد يغيّر رسم الشريحة ويُحفظ مع الدرس',async()=>{const r=await p.evaluate(()=>{lesson.world='teens';lesson.palette='royal';syncAll();save();const s=lesson.slides[0]||newSlide('افتتاحية');const c=document.createElement('canvas');c.width=192;c.height=108;render(c.getContext('2d'),s,lesson,Infinity,{noWm:true});const d=c.getContext('2d').getImageData(5,60,1,1).data;return{d:[...d],v:document.getElementById('t-palette').value,saved:JSON.parse(localStorage.getItem(lkey(lesson.id))||'{}').palette}});ok(r.v==='royal','القائمة '+r.v);ok(r.d[2]>r.d[1],'لون الخلفية '+r.d);ok(r.saved==null||r.saved==='royal','الحفظ '+r.saved)});
  await browser.close();
  const pass=results.filter(r=>r[0]==='✅').length;const md=`# نتائج اختبارات جودة التصميم\n\nنجح ${pass} من ${results.length} — ${Math.round((Date.now()-t0)/1000)} ث\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?'\n  - '+r[2]:''}`).join('\n')+'\n';
- fs.writeFileSync(path.join(__dirname,'results-design.md'),md);console.log('\n'+md);process.exit(pass===results.length?0:1)})();
+ fs.writeFileSync(require('./lib').results('design'),md);console.log('\n'+md);process.exit(pass===results.length?0:1)})();

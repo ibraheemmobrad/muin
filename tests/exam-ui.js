@@ -9,7 +9,7 @@ fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 /* ---------- أدوات ---------- */
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true});const p=await ctx.newPage();p.errors=[];p.net=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
- await p.route(/^(?!file:)/,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await ready(p);return p}
+ await p.route(require('./lib').external,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await ready(p);return p}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
 const go=async(p,id)=>{await p.evaluate(id=>App.go(id),id);await p.waitForTimeout(150)};

@@ -1,7 +1,7 @@
 // اختبارات قسم «الخطط»: المحرّك على خطط المعلّم الحقيقية، والشاشات، والتنزيل، وجودة التصميم في الهويات الاثنتي عشرة
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/plans.test.js
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
-const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',FX=path.join(__dirname,'.plans-fx');
+const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib'),FX=path.join(__dirname,'.plans-fx');
 const JSZip=require(path.join(ROOT,'node_modules/jszip'));const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
 const G=require('./fixtures/plans-golden.json');const {PlanCore:P}=require('./plans-node.js');
 fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
@@ -26,7 +26,7 @@ const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s[Math.floor(s.length
 /* ---------- المتصفح ---------- */
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},acceptDownloads:true});const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
- await p.route(/^(?!file:)/,r=>r.abort());await p.goto(FILE);await ready(p);return p}
+ await p.route(external,r=>r.abort());await p.goto(FILE);await ready(p);return p}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
 const go=async(p,id)=>{await p.evaluate(id=>App.go(id),id);await p.waitForTimeout(200)};
@@ -386,4 +386,4 @@ await T('3.5 الوصف المسموع يصف الصفحة كما هي: الهو
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
 const md='# نتائج اختبارات الخطط\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
-fs.writeFileSync(path.join(__dirname,'results-plans.md'),md);console.log('\n'+md);process.exit(fail?1:0)})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});
+fs.writeFileSync(require('./lib').results('plans'),md);console.log('\n'+md);process.exit(fail?1:0)})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});
