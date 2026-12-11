@@ -522,25 +522,124 @@ const PlanCore = (() => {
     }
     return best;
   }
+  /* ---------- حدود الدروس: أوائل السور والأرباع والصفحات ---------- */
+  /** الصفحات الزائدة موزعة على الخطة: في كل موضع قريب من حصته، كخط مستقيم مرسوم بالمربعات */
+  const spreadAt = (j, r, n) => Math.floor(((j + 1) * r) / n + 0.5) > Math.floor((j * r) / n + 0.5);
+  /** مقادير الدروس بترتيبها: صفحات كاملة، والصفحات الزائدة في الأولى أو الأخيرة أو موزعة.
+      even: المقادير المتساوية تمامًا (لا تُشترط الصفحات الكاملة) حين تكون الزائدة موزعة */
+  function targets(T, n, extra, even) {
+    if (even && extra !== 'start' && extra !== 'end') return new Array(n).fill(T / n);
+    const U = Math.max(n, Math.round(T)),
+      q = Math.floor(U / n),
+      r = U - q * n,
+      t = [];
+    for (let j = 0; j < n; j++)
+      t.push(q + ((extra === 'start' ? j < r : extra === 'end' ? j >= n - r : spreadAt(j, r, n)) ? 1 : 0));
+    return t.map(x => (x * T) / U);
+  }
+  /** بدايات الدروس الممكنة: أوائل الصفحات (٠)، وأوائل الأرباع (١)، وأوائل السور (٢).
+      وأوائل الآيات كلها إن كانت الصفحات أقل من أن تُقسم عليها الدروس */
+  function cands(a, b, wantQ, wantS, ayahs) {
+    const ty = new Map();
+    if (ayahs) for (let k = a + 1; k <= b; k++) ty.set(k, 0);
+    else for (let p = pageOf(a) + 1; p <= pageOf(b); p++) ty.set(pStart(p), 0);
+    if (wantQ) for (const k of RB) if (k > a && k <= b) ty.set(k, 1);
+    if (wantS) for (let s = surahOf(a) + 1; s <= surahOf(b); s++) ty.set(SS[s - 1], 2);
+    const X = [a, ...[...ty.keys()].sort((x, y) => x - y), b + 1];
+    return { X, ty: X.map(k => ty.get(k) || 0) };
+  }
+  /** أفضل تقسيم: أقرب المقادير إلى t (مجموع مربعات الفروق) مع مكافأة pen لكل بداية مفضّلة،
+      ولا يبعد درس عن مقداره أكثر من H صفحة (٠: بلا حد). برمجة ديناميكية على نقاط البداية */
+  function cutDP(a, C, t, pen, H) {
+    const X = C.X,
+      K = X.length,
+      n = t.length;
+    if (K - 1 < n) return null;
+    const cum = X.map(k => (LP[k] - LP[a]) / 15);
+    let f = new Float64Array(K).fill(Infinity);
+    f[0] = 0;
+    const back = [];
+    for (let j = 0; j < n; j++) {
+      const g = new Float64Array(K).fill(Infinity),
+        bk = new Int32Array(K).fill(-1),
+        hi = H ? t[j] + H : 2 * t[j] + 2;
+      for (let c = j + 1; c <= K - n + j; c++) {
+        if (j === n - 1 && c !== K - 1) continue;
+        const pc = c < K - 1 ? pen[c] : 0;
+        for (let c2 = c - 1; c2 >= j; c2--) {
+          const sz = cum[c] - cum[c2];
+          if (sz > hi + 1e-9) break;
+          if (f[c2] === Infinity) continue;
+          const d = sz - t[j];
+          if (H && Math.abs(d) > H + 1e-9) continue;
+          const v = f[c2] + d * d + pc;
+          if (v < g[c]) {
+            g[c] = v;
+            bk[c] = c2;
+          }
+        }
+      }
+      back.push(bk);
+      f = g;
+    }
+    if (f[K - 1] === Infinity) return null;
+    const out = [];
+    for (let j = n - 1, c = K - 1; j >= 0; j--) {
+      const c2 = back[j][c];
+      out.push([X[c2], X[c] - 1]);
+      c = c2;
+    }
+    return out.reverse();
+  }
+  /** تقسيم مدى متصل إلى m درسًا يبدأ كل منها من أول سورة أو أول ربع إن قرب.
+      sur وrub: كم يزيد الدرس أو ينقص (نسبةً مئوية من متوسطه) ليبدأ من أول سورة أو أول ربع.
+      لا يبعد أي درس عن مقداره أكثر من ذلك، ولا أكثر مما يلزم لو بدأت الدروس من أوائل الصفحات وحدها */
+  function splitFit(a, b, m, o) {
+    const T = pages(a, b),
+      avg = T / m,
+      tS = (Math.max(0, +o.sur || 0) / 100) * avg,
+      tQ = (Math.max(0, +o.rub || 0) / 100) * avg,
+      ayahs = pageOf(b) - pageOf(a) < m - 1;
+    let t = targets(T, m, o.extra, true);
+    if (o.reverse) t = t.slice().reverse();
+    const C0 = cands(a, b, false, false, ayahs),
+      base = cutDP(
+        a,
+        C0,
+        t,
+        C0.ty.map(() => 0),
+        0
+      );
+    if (!base) return null;
+    const D0 = Math.max(...base.map(([x, y], j) => Math.abs(pages(x, y) - t[j]))),
+      C = cands(a, b, tQ > 0, tS > 0, ayahs),
+      pen = C.ty.map(y => (y === 2 ? -2 * tS * tS : y === 1 ? -2 * tQ * tQ : 0));
+    return cutDP(a, C, t, pen, Math.max(tS, tQ, D0) + 1e-6) || base;
+  }
+  /** بداية الدرس: ٢ أول سورة، ١ أول ربع، ٠ أول صفحة، -١ داخل الصفحة */
+  const startKind = k => (sa(k).a === 1 ? 2 : RB[bs(RB, k)] === k ? 1 : isPS(k) ? 0 : -1);
   function split(blocks, n, o = {}) {
     const sz = blocks.map(([a, b]) => pages(a, b)),
       c = share(sz, n),
       out = [];
     /* «الزائد في الدروس الأولى أو الأخيرة» بترتيب الدروس نفسه: إن بدأ الطالب من آخر المقرر صار أول دروسه آخرَ المقرر في المصحف */
-    const xs = (o.extra === 'start') !== !!o.reverse;
+    const xs = (o.extra === 'start') !== !!o.reverse,
+      fit = (+o.sur || 0) > 0 || (+o.rub || 0) > 0;
     blocks.forEach(([a, b], i) => {
       const U = unitsOf(a, b),
         m = c[i];
-      let R;
-      if (U.length < m) R = cutLen(a, b, m);
-      else {
+      /* بأوائل السور والأرباع إن طُلبت، وإلا بأوائل الصفحات كما كان */
+      let R = fit ? splitFit(a, b, m, o) : null;
+      if (!R && U.length < m) R = cutLen(a, b, m);
+      else if (!R) {
         const q = Math.floor(U.length / m),
           r = U.length % m,
           S = [];
         let at = 0;
         for (let j = 0; j < m; j++) {
           S.push(U[at]);
-          at += q + ((xs ? j < r : j >= m - r) ? 1 : 0);
+          const plus = o.extra === 'spread' ? spreadAt(o.reverse ? m - 1 - j : j, r, m) : xs ? j < r : j >= m - r;
+          at += q + (plus ? 1 : 0);
         }
         let st = S.slice(1);
         if (o.snap) st = st.map(k => snapSurah(k, o.snapLim || 0.4));
@@ -702,6 +801,8 @@ const PlanCore = (() => {
     madd,
     segName,
     split,
+    targets,
+    startKind,
     unitsOf,
     byAmount,
     cutLen,

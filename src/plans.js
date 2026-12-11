@@ -54,6 +54,28 @@
       });
     return growDef();
   }
+  /* التقسيم بالتساوي: أين تكون الصفحات الزائدة، وكم يزيد الدرس أو ينقص ليبدأ من أول سورة أو أول ربع (٪ من مقداره).
+     آخر ما استعمله المعلّم يصير بداية الخطط الجديدة */
+  const SK = 'muin-split-set',
+    S0 = { extra: 'spread', sur: 20, rub: 10 };
+  const pct = v => (+v >= 0 && +v <= 100 ? +v : null);
+  function splitDef() {
+    const o = jget(SK) || {};
+    return {
+      extra: ['spread', 'start', 'end'].includes(o.extra) ? o.extra : S0.extra,
+      sur: pct(o.sur) ?? S0.sur,
+      rub: pct(o.rub) ?? S0.rub
+    };
+  }
+  /** رقم بفاصلة عشرية عربية: ١٫٤ */
+  const dec = x => QAR(String(Math.round(x * 10) / 10)).replace('.', '٫');
+  /** قراءة نسبة من خانة: الفارغة صفر، وغير الرقم NaN */
+  const numIn = v => {
+    const t = QNAT(String(v || ''))
+      .replace(/[٫,]/, '.')
+      .replace(/[٪%\s]/g, '');
+    return t === '' ? 0 : /^\d+(\.\d+)?$/.test(t) ? +t : NaN;
+  };
   const J = s => {
     try {
       return JSON.parse(s);
@@ -348,7 +370,20 @@
       }).map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] }));
     } else if (g.type === 'split') {
       const n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
-      rows = PlanCore.split(por.blocks, n, { extra: g.extra, snap: g.snap, reverse: g.rev }).map(([a, b]) => ({
+      /* الخطة المصنوعة قبل «بداية الدرس» تُصنع كما كانت: من أوائل الصفحات */
+      const old = g.sur == null && g.rub == null;
+      for (const [k, f] of [
+        ['sur', 'sSur'],
+        ['rub', 'sRub']
+      ])
+        if (!old && pct(g[k]) == null) return { error: 'اكتب في «بداية الدرس» نسبة من ٠ إلى ١٠٠.', field: f };
+      rows = PlanCore.split(por.blocks, n, {
+        extra: g.extra,
+        snap: old && g.snap,
+        reverse: g.rev,
+        sur: old ? 0 : +g.sur,
+        rub: old ? 0 : +g.rub
+      }).map(([a, b]) => ({
         a,
         b
       }));
@@ -420,8 +455,7 @@
       u: 'auto',
       halves: 'less',
       n: 10,
-      extra: 'end',
-      snap: false,
+      ...splitDef(),
       amt: 1,
       unit: 'page',
       rev: false,
@@ -529,8 +563,7 @@
             u: 'auto',
             halves: 'less',
             n: 10,
-            extra: 'end',
-            snap: false,
+            ...splitDef(),
             amt: 1,
             unit: 'page',
             rev: false,
@@ -1459,6 +1492,64 @@
     });
     sel.value = MSO.some(x => x[0] === String(v)) ? String(v) : 'auto';
   }
+  /* ما تعنيه الإعدادات في هذا المقرر: مقدار الدرس، والصفحات الزائدة، وكم يزيد الدرس أو ينقص ليبدأ من أول سورة أو ربع */
+  const lessG = n => (n === 2 ? 'درسين' : nLess(n)),
+    pagesG = n => (n === 2 ? 'صفحتين' : nPages(n)),
+    pgTxt = x => (Math.round(x * 10) % 10 ? dec(x) + ' صفحة' : pagesG(Math.round(x)));
+  function sInfo() {
+    const out = $('sInfo'),
+      v = $('portion').value.trim(),
+      p = v && chk('pgen') === 'split' ? PlanCore.portion(v) : null;
+    if (!p || p.error || !p.blocks) {
+      out.textContent = '';
+      return;
+    }
+    const n = Math.max(1, Math.min(300, Math.round(+QNAT($('sN').value) || 10))),
+      T = p.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
+      U = Math.max(n, Math.round(T)),
+      q = Math.floor(U / n),
+      r = U - q * n,
+      su = numIn($('sSur').value),
+      ru = numIn($('sRub').value);
+    let t =
+      'المقرر نحو ' +
+      pagesG(Math.max(1, Math.round(T))) +
+      ' على ' +
+      lessG(n) +
+      ': ' +
+      (T < n
+        ? 'الدرس أقل من صفحة، نحو ' + pgTxt(T / n) + '.'
+        : 'الدرس ' + nPages(q) + (r ? '، وفي ' + lessG(r) + ' صفحة زائدة.' : '، بلا صفحات زائدة.'));
+    const W = [];
+    if (su > 0) W.push('من أول سورة يزيد أو ينقص حتى ' + pgTxt(((T / n) * su) / 100));
+    if (ru > 0) W.push((su > 0 ? 'ومن أول ربع حتى ' : 'من أول ربع يزيد أو ينقص حتى ') + pgTxt(((T / n) * ru) / 100));
+    if (W.length) t += ' وليبدأ الدرس ' + W.join('، ') + '.';
+    else if (su === 0 && ru === 0) t += ' وتبدأ الدروس من أوائل الصفحات.';
+    out.textContent = t;
+  }
+  /** ملخص التقسيم: أصغر الدروس وأكبرها، وبمَ تبدأ */
+  function splitSay(rows) {
+    const sz = rows.map(x => PlanCore.pages(x.a, x.b)),
+      K = rows.map(x => PlanCore.startKind(x.a)),
+      c = k => K.filter(x => x === k).length,
+      lo = Math.min(...sz),
+      hi = Math.max(...sz);
+    const S = [
+      [2, 'بأول سورة'],
+      [1, 'بأول ربع'],
+      [0, 'بأول صفحة'],
+      [-1, 'من داخل الصفحة']
+    ]
+      .filter(([k]) => c(k))
+      .map(([k, w]) => w + ' ' + nLess(c(k)));
+    return (
+      (Math.round(lo * 10) === Math.round(hi * 10)
+        ? 'كل درس نحو ' + pgTxt(lo)
+        : 'الدروس بين ' + dec(lo) + ' و' + pgTxt(hi)) +
+      (S.length ? '، ويبدأ ' + S.join('، و') : '') +
+      '.'
+    );
+  }
   function genShow() {
     const t = chk('pgen');
     $('gMadd').hidden = t !== 'madd';
@@ -1479,6 +1570,7 @@
     $('ordR').textContent = ok ? 'من آخره: ' + e : 'من آخره، مثل البدء بالناس';
   }
   function porCheck() {
+    sInfo();
     const t = chk('pgen');
     if (t === 'list') {
       $('porOut').textContent = '';
@@ -1688,7 +1780,8 @@
       min: +QNAT($('mMin').value) || 0,
       n: +QNAT($('sN').value) || 10,
       extra: chk('pextra'),
-      snap: $('sSnap').checked,
+      sur: numIn($('sSur').value),
+      rub: numIn($('sRub').value),
       amt: parseFloat(QNAT($('aN').value).replace(/[٫,]/, '.')) || 0,
       unit: $('aU').value,
       rev: chk('pord') === 'rev',
@@ -1710,8 +1803,10 @@
     putGrow(growOf(g));
     profUI();
     $('sN').value = g.n || 10;
-    setR('pextra', g.extra || 'end');
-    $('sSnap').checked = !!g.snap;
+    const sp = g.type === 'split' && g.sur != null ? g : splitDef();
+    setR('pextra', sp.extra || 'spread');
+    $('sSur').value = dec(+sp.sur || 0);
+    $('sRub').value = dec(+sp.rub || 0);
     $('aN').value = g.amt ? String(g.amt) : '1';
     $('aU').value = g.unit || 'page';
     setR('pord', g.rev ? 'rev' : 'fwd');
@@ -1782,13 +1877,21 @@
       return;
     }
     prevList(r);
-    announce('ستُصنع ' + nRows(r.rows.length) + '، ' + sumRows(r.rows) + ' القائمة كاملة بعد هذا الزر.');
+    announce(
+      'ستُصنع ' +
+        nRows(r.rows.length) +
+        '، ' +
+        sumRows(r.rows) +
+        (g.type === 'split' ? ' ' + splitSay(r.rows) : '') +
+        ' القائمة كاملة بعد هذا الزر.'
+    );
   };
   /* لا تبقى قائمة معاينة قديمة: أي تغيير في الإعدادات يعيد حسابها بصمت */
   let prevT;
   const prevRe = () => {
     clearTimeout(prevT);
     prevT = setTimeout(() => {
+      if (PlanCore.ready()) sInfo();
       if ($('genList').hidden || !PlanCore.ready()) return;
       const r = generate(genRead());
       if (r.error) {
@@ -1813,6 +1916,7 @@
     if (g.type === 'madd') {
       LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
     }
+    if (g.type === 'split') LS.set(SK, JSON.stringify({ extra: g.extra, sur: g.sur, rub: g.rub }), 'إعداد التقسيم');
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);
     save();

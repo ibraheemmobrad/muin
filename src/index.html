@@ -393,8 +393,12 @@
   <div class="grid2"><button type="button" class="alt" id="p-mProfSave">احفظ الإعدادات</button><button type="button" class="alt" id="p-mProfDel" disabled>احذف الإعدادات المختارة</button></div>
   <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div>
  <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
-  <fieldset class="opts two"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="end" checked> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label></fieldset>
-  <label class="opt"><input type="checkbox" id="p-sSnap"> ابدأ الدرس من أول السورة إن كانت أقرب من نصف صفحة</label></div>
+  <p class="hint" id="p-sInfo"></p>
+  <fieldset class="opts one"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="spread" checked> موزعة على الخطة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label><label class="opt"><input type="radio" name="pextra" value="end"> في الدروس الأخيرة</label></fieldset>
+  <h3 id="p-sStartH">بداية الدرس</h3>
+  <label for="p-sSur">من أول السورة إن قربت: يزيد الدرس أو ينقص حتى (٪)</label><input type="text" id="p-sSur" inputmode="decimal" aria-describedby="p-sStartHint">
+  <label for="p-sRub">من أول الربع إن قرب: يزيد الدرس أو ينقص حتى (٪)</label><input type="text" id="p-sRub" inputmode="decimal" aria-describedby="p-sStartHint">
+  <p class="hint" id="p-sStartHint">النسبة من مقدار الدرس. إن لم تكن سورة ولا ربع بهذا القرب، يبدأ الدرس من أول صفحة. واكتب ٠ في الخانتين لتبدأ الدروس من أوائل الصفحات وحدها.</p></div>
  <div class="card" id="p-gAmount" hidden><div class="grid2"><div><label for="p-aN">المقدار لكل درس</label><input type="text" id="p-aN" value="1" inputmode="decimal" aria-describedby="p-aHint"></div>
   <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
   <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>
