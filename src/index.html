@@ -393,12 +393,20 @@
   <div class="grid2"><button type="button" class="alt" id="p-mProfSave">احفظ الإعدادات</button><button type="button" class="alt" id="p-mProfDel" disabled>احذف الإعدادات المختارة</button></div>
   <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div>
  <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
+  <h3 id="p-sAmtH">مقدار الدرس والصفحات الزائدة</h3>
+  <label for="p-sBase">مقدار الدرس بالصفحات</label><input type="text" id="p-sBase" inputmode="decimal" autocomplete="off" aria-describedby="p-sBaseHint">
+  <p class="hint" id="p-sBaseHint">اتركها فارغة ليكون الدرس أكبر عدد من الصفحات الكاملة. وما يبقى من المقرر بعد مقادير الدروس هو الصفحات الزائدة.</p>
+  <fieldset class="opts one" id="p-sWhere"><legend>أين تكون الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="spread" checked> موزعة على الخطة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label><label class="opt"><input type="radio" name="pextra" value="end"> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="all"> على كل الدروس بالتساوي</label><label class="opt"><input type="radio" name="pextra" value="chosen"> في دروس أختارها</label></fieldset>
+  <div id="p-sStepBox"><label for="p-sStep">يُزاد على الدرس الواحد (صفحات)</label><input type="text" id="p-sStep" inputmode="decimal" autocomplete="off"></div>
+  <div id="p-sChosenBox" hidden><label for="p-sChosen">أرقام الدروس التي فيها الزيادة</label><input type="text" id="p-sChosen" autocomplete="off" aria-describedby="p-sChosenHint">
+   <p class="hint" id="p-sChosenHint">مثل: ٥، ١٠، ١٥، ٢٠، أو: من ١ إلى ٥. ويُقسم الزائد عليها بالتساوي.</p></div>
   <p class="hint" id="p-sInfo"></p>
-  <fieldset class="opts one"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="spread" checked> موزعة على الخطة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label><label class="opt"><input type="radio" name="pextra" value="end"> في الدروس الأخيرة</label></fieldset>
   <h3 id="p-sStartH">بداية الدرس</h3>
-  <label for="p-sSur">من أول السورة إن قربت: يزيد الدرس أو ينقص حتى (٪)</label><input type="text" id="p-sSur" inputmode="decimal" aria-describedby="p-sStartHint">
-  <label for="p-sRub">من أول الربع إن قرب: يزيد الدرس أو ينقص حتى (٪)</label><input type="text" id="p-sRub" inputmode="decimal" aria-describedby="p-sStartHint">
-  <p class="hint" id="p-sStartHint">النسبة من مقدار الدرس. إن لم تكن سورة ولا ربع بهذا القرب، يبدأ الدرس من أول صفحة. واكتب ٠ في الخانتين لتبدأ الدروس من أوائل الصفحات وحدها.</p></div>
+  <label class="opt"><input type="checkbox" id="p-sSur" checked> من أول السورة إن قربت</label>
+  <label class="opt"><input type="checkbox" id="p-sRub" checked> من أول الربع إن قرب</label>
+  <label for="p-sW">يزيد الدرس أو ينقص عن مقداره حتى (صفحات)</label><input type="text" id="p-sW" inputmode="decimal" autocomplete="off" aria-describedby="p-sWHint">
+  <p class="hint" id="p-sWHint">ليبدأ الدرس من أول سورة أو أول ربع. والدرس الذي فيه زيادة يبقى أكبر من الذي ليس فيه. وإن بدأ الدرس من أول صفحة فقد يلزمه أكثر من هذا حتى صفحة، لأن الصفحة لا تُقسم، ويخبرك الملخص بذلك. ولتبقى المقادير كما هي تمامًا: اكتب ٠ واختر «أي آية».</p>
+  <fieldset class="opts two"><legend>وإلا يبدأ الدرس من</legend><label class="opt"><input type="radio" name="pfall" value="page" checked> أول صفحة</label><label class="opt"><input type="radio" name="pfall" value="ayah"> أي آية</label></fieldset></div>
  <div class="card" id="p-gAmount" hidden><div class="grid2"><div><label for="p-aN">المقدار لكل درس</label><input type="text" id="p-aN" value="1" inputmode="decimal" aria-describedby="p-aHint"></div>
   <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
   <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>

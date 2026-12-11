@@ -54,26 +54,34 @@
       });
     return growDef();
   }
-  /* التقسيم بالتساوي: أين تكون الصفحات الزائدة، وكم يزيد الدرس أو ينقص ليبدأ من أول سورة أو أول ربع (٪ من مقداره).
-     آخر ما استعمله المعلّم يصير بداية الخطط الجديدة */
+  /* التقسيم بالتساوي: أين تكون الصفحات الزائدة، وكم يُزاد على الدرس، وبداية الدرس.
+     آخر ما استعمله المعلّم يصير بداية الخطط الجديدة، أما مقدار الدرس وأرقام الدروس فلكل خطة */
   const SK = 'muin-split-set',
-    S0 = { extra: 'spread', sur: 20, rub: 10 };
-  const pct = v => (+v >= 0 && +v <= 100 ? +v : null);
+    S0 = { where: 'spread', step: 1, W: 0.75, sur: true, rub: true, fall: 'page' },
+    WH = ['spread', 'start', 'end', 'all', 'chosen'];
   function splitDef() {
-    const o = jget(SK) || {};
+    const o = jget(SK) || {},
+      w = o.where || o.extra;
     return {
-      extra: ['spread', 'start', 'end'].includes(o.extra) ? o.extra : S0.extra,
-      sur: pct(o.sur) ?? S0.sur,
-      rub: pct(o.rub) ?? S0.rub
+      where: WH.includes(w) ? w : S0.where,
+      step: typeof o.step === 'number' && o.step > 0 ? o.step : S0.step,
+      W: typeof o.W === 'number' && o.W >= 0 ? o.W : S0.W,
+      sur: typeof o.sur === 'boolean' ? o.sur : S0.sur,
+      rub: typeof o.rub === 'boolean' ? o.rub : S0.rub,
+      fall: o.fall === 'ayah' ? 'ayah' : 'page',
+      base: 0,
+      chosen: ''
     };
   }
   /** رقم بفاصلة عشرية عربية: ١٫٤ */
-  const dec = x => QAR(String(Math.round(x * 10) / 10)).replace('.', '٫');
-  /** قراءة نسبة من خانة: الفارغة صفر، وغير الرقم NaN */
+  const dec = x => QAR(String(Math.round(x * 10) / 10)).replace('.', '٫'),
+    /* للخانات: حتى منزلتين («٠٫٧٥») */
+    decF = x => QAR(String(Math.round(x * 100) / 100)).replace('.', '٫');
+  /** قراءة رقم من خانة («٦»، «٢٫٥»، «٦ صفحات»): الفارغة صفر، وغير الرقم NaN */
   const numIn = v => {
     const t = QNAT(String(v || ''))
       .replace(/[٫,]/, '.')
-      .replace(/[٪%\s]/g, '');
+      .replace(/أوجه|وجهان|وجهين|وجه|صفحات|صفحتان|صفحتين|صفحة|[٪%\s]/g, '');
     return t === '' ? 0 : /^\d+(\.\d+)?$/.test(t) ? +t : NaN;
   };
   const J = s => {
@@ -344,11 +352,76 @@
       });
     return out;
   }
+  /** أرقام الدروس من خانة: «٥، ١٠، ١٥» أو «من ١ إلى ٥». {list} أو {error} */
+  function lessonNums(txt, n) {
+    const t = QNAT(String(txt || ''))
+      .replace(/(^|\s)من\s*/g, ' ')
+      .replace(/\s*(?:-|–|إلى|الى|حتى)\s*/g, '-')
+      .trim();
+    if (!t) return { error: 'اكتب أرقام الدروس التي فيها الزيادة، مثل: ٥، ١٠، ١٥.' };
+    const out = new Set();
+    for (const w of t.split(/[\s،,؛;و]+/).filter(Boolean)) {
+      const m = w.match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return { error: 'لم أفهم «' + w + '» في أرقام الدروس. اكتبها أرقامًا، مثل: ٥، ١٠، ١٥.' };
+      const x = +m[1],
+        y = m[2] ? +m[2] : x;
+      for (let k = Math.min(x, y); k <= Math.max(x, y); k++) {
+        if (k < 1 || k > n) return { error: 'الدرس ' + A(k) + ' ليس في الخطة: الدروس من ١ إلى ' + A(n) + '.' };
+        out.add(k);
+      }
+    }
+    return { list: [...out].sort((a, b) => a - b) };
+  }
+  /** إعدادات التقسيم من الخانات: {o} للمحرك، أو {error, field} */
+  function splitCheck(g, n, T) {
+    const base = +g.base,
+      step = +g.step,
+      W = +g.W;
+    if (!(base >= 0)) return { error: 'اكتب مقدار الدرس رقمًا، أو اتركه فارغًا ليُحسب وحده.', field: 'sBase' };
+    if (base > 0 && base * n > T + 0.05)
+      return {
+        error:
+          'مقدار الدرس ' +
+          pgTxt(base, true) +
+          ' في ' +
+          lessG(n) +
+          ' أكثر من المقرر، وهو نحو ' +
+          pagesG(Math.max(1, Math.round(T))) +
+          '. اكتب ' +
+          dec(Math.floor((T / n) * 10) / 10) +
+          ' فأقل.',
+        field: 'sBase'
+      };
+    if (g.where !== 'all' && g.where !== 'chosen' && !(step > 0))
+      return { error: 'اكتب ما يُزاد على الدرس الواحد رقمًا أكبر من صفر.', field: 'sStep' };
+    let chosen = [];
+    if (g.where === 'chosen') {
+      const c = lessonNums(g.chosen, n);
+      if (c.error) return { error: c.error, field: 'sChosen' };
+      chosen = c.list;
+    }
+    if (!(W >= 0)) return { error: 'اكتب ما يزيد الدرس أو ينقص رقمًا، من ٠ فأكثر.', field: 'sW' };
+    return {
+      o: {
+        where: WH.includes(g.where) ? g.where : 'spread',
+        base,
+        step,
+        chosen,
+        W,
+        sur: !!g.sur,
+        rub: !!g.rub,
+        fall: g.fall === 'ayah' ? 'ayah' : 'page',
+        reverse: g.rev
+      }
+    };
+  }
   function generate(g) {
     const por = g.type === 'list' ? null : PlanCore.portion(g.portion);
     if (por && por.error) return { error: por.error, field: 'portion' };
     let rows = [],
-      segs = null;
+      segs = null,
+      xr = null,
+      dev = null;
     const errs = [];
     if (g.type === 'madd') {
       if (por.blocks.length !== 1)
@@ -370,23 +443,26 @@
       }).map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] }));
     } else if (g.type === 'split') {
       const n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
-      /* الخطة المصنوعة قبل «بداية الدرس» تُصنع كما كانت: من أوائل الصفحات */
-      const old = g.sur == null && g.rub == null;
-      for (const [k, f] of [
-        ['sur', 'sSur'],
-        ['rub', 'sRub']
-      ])
-        if (!old && pct(g[k]) == null) return { error: 'اكتب في «بداية الدرس» نسبة من ٠ إلى ١٠٠.', field: f };
-      rows = PlanCore.split(por.blocks, n, {
-        extra: g.extra,
-        snap: old && g.snap,
-        reverse: g.rev,
-        sur: old ? 0 : +g.sur,
-        rub: old ? 0 : +g.rub
-      }).map(([a, b]) => ({
-        a,
-        b
-      }));
+      if (g.where == null)
+        /* خطة صُنعت قبل «مقدار الدرس»: تُصنع كما كانت */
+        rows = PlanCore.split(por.blocks, n, { extra: g.extra, snap: g.snap, reverse: g.rev }).map(([a, b]) => ({
+          a,
+          b
+        }));
+      else {
+        const T = por.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
+          c = splitCheck(g, n, T);
+        if (c.error) return c;
+        const sp = PlanCore.split(por.blocks, n, c.o);
+        rows = sp.map(([a, b]) => ({ a, b }));
+        xr = new Set(PlanCore.amounts(T, n, c.o).recv);
+        /* أكثر مما كتبه المعلّم: لأن الصفحة لا تُقسم، أو الآية */
+        if (Math.round(sp.dev * 100) > Math.round(c.o.W * 100))
+          dev = {
+            v: sp.dev,
+            why: c.o.fall === 'ayah' || T < n ? 'ayah' : 'page'
+          };
+      }
     } else if (g.type === 'amount') {
       const v = +g.amt;
       if (!(v > 0)) return { error: 'اكتب المقدار لكل درس رقمًا أكبر من صفر.', field: 'aN' };
@@ -400,7 +476,7 @@
       rows = L.map(([a, b]) => ({ a, b }));
     }
     if (!rows.length) return { error: 'لم تخرج أي صفوف. راجع المقرر.', field: 'portion' };
-    return { rows, por, segs };
+    return { rows, por, segs, xr, dev };
   }
   function applyGen(p, g, r, mode) {
     const rows = r.rows.map(x => ({ a: x.a, b: x.b }));
@@ -1492,10 +1568,30 @@
     });
     sel.value = MSO.some(x => x[0] === String(v)) ? String(v) : 'auto';
   }
-  /* ما تعنيه الإعدادات في هذا المقرر: مقدار الدرس، والصفحات الزائدة، وكم يزيد الدرس أو ينقص ليبدأ من أول سورة أو ربع */
+  /* ما تعنيه الإعدادات في هذا المقرر: مقدار الدرس، والصفحات الزائدة كم هي، وعلى أي الدروس تُزاد */
   const lessG = n => (n === 2 ? 'درسين' : nLess(n)),
     pagesG = n => (n === 2 ? 'صفحتين' : nPages(n)),
-    pgTxt = x => (Math.round(x * 10) % 10 ? dec(x) + ' صفحة' : pagesG(Math.round(x)));
+    /* nom: مرفوعًا («صفحتان»)، وإلا مجرورًا أو منصوبًا («صفحتين») */
+    pgTxt = (x, nom) => (Math.round(x * 10) % 10 ? dec(x) + ' صفحة' : (nom ? nPages : pagesG)(Math.round(x)));
+  /** أرقام الدروس (من الصفر) نصًا: «الدروس من ١ إلى ٩»، «كل الدروس إلا الدرسين ٦ و١٦» */
+  function lessonsTxt(R, n) {
+    const L = R.map(j => j + 1),
+      out = [...Array(n).keys()].map(j => j + 1).filter(x => !L.includes(x)),
+      run = X => X.length > 2 && X[X.length - 1] - X[0] === X.length - 1,
+      list = (X, acc) =>
+        X.length === 1
+          ? 'الدرس ' + A(X[0])
+          : X.length === 2
+            ? (acc ? 'الدرسين ' : 'الدرسان ') + A(X[0]) + ' و' + A(X[1])
+            : run(X)
+              ? 'الدروس من ' + A(X[0]) + ' إلى ' + A(X[X.length - 1])
+              : 'الدروس ' + X.map(A).join(' و');
+    if (L.length === n) return 'كل الدروس';
+    if (run(L) || L.length <= 2) return list(L);
+    if (out.length < L.length && out.length <= 8) return 'كل الدروس إلا ' + list(out, true);
+    if (L.length <= 12) return list(L);
+    return 'موزعة على الخطة';
+  }
   function sInfo() {
     const out = $('sInfo'),
       v = $('portion').value.trim(),
@@ -1506,30 +1602,33 @@
     }
     const n = Math.max(1, Math.min(300, Math.round(+QNAT($('sN').value) || 10))),
       T = p.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
-      U = Math.max(n, Math.round(T)),
-      q = Math.floor(U / n),
-      r = U - q * n,
-      su = numIn($('sSur').value),
-      ru = numIn($('sRub').value);
+      base = numIn($('sBase').value),
+      step = numIn($('sStep').value),
+      where = chk('pextra'),
+      head = 'المقرر نحو ' + pagesG(Math.max(1, Math.round(T))) + ' على ' + lessG(n) + '. ';
+    if (!(base >= 0) || (base > 0 && base * n > T + 0.05)) {
+      out.textContent = head + 'فلا يزيد مقدار الدرس على ' + dec(Math.floor((T / n) * 10) / 10) + ' صفحة.';
+      return;
+    }
+    const ch = where === 'chosen' ? lessonNums($('sChosen').value, n).list || [] : [],
+      am = PlanCore.amounts(T, n, { base, step: step > 0 ? step : 1, where, chosen: ch });
     let t =
-      'المقرر نحو ' +
-      pagesG(Math.max(1, Math.round(T))) +
-      ' على ' +
-      lessG(n) +
-      ': ' +
-      (T < n
-        ? 'الدرس أقل من صفحة، نحو ' + pgTxt(T / n) + '.'
-        : 'الدرس ' + nPages(q) + (r ? '، وفي ' + lessG(r) + ' صفحة زائدة.' : '، بلا صفحات زائدة.'));
-    const W = [];
-    if (su > 0) W.push('من أول سورة يزيد أو ينقص حتى ' + pgTxt(((T / n) * su) / 100));
-    if (ru > 0) W.push((su > 0 ? 'ومن أول ربع حتى ' : 'من أول ربع يزيد أو ينقص حتى ') + pgTxt(((T / n) * ru) / 100));
-    if (W.length) t += ' وليبدأ الدرس ' + W.join('، ') + '.';
-    else if (su === 0 && ru === 0) t += ' وتبدأ الدروس من أوائل الصفحات.';
+      head + (am.auto && am.base < 1 ? 'الدرس أقل من صفحة، نحو ' + pgTxt(am.base) : 'الدرس ' + pgTxt(am.base, true));
+    if (am.extra <= 0.05) t += '، بلا صفحات زائدة.';
+    else {
+      t += '، والزائد نحو ' + (am.extra >= 1 ? pagesG(Math.round(am.extra)) : pgTxt(am.extra));
+      if (where === 'chosen' && !ch.length) t += '. اكتب أرقام الدروس التي فيها الزيادة.';
+      else if (am.recv.length === n) t += '، يُزاد منه ' + pgTxt(am.add, true) + ' على كل درس.';
+      else
+        t +=
+          '، يُزاد منه ' + pgTxt(am.add, true) + ' على ' + lessG(am.recv.length) + ': ' + lessonsTxt(am.recv, n) + '.';
+    }
     out.textContent = t;
   }
-  /** ملخص التقسيم: أصغر الدروس وأكبرها، وبمَ تبدأ */
-  function splitSay(rows) {
-    const sz = rows.map(x => PlanCore.pages(x.a, x.b)),
+  /** ملخص التقسيم: أصغر الدروس وأكبرها، وبمَ تبدأ، والدروس التي تبدأ ببقية قصيرة من سورة */
+  function splitSay(r) {
+    const rows = r.rows,
+      sz = rows.map(x => PlanCore.pages(x.a, x.b)),
       K = rows.map(x => PlanCore.startKind(x.a)),
       c = k => K.filter(x => x === k).length,
       lo = Math.min(...sz),
@@ -1542,14 +1641,33 @@
     ]
       .filter(([k]) => c(k))
       .map(([k, w]) => w + ' ' + nLess(c(k)));
+    const tails = rows
+      .map((x, i) => [i, x.a])
+      .filter(([, k]) => PlanCore.startKind(k) < 2 && PlanCore.pages(k, PlanCore.surahR(PlanCore.sa(k).s)[1]) < 1)
+      .map(([i]) => i);
     return (
+      (r.xr && r.xr.size && r.xr.size < rows.length ? 'الزيادة في ' + lessG(r.xr.size) + '. ' : '') +
       (Math.round(lo * 10) === Math.round(hi * 10)
         ? 'كل درس نحو ' + pgTxt(lo)
         : 'الدروس بين ' + dec(lo) + ' و' + pgTxt(hi)) +
       (S.length ? '، ويبدأ ' + S.join('، و') : '') +
-      '.'
+      '.' +
+      (r.dev
+        ? (r.dev.why === 'page' ? ' ولأن الدرس يبدأ من أول صفحة، والصفحة لا تُقسم' : ' ولأن الآية لا تُقسم') +
+          '، زاد بعض الدروس أو نقص عن مقداره حتى ' +
+          decF(r.dev.v) +
+          ' صفحة، وهذا أكثر مما كتبت.'
+        : '') +
+      (tails.length ? ' ويبدأ ' + lessonsTxt(tails, rows.length) + ' ببقية سورة أقل من صفحة.' : '')
     );
   }
+  /** خانة «يُزاد على الدرس» لا تلزم حين تُزاد على كل الدروس أو على دروس يختارها المعلّم */
+  function whereShow() {
+    const w = chk('pextra');
+    $('sStepBox').hidden = w === 'all' || w === 'chosen';
+    $('sChosenBox').hidden = w !== 'chosen';
+  }
+  document.querySelectorAll('[name=pextra]').forEach(r => r.addEventListener('change', whereShow));
   function genShow() {
     const t = chk('pgen');
     $('gMadd').hidden = t !== 'madd';
@@ -1779,9 +1897,14 @@
       cap: +QNAT($('mCap').value) || 0,
       min: +QNAT($('mMin').value) || 0,
       n: +QNAT($('sN').value) || 10,
-      extra: chk('pextra'),
-      sur: numIn($('sSur').value),
-      rub: numIn($('sRub').value),
+      base: numIn($('sBase').value),
+      where: chk('pextra'),
+      step: numIn($('sStep').value),
+      chosen: $('sChosen').value,
+      W: numIn($('sW').value),
+      sur: $('sSur').checked,
+      rub: $('sRub').checked,
+      fall: chk('pfall'),
       amt: parseFloat(QNAT($('aN').value).replace(/[٫,]/, '.')) || 0,
       unit: $('aU').value,
       rev: chk('pord') === 'rev',
@@ -1803,10 +1926,16 @@
     putGrow(growOf(g));
     profUI();
     $('sN').value = g.n || 10;
-    const sp = g.type === 'split' && g.sur != null ? g : splitDef();
-    setR('pextra', sp.extra || 'spread');
-    $('sSur').value = dec(+sp.sur || 0);
-    $('sRub').value = dec(+sp.rub || 0);
+    const sp = g.type === 'split' && g.where != null ? g : splitDef();
+    $('sBase').value = +sp.base > 0 ? decF(+sp.base) : '';
+    setR('pextra', WH.includes(sp.where) ? sp.where : 'spread');
+    $('sStep').value = decF(+sp.step > 0 ? +sp.step : 1);
+    $('sChosen').value = sp.chosen || '';
+    $('sW').value = decF(+sp.W >= 0 ? +sp.W : S0.W);
+    $('sSur').checked = sp.sur !== false;
+    $('sRub').checked = sp.rub !== false;
+    setR('pfall', sp.fall === 'ayah' ? 'ayah' : 'page');
+    whereShow();
     $('aN').value = g.amt ? String(g.amt) : '1';
     $('aU').value = g.unit || 'page';
     setR('pord', g.rev ? 'rev' : 'fwd');
@@ -1856,10 +1985,15 @@
   function prevList(r) {
     const ol = $('genList');
     ol.innerHTML = '';
-    r.rows.forEach(x => {
+    const mark = r.xr && r.xr.size && r.xr.size < r.rows.length;
+    r.rows.forEach((x, i) => {
       const li = document.createElement('li');
       const [f, e] = PlanCore.rangeTxt(x.a, x.b, plan.look);
-      li.textContent = (f === e ? 'سورة ' + f : 'من ' + f + ' إلى ' + e) + '، ' + PlanCore.amountTxt(x.a, x.b);
+      li.textContent =
+        (f === e ? 'سورة ' + f : 'من ' + f + ' إلى ' + e) +
+        '، ' +
+        PlanCore.amountTxt(x.a, x.b) +
+        (mark && r.xr.has(i) ? '، وفيه الزيادة' : '');
       ol.append(li);
     });
     ol.hidden = false;
@@ -1882,7 +2016,7 @@
         nRows(r.rows.length) +
         '، ' +
         sumRows(r.rows) +
-        (g.type === 'split' ? ' ' + splitSay(r.rows) : '') +
+        (g.type === 'split' && g.where != null ? ' ' + splitSay(r) : '') +
         ' القائمة كاملة بعد هذا الزر.'
     );
   };
@@ -1916,7 +2050,12 @@
     if (g.type === 'madd') {
       LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
     }
-    if (g.type === 'split') LS.set(SK, JSON.stringify({ extra: g.extra, sur: g.sur, rub: g.rub }), 'إعداد التقسيم');
+    if (g.type === 'split')
+      LS.set(
+        SK,
+        JSON.stringify({ where: g.where, step: g.step, W: g.W, sur: g.sur, rub: g.rub, fall: g.fall }),
+        'إعداد التقسيم'
+      );
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);
     save();
