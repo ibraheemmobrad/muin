@@ -108,12 +108,17 @@ const REL=(()=>{
   catch(e){window.__exp=false;window.__restoring=false;bs.forEach(b=>b.disabled=false);announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.')}}
 
  /* ---------- التذكير وحماية البيانات ---------- */
- function remind(){const c=el('bkRemind');if(!c)return;const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
+ /* ذاكرة النصوص إذا قاربت الامتلاء تسبق تذكير النسخة الاحتياطية، فالحفظ نفسه سيتوقف بعدها */
+ const textPct=()=>Math.min(100,Math.round(Store.used()*100/Store.LIMIT));
+ function remind(){const c=el('bkRemind');if(!c)return;const pc=textPct();
+  if(pc>=85){c.hidden=false;el('bkRemindTxt').textContent=`امتلأت ذاكرة الحفظ في المتصفح بنحو ${AR(pc)}٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.`;return}
+  const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
   const show=st.lessons+st.plans+st.exams>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
   if(show)el('bkRemindTxt').textContent=last?`آخر نسخة احتياطية حفظتها ${ago(last)}. احفظ نسخة جديدة حتى لا يضيع شيء من عملك.`:'لم تحفظ نسخة احتياطية من عملك بعد. احفظها حتى لا يضيع شيء إن تغيّر جهازك أو مُسحت بيانات المتصفح.'}
  function refresh(){const st=stats(),last=lastBk();
   const t=`عندك ${what(st.lessons,st.plans,st.exams)} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
-  if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';remind()}
+  if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';
+  const pc=textPct();if(el('bkText'))el('bkText').textContent='مخزن النصوص (الدروس والخطط والاختبارات والتصميم): '+MB(Store.used())+' من نحو ٥ ميغابايت، أي '+AR(pc)+'٪.'+(pc>=80?' قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.':'');remind()}
  async function persistUI(){const t=el('bkPersistTxt'),b=el('bkPersist');const S=navigator.storage;
   if(!S||!S.persisted){t.textContent='هذا المتصفح لا يتيح حماية البيانات من الحذف، فاحفظ نسخة احتياطية بانتظام.';b.hidden=true}
   else{const p=await S.persisted().catch(()=>false);t.textContent=p?'بياناتك محمية: لن يحذفها المتصفح تلقائيًا عند امتلاء ذاكرة الجهاز.':'قد يحذف المتصفح بيانات التطبيق إذا امتلأت ذاكرة الجهاز. اطلب الحماية، واحفظ نسخة احتياطية بانتظام.';b.hidden=!!p}

@@ -22,7 +22,7 @@ async function page(opts={},init=''){const ctx=await browser.newContext({viewpor
 const settle=p=>p.waitForTimeout(700);
 const status=p=>p.textContent('#status');
 async function lastSave(p,n=1){for(let i=0;i<60;i++){const s=await p.evaluate(()=>__m.saved);if(s.length>=n)return s[n-1];await p.waitForTimeout(150)}return null}
-async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,e.message.split('\n')[0]])}}
+async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,e.message.split('\n')[0]])}}
 const ok=(c,m)=>{if(!c)throw new Error(m)};
 // counts "ink" pixels of a canvas (index i) inside a rect, ink = differs strongly from paper colour
 const ink=(p,i,x,y,w,h)=>p.evaluate(([i,x,y,w,h])=>{const c=document.querySelectorAll('#gal canvas')[i],d=c.getContext('2d').getImageData(x,y,w,h).data,bg=c.getContext('2d').getImageData(c.width/2,c.height-60,1,1).data;let n=0;for(let k=0;k<d.length;k+=4)if(Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2])>120)n++;return n},[i,x,y,w,h]);

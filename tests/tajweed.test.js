@@ -16,7 +16,7 @@ async function page(o={}){const ctx=o.ctx||await browser.newContext({viewport:o.
  await p.route(/^(?!file:)/,r=>{p.net.push(r.request().url());r.abort()});
  await p.addInitScript(`window.__ann=[];document.addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('status');new MutationObserver(()=>{if(s.textContent)__ann.push(s.textContent)}).observe(s,{childList:true,characterData:true,subtree:true})})`);
  if(o.mock)await p.addInitScript(o.mock===true?MOCK:o.mock);await p.goto(o.url||FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});return wrap(p,true)}
-async function T(name,fn){const s=Date.now();try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
+async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;const s=Date.now();try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(m)};
 const status=p=>p.textContent('#status');
 const heard=(p,re)=>p.evaluate(s=>__ann.some(a=>new RegExp(s).test(a)),re.source);

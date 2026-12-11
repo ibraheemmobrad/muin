@@ -126,8 +126,8 @@ function sample(){return{v:1,id:uid(),sfx:true,name:'أحكام النون ال�
 /* مكتبة الدروس: كل درس محفوظ وحده، والفهرس يذكر أسماءها */
 const IDX='ts-lessons-v2';let lib={cur:null,list:[]};
 const lkey=id=>'ts-lesson-'+id;
-function writeIdx(){try{localStorage.setItem(IDX,JSON.stringify(lib))}catch(e){}}
-function save(){if(window.__exp)return;if(!lesson.id)lesson.id=uid();try{localStorage.setItem(lkey(lesson.id),JSON.stringify(lesson))}catch(e){}
+function writeIdx(){Store.set(IDX,JSON.stringify(lib),'قائمة الدروس')}
+function save(){if(window.__exp)return;if(!lesson.id)lesson.id=uid();Store.set(lkey(lesson.id),JSON.stringify(lesson),'الدرس');
  const m={id:lesson.id,name:lesson.name||'',n:lesson.slides.length,world:lesson.world,upd:Date.now()};const i=lib.list.findIndex(x=>x.id===lesson.id);if(i<0)lib.list.unshift(m);else lib.list[i]=m;lib.cur=lesson.id;writeIdx();syncLessons()}
 function loadLesson(id){try{const j=localStorage.getItem(lkey(id));return j?normalize(JSON.parse(j)):null}catch(e){return null}}
 function loadLib(){let x=null;try{x=JSON.parse(localStorage.getItem(IDX))}catch(e){}
@@ -354,7 +354,7 @@ async function over(ctx,seg,loc,SM){let act=false;for(const c of seg.clips||[])i
 const FXK='ts-fx',FXD={style:'soft',ticks:'last3',vol:'mid',mine:{}};
 let FX=(()=>{try{return Object.assign({},FXD,JSON.parse(localStorage.getItem(FXK)||'{}'))}catch(e){return Object.assign({},FXD)}})();
 FX.mine=FX.mine||{};
-const fxSave=()=>{try{localStorage.setItem(FXK,JSON.stringify(FX))}catch(e){}};
+const fxSave=()=>{Store.set(FXK,JSON.stringify(FX),'إعدادات المؤثرات الصوتية')};
 const VOLS={low:.55,mid:1,high:1.6};
 /* نغمة مركّبة: أساس وتوافقيات، بداية ناعمة وتلاشٍ طبيعي */
 function note(B,at,f,d,g,parts,SR){const s0=Math.round(at*SR),n=Math.round(d*SR*1.2);for(let i=0;i<n;i++){const v=s0+i;if(v<0||v>=B.length)continue;const t=i/SR,att=Math.min(1,t/.004);let x=0;

@@ -5,8 +5,9 @@ const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',S
 const JSZip=require(path.join(ROOT,'node_modules','jszip'));
 const FX=path.join(__dirname,'.fixtures','release');fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 const results=[];let browser;const t0=Date.now();
-async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,400)])}process.stdout.write('.')}
+async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,400)])}process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(typeof m==='string'?m:JSON.stringify(m))};
+const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),(m?m+': ':'')+JSON.stringify(a)+' ≠ '+JSON.stringify(b));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,ms,what){const end=Date.now()+ms;let v;while(Date.now()<end){v=await fn();if(v)return v;await sleep(150)}throw new Error('انتهت المهلة: '+what+(v!==undefined?' — '+JSON.stringify(v):''))}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
@@ -248,6 +249,31 @@ await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المس
  const ctx2=await browser.newContext();try{const q=await ctx2.newPage();const errs=[];q.on('pageerror',e=>errs.push(e.message));await q.route(/^(?!file:)/,r=>r.abort());await q.goto('file://'+f);await ready(q);
   const r=await q.evaluate(async()=>{await Q.load();return{h:REL.hosted,q:Q.find('الفاتحة 1').items.length,b:REL.ver.b,v:App.current(),more:typeof flushSave==='function'&&typeof hlMatch==='function'}});ok(r.h===false&&r.q===1&&r.b===BUILD&&r.v==='s-home'&&r.more,r);
   await q.evaluate(()=>App.go('s-guide'));await q.click('#guideSample');await until(async()=>(await q.evaluate(()=>App.current()))==='t-hub',10000,'الدرس النموذجي في النسخة');ok(!errs.length,errs.join('|'))}finally{await ctx2.close()}});
+
+// ٥) الحفظ لا يفشل بصمت
+await T('5.1 الحفظ لا يفشل بصمت: الدرس والتصميم يقولان إن امتلأت الذاكرة مرة في الدقيقة، ثم «عاد الحفظ يعمل»، ومخزن النصوص في النسخ الاحتياطي، وتنبيه الرئيسية قرب الامتلاء',async()=>{const p=await page();try{
+ /* ذاكرة ممتلئة لمفاتيح بعينها فقط */
+ await p.evaluate(()=>{const o=Storage.prototype.setItem;window.__full=null;Storage.prototype.setItem=function(k,v){if(window.__full&&window.__full.test(k))throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}});
+ await p.evaluate(()=>{window.__full=/^ts-lesson-/});await go(p,'t-settings');await hush(p);await p.fill('#t-lname','درس لا يُحفظ');
+ eq(await said(p,/^تعذّر/),'تعذّر حفظ الدرس: ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.');
+ await hush(p);await p.fill('#t-lname','درس لا يُحفظ أيضًا');await p.waitForTimeout(900);eq(await p.textContent('#status'),'','لا يتكرر الإعلان خلال الدقيقة');
+ await p.evaluate(()=>{window.__full=null});await p.fill('#t-lname','درس يُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
+ ok(await p.evaluate(()=>Object.keys(localStorage).some(k=>/^ts-lesson-/.test(k)&&localStorage.getItem(k).includes('درس يُحفظ'))),'لم يُحفظ الدرس بعد عودة الحفظ');
+ await p.evaluate(()=>{window.__full=/^muin-v1$/});await go(p,'d-content');await hush(p);await p.fill('#title','شهادة لا تُحفظ');
+ eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.');
+ await p.evaluate(()=>{window.__full=null});await p.fill('#title','شهادة تُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
+ /* منعٌ لا امتلاء: رسالة أخرى */
+ await p.evaluate(()=>{window.__set0=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='muin-v1')throw new DOMException('no','SecurityError');return window.__set0.call(this,k,v)}});
+ await hush(p);await p.fill('#title','شهادة ممنوعة');eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: المتصفح لا يسمح للتطبيق بالحفظ الآن.');
+ await p.evaluate(()=>{Storage.prototype.setItem=window.__set0});await p.fill('#title','شهادة تُحفظ');await said(p,/^عاد الحفظ يعمل/);
+ eq(await p.evaluate(()=>JSON.parse(localStorage.getItem('muin-v1')).title),'شهادة تُحفظ','لم يُحفظ التصميم بعد عودة الحفظ');
+ await go(p,'s-backup');await p.waitForTimeout(300);const bt=await p.textContent('#bkText');
+ ok(/^مخزن النصوص \(الدروس والخطط والاختبارات والتصميم\): أقل من ميغابايت من نحو ٥ ميغابايت، أي [٠-٩]+٪\.$/.test(bt),bt);
+ await p.evaluate(()=>{Store.used=()=>4.6*1048576});await go(p,'s-more');await go(p,'s-backup');await p.waitForTimeout(300);
+ eq(await p.textContent('#bkText'),'مخزن النصوص (الدروس والخطط والاختبارات والتصميم): ٤٫٦ ميغابايت من نحو ٥ ميغابايت، أي ٩٢٪. قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.');
+ await go(p,'s-home');await p.waitForTimeout(300);ok(await p.isVisible('#bkRemind'),'لا يظهر تنبيه الرئيسية');
+ eq(await p.textContent('#bkRemindTxt'),'امتلأت ذاكرة الحفظ في المتصفح بنحو ٩٢٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.');
+ ok(!p.errors.length,p.errors.join(' | '))}finally{await close(p)}});
 
 await browser.close();const pass=results.filter(r=>r[0]==='✅').length,fail=results.filter(r=>r[0]==='❌').length;
 const md=`# نتائج اختبارات الإصدار الأول\n\nنجح ${pass} وفشل ${fail} — المدة ${Math.round((Date.now()-t0)/1000)} ثانية\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`).join('\n')+'\n';

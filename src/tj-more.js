@@ -92,7 +92,7 @@ function thumbsDirty(){document.querySelectorAll('#t-slides img').forEach(im=>im
 const SERK='ts-series';let SER=null;
 const serAll=()=>{if(!SER){try{SER=JSON.parse(localStorage.getItem(SERK)||'[]')}catch(e){SER=[]}}return SER};
 const serGet=id=>serAll().find(x=>x.id===id)||null;
-function serStore(){try{localStorage.setItem(SERK,JSON.stringify(SER))}catch(e){}}
+function serStore(){Store.set(SERK,JSON.stringify(SER),'السلسلة')}
 function phCtxOf(L){const se=L.series&&serGet(L.series.id),n=L.series&&+L.series.n||0;return{'اسم الدرس':L.name||'','رقم الدرس':n?AR(n):'','عدد الدروس':se&&+se.total?AR(+se.total):'','اسم السلسلة':se?se.name:'','اسم المعلم':Ident.name(),'اسم المعلّم':Ident.name(),'اسم الحلقة':Ident.org()}}
 function phApply(slide,L){let tag=null;const se=L.series&&serGet(L.series.id);
  if(se&&se.tag!==false&&+L.series.n&&L.slides.indexOf(slide)===(L._main0||0))tag=`الدرس ${AR(+L.series.n)}${+se.total?' من '+AR(+se.total):''}`;

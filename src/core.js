@@ -46,11 +46,30 @@ document.getElementById('selfBtn').onclick=async()=>{const d=new DOMParser().par
  const name='مُعين المعلّم.html',r=await Files.save(name,new Blob(['<!DOCTYPE html>\n'+d.documentElement.outerHTML],{type:'text/html'}));
  const s=document.getElementById('status');s.textContent='';setTimeout(()=>{s.textContent=Files.say(r,name)+(r==='saved'||r==='downloaded'?' افتحه بالمتصفح متى شئت.':'')},60)};
 
+/* ---------- الحفظ في المتصفح: لا يفشل بصمت ----------
+   كل حفظ يمر من هنا، فإن امتلأت ذاكرة الحفظ أو منع المتصفح الحفظ قيل ذلك للمعلّم مرة كل دقيقة على الأكثر،
+   وإذا عاد الحفظ يعمل بعد ذلك قيل له إن آخر تعديل حُفظ. */
+const Store=(()=>{const bad=new Set();let said=0;
+ /* أضيق حد معروف في المتصفحات: ٥ ميغابايت، والحرف يُعدّ بايتين */
+ const LIMIT=5*1048576;
+ const say=m=>{const s=document.getElementById('status');if(!s)return;s.textContent='';setTimeout(()=>{s.textContent=m},60)};
+ const full=e=>!!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);
+ function set(k,v,what){
+  try{localStorage.setItem(k,v)}
+  catch(e){bad.add(k);const now=Date.now();if(now-said>60000){said=now;
+    say('تعذّر حفظ '+(what||'التعديل')+(full(e)?': ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.':': المتصفح لا يسمح للتطبيق بالحفظ الآن.'))}
+   return false}
+  if(bad.delete(k)&&!bad.size){said=0;say('عاد الحفظ يعمل، وحُفظ آخر تعديل.')}
+  return true}
+ /* ما في مخزن النصوص الآن بالبايت */
+ function used(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}return n}
+ return{set,used,LIMIT,full}})();
+
 /* ---------- مظهر التطبيق ---------- */
 (()=>{const k='muin-apptheme';let v='auto';try{v=localStorage.getItem(k)||'auto'}catch(e){}
  const apply=v=>{if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v};apply(v);
  const r=document.querySelector(`input[name=apptheme][value=${v}]`);if(r)r.checked=true;
- document.getElementById('appTheme').addEventListener('change',e=>{apply(e.target.value);try{localStorage.setItem(k,e.target.value)}catch(x){}})})();
+ document.getElementById('appTheme').addEventListener('change',e=>{apply(e.target.value);Store.set(k,e.target.value,'مظهر التطبيق')})})();
 
 /* شريط الإعلانات: يظهر مع كل إعلان ثم يختفي بصريًا بعد قليل (قارئ الشاشة قرأه عند ظهوره) */
 (()=>{const s=document.getElementById('status');let t;new MutationObserver(()=>{clearTimeout(t);s.classList.remove('gone');if(s.textContent)t=setTimeout(()=>s.classList.add('gone'),Math.min(12000,4000+s.textContent.length*60))}).observe(s,{childList:true,characterData:true,subtree:true})})();
@@ -61,7 +80,7 @@ const Ident=(()=>{const K='muin-id',imgs={};let o={};try{o=JSON.parse(localStora
  function load(k){const d=o[k]&&localStorage.getItem(K+'-'+k);if(!d){delete imgs[k];return Promise.resolve()}return new Promise(ok=>{const im=new Image();im.onload=()=>{imgs[k]=im;ok()};im.onerror=()=>{delete imgs[k];ok()};im.src=d})}
  const ready=Promise.all([load('logo'),load('sig')]);
  const fire=()=>document.dispatchEvent(new Event('ident-change'));
- function store(){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+ function store(){Store.set(K,JSON.stringify(o),'هويتك')}
  /* الصورة تُصغَّر وتُحفظ داخل المتصفح (PNG لتبقى الخلفية الشفافة) */
  async function setImg(k,file){let bm;try{bm=await createImageBitmap(file)}catch(e){throw new Error('bad')}const max=k==='logo'?512:900,sc=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const d=c.toDataURL('image/png');

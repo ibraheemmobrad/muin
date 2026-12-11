@@ -54,7 +54,7 @@ $('decor').innerHTML=Object.entries(DECORS).map(([k,d])=>`<option value="${k}">$
 
 const announce=m=>{$('status').textContent='';setTimeout(()=>{$('status').textContent=m},60)};
 function homeInfo(){const h=document.getElementById('homeDoc');if(h)h.textContent=TYPES[type].label+': '+($('title').value.trim()||'بلا عنوان');const l=document.getElementById('lookSub');if(l)l.textContent=(S.style&&STYLES[S.style]?STYLES[S.style].label+'، ':'')+THEMES[S.theme].label}
-function save(){if(window.__restoring)return;homeInfo();try{const o={type,theme:S.theme};F.forEach(f=>o[f]=$(f).value);localStorage.setItem('muin-v1',JSON.stringify(o));localStorage.setItem('muin-design-v1',JSON.stringify(S))}catch(e){}}
+function save(){if(window.__restoring)return;homeInfo();const o={type,theme:S.theme};F.forEach(f=>o[f]=$(f).value);if(Store.set('muin-v1',JSON.stringify(o),'التصميم'))Store.set('muin-design-v1',JSON.stringify(S),'التصميم')}
 function syncControls(){
   document.querySelectorAll('input[name=style]').forEach(i=>i.checked=i.value===S.style);
   $('styleDesc').textContent=S.style&&STYLES[S.style]?'النمط الحالي: '+styleDesc(S.style):'نمط مخصّص.';
