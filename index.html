@@ -22,12 +22,12 @@
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
 <link rel="preload" as="script" href="./assets/tj-app-97999952.js">
 <link rel="preload" as="script" href="./assets/tj-more-1165ecdf.js">
-<link rel="preload" as="script" href="./assets/plans-core-09c3b97a.js">
+<link rel="preload" as="script" href="./assets/plans-core-5106b1bc.js">
 <link rel="preload" as="script" href="./assets/plans-draw-edab0149.js">
-<link rel="preload" as="script" href="./assets/plans-8b2ce8e4.js">
+<link rel="preload" as="script" href="./assets/plans-76954d7d.js">
 <link rel="preload" as="script" href="./assets/exam-core-06dbe984.js">
 <link rel="preload" as="script" href="./assets/exam-7eb9e87b.js">
-<link rel="preload" as="script" href="./assets/release-855c6c45.js">
+<link rel="preload" as="script" href="./assets/release-dcf523ae.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -397,7 +397,12 @@
   <label for="p-mSegs">المقاطع</label><textarea id="p-mSegs" rows="6" aria-describedby="p-mSegsHint"></textarea>
   <p class="hint" id="p-mSegsHint">كل مقطع في سطر، مثل: من الأحقاف ١ إلى الأحقاف ٢٠. تُحسب من المقرر تلقائيًا، ويمكنك تعديلها أو زيادتها أو إنقاصها.</p>
   <button type="button" class="alt" id="p-mReseg">احسب المقاطع من جديد</button>
-  <fieldset class="opts two" id="p-mHalves"><legend>النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</legend><label class="opt"><input type="radio" name="phalf" value="less" checked> الأقل أولًا</label><label class="opt"><input type="radio" name="phalf" value="more-first"> الأكثر أولًا</label></fieldset></div>
+  <fieldset class="opts two" id="p-mHalves"><legend>النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</legend><label class="opt"><input type="radio" name="phalf" value="less" checked> الأقل أولًا</label><label class="opt"><input type="radio" name="phalf" value="more-first"> الأكثر أولًا</label></fieldset>
+  <fieldset class="opts" id="p-mGrow" aria-describedby="p-mGrowHint"><legend>زيادة مقدار المراجعة مع كثرة المرور</legend><label class="opt"><input type="radio" name="pgrow" value="off"> بلا زيادة: مقطعان في كل درس مراجعة</label><label class="opt"><input type="radio" name="pgrow" value="gentle"> هادئة: ثلاثة مقاطع بعد ٦ مرات، وأربعة بعد ١٢</label><label class="opt"><input type="radio" name="pgrow" value="medium" checked> متوسطة: ثلاثة بعد ٤ مرات، وأربعة بعد ٨، وستة بعد ١٤</label><label class="opt"><input type="radio" name="pgrow" value="fast"> سريعة: ثلاثة بعد ٣ مرات، وأربعة بعد ٦، وستة بعد ١٠، وثمانية بعد ١٥</label></fieldset>
+  <p class="hint" id="p-mGrowHint">كل مرور ناجح يقوّي الحفظ ويسهّل القراءة، فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس. المقطع الجديد يبقى وحده دائمًا.</p>
+  <fieldset class="opts two" id="p-mGrowWhen"><legend>تُطبَّق الزيادة</legend><label class="opt"><input type="radio" name="pgwhen" value="long" checked> في الخطط الطويلة فقط: أكثر من ٨ مقاطع</label><label class="opt"><input type="radio" name="pgwhen" value="always"> في كل خطة</label></fieldset>
+  <label for="p-mCap">أكثر عدد من الصفحات في درس المراجعة</label><input type="text" id="p-mCap" value="20" inputmode="numeric" aria-describedby="p-mCapHint">
+  <p class="hint" id="p-mCapHint">لا يكبر درس المراجعة فوق هذا العدد، إلا مقطعين متجاورين كما في الطريقة الأصلية. اختيارك هنا يبقى للخطط القادمة.</p></div>
  <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
   <fieldset class="opts two"><legend>الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="end" checked> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label></fieldset>
   <label class="opt"><input type="checkbox" id="p-sSnap"> ابدأ الدرس من أول السورة إن كانت أقرب من نصف صفحة</label></div>
@@ -813,11 +818,11 @@
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
 <script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-97999952.js"></script>
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-1165ecdf.js"></script>
-<script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-09c3b97a.js"></script>
+<script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-5106b1bc.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-edab0149.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-8b2ce8e4.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-76954d7d.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-06dbe984.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-7eb9e87b.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-855c6c45.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-dcf523ae.js"></script>
 </body>
 </html>
