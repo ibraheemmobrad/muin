@@ -1159,7 +1159,7 @@ kbd{font-family:inherit;border:1px solid var(--line);border-radius:6px;padding:0
  <div class="card"><h2>حماية البيانات</h2>
   <p id="bkPersistTxt"></p>
   <button type="button" class="block tonal" id="bkPersist" hidden>احمِ بياناتي من الحذف التلقائي</button>
-  <p class="hint" id="bkUse"></p></div>
+  <p class="hint" id="bkUse"></p><p class="hint" id="bkText"></p></div>
 </section>
 
 <section class="screen" id="s-guide" data-title="كيف أبدأ" data-tab="more" hidden>
@@ -5088,11 +5088,30 @@ document.getElementById('selfBtn').onclick=async()=>{const d=new DOMParser().par
  const name='مُعين المعلّم.html',r=await Files.save(name,new Blob(['<!DOCTYPE html>\n'+d.documentElement.outerHTML],{type:'text/html'}));
  const s=document.getElementById('status');s.textContent='';setTimeout(()=>{s.textContent=Files.say(r,name)+(r==='saved'||r==='downloaded'?' افتحه بالمتصفح متى شئت.':'')},60)};
 
+/* ---------- الحفظ في المتصفح: لا يفشل بصمت ----------
+   كل حفظ يمر من هنا، فإن امتلأت ذاكرة الحفظ أو منع المتصفح الحفظ قيل ذلك للمعلّم مرة كل دقيقة على الأكثر،
+   وإذا عاد الحفظ يعمل بعد ذلك قيل له إن آخر تعديل حُفظ. */
+const Store=(()=>{const bad=new Set();let said=0;
+ /* أضيق حد معروف في المتصفحات: ٥ ميغابايت، والحرف يُعدّ بايتين */
+ const LIMIT=5*1048576;
+ const say=m=>{const s=document.getElementById('status');if(!s)return;s.textContent='';setTimeout(()=>{s.textContent=m},60)};
+ const full=e=>!!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);
+ function set(k,v,what){
+  try{localStorage.setItem(k,v)}
+  catch(e){bad.add(k);const now=Date.now();if(now-said>60000){said=now;
+    say('تعذّر حفظ '+(what||'التعديل')+(full(e)?': ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.':': المتصفح لا يسمح للتطبيق بالحفظ الآن.'))}
+   return false}
+  if(bad.delete(k)&&!bad.size){said=0;say('عاد الحفظ يعمل، وحُفظ آخر تعديل.')}
+  return true}
+ /* ما في مخزن النصوص الآن بالبايت */
+ function used(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}return n}
+ return{set,used,LIMIT,full}})();
+
 /* ---------- مظهر التطبيق ---------- */
 (()=>{const k='muin-apptheme';let v='auto';try{v=localStorage.getItem(k)||'auto'}catch(e){}
  const apply=v=>{if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v};apply(v);
  const r=document.querySelector(`input[name=apptheme][value=${v}]`);if(r)r.checked=true;
- document.getElementById('appTheme').addEventListener('change',e=>{apply(e.target.value);try{localStorage.setItem(k,e.target.value)}catch(x){}})})();
+ document.getElementById('appTheme').addEventListener('change',e=>{apply(e.target.value);Store.set(k,e.target.value,'مظهر التطبيق')})})();
 
 /* شريط الإعلانات: يظهر مع كل إعلان ثم يختفي بصريًا بعد قليل (قارئ الشاشة قرأه عند ظهوره) */
 (()=>{const s=document.getElementById('status');let t;new MutationObserver(()=>{clearTimeout(t);s.classList.remove('gone');if(s.textContent)t=setTimeout(()=>s.classList.add('gone'),Math.min(12000,4000+s.textContent.length*60))}).observe(s,{childList:true,characterData:true,subtree:true})})();
@@ -5103,7 +5122,7 @@ const Ident=(()=>{const K='muin-id',imgs={};let o={};try{o=JSON.parse(localStora
  function load(k){const d=o[k]&&localStorage.getItem(K+'-'+k);if(!d){delete imgs[k];return Promise.resolve()}return new Promise(ok=>{const im=new Image();im.onload=()=>{imgs[k]=im;ok()};im.onerror=()=>{delete imgs[k];ok()};im.src=d})}
  const ready=Promise.all([load('logo'),load('sig')]);
  const fire=()=>document.dispatchEvent(new Event('ident-change'));
- function store(){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+ function store(){Store.set(K,JSON.stringify(o),'هويتك')}
  /* الصورة تُصغَّر وتُحفظ داخل المتصفح (PNG لتبقى الخلفية الشفافة) */
  async function setImg(k,file){let bm;try{bm=await createImageBitmap(file)}catch(e){throw new Error('bad')}const max=k==='logo'?512:900,sc=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const d=c.toDataURL('image/png');
@@ -5182,7 +5201,7 @@ $('decor').innerHTML=Object.entries(DECORS).map(([k,d])=>`<option value="${k}">$
 
 const announce=m=>{$('status').textContent='';setTimeout(()=>{$('status').textContent=m},60)};
 function homeInfo(){const h=document.getElementById('homeDoc');if(h)h.textContent=TYPES[type].label+': '+($('title').value.trim()||'بلا عنوان');const l=document.getElementById('lookSub');if(l)l.textContent=(S.style&&STYLES[S.style]?STYLES[S.style].label+'، ':'')+THEMES[S.theme].label}
-function save(){if(window.__restoring)return;homeInfo();try{const o={type,theme:S.theme};F.forEach(f=>o[f]=$(f).value);localStorage.setItem('muin-v1',JSON.stringify(o));localStorage.setItem('muin-design-v1',JSON.stringify(S))}catch(e){}}
+function save(){if(window.__restoring)return;homeInfo();const o={type,theme:S.theme};F.forEach(f=>o[f]=$(f).value);if(Store.set('muin-v1',JSON.stringify(o),'التصميم'))Store.set('muin-design-v1',JSON.stringify(S),'التصميم')}
 function syncControls(){
   document.querySelectorAll('input[name=style]').forEach(i=>i.checked=i.value===S.style);
   $('styleDesc').textContent=S.style&&STYLES[S.style]?'النمط الحالي: '+styleDesc(S.style):'نمط مخصّص.';
@@ -6424,8 +6443,8 @@ function sample(){return{v:1,id:uid(),sfx:true,name:'أحكام النون ال�
 /* مكتبة الدروس: كل درس محفوظ وحده، والفهرس يذكر أسماءها */
 const IDX='ts-lessons-v2';let lib={cur:null,list:[]};
 const lkey=id=>'ts-lesson-'+id;
-function writeIdx(){try{localStorage.setItem(IDX,JSON.stringify(lib))}catch(e){}}
-function save(){if(window.__exp)return;if(!lesson.id)lesson.id=uid();try{localStorage.setItem(lkey(lesson.id),JSON.stringify(lesson))}catch(e){}
+function writeIdx(){Store.set(IDX,JSON.stringify(lib),'قائمة الدروس')}
+function save(){if(window.__exp)return;if(!lesson.id)lesson.id=uid();Store.set(lkey(lesson.id),JSON.stringify(lesson),'الدرس');
  const m={id:lesson.id,name:lesson.name||'',n:lesson.slides.length,world:lesson.world,upd:Date.now()};const i=lib.list.findIndex(x=>x.id===lesson.id);if(i<0)lib.list.unshift(m);else lib.list[i]=m;lib.cur=lesson.id;writeIdx();syncLessons()}
 function loadLesson(id){try{const j=localStorage.getItem(lkey(id));return j?normalize(JSON.parse(j)):null}catch(e){return null}}
 function loadLib(){let x=null;try{x=JSON.parse(localStorage.getItem(IDX))}catch(e){}
@@ -6652,7 +6671,7 @@ async function over(ctx,seg,loc,SM){let act=false;for(const c of seg.clips||[])i
 const FXK='ts-fx',FXD={style:'soft',ticks:'last3',vol:'mid',mine:{}};
 let FX=(()=>{try{return Object.assign({},FXD,JSON.parse(localStorage.getItem(FXK)||'{}'))}catch(e){return Object.assign({},FXD)}})();
 FX.mine=FX.mine||{};
-const fxSave=()=>{try{localStorage.setItem(FXK,JSON.stringify(FX))}catch(e){}};
+const fxSave=()=>{Store.set(FXK,JSON.stringify(FX),'إعدادات المؤثرات الصوتية')};
 const VOLS={low:.55,mid:1,high:1.6};
 /* نغمة مركّبة: أساس وتوافقيات، بداية ناعمة وتلاشٍ طبيعي */
 function note(B,at,f,d,g,parts,SR){const s0=Math.round(at*SR),n=Math.round(d*SR*1.2);for(let i=0;i<n;i++){const v=s0+i;if(v<0||v>=B.length)continue;const t=i/SR,att=Math.min(1,t/.004);let x=0;
@@ -6942,7 +6961,7 @@ function thumbsDirty(){document.querySelectorAll('#t-slides img').forEach(im=>im
 const SERK='ts-series';let SER=null;
 const serAll=()=>{if(!SER){try{SER=JSON.parse(localStorage.getItem(SERK)||'[]')}catch(e){SER=[]}}return SER};
 const serGet=id=>serAll().find(x=>x.id===id)||null;
-function serStore(){try{localStorage.setItem(SERK,JSON.stringify(SER))}catch(e){}}
+function serStore(){Store.set(SERK,JSON.stringify(SER),'السلسلة')}
 function phCtxOf(L){const se=L.series&&serGet(L.series.id),n=L.series&&+L.series.n||0;return{'اسم الدرس':L.name||'','رقم الدرس':n?AR(n):'','عدد الدروس':se&&+se.total?AR(+se.total):'','اسم السلسلة':se?se.name:'','اسم المعلم':Ident.name(),'اسم المعلّم':Ident.name(),'اسم الحلقة':Ident.org()}}
 function phApply(slide,L){let tag=null;const se=L.series&&serGet(L.series.id);
  if(se&&se.tag!==false&&+L.series.n&&L.slides.indexOf(slide)===(L._main0||0))tag=`الدرس ${AR(+L.series.n)}${+se.total?' من '+AR(+se.total):''}`;
@@ -8731,7 +8750,7 @@ App.on('s-home',homeInfo);homeInfo();
 'use strict';
 const REL=(()=>{
  /* يملؤه build.js: رقم الإصدار، ومعرّف البناء، وتاريخه، ورابط التطبيق المستقل إن وُجد */
- const VER={"v":"1.0","b":"2026.12.10-3b99811706","date":"2026-12-10","site":"https://ibraheemmobrad.github.io/muin/"};
+ const VER={"v":"1.0","b":"2026.12.11-98910d7d56","date":"2026-12-11","site":"https://ibraheemmobrad.github.io/muin/"};
  const el=id=>document.getElementById(id);
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
  const J=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
@@ -8837,12 +8856,17 @@ const REL=(()=>{
   catch(e){window.__exp=false;window.__restoring=false;bs.forEach(b=>b.disabled=false);announce('تعذّرت الاستعادة. لم يُحذف شيء من دروسك.')}}
 
  /* ---------- التذكير وحماية البيانات ---------- */
- function remind(){const c=el('bkRemind');if(!c)return;const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
+ /* ذاكرة النصوص إذا قاربت الامتلاء تسبق تذكير النسخة الاحتياطية، فالحفظ نفسه سيتوقف بعدها */
+ const textPct=()=>Math.min(100,Math.round(Store.used()*100/Store.LIMIT));
+ function remind(){const c=el('bkRemind');if(!c)return;const pc=textPct();
+  if(pc>=85){c.hidden=false;el('bkRemindTxt').textContent=`امتلأت ذاكرة الحفظ في المتصفح بنحو ${AR(pc)}٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.`;return}
+  const st=stats(),last=lastBk(),first=+ls.get('muin-bk-first')||Date.now(),now=Date.now(),D=864e5;
   const show=st.lessons+st.plans+st.exams>0&&(last?now-last>14*D:now-first>3*D);c.hidden=!show;
   if(show)el('bkRemindTxt').textContent=last?`آخر نسخة احتياطية حفظتها ${ago(last)}. احفظ نسخة جديدة حتى لا يضيع شيء من عملك.`:'لم تحفظ نسخة احتياطية من عملك بعد. احفظها حتى لا يضيع شيء إن تغيّر جهازك أو مُسحت بيانات المتصفح.'}
  function refresh(){const st=stats(),last=lastBk();
   const t=`عندك ${what(st.lessons,st.plans,st.exams)} و${nMedia(st.ids.size)}. ${last?'آخر نسخة احتياطية: '+ago(last)+'.':'لم تحفظ نسخة احتياطية بعد.'}`;
-  if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';remind()}
+  if(el('bkStat'))el('bkStat').textContent=t;if(el('bkSub'))el('bkSub').textContent=last?'آخر نسخة '+ago(last):'احفظ كل عملك في ملف واحد';
+  const pc=textPct();if(el('bkText'))el('bkText').textContent='مخزن النصوص (الدروس والخطط والاختبارات والتصميم): '+MB(Store.used())+' من نحو ٥ ميغابايت، أي '+AR(pc)+'٪.'+(pc>=80?' قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.':'');remind()}
  async function persistUI(){const t=el('bkPersistTxt'),b=el('bkPersist');const S=navigator.storage;
   if(!S||!S.persisted){t.textContent='هذا المتصفح لا يتيح حماية البيانات من الحذف، فاحفظ نسخة احتياطية بانتظام.';b.hidden=true}
   else{const p=await S.persisted().catch(()=>false);t.textContent=p?'بياناتك محمية: لن يحذفها المتصفح تلقائيًا عند امتلاء ذاكرة الجهاز.':'قد يحذف المتصفح بيانات التطبيق إذا امتلأت ذاكرة الجهاز. اطلب الحماية، واحفظ نسخة احتياطية بانتظام.';b.hidden=!!p}
