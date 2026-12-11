@@ -24,7 +24,8 @@ export const KIND = {
   plan: /^muin-plan-/,
   exam: /^muin-exam-/,
   identity: /^muin-id(-logo|-sig)?$/,
-  design: /^muin-(v1|design-v1)$/
+  /** «تصاميمي» (muin-designs وmuin-design-<id>)، والتصميم الوحيد الذي كان قبل الإصدار ٣ (muin-v1 وmuin-design-v1) */
+  design: /^muin-(v1|designs?-.+|designs)$/
 };
 
 /* ---------- وصف البيانات ---------- */
@@ -111,6 +112,9 @@ export interface Exam {
 }
 /** الهوية: muin-id. والصورتان في مخزن الوسائط: ident-logo وident-sig */
 export interface Identity {
+  /** اسم المعلّم والحلقة (منذ الإصدار ٣؛ وقبله في muin-v1) */
+  name?: string;
+  org?: string;
   logo?: string;
   sig?: string;
   docs?: boolean;

@@ -29,7 +29,6 @@ const sha = (b: string | Buffer, n = 8) => crypto.createHash('sha256').update(b)
 export const LEGACY = [
   'libs',
   'core',
-  'muin',
   'quran',
   'tj-render',
   'tj-hl',
@@ -213,7 +212,9 @@ export function muin(mode: Mode): Plugin {
         const hafs = `data:application/octet-stream;base64,${read(QDATA).toString('base64')}`;
         const out: string[] = [];
         for (const p of legacy({ lib: () => '', hafs, ver: VER }))
-          out.push(`<script type="text/plain" data-app data-part="${p.name}">${inline(p.name, await small(p.name, p.code))}</script>`);
+          out.push(
+            `<script type="text/plain" data-app data-part="${p.name}">${inline(p.name, await small(p.name, p.code))}</script>`
+          );
         /* المكتبات كتل نصية لا تُنفَّذ عند الفتح، ينفّذها Libs.load عند أول حاجة */
         for (const k of Object.keys(LIBS))
           out.push(`<script type="text/plain" data-app id="lib-${k}">${inline(k, await libCode(k))}</script>`);

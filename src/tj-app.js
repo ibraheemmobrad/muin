@@ -3252,26 +3252,28 @@ Store.on(c => {
   syncLessons();
 });
 
-/* ---------- البدء ---------- */
-(async () => {
-  await DB.open();
-  lesson = loadLib();
-  save();
-  syncAll();
-  /* كل خط يرسم به الاستوديو يُحمَّل قبل أول رسم: خط المصحف، و«Amiri Quran» احتياطًا للعلامات التي ليست في خط العالم،
+/* ---------- البدء ----------
+   يكتمل حين تُرسم أول شريحة؛ والتطبيق يُعلَن جاهزًا (data-ready) حين يكتمل بدء كل الأقسام (src/data/boot.ts) */
+(window.__ready = window.__ready || []).push(
+  (async () => {
+    await DB.open();
+    lesson = loadLib();
+    save();
+    syncAll();
+    /* كل خط يرسم به الاستوديو يُحمَّل قبل أول رسم: خط المصحف، و«Amiri Quran» احتياطًا للعلامات التي ليست في خط العالم،
      وخط العلامة المائية، وخطوط العوالم */
-  const fams = new Set([FONTQ, 'Amiri Quran', 'IBM Plex Sans Arabic']);
-  Object.values(WORLDS).forEach(w => {
-    fams.add(w.tf);
-    fams.add(w.bf);
-  });
-  try {
-    await Promise.all(
-      [...fams].flatMap(f =>
-        ['400', '500', '700', '800'].map(wt => document.fonts.load(`${wt} 40px "${f}"`, 'بسم الله'))
-      )
-    );
-  } catch (e) {}
-  await draw();
-  document.body.dataset.ready = '1';
-})();
+    const fams = new Set([FONTQ, 'Amiri Quran', 'IBM Plex Sans Arabic']);
+    Object.values(WORLDS).forEach(w => {
+      fams.add(w.tf);
+      fams.add(w.bf);
+    });
+    try {
+      await Promise.all(
+        [...fams].flatMap(f =>
+          ['400', '500', '700', '800'].map(wt => document.fonts.load(`${wt} 40px "${f}"`, 'بسم الله'))
+        )
+      );
+    } catch (e) {}
+    await draw();
+  })()
+);

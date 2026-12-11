@@ -4,7 +4,7 @@ const App = (() => {
   const q = id => document.getElementById(id);
   const roots = {
     home: 's-home',
-    design: 'd-hub',
+    design: 'd-list',
     tajweed: 't-lessons',
     plans: 'p-list',
     exams: 'e-list',
@@ -219,21 +219,33 @@ document.getElementById('selfBtn').onclick = async () => {
   }).observe(s, { childList: true, characterData: true, subtree: true });
 })();
 
-/* ---------- هويتي: اسم المعلّم والحلقة (مشتركان مع التصميم)، والشعار والتوقيع ---------- */
+/* ---------- هويتي: اسم المعلّم والحلقة (يظهران في كل التصاميم والخطط والاختبارات)، والشعار والتوقيع ---------- */
 const Ident = (() => {
   const K = 'muin-id',
+    ORG0 = 'حلقة تحفيظ القرآن الكريم',
     imgs = {},
     urls = {};
   let o = {};
+  /* سطر واحد كما في خانته */
+  const line = v => String(v == null ? '' : v).replace(/[\r\n]/g, '');
   const read = () => {
     try {
       o = JSON.parse(Store.get(K) || '{}') || {};
     } catch (e) {
       o = {};
     }
+    if (typeof o !== 'object' || Array.isArray(o)) o = {};
+    /* قبل الإصدار ٣ كان الاسمان في التصميم (muin-v1): يُقرآن منه حتى يُعدَّلا، وفي أول فتح للتطبيق اسم حلقة للمثال */
+    if (typeof o.name !== 'string' || typeof o.org !== 'string') {
+      let v = null;
+      try {
+        v = JSON.parse(Store.get('muin-v1') || 'null');
+      } catch (e) {}
+      if (typeof o.name !== 'string') o.name = v && v.signer != null ? line(v.signer) : '';
+      if (typeof o.org !== 'string') o.org = v ? (v.org != null ? line(v.org) : '') : ORG0;
+    }
   };
   read();
-  const el = id => document.getElementById(id);
   /* الشعار والتوقيع صورتان في مخزن الوسائط: ident-logo وident-sig */
   const mid = k => 'ident-' + k;
   function unload(k) {
@@ -266,6 +278,8 @@ const Ident = (() => {
   const ready = Promise.all([load('logo'), load('sig')]);
   const fire = () => document.dispatchEvent(new Event('ident-change'));
   function store() {
+    /* أثناء الاستعادة لا يُكتب شيء: يُعاد فتح التطبيق بعدها بما في النسخة */
+    if (window.__restoring) return;
     Store.set(K, JSON.stringify(o), 'هويتك');
   }
   /* عُدّلت الهوية في نافذة أخرى */
@@ -314,13 +328,17 @@ const Ident = (() => {
     store();
     fire();
   }
-  const name = () => ((el('signer') && el('signer').value) || '').trim(),
-    org = () => ((el('org') && el('org').value) || '').trim();
+  const name = () => (o.name || '').trim(),
+    org = () => (o.org || '').trim(),
+    text = id => (id === 'signer' ? o.name : id === 'org' ? o.org : '') || '';
+  /* 'signer' اسم المعلّم، و'org' اسم الحلقة */
   function setText(id, v) {
-    const e = el(id);
-    if (!e) return;
-    e.value = v;
-    e.dispatchEvent(new Event('input', { bubbles: true }));
+    const k = id === 'signer' ? 'name' : id === 'org' ? 'org' : null;
+    if (!k) return;
+    v = line(v);
+    if (o[k] === v) return;
+    o[k] = v;
+    store();
     fire();
   }
   function fitBox(c, im, x, y, w, h) {
@@ -416,6 +434,7 @@ const Ident = (() => {
     rmImg,
     name,
     org,
+    text,
     setText,
     paintDoc,
     paintWm,

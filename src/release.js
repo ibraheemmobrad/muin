@@ -44,13 +44,22 @@ const REL = (() => {
     PKEY = /^muin-plan-/,
     PIDX = 'muin-plans',
     EKEY = /^muin-exam-/,
-    EIDX = 'muin-exams';
+    EIDX = 'muin-exams',
+    /* «تصاميمي»: فهرس وتصميم في كل مفتاح. muin-v1 وmuin-design-v1 تصميم ما قبل الإصدار ٣ */
+    DKEY = /^muin-design-(?!v1$)/,
+    DIDX = 'muin-designs';
   const ORG0 = 'حلقة تحفيظ القرآن الكريم';
   const C0 = (n, zero, ...f) => (n ? cnt(n, ...f) : zero);
   const nLessons = n => C0(n, 'لا دروس', 'درس واحد', 'درسان', 'دروس', 'درسًا'),
     nPlansR = n => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة'),
-    nExamsR = n => C0(n, 'لا اختبارات', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا');
-  const what = (l, p, e) => nLessons(l) + (p ? ' و' + nPlansR(p) : '') + (e ? ' و' + nExamsR(e) : '');
+    nExamsR = n => C0(n, 'لا اختبارات', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا'),
+    nDesignsR = n => C0(n, 'لا تصاميم', 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا');
+  /* ما فيه شيء فقط: «درس واحد وتصميمان»، وإن لم يكن شيء فـ«لا دروس» */
+  const what = (l, p, e, d) =>
+    [l && nLessons(l), p && nPlansR(p), e && nExamsR(e), d && nDesignsR(d)].filter(Boolean).join(' و') || nLessons(0);
+  /* سطر واحد كما في خانته */
+  const line = v => String(v == null ? '' : v).replace(/[\r\n]/g, '');
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
   const nMedia = n => C0(n, 'لا ملفات وسائط', 'ملف وسائط واحد', 'ملفا وسائط', 'ملفات وسائط', 'ملف وسائط');
   const MB = b => {
     const n = b / 1048576;
@@ -105,6 +114,7 @@ const REL = (() => {
       lessons: L.length,
       plans: ks.filter(k => PKEY.test(k)).length,
       exams: ks.filter(k => EKEY.test(k)).length,
+      designs: ks.filter(k => DKEY.test(k)).length,
       ids: refs(
         L.map(k => ls.get(k)),
         ls.get('ts-fx')
@@ -156,6 +166,7 @@ const REL = (() => {
         lessons: st.lessons,
         plans: st.plans,
         exams: st.exams,
+        designs: st.designs,
         media: n,
         names: (idx.list || []).map(m => m.name || '')
       };
@@ -163,7 +174,7 @@ const REL = (() => {
       z.file('storage.json', JSON.stringify(store), { compression: 'DEFLATE' });
       z.file(
         'اقرأني.txt',
-        'هذه نسخة احتياطية من تطبيق «مُعين المعلّم»، فيها دروسك وتسجيلاتك وهويتك وإعداداتك.\nلاستعادتها: افتح التطبيق، ثم «المزيد»، ثم «النسخ الاحتياطي»، ثم «اختر ملف النسخة».\nلا تفكّ هذا الملف ولا تعدّل فيه.\n',
+        'هذه نسخة احتياطية من تطبيق «مُعين المعلّم»، فيها دروسك وتسجيلاتك وخططك واختباراتك وتصاميمك وهويتك وإعداداتك.\nلاستعادتها: افتح التطبيق، ثم «المزيد»، ثم «النسخ الاحتياطي»، ثم «اختر ملف النسخة».\nلا تفكّ هذا الملف ولا تعدّل فيه.\n',
         { compression: 'DEFLATE' }
       );
       let lastP = 0;
@@ -181,7 +192,7 @@ const REL = (() => {
       if (ok) {
         ls.set('muin-bk-last', String(Date.now()));
         announce(
-          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
+          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams, st.designs)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
         );
       } else announce(Files.say(r, name));
     } catch (e) {
@@ -228,9 +239,13 @@ const REL = (() => {
       const media = Object.keys(z.files).filter(p => /^media\/[^/]+$/.test(p) && !/\.json$/.test(p)),
         nl = Object.keys(store).filter(k => LKEY.test(k)).length,
         np = Object.keys(store).filter(k => PKEY.test(k)).length,
-        ne = Object.keys(store).filter(k => EKEY.test(k)).length;
+        ne = Object.keys(store).filter(k => EKEY.test(k)).length,
+        /* النسخ التي قبل الإصدار ٣ فيها تصميم واحد (muin-v1) */
+        nd =
+          Object.keys(store).filter(k => DKEY.test(k)).length ||
+          (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0);
       pend = { z, meta, store, media };
-      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك الحالية، أو استبدال كل شيء.`;
+      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne, nd)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.`;
       el('bkInfoTxt').textContent = t;
       el('bkInfo').hidden = false;
       announce(t);
@@ -303,19 +318,19 @@ const REL = (() => {
         }
         if (!loc.cur && bk.cur) loc.cur = bk.cur;
         put(IDX, JSON.stringify(loc));
-        /* الخطط والاختبارات: تُدمج القائمتان، والأحدث يغلب */
-        const mergeIdx = (IK, pre, ad, up) => {
-          if (!store[IK]) return;
+        /* الخطط والاختبارات والتصاميم: تُدمج القائمتان، والأحدث يغلب */
+        const mergeIdx = (IK, pre, ad, up, src = store) => {
+          if (!src[IK]) return;
           const lp = J(cur(IK)) || { cur: null, list: [] },
-            bp = J(store[IK]) || { cur: null, list: [] };
+            bp = J(src[IK]) || { cur: null, list: [] };
           lp.list = lp.list || [];
           const by = new Map(lp.list.map(m => [m.id, m]));
           for (const m of bp.list || []) {
             const k = pre + m.id;
-            if (typeof store[k] !== 'string') continue;
+            if (typeof src[k] !== 'string') continue;
             const l = by.get(m.id);
             if (!l || cur(k) == null) {
-              put(k, store[k]);
+              put(k, src[k]);
               if (l) Object.assign(l, m);
               else {
                 lp.list.push(m);
@@ -323,7 +338,7 @@ const REL = (() => {
               }
               rep[ad] = (rep[ad] || 0) + 1;
             } else if ((m.upd || 0) > (l.upd || 0)) {
-              put(k, store[k]);
+              put(k, src[k]);
               Object.assign(l, m);
               rep[up] = (rep[up] || 0) + 1;
             }
@@ -333,11 +348,35 @@ const REL = (() => {
         };
         mergeIdx(PIDX, 'muin-plan-', 'padd', 'pupd');
         mergeIdx(EIDX, 'muin-exam-', 'eadd', 'eupd');
-        /* الهوية: يُكمَل الناقص فقط */
-        if (store['muin-id']) {
-          const a = J(cur('muin-id')) || {},
-            b = J(store['muin-id']) || {};
-          for (const k in b) if (a[k] == null || a[k] === '') a[k] = b[k];
+        /* التصاميم. ونسخة ما قبل الإصدار ٣ فيها تصميم واحد يُحوَّل إلى صيغة «تصاميمي» (بالمعرّف نفسه الذي
+           يأخذه حين يُنقل في الجهاز، فلا يتكرر إن كان عندك) */
+        const v1 = typeof store['muin-v1'] === 'string' ? store['muin-v1'] : null;
+        if (store[DIDX]) mergeIdx(DIDX, 'muin-design-', 'dadd', 'dupd');
+        else if (v1 && window.Designs) {
+          const o = window.Designs.legacy(
+            v1,
+            typeof store['muin-design-v1'] === 'string' ? store['muin-design-v1'] : null,
+            meta.created
+          );
+          if (o)
+            mergeIdx(DIDX, 'muin-design-', 'dadd', 'dupd', {
+              [DIDX]: JSON.stringify({ cur: o.design.id, list: [o.entry] }),
+              ['muin-design-' + o.design.id]: JSON.stringify(o.design)
+            });
+        }
+        /* الهوية: يُكمَل الناقص فقط. واسمك واسم حلقتك يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي)،
+           وفي نسخة ما قبل الإصدار ٣ هما في التصميم */
+        const bv = obj(J(v1));
+        if (store['muin-id'] || bv) {
+          const a = obj(J(cur('muin-id'))) || {},
+            b = obj(J(store['muin-id'])) || {};
+          if (typeof a.name !== 'string') a.name = Ident.text('signer');
+          if (typeof a.org !== 'string') a.org = Ident.text('org');
+          for (const k in b) if (k !== 'name' && k !== 'org' && (a[k] == null || a[k] === '')) a[k] = b[k];
+          const bn = typeof b.name === 'string' ? b.name : bv && bv.signer != null ? line(bv.signer) : '',
+            bo = typeof b.org === 'string' ? b.org : bv && bv.org != null ? line(bv.org) : '';
+          if (bn.trim() && !a.name.trim()) a.name = bn;
+          if (bo.trim() && (!a.org.trim() || a.org.trim() === ORG0)) a.org = bo;
           put('muin-id', JSON.stringify(a));
         }
         for (const k of Object.keys(IMG))
@@ -362,16 +401,6 @@ const REL = (() => {
             put('ts-fx', JSON.stringify(a));
           }
         }
-        /* اسمك واسم حلقتك في التصميم: يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي) */
-        if (typeof store['muin-v1'] === 'string') {
-          const a = J(cur('muin-v1')),
-            b = J(store['muin-v1']) || {};
-          if (!a) put('muin-v1', store['muin-v1']);
-          else {
-            for (const k of ['signer', 'org']) if (b[k] && (!a[k] || (k === 'org' && a[k] === ORG0))) a[k] = b[k];
-            put('muin-v1', JSON.stringify(a));
-          }
-        }
         for (const [k, v] of Object.entries(store)) {
           if (
             !OURS(k) ||
@@ -381,7 +410,9 @@ const REL = (() => {
             PKEY.test(k) ||
             k === EIDX ||
             EKEY.test(k) ||
-            /^(muin-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k) ||
+            k === DIDX ||
+            DKEY.test(k) ||
+            /^(muin-v1|muin-design-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k) ||
             typeof v !== 'string'
           )
             continue;
@@ -410,7 +441,9 @@ const REL = (() => {
       if (rep.pupd) parts.push('حُدّثت ' + nPlansR(rep.pupd) + ' إلى نسختها الأحدث');
       if (rep.eadd) parts.push('أُضيف ' + nExamsR(rep.eadd));
       if (rep.eupd) parts.push('حُدّث ' + nExamsR(rep.eupd) + ' إلى نسخته الأحدث');
-      let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات'}، و${nMedia(nMed)}.`;
+      if (rep.dadd) parts.push('أُضيف ' + nDesignsR(rep.dadd));
+      if (rep.dupd) parts.push('حُدّث ' + nDesignsR(rep.dupd) + ' إلى نسخته الأحدث');
+      let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم'}، و${nMedia(nMed)}.`;
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
       await Store.flush();
@@ -460,7 +493,7 @@ const REL = (() => {
       if (u) u.textContent = '';
     } else
       t.textContent =
-        'مخزن النصوص (الدروس والخطط والاختبارات والتصميم): ' +
+        'مخزن النصوص (الدروس والخطط والاختبارات والتصاميم): ' +
         MB(Store.used()) +
         ' من نحو ٥ ميغابايت، أي ' +
         AR(pc) +
@@ -493,7 +526,10 @@ const REL = (() => {
       first = +ls.get('muin-bk-first') || Date.now(),
       now = Date.now(),
       D = 864e5;
-    const show = st.lessons + st.plans + st.exams > 0 && (last ? now - last > 14 * D : now - first > 3 * D);
+    /* التصميم الأول قد يكون مثال التطبيق، فيُذكَّر من له تصميمان فأكثر */
+    const show =
+      st.lessons + st.plans + st.exams + Math.max(0, st.designs - 1) > 0 &&
+      (last ? now - last > 14 * D : now - first > 3 * D);
     c.hidden = !show;
     if (show)
       el('bkRemindTxt').textContent = last
@@ -503,7 +539,7 @@ const REL = (() => {
   function refresh() {
     const st = stats(),
       last = lastBk();
-    const t = `عندك ${what(st.lessons, st.plans, st.exams)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
+    const t = `عندك ${what(st.lessons, st.plans, st.exams, st.designs)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
     if (el('bkStat')) el('bkStat').textContent = t;
     if (el('bkSub')) el('bkSub').textContent = last ? 'آخر نسخة ' + ago(last) : 'احفظ كل عملك في ملف واحد';
     meter();

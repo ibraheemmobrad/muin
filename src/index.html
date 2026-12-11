@@ -42,99 +42,15 @@
  </ul>
 </section>
 
-<!-- ================= التصميم (مُعين) ================= -->
-<section class="screen" id="d-hub" data-title="التصميم" data-tab="design" data-root hidden>
- <fieldset class="card"><legend>نوع المستند</legend><div class="opts two" id="types"></div></fieldset>
- <div class="card preview">
-  <div id="gal" aria-live="off"></div>
-  <p id="warn" hidden></p>
-  <div class="grid2"><button type="button" id="sumBtn" class="tonal">راجع المحتوى</button><button type="button" class="tonal" id="ttsBtn" hidden>استمع إليه</button></div>
- </div>
- <ul class="list">
-  <li><button class="item" data-go="d-content"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>المحتوى</b><small>العنوان والأسماء والنص والتاريخ</small></span>__I_chev__</button></li>
-  <li id="aiSec" hidden><button class="item" data-go="d-ai"><span class="ic" aria-hidden="true">__I_spark__</span><span class="tx"><b>صِف ما تريد وأنا أصوغه</b><small>اكتب أو أمْلِ طلبك بكلماتك</small></span>__I_chev__</button></li>
-  <li><button class="item" data-go="d-look"><span class="ic" aria-hidden="true">__I_palette__</span><span class="tx"><b>الشكل والألوان</b><small id="lookSub">النمط والألوان والخطوط والزخرفة</small></span>__I_chev__</button></li>
-  <li><button class="item" data-go="d-edit"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعديل العناصر</b><small>كبّر وحرّك وغيّر خط أي عنصر</small></span>__I_chev__</button></li>
-  <li><button class="item" data-go="d-eye"><span class="ic" aria-hidden="true">__I_eye__</span><span class="tx"><b>عين التصميم</b><small>افحص التصميم واسمع وصفه</small></span>__I_chev__</button></li>
- </ul>
- <div class="card"><h2>تنزيل</h2>
-  <div class="grid2" id="dl"><button type="button" id="pngBtn">تنزيل صورة</button><button type="button" id="pdfBtn" class="alt">PDF للطباعة</button><button type="button" id="pptBtn" class="alt" hidden>عرض PowerPoint</button></div>
- </div>
-</section>
-
-<section class="screen" id="d-content" data-title="المحتوى" data-tab="design" hidden>
- <div class="card">
-  <div data-for="certificate card letter slides"><label class="f" for="title" id="l-title">العنوان</label><input type="text" id="title"></div>
-  <div data-for="certificate card letter"><label class="f" for="intro" id="l-intro">سطر قبل الاسم</label><input type="text" id="intro"></div>
-  <div data-for="certificate card letter"><label class="f" for="names" id="l-names">أسماء الطلاب</label>
-   <textarea id="names" style="min-height:80px" aria-describedby="h-names"></textarea><p class="hint" id="h-names">اكتب كل اسم في سطر مستقل، فيُصنع مستند لكل طالب.</p></div>
-  <div data-for="certificate card letter"><label class="f" for="body" id="l-body">النص</label><textarea id="body"></textarea>
-   <div class="row"><button type="button" class="alt mic" data-t="body" hidden aria-pressed="false">إملاء صوتي للنص</button></div></div>
-  <div data-for="slides"><label class="f" for="slides">الشرائح</label><textarea id="slides" style="min-height:220px" aria-describedby="h-sl"></textarea>
-   <p class="hint" id="h-sl">السطر الأول من كل شريحة هو عنوانها، وما تحته نقاطها، وافصل بين الشرائح بسطر فارغ.</p>
-   <div class="row"><button type="button" class="alt mic" data-t="slides" hidden aria-pressed="false">إملاء صوتي للشرائح</button></div></div>
-  <div data-for="certificate card letter"><label class="f" for="date">التاريخ</label><input type="text" id="date"></div>
-  <div data-for="certificate card letter slides"><label class="f" for="signer">اسم المعلّم</label><input type="text" id="signer" autocomplete="name"></div>
-  <div data-for="certificate card letter slides"><label class="f" for="org">اسم الحلقة أو المسجد</label><input type="text" id="org"></div>
- </div>
- <button type="button" class="block" data-back>تم</button>
-</section>
-
-<section class="screen" id="d-ai" data-title="صِف ما تريد" data-tab="design" hidden>
- <div class="card">
-  <label class="f" for="desc">اكتب أو أمْلِ طلبك بكلماتك</label>
-  <textarea id="desc" placeholder="مثال: شهادة لأحمد ويوسف لأنهما أتمّا حفظ جزء عمّ"></textarea>
-  <p class="hint">بعد الصياغة تُملأ حقول المحتوى، فراجعها وعدّل ما شئت.</p>
-  <div class="row"><button type="button" id="aiBtn">صُغه لي</button><button type="button" class="alt mic" data-t="desc" hidden aria-pressed="false">إملاء صوتي</button></div>
- </div>
-</section>
-
-<section class="screen" id="d-look" data-title="الشكل والألوان" data-tab="design" hidden>
- <div class="card"><fieldset><legend>النمط</legend><div class="opts" id="styles"></div></fieldset><p class="hint" id="styleDesc"></p></div>
- <div class="card"><fieldset><legend>الألوان</legend><div class="opts" id="themes"></div></fieldset></div>
- <div class="card">
-  <label class="f" for="tf">خط العناوين</label><select id="tf"></select>
-  <label class="f" for="bf">خط النصوص</label><select id="bf"></select>
-  <label class="f" for="decor">الزخرفة</label><select id="decor" aria-describedby="h-decor"></select>
-  <p class="hint" id="h-decor">تظهر الزخرفة في الشهادة والبطاقة، وللخطاب والشرائح تصميم ثابت بألوانك وخطوطك.</p>
- </div>
- <div class="card"><h2>اقتراحات</h2><button type="button" class="alt block" id="varBtn">اقترح عليّ ثلاثة تصاميم</button><div id="vars" aria-live="off"></div></div>
-</section>
-
-<section class="screen" id="d-edit" data-title="تعديل العناصر" data-tab="design" hidden>
- <div class="card" id="cmdBox" hidden>
-  <label class="f" for="cmd">اطلب تعديلًا بكلماتك</label>
-  <textarea id="cmd" style="min-height:70px" placeholder="مثال: كبّر اسم الطالب وارفع العنوان قليلًا واجعل الخط رقعة"></textarea>
-  <div class="row"><button type="button" id="cmdBtn">نفّذ التعديل</button><button type="button" class="alt mic" data-t="cmd" hidden aria-pressed="false">إملاء صوتي</button></div>
- </div>
- <div class="card">
-  <h2 id="h-el">عدّل عنصرًا بعينه</h2>
-  <label class="f" for="elSel">العنصر</label><select id="elSel"></select>
-  <div class="grid3" role="group" aria-labelledby="h-el">
-   <button type="button" class="tonal" data-op="up">أعلى</button><button type="button" class="tonal" data-op="bigger">أكبر</button><button type="button" class="tonal" data-op="smaller">أصغر</button>
-   <button type="button" class="tonal" data-op="right">يمين</button><button type="button" class="tonal" data-op="down">أسفل</button><button type="button" class="tonal" data-op="left">يسار</button>
-  </div>
-  <label class="f" for="elFont">خط العنصر</label><select id="elFont"></select>
-  <label class="f" for="elColor">لون العنصر</label><select id="elColor"></select>
-  <label class="f" for="elAlign">محاذاة العنصر</label><select id="elAlign"><option value="">كما هي</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select>
-  <div class="row"><button type="button" class="alt" id="elState">ما حال هذا العنصر؟</button><button type="button" class="alt" id="elHide">إخفاء العنصر</button><button type="button" class="alt" id="elReset">أعده كما كان</button></div>
- </div>
- <div class="card"><div class="grid2"><button type="button" id="undoBtn" disabled>تراجع</button><button type="button" class="alt" id="redoBtn" disabled>إعادة</button></div>
-  <button type="button" class="alt block" id="resetAll">أعد كل العناصر لأماكنها</button></div>
-</section>
-
-<section class="screen" id="d-eye" data-title="عين التصميم" data-tab="design" hidden>
- <div class="card"><div class="grid2"><button type="button" id="checkBtn">افحص التصميم</button><button type="button" class="alt" id="layoutBtn">اقرأ أماكن العناصر</button></div>
-  <div id="eyeAi" hidden>
-   <div class="grid2"><button type="button" id="descBtn">صِف لي التصميم</button><button type="button" class="alt" id="critBtn">قيّمه واقترح تحسينات</button></div>
-   <label class="f" for="askQ">اسأل عن تصميمك</label>
-   <textarea id="askQ" style="min-height:60px" placeholder="مثال: هل اسم الطالب واضح؟ هل الألوان مناسبة للأطفال؟"></textarea>
-   <div class="row"><button type="button" id="askBtn">اسأل</button><button type="button" class="alt mic" data-t="askQ" hidden aria-pressed="false">إملاء صوتي</button></div>
-  </div>
-  <div id="eyeOut" aria-live="polite"></div>
-  <div class="row"><button type="button" class="alt" id="eyeTts" hidden>استمع لهذا</button></div>
- </div>
-</section>
+<!-- ================= التصميم: «تصاميمي» وشاشات التصميم المفتوح، تبنيها src/design ================= -->
+<section class="screen" id="d-list" data-title="تصاميمي" data-tab="design" data-root hidden></section>
+<section class="screen" id="d-hub" data-title="التصميم" data-tab="design" hidden></section>
+<section class="screen" id="d-content" data-title="المحتوى" data-tab="design" hidden></section>
+<section class="screen" id="d-ai" data-title="صِف ما تريد" data-tab="design" hidden></section>
+<section class="screen" id="d-look" data-title="الشكل والألوان" data-tab="design" hidden></section>
+<section class="screen" id="d-edit" data-title="تعديل العناصر" data-tab="design" hidden></section>
+<section class="screen" id="d-eye" data-title="عين التصميم" data-tab="design" hidden></section>
+<section class="screen" id="d-file" data-title="ملف التصميم" data-tab="design" hidden></section>
 
 <!-- ================= التجويد ================= -->
 <section class="screen" id="t-lessons" data-title="دروس التجويد" data-tab="tajweed" data-root hidden>
@@ -802,7 +718,8 @@
   <li>من الرئيسية اختر «شهادة تقدير».</li>
   <li>افتح «المحتوى»، واكتب أسماء الطلاب، كل اسم في سطر، ثم النص.</li>
   <li>اضغط «راجع المحتوى» لتسمع وصف الشهادة كاملًا.</li>
-  <li>اضغط «تنزيل صورة» أو «PDF للطباعة».</li></ol></div>
+  <li>اضغط «تنزيل صورة» أو «PDF للطباعة».</li>
+  <li>كل ما تصممه يبقى في «تصاميمي» من تبويب التصميم: افتح منه أي تصميم، أو اختر «ملف التصميم» لتنسخه أو تسمّيه أو تحذفه.</li></ol></div>
  <div class="card prose"><h2>أول درس تجويد</h2><ol>
   <li>من قسم التجويد اضغط «درس جديد»، واكتب اسمه واختر الفئة العمرية، ثم «أنشئ الدرس».</li>
   <li>اضغط «شريحة جديدة» واختر النمط، ثم اكتب حقوله.</li>

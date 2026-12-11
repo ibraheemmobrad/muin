@@ -186,10 +186,88 @@ await T('11.17 تعديل عناوين الشرائح يسري على كل ال�
  const after=await p.$$eval('#gal canvas',c=>c.map(x=>x.toDataURL().length));ok(after[0]===before[0],'تغيّرت شريحة العنوان');ok(after.slice(1).every((v,i)=>v!==before[i+1]),'لم تتغير كل الشرائح')});
 await T('11.18 ترحيل بيانات النسخة السابقة (لون أزرق محفوظ)',async()=>{const ctx=await browser.newContext();const pg=await ctx.newPage();await pg.addInitScript(MOCK);await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');await pg.evaluate(()=>{for(const k of Store.keys())Store.remove(k);Store.set('muin-v1',JSON.stringify({type:'card',theme:'blue',title:'قديم',names:'سعد',body:'نص'}));return Store.flush()});await pg.reload();await pg.waitForSelector('body[data-ready]');
  ok(await pg.isChecked('input[name=theme][value=blue]')&&await pg.isChecked('input[value=card]')&&await pg.inputValue('#title')==='قديم','')});
-await T('11.19 بيانات تصميم تالفة لا تكسر الصفحة',async()=>{const ctx=await browser.newContext();const pg=await ctx.newPage();pg.errors=[];pg.on('pageerror',e=>pg.errors.push(e.message));await pg.addInitScript(MOCK);await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');
- await pg.evaluate(()=>{Store.set('muin-design-v1','{"theme":"zzz","ov":5}');return Store.flush()});await pg.reload();await pg.waitForSelector('body[data-ready]');ok(!pg.errors.length,pg.errors.join());ok(await pg.isChecked('input[name=style][value=formal]'),'')
- await pg.evaluate(()=>{Store.set('muin-design-v1','{"theme":"green","tf":"amiri","bf":"naskh","decor":"classic","ov":{"certificate":{"name":{"s":"x"}}}}');return Store.flush()});await pg.reload();await pg.waitForSelector('body[data-ready]');ok(!pg.errors.length,pg.errors.join())});
+await T('11.19 بيانات تصميم تالفة لا تكسر الصفحة: فهرس تالف يُبنى من التصاميم، وتصميم تالف يُترك، وشكل قديم تالف يُفتح بالنمط الرسمي',async()=>{const ctx=await browser.newContext();const pg=await ctx.newPage();pg.errors=[];pg.on('pageerror',e=>pg.errors.push(e.message));await pg.addInitScript(MOCK);await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');
+ const id=await pg.evaluate(()=>{const id=Designs.cur.id;Store.set('muin-designs','{كسر');Store.set('muin-design-bad1','{"v":1,"type":"zzz"}');Store.set('muin-design-bad2','ليس JSON');return Store.flush().then(()=>id)});
+ await pg.reload();await pg.waitForSelector('body[data-ready]');ok(!pg.errors.length,pg.errors.join());
+ const r=await pg.evaluate(()=>({list:Designs.list.map(e=>e.id),cur:Designs.cur&&Designs.cur.id,idx:JSON.parse(Store.get('muin-designs')).list.map(e=>e.id)}));
+ ok(r.list.join()===id&&r.cur===id&&r.idx.join()===id,'الفهرس لم يُبنَ من التصاميم '+JSON.stringify(r));
+ const legacy=async v=>{await pg.evaluate(v=>{for(const k of Store.keys())Store.remove(k);Store.set('muin-v1',JSON.stringify({type:'certificate',title:'قديم'}));Store.set('muin-design-v1',v);return Store.flush()},v);await pg.reload();await pg.waitForSelector('body[data-ready]');ok(!pg.errors.length,pg.errors.join())};
+ await legacy('{"theme":"zzz","ov":5}');ok(await pg.isChecked('input[name=style][value=formal]'),'النمط الرسمي');ok(await pg.inputValue('#title')==='قديم','المحتوى');
+ await legacy('{"theme":"green","tf":"amiri","bf":"naskh","decor":"classic","ov":{"certificate":{"name":{"s":"x"}}}}');ok(await pg.evaluate(()=>Designs.list.length)===1,'')});
 await T('11.20 حال العنصر الفارغ يُعلن بوضوح',async()=>{const p=await page();await fill(p,'signer','');await settle(p);ok((await state(p,'signer')).includes('فارغ'),await status(p))});
+// ---------- 12. «تصاميمي»: قائمة التصاميم، وملف التصميم، والنقل من الإصدار السابق، والهوية المشتركة، والنوافذ
+const cur=p=>p.evaluate(()=>App.current());
+const tabD=p=>p.click('.tabbar button[data-tab=design]');
+async function until(fn,ms,what){const end=Date.now()+ms;let v;while(Date.now()<end){v=await fn();if(v)return v;await new Promise(r=>setTimeout(r,150))}throw new Error('انتهت المهلة: '+what+(v!==undefined?' — '+JSON.stringify(v):''))}
+const said=(p,re)=>until(async()=>{const t=await status(p);return re.test(t)&&t},6000,'الإعلان '+re);
+async function win(ctx){const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/,r=>r.abort());await p.addInitScript(MOCK);await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});await p.waitForTimeout(300);return wrap(p)}
+const legacyPage=async(v1,d1)=>{const ctx=await browser.newContext({viewport:{width:1300,height:1000}});const p=await win(ctx);await p.evaluate(([v1,d1])=>{for(const k of Store.keys())Store.remove(k);Store.set('muin-v1',v1);if(d1)Store.set('muin-design-v1',d1);return Store.flush()},[v1,d1]);await p.reload();await p.waitForSelector('body[data-ready]');await p.waitForTimeout(300);return p};
+await T('12.1 أول فتح: في «تصاميمي» شهادة واحدة مفتوحة، وتبويب التصميم يفتح القائمة بعنوانها، والقائمة تذكر النوع ولمن ومتى عُدّل',async()=>{const p=await page();
+ const r=await p.evaluate(()=>({n:Designs.list.length,type:Designs.cur&&Designs.cur.type,idx:JSON.parse(Store.get('muin-designs')),keys:Store.keys().filter(k=>/^muin-design-/.test(k)).length}));
+ ok(r.n===1&&r.type==='certificate'&&r.keys===1&&r.idx.cur===r.idx.list[0].id,JSON.stringify(r));
+ await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='تصاميمي',await p.textContent('#scrTitle'));ok(await p.isHidden('#backBtn'),'زر الرجوع في القائمة');
+ ok(/^عندك تصميم واحد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));
+ const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===1&&/^شهادة تقدير/.test(it[0])&&/باسم عبدالله محمد/.test(it[0])&&/عُدّل الآن/.test(it[0]),it.join('|'));
+ ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='تصاميمي'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===4,'أنواع التصميم الجديد');
+ await p.click('#d-designList li:first-child button');ok(await cur(p)==='d-hub',await cur(p));ok(await p.textContent('#scrTitle')==='شهادة تقدير',await p.textContent('#scrTitle'));
+ await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع إلى القائمة');ok(!p.errors.length,p.errors.join('|'))});
+await T('12.2 تصميم جديد من القائمة: يُنشأ بنوعه ومحتواه الافتراضي ويُفتح ويُعلن، ويظهر أولًا، والسابق باقٍ كما هو',async()=>{const p=await page();await fill(p,'title','شهادة الحافظ');await settle(p);const first=await p.evaluate(()=>Designs.cur.id);
+ await tabD(p);await p.click('#d-new-letter');ok(await cur(p)==='d-hub',await cur(p));ok(await p.isChecked('input[name=type][value=letter]'),'النوع');await said(p,/^تصميم جديد: خطاب لولي الأمر\. ابدأ بالمحتوى/);
+ ok((await p.inputValue('#title')).includes('دعوة'),'محتوى الخطاب');ok(await p.$$eval('#gal canvas',c=>c.length)===1,'المعاينة');
+ const r=await p.evaluate(()=>Designs.list.map(e=>e.type+':'+e.title));ok(r.length===2&&r[0].startsWith('letter:')&&r[1]==='certificate:شهادة الحافظ',r.join('|'));
+ await tabD(p);const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===2&&/^دعوة لحضور/.test(it[0])&&/^شهادة الحافظ/.test(it[1]),it.join('|'));ok(/^عندك تصميمان\./.test(await p.textContent('#d-listHint')),'');
+ await p.click('#d-designList li:nth-child(2) button');ok(await p.inputValue('#title')==='شهادة الحافظ','لم يبق السابق');ok(await p.evaluate(()=>Designs.cur.id)===first,'');ok(await p.textContent('#homeDoc')==='شهادة تقدير: شهادة الحافظ',await p.textContent('#homeDoc'));ok(!p.errors.length,p.errors.join('|'))});
+await T('12.3 لكل تصميم شكله وتعديلات عناصره ومحتواه، ولا يختلط تصميمان، ويبقى كل ذلك بعد إعادة الفتح',async()=>{const p=await page();await p.check('input[name=style][value=heritage]');await el(p,'name');await press(p,'bigger');await fill(p,'names','سعد');await settle(p);
+ await tabD(p);await p.click('#d-new-certificate');await settle(p);
+ ok(!(await p.isChecked('input[name=style][value=heritage]')),'نمط الأول في الجديد');ok(!(await state(p,'name')).includes('110٪'),'الحجم في الجديد');ok(await p.inputValue('#names')!=='سعد','الأسماء في الجديد');
+ await p.check('input[name=style][value=calm]');await settle(p);
+ await tabD(p);await p.click('#d-designList li:nth-child(2) button');await settle(p);ok(await p.isChecked('input[name=style][value=heritage]'),'نمط الأول');ok((await state(p,'name')).includes('110٪'),'حجم الأول');ok(await p.inputValue('#names')==='سعد','');
+ await p.reload();await p.waitForSelector('body[data-ready]');await p.waitForTimeout(400);ok(await p.inputValue('#names')==='سعد','لم يُفتح آخر تصميم');ok(await p.isChecked('input[name=style][value=heritage]'),'');
+ /* القائمة بترتيب آخر تعديل، والفتح وحده لا يغيّره: الثاني (عُدّل نمطه آخرًا) أولها */
+ await tabD(p);ok(/^شهادة تقدير.*باسم عبدالله محمد/.test(await p.textContent('#d-designList li:first-child')),await p.textContent('#d-designList li:first-child'));await p.click('#d-designList li:first-child button');await settle(p);ok(await p.isChecked('input[name=style][value=calm]'),'نمط الثاني بعد إعادة الفتح');ok(!p.errors.length,p.errors.join('|'))});
+await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة وعنوان الشاشة والرئيسية، والنسخ مستقل ويُفتح، والحذف بضغطتين يعود إلى القائمة ويُعلن',async()=>{const p=await page();
+ ok(await p.textContent('#d-fnameHint')==='إن تركته فارغًا سُمّي بعنوانه: «شهادة تقدير».',await p.textContent('#d-fnameHint'));
+ await p.fill('#d-fname','شهادات الحفل');await settle(p);ok(await p.$eval('#d-hub',e=>e.dataset.title)==='شهادات الحفل','عنوان شاشة التصميم');ok(await p.textContent('#homeDoc')==='شهادة تقدير: شهادات الحفل',await p.textContent('#homeDoc'));
+ const id1=await p.evaluate(()=>Designs.cur.id);ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).name,id1)==='شهادات الحفل','الاسم لم يُحفظ');
+ await p.click('#d-fDup');ok(await cur(p)==='d-hub',await cur(p));await said(p,/^نُسخ التصميم، وأنت الآن في النسخة: شهادات الحفل \(نسخة\)\.$/);ok(await p.textContent('#scrTitle')==='شهادات الحفل (نسخة)',await p.textContent('#scrTitle'));
+ const id2=await p.evaluate(()=>Designs.cur.id);ok(id2!==id1,'المعرّف نفسه');await fill(p,'title','شهادة النسخة');await settle(p);
+ ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).f.title,id1)==='شهادة تقدير','تغيّر الأصل بتعديل النسخة');
+ await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع بعد النسخ');ok((await p.$$('#d-designList li')).length===2,'');
+ await p.click('#d-designList li:first-child button');await p.evaluate(()=>App.go('d-file'));await status(p);
+ await p.click('#d-fDel');ok(await p.textContent('#d-fDel')==='تأكيد: احذف التصميم نهائيًا',await p.textContent('#d-fDel'));await said(p,/^سيُحذف التصميم «شهادات الحفل \(نسخة\)»\. اضغط الزر مرة أخرى للتأكيد\.$/);ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف بضغطة واحدة');
+ await p.click('#d-fDel');ok(await cur(p)==='d-list',await cur(p));await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
+ const r=await p.evaluate(id=>({n:Designs.list.length,doc:Store.get('muin-design-'+id),idx:JSON.parse(Store.get('muin-designs')).list.map(e=>e.id)}),id2);ok(r.n===1&&r.doc===null&&r.idx.join()===id1,JSON.stringify(r));ok(!p.errors.length,p.errors.join('|'))});
+await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقولان إنه لا تصاميم، وشاشات التصميم تعود إلى القائمة، ولا يعود مثال بعد إعادة الفتح، ثم يُبدأ تصميم جديد',async()=>{const p=await page();
+ await p.click('#d-fDel');await p.click('#d-fDel');await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
+ ok(/^لا تصاميم بعد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));ok(!(await p.$('#d-designList')),'القائمة الفارغة ظاهرة');ok(await p.textContent('#homeDoc')==='لا تصاميم بعد',await p.textContent('#homeDoc'));
+ ok(await p.evaluate(()=>JSON.parse(Store.get('muin-designs')).list.length===0&&!Store.keys().some(k=>/^muin-design-(?!v1$)/.test(k))),'في المخزن');
+ for(const s of['d-hub','d-look','d-file']){await p.evaluate(s=>App.go(s),s);ok(await cur(p)==='d-list','فُتحت '+s+' بلا تصميم')}
+ await p.reload();await p.waitForSelector('body[data-ready]');ok(await p.evaluate(()=>Designs.list.length)===0,'عاد تصميم بعد إعادة الفتح');
+ await p.click('#s-home [data-new=card]');ok(await cur(p)==='d-hub',await cur(p));ok(await p.isChecked('input[name=type][value=card]'),'');ok(await p.evaluate(()=>Designs.list.length)===1,'');ok(!p.errors.length,p.errors.join('|'))});
+await T('12.6 نقل تصميم الإصدار السابق: المحتوى والشكل وتعديلات العناصر في تصميم واحد، والاسمان في «هويتي»، مرة واحدة، ويبقى الأصل',async()=>{
+ const V1=JSON.stringify({type:'letter',theme:'green',title:'دعوة الحفل',intro:'إلى ولي الأمر',names:'سعد\nخالد',body:'نص الخطاب',date:'١ رمضان',signer:'أبو أحمد',org:'حلقة الفجر'}),
+  D1=JSON.stringify({style:'heritage',theme:'maroon',tf:'ruqaa',bf:'naskh',decor:'geometric',ov:{letter:{subject:{s:1.2}}}});
+ const p=await legacyPage(V1,D1);ok(!p.errors.length,p.errors.join('|'));await said(p,/^تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/);
+ const r=await p.evaluate(()=>{const d=Designs.cur;return{n:Designs.list.length,id:d.id,type:d.type,f:d.f,style:d.look.style,s:d.look.ov.letter.subject.s,name:d.name,v1:Store.get('muin-v1'),d1:Store.get('muin-design-v1'),ident:[Ident.name(),Ident.org()]}});
+ ok(r.n===1&&/^old/.test(r.id)&&r.type==='letter'&&r.name==='','التصميم '+JSON.stringify(r));ok(r.f.title==='دعوة الحفل'&&r.f.names==='سعد\nخالد'&&r.f.body==='نص الخطاب'&&r.f.date==='١ رمضان'&&r.f.intro==='إلى ولي الأمر','المحتوى '+JSON.stringify(r.f));
+ ok(r.style==='heritage'&&r.s===1.2,'الشكل');ok(r.v1===V1&&r.d1===D1,'تغيّر الأصل');ok(r.ident.join('|')==='أبو أحمد|حلقة الفجر',r.ident.join('|'));
+ ok(await p.inputValue('#signer')==='أبو أحمد'&&await p.inputValue('#org')==='حلقة الفجر','خانتا الاسمين');ok(await p.$$eval('#gal canvas',c=>c.length)===2,'خطابان');ok((await state(p,'subject')).includes('120٪'),'تعديل الموضوع');
+ await fill(p,'body','نص بعد النقل');await settle(p);await p.reload();await p.waitForSelector('body[data-ready]');await p.waitForTimeout(300);
+ const r2=await p.evaluate(()=>({n:Designs.list.length,id:Designs.cur.id,body:Designs.cur.f.body}));ok(r2.n===1&&r2.id===r.id&&r2.body==='نص بعد النقل','نُقل مرة أخرى '+JSON.stringify(r2));ok(!p.errors.length,p.errors.join('|'))});
+await T('12.7 اسم المعلّم والحلقة واحدان في كل التصاميم و«هويتي»، ويبقيان بعد إعادة الفتح',async()=>{const p=await page();await fill(p,'signer','أبو أحمد');await fill(p,'org','حلقة النور');await settle(p);
+ await tabD(p);await p.click('#d-new-letter');await settle(p);ok(await p.inputValue('#signer')==='أبو أحمد'&&await p.inputValue('#org')==='حلقة النور','لم يظهرا في التصميم الجديد');
+ await p.evaluate(()=>App.go('s-id'));ok(await p.inputValue('#s-idName')==='أبو أحمد'&&await p.inputValue('#s-idOrg')==='حلقة النور','«هويتي»');
+ await p.fill('#s-idName','الأستاذ سعد');await settle(p);ok(await p.inputValue('#signer')==='الأستاذ سعد','من «هويتي» إلى التصميم');
+ await p.reload();await p.waitForSelector('body[data-ready]');ok(await p.inputValue('#signer')==='الأستاذ سعد'&&await p.inputValue('#org')==='حلقة النور','بعد إعادة الفتح');
+ ok(await p.evaluate(()=>{const o=JSON.parse(Store.get('muin-id'));return o.name==='الأستاذ سعد'&&o.org==='حلقة النور'&&Store.keys().filter(k=>/^muin-design-(?!v1$)/.test(k)).every(k=>!/الأستاذ سعد|حلقة النور/.test(Store.get(k)))}),'الاسمان في الهوية وحدها');ok(!p.errors.length,p.errors.join('|'))});
+await T('12.8 نافذتان: تعديل التصميم المفتوح يصل الأخرى، والتصميم الجديد يظهر في قائمتها، وحذفه يعيدها إلى القائمة ويُعلن',async()=>{const ctx=await browser.newContext({viewport:{width:1300,height:1000}});const a=await win(ctx),b=await win(ctx);
+ const id=await a.evaluate(()=>Designs.cur.id);ok(await b.evaluate(()=>Designs.cur.id)===id,'التصميم المفتوح');await b.evaluate(()=>App.go('d-hub'));
+ await fill(a,'title','عنوان من الأولى');await until(async()=>await b.inputValue('#title')==='عنوان من الأولى',5000,'التعديل في الثانية');
+ await tabD(a);await a.click('#d-new-letter');await until(async()=>(await b.evaluate(()=>Designs.list.length))===2,5000,'التصميم الجديد في الثانية');ok(await b.evaluate(()=>Designs.cur.id)===id,'تغيّر المفتوح في الثانية');
+ await b.evaluate(()=>App.go('d-list'));await until(async()=>(await b.$$('#d-designList li')).length===2,3000,'قائمة الثانية');await b.evaluate(()=>App.go('d-hub'));
+ await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await a.click('#d-fDel');await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
+ await until(async()=>await cur(b)==='d-list',5000,'الثانية لم تعد إلى القائمة');await said(b,/^حُذف هذا التصميم في نافذة أخرى\.$/);ok(await b.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'');
+ await b.evaluate(()=>Store.flush());await a.reload();await a.waitForSelector('body[data-ready]');ok(await a.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'بعد إعادة الفتح');ok(!a.errors.length&&!b.errors.length,a.errors.concat(b.errors).join('|'))});
 // ---------- 9. الشاشات
 await T('9.1 جوال 360px: لا تمرير أفقي',async()=>{const p=await page({vp:{width:360,height:780}});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=360),'')});
 await T('9.2 جوال: كل الأزرار بحجم لمس ≥ 44px',async()=>{const p=await page({vp:{width:360,height:780}});const s=await p.$$eval('button:not([hidden]),.opt',b=>b.filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).length);ok(!s,s+' عنصر صغير')});

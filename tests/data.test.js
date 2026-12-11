@@ -7,9 +7,12 @@ const {APP,FILE,ORIGIN,external,results:resFile}=require('./lib');
 const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures','data');fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 const OLD_REV='57998cf';let OLDHTML=null;
 try{OLDHTML=execFileSync('git',['show',OLD_REV+':muin.html'],{cwd:ROOT,maxBuffer:64e6,stdio:['ignore','pipe','ignore']})}catch(e){}
+// والإصدار الذي بعده (طبقة البيانات، قبل «تصاميمي»): فيه تصميم واحد في muin-v1 وmuin-design-v1
+const PREV_REV='e79f4a8';let PREVHTML=null;
+try{PREVHTML=execFileSync('git',['show',PREV_REV+':muin.html'],{cwd:ROOT,maxBuffer:64e6,stdio:['ignore','pipe','ignore']})}catch(e){}
 const BLANK_HTML='<!doctype html><meta charset="utf-8"><title>نافذة</title>';
-const SITE=APP==='site',OLD=SITE?ORIGIN+'/old/muin.html':'file://'+path.join(FX,'old.html'),BLANK=SITE?ORIGIN+'/blank.html':'file://'+path.join(FX,'blank.html');
-if(!SITE){fs.writeFileSync(path.join(FX,'blank.html'),BLANK_HTML);if(OLDHTML)fs.writeFileSync(path.join(FX,'old.html'),OLDHTML)}
+const SITE=APP==='site',OLD=SITE?ORIGIN+'/old/muin.html':'file://'+path.join(FX,'old.html'),BLANK=SITE?ORIGIN+'/blank.html':'file://'+path.join(FX,'blank.html'),PREV=SITE?ORIGIN+'/prev/muin.html':'file://'+path.join(FX,'prev.html');
+if(!SITE){fs.writeFileSync(path.join(FX,'blank.html'),BLANK_HTML);if(OLDHTML)fs.writeFileSync(path.join(FX,'old.html'),OLDHTML);if(PREVHTML)fs.writeFileSync(path.join(FX,'prev.html'),PREVHTML)}
 const results=[];let browser;const t0=Date.now();
 async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;try{await fn();results.push(['✅',name])}catch(e){const m=String(e&&e.message||e);results.push(m.startsWith('SKIP:')?['⚠️',name,m.slice(5)]:['❌',name,m.split('\n')[0].slice(0,500)])}finally{for(const c of browser.contexts())await c.close().catch(()=>{})}process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(typeof m==='string'?m:JSON.stringify(m))};
@@ -26,11 +29,13 @@ const W1=wav(.6,440).toString('base64'),W2=wav(.4,660).toString('base64');
 // كل إعلان يُقال للمعلّم يُسجَّل في __ann
 const REC=`window.__ann=[];addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('status');if(s)new MutationObserver(()=>{if(s.textContent)__ann.push(s.textContent)}).observe(s,{childList:true,characterData:true,subtree:true})})`;
 async function context(o={}){const ctx=await browser.newContext({viewport:{width:1300,height:1000},acceptDownloads:true,...o});await ctx.route(u=>external(u),r=>r.abort());
- if(SITE){await ctx.route(BLANK,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:BLANK_HTML}));if(OLDHTML)await ctx.route(OLD,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:OLDHTML}))}return ctx}
+ if(SITE){await ctx.route(BLANK,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:BLANK_HTML}));if(OLDHTML)await ctx.route(OLD,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:OLDHTML}));if(PREVHTML)await ctx.route(PREV,r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:PREVHTML}))}return ctx}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 async function open(ctx,o={}){const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.addInitScript(REC);if(o.init)await p.addInitScript(o.init);
  await p.goto(o.url||FILE);if(o.url!==BLANK)await ready(p);return p}
 const old=ctx=>(needOld(),open(ctx,{url:OLD}));
+const prev=ctx=>{if(!PREVHTML)throw new Error('SKIP:الإصدار السابق لـ«تصاميمي» غير موجود في هذه النسخة من المستودع ('+PREV_REV+' في gh-pages)');return open(ctx,{url:PREV})};
+const NOTE='تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.';
 // تُغلق نافذة الإصدار السابق: ما تحفظه عند الإغلاق يصل النوافذ الأخرى بعد لحظة (لا يفتح أحد التطبيق في أقل منها)
 const shut=async p=>{await p.close();await sleep(400)};
 const ann=p=>p.evaluate(()=>window.__ann||[]);
@@ -79,7 +84,7 @@ await T('1.1 بيانات حقيقية من الإصدار السابق تُنق
  const app=appKeys(before);ok(app['muin-id-logo']&&app['muin-id-sig']&&/أبو عبد الله/.test(app['muin-v1']||'')&&app['muin-apptheme']==='dark','لم يصنع الإصدار السابق البيانات '+Object.keys(app));
  eq(rawOld.v,1,'قاعدة الإصدار السابق');const auds=Object.keys(rawOld.media);eq(auds.length,2,'تسجيلات الإصدار السابق');
  const p=await open(ctx,{init:MOVED});const m=await heard(p,/^نُقلت بياناتك/);
- eq(m,'نُقلت بياناتك إلى مخزن التطبيق الجديد على هذا الجهاز: درسان، وخطة واحدة، واختبار واحد، والهوية، والتصميم. وبقيت نسختها القديمة احتياطًا ٣٠ يومًا.','الإعلان');
+ eq(m,'نُقلت بياناتك إلى مخزن التطبيق الجديد على هذا الجهاز: درسان، وخطة واحدة، واختبار واحد، والهوية، والتصميم. وبقيت نسختها القديمة احتياطًا ٣٠ يومًا. '+NOTE,'الإعلان');
  eq(await mode(p),'idb','الوضع');const r=await p.evaluate(()=>({moved:__data.moved,lib:lib.list.map(l=>l.name).sort(),theme:document.documentElement.dataset.theme,signer:document.getElementById('signer').value,org:document.getElementById('org').value,exams:Exams.load().list.length}));
  eq(r.moved,{lessons:2,plans:1,exams:1,identity:true,design:true,keys:Object.keys(app).length},'ما نُقل');eq(r.lib,['الإدغام بغنة','الإظهار الحلقي'],'الدروس');await until(()=>p.evaluate(()=>Ident.has('logo')&&Ident.has('sig')),5000,'الشعار والتوقيع لا يظهران');eq(r.theme,'dark','المظهر');eq([r.signer,r.org],['أبو عبد الله','حلقة الفجر'],'التصميم');eq(r.exams,1,'الاختبارات');eq(await plansN(p),1,'الخطط');
  /* القاعدة نفسها: كل نص كما كان حرفًا حرفًا، والصورتان ملفان ببايتاتهما، والتسجيلات في مكانها لم تُنسخ */
@@ -93,9 +98,9 @@ await T('1.1 بيانات حقيقية من الإصدار السابق تُنق
  ok(await p.evaluate(async ids=>{for(const id of ids){const m=await Media.get(id);if(!m||!m.blob||!m.blob.size)return false}return true},auds),'التسجيلات لا تُقرأ');
  /* الفتح الثاني: لا نقل ولا إعلان، والبيانات نفسها */
  await p.reload();await ready(p);await sleep(1200);eq(await said(p,/نُقلت|تعذّر|تنبيه/),[],'إعلان في الفتح الثاني');eq(await p.evaluate(()=>[Store.mode,!!__data.moved,lib.list.length]),['idb',false,2]);
- /* تعديل بعد النقل يُحفظ في المخزن الجديد، والنسخة القديمة لا تُمس */
- await p.evaluate(()=>{const e=document.getElementById('signer');e.value='اسم بعد النقل';e.dispatchEvent(new Event('input',{bubbles:true}))});await sleep(700);await p.evaluate(()=>Store.flush());
- ok(/اسم بعد النقل/.test((await raw(p)).kv['muin-v1']),'لم يُحفظ التعديل في المخزن');ok(/أبو عبد الله/.test((await lsAll(p))['muin-v1']),'تغيّرت النسخة القديمة');noErr(p)});
+ /* تعديل بعد النقل يُحفظ في المخزن الجديد (الاسم في «هويتي»)، والنسخة القديمة لا تُمس */
+ await p.evaluate(()=>App.go('d-content'));await p.fill('#signer','اسم بعد النقل');await sleep(700);await p.evaluate(()=>Store.flush());
+ ok(/اسم بعد النقل/.test((await raw(p)).kv['muin-id']),'لم يُحفظ التعديل في المخزن');ok(/أبو عبد الله/.test((await lsAll(p))['muin-v1']),'تغيّرت النسخة القديمة');noErr(p)});
 
 await T('1.2 درس من الإصدار الأقدم (ts-lesson-v1 وحده) يُنقل ويصير درسًا في القائمة',async()=>{const ctx=await context();const b=await open(ctx,{url:BLANK});
  await b.evaluate(()=>localStorage.setItem('ts-lesson-v1',JSON.stringify({v:1,name:'درس قديم جدًا',world:'youth',palette:'sky',slides:[{layout:'غلاف الدرس',vals:{title:'عنوان قديم'}}]})));
@@ -121,6 +126,18 @@ await T('1.5 نقل لا يطابق الأصل حرفًا حرفًا يُلغى 
 await T('1.6 نافذتان تُفتحان معًا على بيانات قديمة: تنقل إحداهما فقط، وتُعلن هي وحدها، وكلتاهما على البيانات نفسها',async()=>{const ctx=await context();const o=await old(ctx);await makeOld(o,{});await shut(o);
  const [a,b]=await Promise.all([open(ctx),open(ctx)]);await sleep(1500);const n=(await said(a,/^نُقلت/)).length+(await said(b,/^نُقلت/)).length;eq(n,1,'عدد إعلانات النقل');
  eq([await mode(a),await mode(b)],['idb','idb']);eq(await kvOf(a),await kvOf(b),'البيانات في النافذتين');noErr(a);noErr(b)});
+
+await T('1.7 تصميم من الإصدار السابق (طبقة البيانات) يصير في «تصاميمي» كما كان: المحتوى والنمط وتعديل العنصر والرسم نفسه بكسلًا بكسلًا، والاسمان في «هويتي»، ويُقال ذلك مرة واحدة، ويبقى الأصل',async()=>{const ctx=await context();const o=await prev(ctx);
+ const before=await o.evaluate(async()=>{const set=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},pick=s=>{const e=document.querySelector(s);e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))};
+  pick('input[name=type][value=card]');set('title','بطاقة الإتقان');set('names','سعد\nخالد');set('body','أحسنت في حفظ جزء عمّ');set('signer','أبو عبد الله');set('org','حلقة الفجر');pick('input[name=style][value=heritage]');
+  const s=document.getElementById('elSel');s.value='name';s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('[data-op=bigger]').click();
+  await new Promise(r=>setTimeout(r,1800));const c=document.querySelector('#gal canvas');return{v1:Store.get('muin-v1'),d1:Store.get('muin-design-v1'),png:c&&c.toDataURL(),n:document.querySelectorAll('#gal canvas').length}});
+ const v1=JSON.parse(before.v1),d1=JSON.parse(before.d1);ok(v1.type==='card'&&v1.title==='بطاقة الإتقان'&&v1.signer==='أبو عبد الله'&&d1.style==='heritage'&&d1.ov.card.name.s===1.1&&before.n===2,'لم يصنع الإصدار السابق التصميم '+before.v1+' '+before.d1);
+ noErr(o);await shut(o);const p=await open(ctx);eq(await heard(p,/تصميمك السابق/),NOTE,'الإعلان');
+ const r=await p.evaluate(()=>{const d=Designs.cur;return{n:Designs.list.length,id:d.id,type:d.type,f:d.f,style:d.look.style,s:d.look.ov.card.name.s,ident:[Ident.name(),Ident.org()],v1:Store.get('muin-v1'),d1:Store.get('muin-design-v1'),png:document.querySelector('#gal canvas').toDataURL(),cv:document.querySelectorAll('#gal canvas').length}});
+ ok(r.n===1&&/^old/.test(r.id)&&r.type==='card','التصميم '+JSON.stringify([r.n,r.id,r.type]));eq([r.f.title,r.f.names,r.f.body,r.f.date],[v1.title,v1.names,v1.body,v1.date],'المحتوى');eq([r.style,r.s],['heritage',1.1],'الشكل');
+ eq(r.ident,['أبو عبد الله','حلقة الفجر'],'الاسمان');eq([r.v1,r.d1],[before.v1,before.d1],'تغيّر الأصل');eq(r.cv,2,'بطاقتان');ok(r.png===before.png,'الرسم ليس كما كان في الإصدار السابق');
+ await p.reload();await ready(p);await sleep(1200);eq(await said(p,/تصميمك السابق|نُقلت/),[],'إعلان في الفتح الثاني');eq(await p.evaluate(()=>[Designs.list.length,Designs.cur.id]),[1,r.id],'نُقل مرة أخرى');noErr(p)});
 
 // ---------- ٢. نافذة بإصدار أقدم ----------
 await T('2.1 نافذة بالإصدار السابق مفتوحة: يُقال ذلك، ويحفظ التطبيق كما كان، وينتظر التسجيل حتى تُغلق، ثم يكتمل التحديث وحده ومعه ما عُدِّل',async()=>{const ctx=await context();const o=await old(ctx);await makeOld(o,{});

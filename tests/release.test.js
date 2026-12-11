@@ -42,7 +42,7 @@ const META=o=>JSON.stringify(Object.assign({app:'muin',kind:'backup',v:1,created
 async function pick(p,f){await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',f)}
 async function reloadBy(p,sel){await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click(sel)]);await ready(p)}
 const SWSRC=fs.readFileSync(path.join(SITE,'sw.js'),'utf8'),BUILD=(SWSRC.match(/const V\s*=\s*'([^']+)'/)||[])[1],SWFILES=JSON.parse(SWSRC.match(/FILES\s*=\s*(\[[^\]]*\])/)[1]);
-const LEGACY=['libs','core','muin','quran','tj-render','tj-hl','tj-app','tj-more','plans-core','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
+const LEGACY=['libs','core','quran','tj-render','tj-hl','tj-app','tj-more','plans-core','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
 const SITEURL=(()=>{try{return JSON.parse(fs.readFileSync(path.join(ROOT,'site.json'),'utf8')).url||''}catch(e){return''}})(),SITESHORT=SITEURL.replace(/^https?:\/\//,'').replace(/\/$/,'');
 
 // خادم محلي يقدّم مجلد site/ تحت /muin/ كما في GitHub Pages (ومثله يخزّن الملفات عشر دقائق)
@@ -62,25 +62,25 @@ const swReady=p=>p.waitForFunction(()=>!!(navigator.serviceWorker&&navigator.ser
 let BK=null,BKID=null,LID=null,LOGO=null;
 await T('1.1 شاشة النسخ الاحتياطي: تُفتح من «المزيد»، وتذكر عدد الدروس والوسائط وأنه لا نسخة بعد',async()=>{const p=await page();await more(p);
  ok(await p.textContent('#bkSub')==='احفظ كل عملك في ملف واحد',await p.textContent('#bkSub'));await p.click('#s-more [data-go=s-backup]');ok(await cur(p)==='s-backup',await cur(p));ok(await p.textContent('#scrTitle')==='النسخ الاحتياطي','العنوان');
- const t=await p.textContent('#bkStat');ok(t==='عندك درس واحد ولا ملفات وسائط. لم تحفظ نسخة احتياطية بعد.',t);ok(await p.isVisible('#bkSave')&&await p.isVisible('#bkPick'),'الأزرار');ok(await p.isHidden('#bkInfo'),'معلومات الاستعادة ظاهرة');
+ const t=await p.textContent('#bkStat');ok(t==='عندك درس واحد وتصميم واحد ولا ملفات وسائط. لم تحفظ نسخة احتياطية بعد.',t);ok(await p.isVisible('#bkSave')&&await p.isVisible('#bkPick'),'الأزرار');ok(await p.isHidden('#bkInfo'),'معلومات الاستعادة ظاهرة');
  ok(await p.getAttribute('#bkFile','accept')==='.zip,application/zip','نوع الملف');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
 await T('1.2 حفظ نسخة احتياطية: ملف واحد فيه الدروس والتسجيلات والهوية والاسم وصوتك الخاص، دون بيانات المواقع الأخرى',async()=>{const p=await page();
  BKID=await addAudio(p,W1,'تسجيلي.wav');ok(BKID,'لم يُرفق التسجيل');LID=await p.evaluate(()=>lesson.id);
  LOGO=await p.evaluate(async b64=>{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#0a0';x.fillRect(0,0,8,8);const d=c.toDataURL('image/png');
-  const lb=Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0));await Media.put('ident-logo',{blob:new Blob([lb],{type:'image/png'}),name:'شعار.png',type:'image/png'});Store.set('muin-id',JSON.stringify({logo:'شعار.png',wm:'logo'}));
-  const s=document.getElementById('signer');s.value='الأستاذ عبد الله';s.dispatchEvent(new Event('input',{bubbles:true}));
+  const lb=Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0));Ident.setText('signer','الأستاذ عبد الله');
+  await Media.put('ident-logo',{blob:new Blob([lb],{type:'image/png'}),name:'شعار.png',type:'image/png'});Store.set('muin-id',JSON.stringify({...JSON.parse(Store.get('muin-id')),logo:'شعار.png',wm:'logo'}));
   const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));await DB.put('fx-ans-t1',{blob:new Blob([bin],{type:'audio/wav'}),name:'أحسنتم.wav',type:'audio/wav'});
   const fx=JSON.parse(Store.get('ts-fx')||'{}');fx.mine={ans:{id:'fx-ans-t1',name:'أحسنتم.wav'}};Store.set('ts-fx',JSON.stringify(fx));
   Store.set('other-site','x');await Store.flush();return d},W2.toString('base64'));
  await hush(p);const r=await backupNow(p);BK=r.f;
  ok(/^مُعين المعلّم - نسخة احتياطية \d{4}-\d\d-\d\d\.zip$/.test(r.name),r.name);
- const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/^حُفظت النسخة الاحتياطية: فيها درس واحد وملفا وسائط، وحجمها .*ميغابايت\. احتفظ بالملف في بريدك أو في Drive\.$/.test(t),t);
+ const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/^حُفظت النسخة الاحتياطية: فيها درس واحد وتصميم واحد وملفا وسائط، وحجمها .*ميغابايت\. احتفظ بالملف في بريدك أو في Drive\.$/.test(t),t);
  const z=await readZip(BK),meta=JSON.parse(await z.file('backup.json').async('string')),st=JSON.parse(await z.file('storage.json').async('string'));
- ok(meta.app==='muin'&&meta.kind==='backup'&&meta.v===1&&meta.lessons===1&&meta.media===2&&meta.ver===BUILD&&meta.names.length===1,meta);
- for(const k of['ts-lessons-v2','ts-lesson-'+LID,'muin-id','muin-id-logo','muin-v1','ts-fx'])ok(typeof st[k]==='string',k+' ليس في النسخة');
+ ok(meta.app==='muin'&&meta.kind==='backup'&&meta.v===1&&meta.lessons===1&&meta.designs===1&&meta.media===2&&meta.ver===BUILD&&meta.names.length===1,meta);
+ for(const k of['ts-lessons-v2','ts-lesson-'+LID,'muin-id','muin-id-logo','muin-designs','muin-design-'+JSON.parse(st['muin-designs']).cur,'ts-fx'])ok(typeof st[k]==='string',k+' ليس في النسخة');
  for(const k of['other-site','muin-bk-first','muin-bk-last'])ok(!(k in st),k+' في النسخة');
- ok(JSON.parse(st['muin-v1']).signer==='الأستاذ عبد الله','الاسم');
+ ok(JSON.parse(st['muin-id']).name==='الأستاذ عبد الله','الاسم');ok(!('muin-v1' in st),'تصميم الإصدار السابق في نسخة جهاز جديد');
  const a=await z.file('media/'+BKID).async('uint8array');ok(a.length===W1.length&&hash(a)===hash(W1),'بايتات التسجيل');ok(JSON.parse(await z.file('media/'+BKID+'.json').async('string')).name==='تسجيلي.wav','اسم التسجيل');
  ok(z.file('media/fx-ans-t1')&&z.file('media/fx-ans-t1.json'),'صوت المؤثر الخاص');ok(/لاستعادتها/.test(await z.file('اقرأني.txt').async('string')),'اقرأني');
  ok(+await p.evaluate(()=>Store.get('muin-bk-last'))>Date.now()-60000,'وقت آخر نسخة');ok(/آخر نسخة احتياطية: الآن\.$/.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));
@@ -88,11 +88,11 @@ await T('1.2 حفظ نسخة احتياطية: ملف واحد فيه الدرو
 
 await T('1.3 الاستعادة على جهاز جديد: يُعرض ويُعلَن ما في النسخة، ثم تعود الدروس والتسجيلات والهوية والاسم وصوتك الخاص',async()=>{ok(BK,'لا نسخة من الاختبار السابق');const p=await page();
  await pick(p,BK);await p.waitForSelector('#bkInfo',{state:'visible'});const info=await p.textContent('#bkInfoTxt');
- ok(/^نسخة محفوظة الآن، في .+\. فيها درس واحد وملفا وسائط، والهوية\. اختر:/.test(info),info);ok(await said(p,/^نسخة محفوظة/)===info,'لم يُعلَن الوصف');
- await reloadBy(p,'#bkMerge');const msg=await said(p,/^اكتملت الاستعادة/);ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وملفا وسائط.',msg);
+ ok(/^نسخة محفوظة الآن، في .+\. فيها درس واحد وتصميم واحد وملفا وسائط، والهوية\. اختر:/.test(info),info);ok(await said(p,/^نسخة محفوظة/)===info,'لم يُعلَن الوصف');
+ await reloadBy(p,'#bkMerge');const msg=await said(p,/^اكتملت الاستعادة/);ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وأُضيف تصميم واحد، وملفا وسائط.',msg);
  const r=await p.evaluate(LID=>({has:lib.list.some(m=>m.id===LID),n:lib.list.length,aud:(loadLesson(LID).slides[0].audio||{}).id,id:JSON.parse(Store.get('muin-id')||'{}'),
   signer:document.getElementById('signer').value,fx:(JSON.parse(Store.get('ts-fx')||'{}').mine||{}).ans,msg:Store.get('muin-bk-msg'),last:+Store.get('muin-bk-last'),logoKey:Store.get('muin-id-logo'),shown:Ident.has('logo')}),LID);r.logo=await logoOf(p);
- ok(r.has&&r.n===2,'الدروس '+JSON.stringify(r));ok(r.aud===BKID,'التسجيل في الدرس');ok(r.logo===LOGO,'الشعار');ok(r.logoKey===null&&r.shown,'الشعار صورة في مخزن الوسائط، ويظهر');ok(r.id.logo==='شعار.png'&&r.id.wm==='logo',r.id);ok(r.signer==='الأستاذ عبد الله',r.signer);
+ ok(r.has&&r.n===2,'الدروس '+JSON.stringify(r));eq(await p.evaluate(()=>Designs.list.length),2,'التصاميم: مثال هذا الجهاز وتصميم النسخة');ok(r.aud===BKID,'التسجيل في الدرس');ok(r.logo===LOGO,'الشعار');ok(r.logoKey===null&&r.shown,'الشعار صورة في مخزن الوسائط، ويظهر');ok(r.id.logo==='شعار.png'&&r.id.wm==='logo',r.id);ok(r.signer==='الأستاذ عبد الله',r.signer);
  ok(r.fx&&r.fx.id==='fx-ans-t1','صوت المؤثر الخاص');ok(r.msg===null,'رسالة الاستعادة بقيت');ok(r.last>Date.now()-600000,'وقت آخر نسخة لم يُنقل');
  const m=await media(p,BKID);ok(m&&m.size===W1.length&&m.h===hash(W1)&&m.name==='تسجيلي.wav','التسجيل '+JSON.stringify(m));ok(await media(p,'fx-ans-t1'),'ملف المؤثر');
  ok(!p.errors.length,p.errors.join('|'));await close(p)});
@@ -106,14 +106,15 @@ await T('1.4 الاستعادة مع الإبقاء: الأحدث من كل در
   'muin-id':JSON.stringify({wm:'logo',logo:'شعار.png'}),'muin-id-logo':'data:image/png;base64,iVBORw0KGgo=','ts-series':JSON.stringify([{id:'s1',name:'سلسلة في النسخة'},{id:'s2',name:'سلسلة ثانية'}]),
   'muin-v1':JSON.stringify({type:'letter',title:'عنوان النسخة',signer:'أبو محمد',org:'حلقة الفجر'}),'muin-apptheme':'light'};
  const f=await mkZip({'backup.json':META({lessons:3}),'storage.json':JSON.stringify(bst)});
- await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/^نسخة محفوظة قبل ساعتين، في .+\. فيها ٣ دروس ولا ملفات وسائط، والهوية\./.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
+ await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/^نسخة محفوظة قبل ساعتين، في .+\. فيها ٣ دروس وتصميم واحد ولا ملفات وسائط، والهوية\./.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
  await reloadBy(p,'#bkMerge');const msg=await said(p,/^اكتملت الاستعادة/);
- ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، ولا ملفات وسائط.',msg);
+ ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، وأُضيف تصميم واحد، ولا ملفات وسائط.',msg);
  const r=await p.evaluate(()=>{const g=k=>Store.get(k),t=id=>JSON.parse(g('ts-lesson-'+id)).slides[0].vals.title;return{ids:lib.list.map(m=>m.id).sort().join(','),cur:lesson.id,t1:t('L1'),t2:t('L2'),t3:t('L3'),t4:t('L4'),
-  id:JSON.parse(g('muin-id')),logo:g('muin-id-logo'),ser:JSON.parse(g('ts-series')).map(s=>s.id+':'+s.name).join('|'),v1:JSON.parse(g('muin-v1')),theme:g('muin-apptheme'),signer:document.getElementById('signer').value,org:document.getElementById('org').value}});
+  id:JSON.parse(g('muin-id')),logo:g('muin-id-logo'),ser:JSON.parse(g('ts-series')).map(s=>s.id+':'+s.name).join('|'),v1:JSON.parse(g('muin-v1')),theme:g('muin-apptheme'),signer:document.getElementById('signer').value,org:document.getElementById('org').value,ds:Designs.list.map(e=>e.type+':'+e.title)}});
  ok(r.ids==='L1,L2,L3,L4',r.ids);ok(r.cur==='L4','الدرس المفتوح تغيّر: '+r.cur);ok(r.t1==='أحدث في النسخة',r.t1);ok(r.t2==='أحدث عندي',r.t2);ok(r.t3==='جديد من النسخة',r.t3);ok(r.t4==='ليس في النسخة',r.t4);
  ok(r.id.wm==='name'&&r.id.logo==='شعار.png',r.id);ok(r.logo==null,'الشعار بقي نصًّا في المخزن');r.logo=await logoOf(p);ok(r.logo==='data:image/png;base64,iVBORw0KGgo=','الشعار '+String(r.logo).slice(0,40));ok(r.ser==='s1:سلسلة محلية|s2:سلسلة ثانية',r.ser);
- ok(r.v1.signer==='أبو محمد'&&r.v1.org==='حلقة الفجر'&&r.v1.title==='عنوان محلي'&&r.v1.type==='certificate',r.v1);ok(r.signer==='أبو محمد'&&r.org==='حلقة الفجر','حقول التصميم '+r.signer+' / '+r.org);ok(r.theme==='dark','المظهر استُبدل');
+ ok(r.v1.signer===''&&r.v1.title==='عنوان محلي'&&r.v1.type==='certificate','تصميم الإصدار السابق تغيّر '+JSON.stringify(r.v1));ok(r.id.name==='أبو محمد'&&r.id.org==='حلقة الفجر','الاسمان في الهوية '+JSON.stringify(r.id));ok(r.signer==='أبو محمد'&&r.org==='حلقة الفجر','حقول التصميم '+r.signer+' / '+r.org);
+ ok(r.ds.length===2&&r.ds.includes('letter:عنوان النسخة'),'تصميم النسخة القديمة لم يُضف إلى «تصاميمي» '+r.ds);ok(r.theme==='dark','المظهر استُبدل');
  ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
 await T('1.5 الاستبدال: يحتاج ضغطتين، و«إلغاء» يتراجع، ثم يحل ما في النسخة محل كل شيء',async()=>{const p=await page();
@@ -155,17 +156,39 @@ await T('1.8 حماية البيانات من الحذف: تُعرض حالته�
  await until(async()=>/^مساحة الحفظ: يستعمل التطبيق (أقل من ميغابايت|[٠-٩٫]+ (ميغابايت|غيغابايت)) من نحو [٠-٩٫]+ (ميغابايت|غيغابايت) يتيحها له المتصفح على هذا الجهاز، أي (أقل من ١٪|[٠-٩]+٪)\.$/.test(await p.textContent('#bkText')),5000,'المساحة '+await p.textContent('#bkText'));ok(!(await p.textContent('#bkUse')),'سطر المساحة القديم ظاهر');
  if(await p.isVisible('#bkPersist')){await hush(p);await p.click('#bkPersist');await said(p,/^(تمّت الحماية|لم يوافق المتصفح)/)}ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
-await T('1.9 أثناء الاستعادة لا يكتب التصميم ولا التجويد شيئًا في التخزين',async()=>{const p=await page();const r=await p.evaluate(()=>{const s=document.getElementById('signer'),g=()=>Store.get('muin-v1')||'';
-  window.__restoring=true;s.value='اسم أثناء الاستعادة';s.dispatchEvent(new Event('input',{bubbles:true}));const a=g();window.__restoring=false;s.value='اسم بعدها';s.dispatchEvent(new Event('input',{bubbles:true}));const b=g();
-  const k='ts-lesson-'+lesson.id,l0=Store.get(k);window.__exp=true;lesson.name='أثناء الاستعادة';save();const l1=Store.get(k);window.__exp=false;save();const l2=Store.get(k);
-  return{a:a.includes('أثناء'),b:b.includes('اسم بعدها'),l:l1===l0,l2:l2.includes('أثناء الاستعادة')}});
- ok(!r.a&&r.b,'التصميم '+JSON.stringify(r));ok(r.l&&r.l2,'التجويد '+JSON.stringify(r));await close(p)});
+await T('1.9 أثناء الاستعادة لا يكتب التصميم ولا الهوية ولا التجويد شيئًا في التخزين',async()=>{const p=await page();await go(p,'d-content');
+ const k=await p.evaluate(()=>'muin-design-'+Designs.cur.id),g=()=>p.evaluate(k=>[Store.get(k)||'',Store.get('muin-id')||''],k);
+ await p.evaluate(()=>{window.__restoring=true});await p.fill('#title','عنوان أثناء الاستعادة');await p.fill('#signer','اسم أثناء الاستعادة');const a=await g();
+ await p.evaluate(()=>{window.__restoring=false});await p.fill('#title','عنوان بعدها');await p.fill('#signer','اسم بعدها');const b=await g();
+ const r=await p.evaluate(()=>{const k='ts-lesson-'+lesson.id,l0=Store.get(k);window.__exp=true;lesson.name='أثناء الاستعادة';save();const l1=Store.get(k);window.__exp=false;save();const l2=Store.get(k);
+  return{l:l1===l0,l2:l2.includes('أثناء الاستعادة')}});
+ ok(!a[0].includes('أثناء')&&!a[1].includes('أثناء'),'كُتب أثناء الاستعادة '+JSON.stringify(a));ok(b[0].includes('عنوان بعدها')&&b[1].includes('اسم بعدها'),'لم يُكتب بعدها '+JSON.stringify(b));ok(r.l&&r.l2,'التجويد '+JSON.stringify(r));await close(p)});
 
 await T('1.10 التسجيل المفقود يُنبَّه إليه، ولا تُحفظ نسختان معًا، والزر معطّل أثناء الحفظ',async()=>{const p=await page();await p.evaluate(()=>{lesson.slides[0].audio={id:'missing-1',name:'مفقود.wav',dur:1};save()});
- await hush(p);const r=await backupNow(p);const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/فيها درس واحد ولا ملفات وسائط، .* تنبيه: ملف واحد من الوسائط لم يُعثر عليه\.$/.test(t),t);
+ await hush(p);const r=await backupNow(p);const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/فيها درس واحد وتصميم واحد ولا ملفات وسائط، .* تنبيه: ملف واحد من الوسائط لم يُعثر عليه\.$/.test(t),t);
  ok(JSON.parse(await (await readZip(r.f)).file('backup.json').async('string')).media===0,'عدد الوسائط');
  const c=await p.evaluate(async()=>{const a=REL.backup(),dis=document.getElementById('bkSave').disabled,b=await REL.backup(),ra=await a;return{dis,b,ra,after:document.getElementById('bkSave').disabled}});
  ok(c.dis&&c.b===false&&c.ra===true&&!c.after,c);ok(!p.errors.length,p.errors.join('|'));await close(p)});
+
+await T('1.11 التصاميم مع الإبقاء: الأحدث من كل تصميم يغلب، والجديد يُضاف، وما ليس في النسخة يبقى، وتصميم نسخة الإصدار السابق لا يتكرر إن كان قد نُقل عندك',async()=>{const p=await page();const far=Date.now()+9e8;
+ const auto=await p.evaluate(()=>Designs.cur.id),tpl=await p.evaluate(()=>JSON.parse(Store.get('muin-design-'+Designs.cur.id)));
+ const D=(id,title,upd)=>JSON.stringify({...tpl,id,name:'',f:{...tpl.f,title},created:1,upd}),E=(id,title,upd)=>({id,name:'',type:'certificate',title,upd});
+ await seed(p,{['muin-design-'+auto]:null,'muin-designs':JSON.stringify({cur:'dC',list:[E('dA','أ قديم عندي',1000),E('dB','ب أحدث عندي',far),E('dC','ج ليس في النسخة',2000)]}),
+  'muin-design-dA':D('dA','أ قديم عندي',1000),'muin-design-dB':D('dB','ب أحدث عندي',far),'muin-design-dC':D('dC','ج ليس في النسخة',2000)});
+ const bst={'muin-designs':JSON.stringify({cur:'dA',list:[E('dA','أ أحدث في النسخة',5000),E('dB','ب أقدم في النسخة',5000),E('dE','هـ جديد من النسخة',5000)]}),
+  'muin-design-dA':D('dA','أ أحدث في النسخة',5000),'muin-design-dB':D('dB','ب أقدم في النسخة',5000),'muin-design-dE':D('dE','هـ جديد من النسخة',5000)};
+ await pick(p,await mkZip({'backup.json':META({designs:3}),'storage.json':JSON.stringify(bst)}));await p.waitForSelector('#bkInfo',{state:'visible'});
+ eq(await p.textContent('#bkInfoTxt'),(await p.textContent('#bkInfoTxt')).replace(/^(نسخة محفوظة قبل ساعتين، في [^.]+\.).*$/,'$1')+' فيها ٣ تصاميم ولا ملفات وسائط. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.');
+ await reloadBy(p,'#bkMerge');eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة: أُضيف تصميم واحد، وحُدّث تصميم واحد إلى نسخته الأحدث، ولا ملفات وسائط.');
+ const r=await p.evaluate(()=>({t:Object.fromEntries(Designs.list.map(e=>[e.id,e.title]).sort()),cur:Designs.cur.id,doc:JSON.parse(Store.get('muin-design-dA')).f.title}));
+ eq(r.t,{dA:'أ أحدث في النسخة',dB:'ب أحدث عندي',dC:'ج ليس في النسخة',dE:'هـ جديد من النسخة'},'التصاميم');eq(r.cur,'dC','التصميم المفتوح تغيّر');eq(r.doc,'أ أحدث في النسخة','التصميم نفسه');
+ /* نسخة الإصدار السابق: تصميمها هو الذي نُقل عندك ثم عدّلته، فلا يُضاف ثانيةً ولا يرجع إلى ما كان */
+ const V1=JSON.stringify({type:'card',title:'بطاقة قديمة',names:'سعد'}),old=await p.evaluate(v=>Designs.legacy(v,null,Date.now()),V1);ok(old&&/^old/.test(old.design.id)&&old.entry.id===old.design.id,'التحويل '+JSON.stringify(old));
+ const mine={...old.design,f:{...old.design.f,title:'بطاقة عدّلتها بعد النقل'},upd:Date.now()};
+ await seed(p,{'muin-designs':JSON.stringify({cur:mine.id,list:[{id:mine.id,name:'',type:'card',title:mine.f.title,upd:mine.upd}]}),['muin-design-'+mine.id]:JSON.stringify(mine),'muin-design-dA':null,'muin-design-dB':null,'muin-design-dC':null,'muin-design-dE':null});
+ await pick(p,await mkZip({'backup.json':META(),'storage.json':JSON.stringify({'muin-v1':V1})}));await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ فيها تصميم واحد ولا ملفات وسائط\. اختر:/.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
+ await reloadBy(p,'#bkMerge');eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة: لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم، ولا ملفات وسائط.');
+ eq(await p.evaluate(()=>Designs.list.map(e=>e.title)),['بطاقة عدّلتها بعد النقل'],'تكرر تصميم النسخة القديمة');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
 // ٢) كيف أبدأ والدرس النموذجي
 await T('2.1 «كيف أبدأ» يُفتح من الرئيسية ومن «المزيد»، وفيه أقسام بعناوين، وزر يوصل إلى النسخ الاحتياطي',async()=>{const p=await page();await p.click('#s-home [data-go=s-guide]');ok(await cur(p)==='s-guide',await cur(p));ok(await p.textContent('#scrTitle')==='كيف أبدأ','العنوان');
@@ -307,15 +330,15 @@ await T('5.1 الحفظ لا يفشل بصمت: الدرس والتصميم يق
  const id=await p.evaluate(()=>lesson.id);ok(!/لا يُحفظ/.test(await saved(p,'ts-lesson-'+id)||''),'حُفظ وهو ممتلئ');
  await p.evaluate(()=>{window.__full=null});await p.fill('#t-lname','درس يُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
  ok((await saved(p,'ts-lesson-'+id)||'').includes('درس يُحفظ'),'لم يُحفظ الدرس بعد عودة الحفظ');
- await p.evaluate(()=>{window.__full=/^muin-v1$/});await go(p,'d-content');await hush(p);await p.fill('#title','شهادة لا تُحفظ');
+ await p.evaluate(()=>{window.__full=/^muin-design/});await go(p,'d-content');await hush(p);await p.fill('#title','شهادة لا تُحفظ');const DK=await p.evaluate(()=>'muin-design-'+Designs.cur.id);
  eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: مساحة الحفظ في الجهاز ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو التسجيلات القديمة، أو أفرغ مساحة في جهازك.');
  /* المحتوى والشكل يُحفظان معًا أو لا يُحفظ منهما شيء */
- ok(!(JSON.parse(await saved(p,'muin-v1')||'{}').title||'').includes('لا تُحفظ'),'حُفظ التصميم وهو ممتلئ');
+ ok(!((JSON.parse(await saved(p,DK)||'{}').f||{}).title||'').includes('لا تُحفظ'),'حُفظ التصميم وهو ممتلئ');
  await p.evaluate(()=>{window.__full=null});await p.fill('#title','شهادة تُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
  /* منعٌ لا امتلاء: رسالة أخرى، ثم يعود من نفسه بعد قليل دون تعديل جديد */
- await p.evaluate(()=>{window.__deny=/^muin-v1$/});await hush(p);await p.fill('#title','شهادة ممنوعة');eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: المتصفح لا يسمح للتطبيق بالحفظ الآن.');
+ await p.evaluate(()=>{window.__deny=/^muin-design/});await hush(p);await p.fill('#title','شهادة ممنوعة');eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: المتصفح لا يسمح للتطبيق بالحفظ الآن.');
  await p.evaluate(()=>{window.__deny=null});eq(await said(p,/^عاد/,9000),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
- eq(JSON.parse(await saved(p,'muin-v1')).title,'شهادة ممنوعة','لم يُحفظ التصميم بعد عودة الحفظ');
+ eq(JSON.parse(await saved(p,DK)).f.title,'شهادة ممنوعة','لم يُحفظ التصميم بعد عودة الحفظ');
  await go(p,'s-backup');await p.waitForTimeout(500);const bt=await p.textContent('#bkText');
  ok(/^مساحة الحفظ: يستعمل التطبيق .+ من نحو .+ يتيحها له المتصفح على هذا الجهاز، أي .+٪\.$/.test(bt),bt);
  await p.evaluate(()=>{Store.space=async()=>({usage:920e6,quota:1e9})});await go(p,'s-more');await go(p,'s-backup');await p.waitForTimeout(300);
@@ -333,18 +356,18 @@ await T('5.2 حين يحفظ التطبيق كما كان (المتصفح لا �
  await hush(p);await p.fill('#t-lname','درس لا يُحفظ أيضًا');await p.waitForTimeout(900);eq(await p.textContent('#status'),'','لا يتكرر الإعلان خلال الدقيقة');
  await p.evaluate(()=>{window.__full=null});await p.fill('#t-lname','درس يُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
  ok(await p.evaluate(()=>Object.keys(localStorage).some(k=>/^ts-lesson-/.test(k)&&localStorage.getItem(k).includes('درس يُحفظ'))),'لم يُحفظ الدرس بعد عودة الحفظ');
- await p.evaluate(()=>{window.__full=/^muin-v1$/});await go(p,'d-content');await hush(p);await p.fill('#title','شهادة لا تُحفظ');
+ await p.evaluate(()=>{window.__full=/^muin-design/});await go(p,'d-content');await hush(p);await p.fill('#title','شهادة لا تُحفظ');const DK=await p.evaluate(()=>'muin-design-'+Designs.cur.id);
  eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: ذاكرة الحفظ في المتصفح ممتلئة. احفظ نسخة احتياطية من «المزيد»، ثم احذف بعض الدروس أو الخطط القديمة.');
  await p.evaluate(()=>{window.__full=null});await p.fill('#title','شهادة تُحفظ');eq(await said(p,/^عاد/),'عاد الحفظ يعمل، وحُفظ آخر تعديل.');
  /* منعٌ لا امتلاء: رسالة أخرى */
- await p.evaluate(()=>{window.__set0=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='muin-v1')throw new DOMException('no','SecurityError');return window.__set0.call(this,k,v)}});
+ await p.evaluate(()=>{window.__set0=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(/^muin-design/.test(k))throw new DOMException('no','SecurityError');return window.__set0.call(this,k,v)}});
  await hush(p);await p.fill('#title','شهادة ممنوعة');eq(await said(p,/^تعذّر/),'تعذّر حفظ التصميم: المتصفح لا يسمح للتطبيق بالحفظ الآن.');
  await p.evaluate(()=>{Storage.prototype.setItem=window.__set0});await p.fill('#title','شهادة تُحفظ');await said(p,/^عاد الحفظ يعمل/);
- eq(await p.evaluate(()=>JSON.parse(localStorage.getItem('muin-v1')).title),'شهادة تُحفظ','لم يُحفظ التصميم بعد عودة الحفظ');
+ eq(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).f.title,DK),'شهادة تُحفظ','لم يُحفظ التصميم بعد عودة الحفظ');
  await go(p,'s-backup');await p.waitForTimeout(300);const bt=await p.textContent('#bkText');
- ok(/^مخزن النصوص \(الدروس والخطط والاختبارات والتصميم\): أقل من ميغابايت من نحو ٥ ميغابايت، أي [٠-٩]+٪\.$/.test(bt),bt);
+ ok(/^مخزن النصوص \(الدروس والخطط والاختبارات والتصاميم\): أقل من ميغابايت من نحو ٥ ميغابايت، أي [٠-٩]+٪\.$/.test(bt),bt);
  await p.evaluate(()=>{Store.used=()=>4.6*1048576});await go(p,'s-more');await go(p,'s-backup');await p.waitForTimeout(300);
- eq(await p.textContent('#bkText'),'مخزن النصوص (الدروس والخطط والاختبارات والتصميم): ٤٫٦ ميغابايت من نحو ٥ ميغابايت، أي ٩٢٪. قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.');
+ eq(await p.textContent('#bkText'),'مخزن النصوص (الدروس والخطط والاختبارات والتصاميم): ٤٫٦ ميغابايت من نحو ٥ ميغابايت، أي ٩٢٪. قارب الامتلاء: احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه.');
  await go(p,'s-home');await p.waitForTimeout(300);ok(await p.isVisible('#bkRemind'),'لا يظهر تنبيه الرئيسية');
  eq(await p.textContent('#bkRemindTxt'),'امتلأت ذاكرة الحفظ في المتصفح بنحو ٩٢٪. احفظ نسخة احتياطية، ثم احذف ما لا تحتاجه من الدروس أو الخطط، حتى لا يتوقف الحفظ.');
  ok(!p.errors.length,p.errors.join(' | '))}finally{await close(p)}});

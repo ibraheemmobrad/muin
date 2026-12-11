@@ -9,6 +9,7 @@ import { openData, message, type Opened } from './open';
 import { Store, Media, st } from './store';
 import { MIRROR } from './kinds';
 import { say, sayWhenReady } from './say';
+import { mountDesign, designNote } from '../design/mount';
 
 declare global {
   interface Window {
@@ -78,10 +79,22 @@ export async function boot() {
   window.__data = o;
   window.Store = Store;
   window.Media = Media;
+  const ready = (window.__ready = window.__ready || []);
   await runParts();
-  const m = message(o);
+  /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
+  ready.push(mountDesign());
+  /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
+  const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {
     if (o.problem === 'blocked') say(m);
     else sayWhenReady(m);
   }
+  /* التطبيق جاهز حين يكتمل بدء كل قسم (التجويد يرسم أول شريحة، والتصميم أول تصميم).
+     وما فشل منها يظهر خطؤه، ولا يمنع بقية التطبيق */
+  for (const r of await Promise.allSettled(ready))
+    if (r.status === 'rejected')
+      setTimeout(() => {
+        throw r.reason;
+      });
+  document.body.dataset.ready = '1';
 }

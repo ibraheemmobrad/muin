@@ -10,7 +10,8 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx"
   },
-  "include": ["src/**/*.ts", "tools/**/*.mts", "vite.config.mts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tools/**/*.mts", "vite.config.mts"]
 }
