@@ -20,22 +20,40 @@
     set: (k, v, what) => Store.set(k, v, what),
     del: k => Store.remove(k)
   };
-  /* زيادة مقدار المراجعة في المد والجزر: آخر ما اختاره المعلّم يصير اختيار الخطط الجديدة */
+  /* زيادة مقدار المراجعة في المد والجزر: قواعد يكتبها المعلّم لكل طالب، والسقف، وعدد المقاطع الذي تبدأ منه.
+     آخر ما استعمله يصير بداية الخطط الجديدة، ويحفظ ما شاء منها بأسماء طلابه */
   const GK = 'muin-madd-grow',
-    GROW0 = { speed: 'medium', when: 'long', cap: 20 };
-  function growDef() {
-    let o = null;
+    PRK = 'muin-madd-profiles';
+  const G0 = () => ({ rules: PlanCore.GROW.medium.map(r => [...r]), cap: 20, min: 9 });
+  const jget = k => {
     try {
-      o = JSON.parse(LS.get(GK) || 'null');
-    } catch {}
-    return o && typeof o === 'object' ? { ...GROW0, ...o } : { ...GROW0 };
+      const o = JSON.parse(LS.get(k) || 'null');
+      return o && typeof o === 'object' ? o : null;
+    } catch {
+      return null;
+    }
+  };
+  const normG = o => {
+    const d = G0();
+    return {
+      rules: Array.isArray(o.rules) ? o.rules.map(r => [+(r && r[0]) || 0, +(r && r[1]) || 0]) : d.rules,
+      cap: +o.cap > 0 ? +o.cap : d.cap,
+      min: +o.min >= 1 ? Math.round(+o.min) : d.min
+    };
+  };
+  const growDef = () => normG(jget(GK) || {});
+  const profiles = () => jget(PRK) || {};
+  /** إعداد الزيادة في الخطة. الخطة المحفوظة بالسرعات الجاهزة (قبل القواعد) تُقرأ قواعدَ */
+  function growOf(g) {
+    if (Array.isArray(g.rules)) return normG(g);
+    if (g.grow && PlanCore.GROW[g.grow])
+      return normG({
+        rules: PlanCore.GROW[g.grow],
+        cap: g.cap,
+        min: g.growWhen === 'always' ? 1 : 9
+      });
+    return growDef();
   }
-  /** إعداد الزيادة في الخطة: الخطة المحفوظة قبل هذا الخيار تأخذ الاختيار الحالي */
-  const growOf = g => ({
-    speed: g.grow || growDef().speed,
-    when: g.growWhen || growDef().when,
-    cap: +g.cap > 0 ? +g.cap : growDef().cap
-  });
   const J = s => {
     try {
       return JSON.parse(s);
@@ -319,10 +337,15 @@
         if (errs.length) return { error: 'في المقاطع: ' + errs.join(' '), field: 'mSegs' };
         if (!segs.length) return { error: 'اكتب المقاطع، كل مقطع في سطر.', field: 'mSegs' };
       } else segs = PlanCore.madd(a, b, { u: g.u && g.u !== 'auto' ? +g.u : undefined }).segs;
-      const gr = growOf(g);
-      rows = PlanCore.maddPattern(segs.length, g.halves, { ...gr, sz: segs.map(([x, y]) => PlanCore.pages(x, y)) }).map(
-        ([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] })
-      );
+      const gr = growOf(g),
+        gx = PlanCore.checkRules(gr.rules);
+      if (gx.error) return { error: 'في قواعد الزيادة: ' + gx.error, field: 'mRuleAdd' };
+      rows = PlanCore.maddPattern(segs.length, g.halves, {
+        rules: gx.rules,
+        cap: gr.cap,
+        min: gr.min,
+        sz: segs.map(([x, y]) => PlanCore.pages(x, y))
+      }).map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] }));
     } else if (g.type === 'split') {
       const n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
       rows = PlanCore.split(por.blocks, n, { extra: g.extra, snap: g.snap, reverse: g.rev }).map(([a, b]) => ({
@@ -1516,12 +1539,142 @@
           nLess(
             PlanCore.maddPattern(r.segs.length, chk('phalf'), {
               ...growOf(genRead()),
+              rules: PlanCore.checkRules(growOf(genRead()).rules).rules || [],
               sz: r.segs.map(([x, y]) => PlanCore.pages(x, y))
             }).length
           ) +
           '.'
       );
   }
+  /* ---------- إعدادات الزيادة: الجاهزة والمحفوظة بأسماء الطلاب ---------- */
+  const GRN = { off: 'بلا زيادة', gentle: 'هادئة', medium: 'متوسطة', fast: 'سريعة' };
+  /* القواعد حقول: لكل قاعدة عدد المرات وعدد المقاطع، وزر لحذفها */
+  function rulesUI(R) {
+    const box = $('mRules');
+    box.innerHTML = '';
+    R.forEach(([t, k], i) => {
+      const q = 'القاعدة ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 rule-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-rt${i}">${q}: بعد عدد مرات المرور</label><input type="text" inputmode="numeric" id="p-rt${i}"></div>` +
+        `<div><label for="p-rk${i}">يراجع عدد مقاطع</label><input type="text" inputmode="numeric" id="p-rk${i}"></div>` +
+        `<button type="button" class="alt" id="p-rd${i}">احذف ${q}</button>`;
+      box.append(row);
+      $('rt' + i).value = t ? A(t) : '';
+      $('rk' + i).value = k ? A(k) : '';
+      $('rd' + i).onclick = () => {
+        const L = readRules();
+        L.splice(i, 1);
+        rulesUI(L);
+        prevRe();
+        announce(
+          'حُذفت ' + q + '. ' + (L.length ? 'بقي ' + A(L.length) + ' من القواعد.' : 'لا قواعد، فيبقى مقطعان في كل درس.')
+        );
+        (L.length ? $('rt' + Math.min(i, L.length - 1)) : $('mRuleAdd')).focus();
+      };
+    });
+    $('mRulesNone').hidden = R.length > 0;
+  }
+  const readRules = () =>
+    [...$('mRules').querySelectorAll('.rule-row')].map((_, i) => [
+      +QNAT($('rt' + i).value.trim()) || 0,
+      +QNAT($('rk' + i).value.trim()) || 0
+    ]);
+  $('mRuleAdd').onclick = () => {
+    const L = readRules(),
+      last = L[L.length - 1] || [0, 2];
+    L.push([last[0] ? last[0] + 4 : 4, Math.min(20, (last[1] || 2) + 1)]);
+    rulesUI(L);
+    prevRe();
+    const i = L.length - 1;
+    announce('أُضيفت القاعدة ' + A(i + 1) + ': ' + PlanCore.rulesTxt([L[i]]) + '. عدّلها كما تشاء.');
+    $('rt' + i).focus();
+  };
+  const rulesSay = R => (R.length ? PlanCore.rulesTxt(R) : 'بلا زيادة، مقطعان في كل درس');
+  function putGrow(gr) {
+    rulesUI(gr.rules);
+    $('mCap').value = A(gr.cap);
+    $('mMin').value = A(gr.min);
+  }
+  function profUI(sel) {
+    const s = $('mProf'),
+      P = profiles();
+    s.innerHTML = '';
+    const opt = (v, t) => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = t;
+      return o;
+    };
+    s.append(opt('', 'اختر لتملأ القواعد منها'));
+    const g1 = document.createElement('optgroup');
+    g1.label = 'جاهزة';
+    Object.entries(GRN).forEach(([k, t]) => g1.append(opt('r:' + k, t)));
+    s.append(g1);
+    const names = Object.keys(P).sort((a, b) => a.localeCompare(b, 'ar'));
+    if (names.length) {
+      const g2 = document.createElement('optgroup');
+      g2.label = 'محفوظة بأسمائها';
+      names.forEach(n => g2.append(opt('n:' + n, n)));
+      s.append(g2);
+    }
+    s.value = sel || '';
+    $('mProfDel').disabled = !/^n:/.test(s.value);
+  }
+  $('mProf').onchange = () => {
+    const v = $('mProf').value;
+    $('mProfDel').disabled = !/^n:/.test(v);
+    if (!v) return;
+    if (v.startsWith('r:')) {
+      const k = v.slice(2);
+      putGrow({ ...growOf(genRead()), rules: PlanCore.GROW[k] });
+      announce('قواعد الزيادة ' + GRN[k] + ': ' + rulesSay(PlanCore.GROW[k]) + '.');
+    } else {
+      const n = v.slice(2),
+        o = profiles()[n];
+      if (!o) return;
+      putGrow(normG(o));
+      $('mProfName').value = n;
+      announce('إعدادات ' + n + ': ' + rulesSay(normG(o).rules) + '، والسقف ' + A(normG(o).cap) + ' صفحة.');
+    }
+    prevRe();
+  };
+  $('mProfSave').onclick = () => {
+    const n = $('mProfName').value.trim(),
+      gr = growOf(genRead()),
+      chk1 = PlanCore.checkRules(gr.rules);
+    if (!n) {
+      announce('اكتب اسمًا للإعدادات، مثل اسم الطالب.');
+      $('mProfName').focus();
+      return;
+    }
+    if (chk1.error) {
+      announce('في قواعد الزيادة: ' + chk1.error);
+      ($('rt0') || $('mRuleAdd')).focus();
+      return;
+    }
+    const P = profiles(),
+      had = n in P;
+    P[n] = { ...gr, rules: chk1.rules };
+    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      profUI('n:' + n);
+      announce((had ? 'حُدّثت إعدادات ' : 'حُفظت الإعدادات باسم ') + n + '.');
+    }
+  };
+  $('mProfDel').onclick = () => {
+    const v = $('mProf').value;
+    if (!v.startsWith('n:')) return;
+    const n = v.slice(2),
+      P = profiles();
+    delete P[n];
+    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      profUI();
+      announce('حُذفت إعدادات ' + n + '. القواعد المكتوبة الآن في الخانة باقية.');
+    }
+  };
   function genRead() {
     const t = chk('pgen');
     return {
@@ -1530,9 +1683,9 @@
       u: $('mUnit').value,
       segs: t === 'madd' && $('mSegs').value.trim() !== segAuto.trim() ? $('mSegs').value : '',
       halves: chk('phalf'),
-      grow: chk('pgrow'),
-      growWhen: chk('pgwhen'),
+      rules: readRules(),
       cap: +QNAT($('mCap').value) || 0,
+      min: +QNAT($('mMin').value) || 0,
       n: +QNAT($('sN').value) || 10,
       extra: chk('pextra'),
       snap: $('sSnap').checked,
@@ -1554,10 +1707,8 @@
     $('portion').value = g.portion || '';
     $('mUnit').value = g.u || 'auto';
     setR('phalf', g.halves || 'less');
-    const gr = growOf(g);
-    setR('pgrow', gr.speed);
-    setR('pgwhen', gr.when);
-    $('mCap').value = String(gr.cap);
+    putGrow(growOf(g));
+    profUI();
     $('sN').value = g.n || 10;
     setR('pextra', g.extra || 'end');
     $('sSnap').checked = !!g.snap;
@@ -1660,8 +1811,7 @@
     }
     snap('ملء الصفوف');
     if (g.type === 'madd') {
-      const gr = growOf(g);
-      LS.set(GK, JSON.stringify(gr), 'إعداد المد والجزر');
+      LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
     }
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);

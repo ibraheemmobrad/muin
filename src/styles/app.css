@@ -849,3 +849,18 @@ body[data-screen='e-exam'] .status {
 [hidden] {
   display: none !important;
 }
+.rule-row {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.rule-row > button {
+  grid-column: 1 / -1;
+}
+#p-mRuleAdd {
+  margin-top: 10px;
+}
+.rule-row > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}

@@ -336,30 +336,55 @@ const PlanCore = (() => {
   }
   /* زيادة مقدار المراجعة بكثرة المرور: كل استرجاع ناجح يقوّي الحفظ ويسهّل القراءة (أثر التباعد والطلاقة)،
      فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس الواحد.
-     المرات: [حدّ المرات، عدد المقاطع]، وما فوق آخر حدّ يأخذ آخر عدد */
+     القواعد يكتبها المعلّم لكل طالب: [بعد كم مرة، كم مقطعًا]. وهذه الجاهزة نقطة بداية */
   const GROW = {
+    off: [],
     gentle: [
-      [6, 2],
-      [12, 3],
-      [1e9, 4]
+      [6, 3],
+      [12, 4]
     ],
     medium: [
-      [4, 2],
-      [8, 3],
-      [14, 4],
-      [1e9, 6]
+      [4, 3],
+      [8, 4],
+      [14, 6]
     ],
     fast: [
-      [3, 2],
-      [6, 3],
-      [10, 4],
-      [15, 6],
-      [1e9, 8]
+      [3, 3],
+      [6, 4],
+      [10, 6],
+      [15, 8]
     ]
   };
-  /** هل تُطبَّق الزيادة على هذه الخطة: when=long للخطط الطويلة (أكثر من ٨ مقاطع)، وalways لكل خطة */
-  const LONG = 8;
-  const growOn = (n, g) => !!(g && GROW[g.speed] && (g.when === 'always' || n > LONG));
+  /** يفحص قواعد المعلّم: [[مرات، مقاطع]…] من حقول. يعيد {rules} مرتبة أو {error} */
+  function checkRules(R) {
+    const out = [],
+      errs = [];
+    (R || []).forEach(([t, k], i) => {
+      const q = 'القاعدة ' + QAR(i + 1) + ': ';
+      if (!(t >= 1)) errs.push(q + 'عدد المرات من ١ فأكثر.');
+      else if (!(k >= 2 && k <= 20)) errs.push(q + 'عدد المقاطع بين ٢ و٢٠.');
+      else if (out.some(r => r[0] === t)) errs.push(q + 'عدد المرات ' + QAR(t) + ' مكتوب في قاعدة قبلها.');
+      else out.push([Math.round(t), Math.round(k)]);
+    });
+    if (errs.length) return { error: errs.join(' ') };
+    return { rules: out.sort((a, b) => a[0] - b[0]) };
+  }
+  /** القواعد نصًا، سطرًا لكل قاعدة */
+  const rulesTxt = R =>
+    R.map(
+      ([t, k]) =>
+        (t === 1 ? 'بعد مرة' : t === 2 ? 'بعد مرتين' : 'بعد ' + QAR(t) + (t <= 10 ? ' مرات' : ' مرة')) +
+        ': ' +
+        QAR(k) +
+        (k <= 10 ? ' مقاطع' : ' مقطعًا')
+    ).join('، ');
+  /** grow: {rules: [[مرات، مقاطع]…] أو speed، min: تبدأ الزيادة من هذا العدد من المقاطع، cap، sz} */
+  const rulesOf = g => (g && Array.isArray(g.rules) ? g.rules : g && GROW[g.speed]) || [];
+  const growOn = (n, g) => {
+    if (!rulesOf(g).length) return false;
+    const min = g.min != null ? +g.min : g.when === 'always' ? 0 : 9;
+    return n >= min;
+  };
   /* ترتيب الدروس: يبدأ بآخر مقطع، ثم يرجع مقطعًا مقطعًا ويربط ما بعده أزواجًا، ثم الأزواج من الأول، ثم النصفان، ثم المقرر كاملًا.
      grow: {speed, when, cap: أقصى صفحات درس المراجعة، sz: صفحات كل مقطع} */
   function maddPattern(n, halves, grow) {
@@ -367,7 +392,7 @@ const PlanCore = (() => {
     const R = [],
       on = growOn(n, grow),
       seen = new Array(n + 2).fill(0),
-      want = c => GROW[grow.speed].find(([t]) => c < t)[1],
+      want = c => rulesOf(grow).reduce((k, [t, m]) => (c >= t ? m : k), 2),
       pairs = f => {
         if (!on) {
           for (let i = f; i <= n; i += 2) R.push([i, Math.min(i + 1, n)]);
@@ -671,6 +696,9 @@ const PlanCore = (() => {
     maddBounds,
     maddPattern,
     growOn,
+    checkRules,
+    rulesTxt,
+    GROW,
     madd,
     segName,
     split,
