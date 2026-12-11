@@ -334,16 +334,63 @@ const PlanCore = (() => {
     if (B.length && pages(B[B.length - 1], b) < u / 2) B.pop();
     return B;
   }
-  /* ترتيب الدروس: يبدأ بآخر مقطع، ثم يرجع مقطعًا مقطعًا ويربط ما بعده أزواجًا، ثم الأزواج من الأول، ثم النصفان، ثم المقرر كاملًا */
-  function maddPattern(n, halves) {
+  /* زيادة مقدار المراجعة بكثرة المرور: كل استرجاع ناجح يقوّي الحفظ ويسهّل القراءة (أثر التباعد والطلاقة)،
+     فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس الواحد.
+     المرات: [حدّ المرات، عدد المقاطع]، وما فوق آخر حدّ يأخذ آخر عدد */
+  const GROW = {
+    gentle: [
+      [6, 2],
+      [12, 3],
+      [1e9, 4]
+    ],
+    medium: [
+      [4, 2],
+      [8, 3],
+      [14, 4],
+      [1e9, 6]
+    ],
+    fast: [
+      [3, 2],
+      [6, 3],
+      [10, 4],
+      [15, 6],
+      [1e9, 8]
+    ]
+  };
+  /** هل تُطبَّق الزيادة على هذه الخطة: when=long للخطط الطويلة (أكثر من ٨ مقاطع)، وalways لكل خطة */
+  const LONG = 8;
+  const growOn = (n, g) => !!(g && GROW[g.speed] && (g.when === 'always' || n > LONG));
+  /* ترتيب الدروس: يبدأ بآخر مقطع، ثم يرجع مقطعًا مقطعًا ويربط ما بعده أزواجًا، ثم الأزواج من الأول، ثم النصفان، ثم المقرر كاملًا.
+     grow: {speed, when, cap: أقصى صفحات درس المراجعة، sz: صفحات كل مقطع} */
+  function maddPattern(n, halves, grow) {
     if (n <= 1) return [[1, 1]];
     const R = [],
+      on = growOn(n, grow),
+      seen = new Array(n + 2).fill(0),
+      want = c => GROW[grow.speed].find(([t]) => c < t)[1],
       pairs = f => {
-        for (let i = f; i <= n; i += 2) R.push([i, Math.min(i + 1, n)]);
+        if (!on) {
+          for (let i = f; i <= n; i += 2) R.push([i, Math.min(i + 1, n)]);
+          return;
+        }
+        /* من الأقرب إلى الأبعد: يكبر المقطع بعدد مرات المرور، ولا يتجاوز السقف إلا الزوج الأصلي */
+        const cap = +grow.cap > 0 ? +grow.cap : Infinity,
+          sz = grow.sz || [];
+        for (let i = f; i <= n;) {
+          const k = want(seen[i]);
+          let j = Math.min(n, i + 1),
+            pg = (sz[i - 1] || 0) + (sz[j - 1] || 0);
+          while (j < n && j - i + 1 < k && pg + (sz[j] || 0) <= cap) pg += sz[j++] || 0;
+          R.push([i, j]);
+          for (let x = i; x <= j; x++) seen[x]++;
+          i = j + 1;
+        }
       };
     R.push([n, n]);
+    seen[n]++;
     for (let k = n - 1; k >= 1; k--) {
       R.push([k, k]);
+      seen[k]++;
       pairs(k + 1);
     }
     pairs(1);
@@ -359,7 +406,8 @@ const PlanCore = (() => {
       B = o.bounds || maddBounds(a, b, u),
       S = [a, ...B, b + 1],
       segs = S.slice(0, -1).map((s, i) => [s, S[i + 1] - 1]);
-    const pat = o.pattern || maddPattern(segs.length, o.halves);
+    const pat =
+      o.pattern || maddPattern(segs.length, o.halves, o.grow && { ...o.grow, sz: segs.map(([x, y]) => pages(x, y)) });
     return { segs, rows: pat.map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1], seg: [i, j] })), u };
   }
   const LET = 'أبجدهوزحطيكلمنسعفصقرشتثخذضظغ';
@@ -622,6 +670,7 @@ const PlanCore = (() => {
     levelTitle,
     maddBounds,
     maddPattern,
+    growOn,
     madd,
     segName,
     split,

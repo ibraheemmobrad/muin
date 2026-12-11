@@ -192,6 +192,29 @@ await T('2.7 المد والجزر بمقاطع يكتبها المعلّم: ت�
  await go(p,'p-gen');await hush(p);await p.selectOption('#p-mUnit','1');const m3=await said(p,/^المقاطع/);ok(/^المقاطع (١[٠-٢])، فالخطة [٠-٩]+ درسًا\.$/.test(m3),m3);
  await p.fill('#p-mSegs','من الأحقاف ١ إلى محمد ١٩\nكلام');await hush(p);await p.click('#p-genGo');ok(/^في المقاطع: السطر ٢: /.test(await said(p,/^في المقاطع/)),'');eq(await p.evaluate(()=>document.activeElement.id),'p-mSegs');
  noErr(p);await close(p)});
+await T('1.12 المد والجزر بزيادة المراجعة: الخطة القصيرة كما هي، والطويلة تقصر بالسرعات الثلاث، والدرس لا يتجاوز السقف إلا بزوج، وكل دورة تمر على كل ما حُفظ',async()=>{
+ const [a,b]=P.portion('المستوى ٨').blocks[0],base=P.madd(a,b),G=(speed,cap,when)=>P.madd(a,b,{grow:{speed,cap,when:when||'long'}});
+ eq(G('off',20).rows.length,base.rows.length,'بلا زيادة');eq(P.madd(...P.hizbR(51),{grow:{speed:'fast',cap:20}}).rows.length,P.madd(...P.hizbR(51)).rows.length,'القصيرة');
+ ok(P.madd(...P.hizbR(51),{grow:{speed:'fast',cap:20,when:'always'}}).rows.length<=P.madd(...P.hizbR(51)).rows.length,'دائمًا');
+ const n=[G('gentle',20),G('medium',20),G('fast',20)].map(r=>r.rows.length);ok(n[0]<base.rows.length&&n[1]<n[0]&&n[2]<n[1],n.join()+' / '+base.rows.length);
+ eq(G('medium',1e9).rows.length<n[1],true,'السقف الأكبر يقصّر أكثر');
+ for(const sp of ['gentle','medium','fast']){const r=G(sp,20),sz=r.segs.map(([x,y])=>P.pages(x,y)),N=r.segs.length;
+  eq(r.rows[0].seg,[N,N],'البداية');eq(r.rows[r.rows.length-1].seg,[1,N],'الختام');eq(P.validate(r.rows,{blocks:[[a,b]]}),[],'سلامة الصفوف');
+  /* بعد كل مقطع جديد k: دروس المراجعة التالية تغطي k+1..N متصلة دون تكرار */
+  let i=1;for(let k=N-1;k>=1;k--){eq(r.rows[i].seg,[k,k],'المقطع الجديد '+k);i++;let at=k+1;while(at<=N){const [x,y]=r.rows[i].seg;eq(x,at,'اتصال المراجعة');
+   const pg=sz.slice(x-1,y).reduce((m,v)=>m+v,0);ok(y-x<=1||pg<=20+1e-9,sp+': درس '+(y-x+1)+' مقاطع '+pg.toFixed(1)+' صفحة');at=y+1;i++}}}
+ /* الأبعد حفظًا يُراجع بمقدار أكبر: آخر دورة قبل الختام فيها دروس بأكثر من مقطعين */
+ ok(G('medium',20).rows.some(r=>r.seg[1]-r.seg[0]>=2),'لم يكبر أي درس')});
+await T('2.7b إعدادات زيادة المراجعة في المد والجزر: متوسطة للخطط الطويلة وسقف جزء أولًا، وتغيّر عدد الدروس في المعاينة، وتبقى للخطة وللخطط الجديدة',async()=>{const p=await page();await mk(p,GM('المستوى ٨'));await go(p,'p-hub');await go(p,'p-gen');
+ ok(await p.isChecked('[name=pgrow][value=medium]')&&await p.isChecked('[name=pgwhen][value=long]'),'الاختيار الأول');eq(await p.inputValue('#p-mCap'),'20');
+ const L=sp=>p.evaluate(sp=>{const[a,b]=PlanCore.portion('المستوى ٨').blocks[0];return PlanCore.madd(a,b,{grow:{speed:sp,when:'long',cap:20}}).rows.length},sp);
+ await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع/);eq(await p.$$eval('#p-genList li',l=>l.length),await L('medium'),'المعاينة متوسطة');
+ await p.check('[name=pgrow][value=off]');await p.waitForTimeout(600);eq(await p.$$eval('#p-genList li',l=>l.length),await L('off'),'المعاينة بلا زيادة');
+ await p.check('[name=pgrow][value=fast]');await p.fill('#p-mCap','٣٠');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);let pl=await plan(p);
+ eq([pl.gen.grow,pl.gen.cap],['fast',30]);const fast=await p.evaluate(()=>{const[a,b]=PlanCore.portion('المستوى ٨').blocks[0];return PlanCore.madd(a,b,{grow:{speed:'fast',when:'long',cap:30}}).rows.length});eq(pl.rows.length,fast,'عدد الصفوف');
+ await go(p,'p-gen');ok(await p.isChecked('[name=pgrow][value=fast]'),'يبقى للخطة');eq(await p.inputValue('#p-mCap'),'30');
+ await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');ok(await p.isChecked('[name=pgrow][value=fast]'),'لم يبق للخطط الجديدة');eq(await p.inputValue('#p-mCap'),'30');
+ noErr(p);await close(p)});
 await T('2.8 المولّدات الأخرى: تقسيم المستوى بالتساوي مع معاينة، ومقاطع تُضاف بعد الصفوف، وأخطاء المقاطع والمقدار والمقرر غير المتصل',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');
  await p.check('[name=pgen][value=split]');await p.fill('#p-portion','المستوى ٨');await p.press('#p-portion','Tab');await p.waitForTimeout(300);const po=await p.textContent('#p-porOut');
  ok(/^المستوى الثامن: الأحزاب \(٥٣–٦٠\)، من الذاريات ٣١ إلى الناس، نحو [٠-٩]+ صفحة\.$/.test(po),po);

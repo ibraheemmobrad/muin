@@ -20,6 +20,22 @@
     set: (k, v, what) => Store.set(k, v, what),
     del: k => Store.remove(k)
   };
+  /* زيادة مقدار المراجعة في المد والجزر: آخر ما اختاره المعلّم يصير اختيار الخطط الجديدة */
+  const GK = 'muin-madd-grow',
+    GROW0 = { speed: 'medium', when: 'long', cap: 20 };
+  function growDef() {
+    let o = null;
+    try {
+      o = JSON.parse(LS.get(GK) || 'null');
+    } catch {}
+    return o && typeof o === 'object' ? { ...GROW0, ...o } : { ...GROW0 };
+  }
+  /** إعداد الزيادة في الخطة: الخطة المحفوظة قبل هذا الخيار تأخذ الاختيار الحالي */
+  const growOf = g => ({
+    speed: g.grow || growDef().speed,
+    when: g.growWhen || growDef().when,
+    cap: +g.cap > 0 ? +g.cap : growDef().cap
+  });
   const J = s => {
     try {
       return JSON.parse(s);
@@ -303,7 +319,10 @@
         if (errs.length) return { error: 'في المقاطع: ' + errs.join(' '), field: 'mSegs' };
         if (!segs.length) return { error: 'اكتب المقاطع، كل مقطع في سطر.', field: 'mSegs' };
       } else segs = PlanCore.madd(a, b, { u: g.u && g.u !== 'auto' ? +g.u : undefined }).segs;
-      rows = PlanCore.maddPattern(segs.length, g.halves).map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] }));
+      const gr = growOf(g);
+      rows = PlanCore.maddPattern(segs.length, g.halves, { ...gr, sz: segs.map(([x, y]) => PlanCore.pages(x, y)) }).map(
+        ([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] })
+      );
     } else if (g.type === 'split') {
       const n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
       rows = PlanCore.split(por.blocks, n, { extra: g.extra, snap: g.snap, reverse: g.rev }).map(([a, b]) => ({
@@ -1494,7 +1513,12 @@
         'المقاطع ' +
           A(r.segs.length) +
           '، فالخطة ' +
-          nLess(PlanCore.maddPattern(r.segs.length, chk('phalf')).length) +
+          nLess(
+            PlanCore.maddPattern(r.segs.length, chk('phalf'), {
+              ...growOf(genRead()),
+              sz: r.segs.map(([x, y]) => PlanCore.pages(x, y))
+            }).length
+          ) +
           '.'
       );
   }
@@ -1506,6 +1530,9 @@
       u: $('mUnit').value,
       segs: t === 'madd' && $('mSegs').value.trim() !== segAuto.trim() ? $('mSegs').value : '',
       halves: chk('phalf'),
+      grow: chk('pgrow'),
+      growWhen: chk('pgwhen'),
+      cap: +QNAT($('mCap').value) || 0,
       n: +QNAT($('sN').value) || 10,
       extra: chk('pextra'),
       snap: $('sSnap').checked,
@@ -1527,6 +1554,10 @@
     $('portion').value = g.portion || '';
     $('mUnit').value = g.u || 'auto';
     setR('phalf', g.halves || 'less');
+    const gr = growOf(g);
+    setR('pgrow', gr.speed);
+    setR('pgwhen', gr.when);
+    $('mCap').value = String(gr.cap);
     $('sN').value = g.n || 10;
     setR('pextra', g.extra || 'end');
     $('sSnap').checked = !!g.snap;
@@ -1628,6 +1659,10 @@
       return;
     }
     snap('ملء الصفوف');
+    if (g.type === 'madd') {
+      const gr = growOf(g);
+      LS.set(GK, JSON.stringify(gr), 'إعداد المد والجزر');
+    }
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);
     save();
