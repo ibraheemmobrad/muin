@@ -292,7 +292,11 @@ const REL = (() => {
       if (mode === 'replace') {
         keys().forEach(k => put(k, null));
         for (const [k, v] of Object.entries(store)) if (OURS(k) && typeof v === 'string') put(k, v);
-        rep.added = Object.keys(store).filter(k => LKEY.test(k)).length;
+        const n = re => Object.keys(store).filter(k => re.test(k)).length;
+        rep.added = n(LKEY);
+        rep.padd = n(PKEY);
+        rep.eadd = n(EKEY);
+        rep.dadd = n(DKEY) || (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0);
       } else {
         const loc = J(cur(IDX)) || { cur: null, list: [] },
           bk = J(store[IDX]) || { cur: null, list: [] };
@@ -839,7 +843,9 @@ const REL = (() => {
   if (msg) {
     ls.del('muin-bk-msg');
     const go = () => setTimeout(() => announce(msg), 700);
-    if (document.body.dataset.ready) go();
+    /* مع إعلانات البدء الأخرى في إعلان واحد، وهذا أولها */
+    if (window.sayWhenReady) window.sayWhenReady(msg);
+    else if (document.body.dataset.ready) go();
     else
       new MutationObserver((m, o) => {
         if (document.body.dataset.ready) {

@@ -53,4 +53,6 @@ interface Window {
   claude?: { use?(n: string): Promise<unknown> } & Record<string, unknown>;
   /** وعود الأقسام التي يُنتظر اكتمالها قبل أن يُعلَن أن التطبيق جاهز (data-ready) */
   __ready?: Array<Promise<unknown>>;
+  /** إعلان بعد اكتمال الفتح، يُجمع مع إعلانات البدء الأخرى في إعلان واحد (src/data/say.ts) */
+  sayWhenReady?: (m: string) => void;
 }

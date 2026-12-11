@@ -9,9 +9,19 @@ export function say(m: string) {
   }, 60);
 }
 
-/** يعلن بعد أن يكتمل فتح التطبيق (حين يضع قسم التجويد data-ready)، فلا يضيع بين إعلانات البدء */
+/* إعلانات البدء: ما يُطلب منها قبل أن يُقال يُجمع في إعلان واحد بترتيبه، فلا يمحو إعلانٌ ما قبله */
+let pending: string[] = [];
+/** يعلن بعد أن يكتمل فتح التطبيق (data-ready)، فلا يضيع بين إعلانات البدء */
 export function sayWhenReady(m: string, wait = 700) {
-  const go = () => setTimeout(() => say(m), wait);
+  if (!m) return;
+  pending.push(m);
+  if (pending.length > 1) return;
+  const go = () =>
+    setTimeout(() => {
+      const t = pending.join(' ');
+      pending = [];
+      say(t);
+    }, wait);
   if (document.body.dataset.ready) return go();
   new MutationObserver((_m, o) => {
     if (document.body.dataset.ready) {

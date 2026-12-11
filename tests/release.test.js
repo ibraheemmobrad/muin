@@ -190,6 +190,14 @@ await T('1.11 التصاميم مع الإبقاء: الأحدث من كل تص�
  await reloadBy(p,'#bkMerge');eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة: لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم، ولا ملفات وسائط.');
  eq(await p.evaluate(()=>Designs.list.map(e=>e.title)),['بطاقة عدّلتها بعد النقل'],'تكرر تصميم النسخة القديمة');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
+await T('1.12 استبدال كل شيء بنسخة من الإصدار السابق: يُعدّ تصميمها، ثم يصير في «تصاميمي» بشكله واسميه، ويُقال ذلك مع نتيجة الاستعادة في إعلان واحد',async()=>{const p=await page();
+ const V1=JSON.stringify({type:'letter',title:'خطاب من النسخة',signer:'أبو محمد',org:'حلقة الفجر'}),D1=JSON.stringify({style:'calm',theme:'blue',tf:'cairo',bf:'cairo',decor:'minimal'});
+ await pick(p,await mkZip({'backup.json':META(),'storage.json':JSON.stringify({'muin-v1':V1,'muin-design-v1':D1})}));await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ فيها تصميم واحد ولا ملفات وسائط\. اختر:/.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
+ await p.click('#bkReplace');await reloadBy(p,'#bkReplace');
+ eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.');
+ const r=await p.evaluate(()=>({l:Designs.list.map(e=>e.type+':'+e.title),style:Designs.cur.look.style,id:[Ident.name(),Ident.org()]}));
+ eq(r.l,['letter:خطاب من النسخة'],'التصاميم');eq(r.style,'calm','الشكل');eq(r.id,['أبو محمد','حلقة الفجر'],'الاسمان');ok(!p.errors.length,p.errors.join('|'));await close(p)});
+
 // ٢) كيف أبدأ والدرس النموذجي
 await T('2.1 «كيف أبدأ» يُفتح من الرئيسية ومن «المزيد»، وفيه أقسام بعناوين، وزر يوصل إلى النسخ الاحتياطي',async()=>{const p=await page();await p.click('#s-home [data-go=s-guide]');ok(await cur(p)==='s-guide',await cur(p));ok(await p.textContent('#scrTitle')==='كيف أبدأ','العنوان');
  const h=await p.$$eval('#s-guide h2',a=>a.map(x=>x.textContent.trim()));ok(h.length>=7,h);for(const w of['التنقل','أول شهادة في دقيقة','أول درس تجويد','المصحف والتظليل','احفظ عملك','ثبّت التطبيق على جوالك','اختصارات لوحة المفاتيح'])ok(h.includes(w),'لا قسم '+w);

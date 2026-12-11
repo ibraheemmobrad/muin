@@ -54,7 +54,7 @@ function Item({ icon, bg, title, small, smallId, go, id, onClick }: ItemProps) {
   return (
     <button type="button" className="item" id={id} data-go={go} onClick={onClick}>
       {icon && (
-        <span className="ic" aria-hidden="true" style={bg ? { background: bg } : undefined}>
+        <span className="ic" aria-hidden="true" style={bg ? { background: bg, color: '#fff' } : undefined}>
           <Svg d={ICONS[icon]} />
         </span>
       )}

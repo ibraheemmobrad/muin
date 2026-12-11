@@ -79,6 +79,7 @@ export async function boot() {
   window.__data = o;
   window.Store = Store;
   window.Media = Media;
+  window.sayWhenReady = m => sayWhenReady(m);
   const ready = (window.__ready = window.__ready || []);
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
