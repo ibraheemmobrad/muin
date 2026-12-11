@@ -85,6 +85,7 @@ export function vals(d = st.d!): Vals {
   for (const k of M.FIELDS) v[k] = d.f[k].trim();
   v.signer = Ident.name();
   v.org = Ident.org();
+  v.sard = d.sard;
   return v;
 }
 
@@ -309,6 +310,9 @@ function retype(k: Kind, keep: boolean) {
       const v = d.f[f].trim();
       if (nd[f] != null && (!v || v === (old[f] || '').trim())) d.f[f] = nd[f]!;
     }
+  /* بيانات السرد التي لم تُغيَّر تصير بيانات النوع الجديد (فبطاقة الاجتياز لا تأخذ وقت الموعد ومكانه) */
+  const same = (a: E.Sard, b: E.Sard) => JSON.stringify([a.fields, a.rows]) === JSON.stringify([b.fields, b.rows]);
+  if (!keep && same(d.sard, E.sardFresh(d.type))) d.sard = { ...E.sardFresh(k), grades: d.sard.grades };
   d.type = k;
   if (!E.ELS[k].includes(st.el)) st.el = E.ELS[k][0];
 }
@@ -337,27 +341,124 @@ export function setMisc(k: Misc, v: string) {
 }
 /** نص الخانة كما هو (لإضافة الإملاء إليه) */
 export const fieldText = (k: string) =>
-  k === 'signer' || k === 'org'
-    ? identText(k)
-    : k in st.misc
-      ? st.misc[k as Misc]
-      : st.d && k in st.d.f
-        ? st.d.f[k as Field]
-        : '';
+  k === 'sardRows'
+    ? st.d
+      ? st.d.sard.rows
+      : ''
+    : k === 'signer' || k === 'org'
+      ? identText(k)
+      : k in st.misc
+        ? st.misc[k as Misc]
+        : st.d && k in st.d.f
+          ? st.d.f[k as Field]
+          : '';
 export function setText(k: string, v: string) {
-  if (k in st.misc) setMisc(k as Misc, v);
+  if (k === 'sardRows') sardRows(v);
+  else if (k in st.misc) setMisc(k as Misc, v);
   else setField(k as AnyField, v);
+}
+
+/* ---------- مجالس السرد: الحقول والطلاب وألوان الاجتياز ---------- */
+/** يغيّر بيانات السرد ويحفظها ويرسم؛ undo: يُحفظ للتراجع (للإضافة والحذف والنقل) */
+function sardEdit(fn: (s: E.Sard) => void, undo = false) {
+  if (!st.d) return;
+  if (undo) pushHist();
+  fn(st.d.sard);
+  persist();
+  bump();
+  later();
+}
+export const sardMode = (m: 'each' | 'all') => sardEdit(s => void (s.mode = m), true);
+export const sardRows = (v: string) => sardEdit(s => void (s.rows = M.clean('rows', v)));
+export const fieldSet = (i: number, k: 'label' | 'val', v: string) =>
+  sardEdit(s => {
+    if (s.fields[i]) s.fields[i][k] = M.clean('title', v);
+  });
+export function fieldAdd() {
+  if (!st.d || st.d.sard.fields.length >= 12) return false;
+  sardEdit(s => void s.fields.push({ label: 'حقل ' + (s.fields.length + 1), val: '' }), true);
+  return true;
+}
+/** يحذف الحقل، وقيمته من سطر كل طالب، فلا تنتقل القيم التالية إلى غير حقولها */
+export const fieldDel = (i: number) =>
+  sardEdit(s => {
+    s.fields.splice(i, 1);
+    s.rows = s.rows
+      .split('\n')
+      .map(l => {
+        if (!l.trim()) return l;
+        const p = l.split(/[،,؛;]/);
+        if (p.length > i + 1) p.splice(i + 1, 1);
+        return p.map(x => x.trim()).join('، ');
+      })
+      .join('\n');
+  }, true);
+/** ينقل الحقل خطوة (-1 للأعلى)، وقيمه في أسطر الطلاب معه */
+export const fieldMove = (i: number, by: number) =>
+  sardEdit(s => {
+    const j = i + by;
+    if (j < 0 || j >= s.fields.length) return;
+    [s.fields[i], s.fields[j]] = [s.fields[j], s.fields[i]];
+    s.rows = s.rows
+      .split('\n')
+      .map(l => {
+        if (!l.trim()) return l;
+        const p = l.split(/[،,؛;]/).map(x => x.trim());
+        while (p.length <= Math.max(i, j) + 1) p.push('');
+        [p[i + 1], p[j + 1]] = [p[j + 1], p[i + 1]];
+        while (p.length > 1 && !p[p.length - 1]) p.pop();
+        return p.join('، ');
+      })
+      .join('\n');
+  }, true);
+export const gradeSet = (i: number, k: 'name' | 'text' | 'color', v: string) =>
+  sardEdit(s => {
+    if (s.grades[i]) s.grades[i][k] = k === 'color' ? v : M.clean('title', v);
+  });
+export function gradeAdd() {
+  if (!st.d || st.d.sard.grades.length >= 12) return false;
+  sardEdit(s => void s.grades.push({ name: 'لون ' + (s.grades.length + 1), color: '#7048e8', text: 'اجتياز' }), true);
+  return true;
+}
+export const gradeDel = (i: number) => sardEdit(s => void s.grades.splice(i, 1), true);
+/** ما فهمه التطبيق من أسطر الطلاب، بالكلام */
+export function sardHeard() {
+  const d = st.d;
+  if (!d) return '';
+  const pass = d.type === 'pass',
+    rows = E.sardRows(d.sard, pass);
+  if (!rows.length) return 'لا طلاب بعد. اكتب كل طالب في سطر.';
+  return rows
+    .map((r, i) => {
+      const g = pass ? r.grade || d.sard.grades[0] : null;
+      const parts = [
+        (r.name || 'بلا اسم') + (g ? '، ' + g.text + (r.grade ? '' : '، لأنه لم يُكتب له لون') : ''),
+        ...d.sard.fields.map((f, k) =>
+          r.vals[k] ? (f.label || 'حقل ' + (k + 1)) + ' ' + r.vals[k] + (r.own[k] ? '' : ' (المشتركة)') : ''
+        ),
+        r.extra.length ? 'وقيم زائدة: ' + r.extra.join('، ') : ''
+      ].filter(Boolean);
+      return `${i + 1}. ${parts.join('، ')}.`;
+    })
+    .join(' ');
 }
 
 /* ---------- التعديل: الأزرار والكلام والاقتراحات تمر كلها من هنا ---------- */
 const snap = () =>
-  JSON.stringify({ type: st.d!.type, f: st.d!.f, look: st.d!.look, id: [identText('signer'), identText('org')] });
+  JSON.stringify({
+    type: st.d!.type,
+    f: st.d!.f,
+    look: st.d!.look,
+    sard: st.d!.sard,
+    id: [identText('signer'), identText('org')]
+  });
 function restoreSnap(js: string) {
   const o = JSON.parse(js),
     d = st.d!;
   d.type = o.type;
   d.f = o.f;
   d.look = o.look;
+  if (o.sard) d.sard = o.sard;
   if (!E.ELS[d.type].includes(st.el)) st.el = E.ELS[d.type][0];
   if (o.id[0] !== identText('signer')) Ident.setText('signer', o.id[0]);
   if (o.id[1] !== identText('org')) Ident.setText('org', o.id[1]);
@@ -726,7 +827,7 @@ export const png = () =>
     const z = new JSZip(),
       ns = E.namesOf(vals());
     for (let i = 0; i < docs.length; i++) {
-      const nm = type === 'slides' ? `شريحة ${i + 1}` : ns[i] || String(i + 1);
+      const nm = type === 'slides' ? `شريحة ${i + 1}` : docs[i].d.name || ns[i] || String(i + 1);
       z.file(`${String(i + 1).padStart(2, '0')} ${nm.replace(bad, ' ')}.png`, await blobOf(docs[i].cv));
     }
     await offer(fname() + '.zip', await z.generateAsync({ type: 'blob' }));
@@ -734,7 +835,7 @@ export const png = () =>
 export const pdf = () =>
   busy(async () => {
     await Libs.load('jspdf');
-    const [o, w, h] = E.TYPES[st.d!.type].pdf;
+    const [o, w, h] = E.pdfOf(st.d!.type, st.d!.sard);
     const doc = new window.jspdf.jsPDF({ orientation: o, unit: 'mm', format: o === 'l' ? [h, w] : [w, h] });
     st.docs.forEach((d, i) => {
       if (i) doc.addPage(o === 'l' ? [h, w] : [w, h], o);

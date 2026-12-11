@@ -5,8 +5,9 @@
 // نُقل من src/muin.js كما هو: الرسم نفسه حرفًا بحرف (تتحقق منه tests/design-base.js ببصمة ٣٨ تصميمًا).
 
 /* ---------- الأنواع ---------- */
-export type Kind = 'certificate' | 'card' | 'letter' | 'slides';
-export type DocKind = 'certificate' | 'card' | 'letter' | 'tslide' | 'cslide';
+export type Kind = 'certificate' | 'card' | 'letter' | 'slides' | 'remind' | 'pass';
+export type DocKind =
+  'certificate' | 'card' | 'letter' | 'tslide' | 'cslide' | 'remind' | 'pass' | 'remindAll' | 'passAll';
 export type Align = 'right' | 'center' | 'left';
 export type ColorKey = 'main' | 'gold' | 'gdark' | 'ink' | 'soft' | 'paper';
 export type Field = 'title' | 'intro' | 'names' | 'body' | 'slides' | 'date';
@@ -32,11 +33,41 @@ export interface Look {
 }
 /** محتوى التصميم كما يكتبه المعلّم */
 export type Fields = Record<Field, string>;
+/* ---------- مجالس السرد: حقول يسمّيها المعلّم، وسطر لكل طالب، وألوان الاجتياز ---------- */
+/** حقل في البطاقة: اسمه، وقيمته المشتركة لمن لم تُكتب له قيمة في سطره */
+export interface SardField {
+  label: string;
+  val: string;
+}
+/** لون من ألوان الاجتياز: كلمته في سطر الطالب، ولونه، وعبارته في البطاقة */
+export interface Grade {
+  name: string;
+  color: string;
+  text: string;
+}
+export interface Sard {
+  /** each: بطاقة لكل طالب؛ all: بطاقة واحدة للمجلس فيها كل الأسماء */
+  mode: 'each' | 'all';
+  fields: SardField[];
+  /** سطر لكل طالب: الاسم ثم قيم الحقول بترتيبها، مفصولة بفاصلة */
+  rows: string;
+  grades: Grade[];
+}
+/** طالب كما فُهم من سطره: قيمة كل حقل (من سطره أو المشتركة)، ولونه، وما زاد في سطره */
+export interface SardRow {
+  name: string;
+  vals: string[];
+  own: boolean[];
+  grade: Grade | null;
+  extra: string[];
+}
 /** ما يُرسم: المحتوى بعد التشذيب، واسم المعلّم والحلقة من هويته، واسم الطالب لكل مستند */
 export interface Vals extends Fields {
   signer: string;
   org: string;
   name?: string;
+  sard?: Sard;
+  row?: SardRow;
 }
 interface Theme {
   label: string;
@@ -49,7 +80,7 @@ interface Theme {
   acc?: string[];
   n: Record<ColorKey, string>;
 }
-type ElKind = 'text' | 'para' | 'bullets' | 'rule' | 'bar' | 'badge';
+type ElKind = 'text' | 'para' | 'bullets' | 'rule' | 'bar' | 'badge' | 'medal' | 'rows';
 interface El {
   id: string;
   kind: ElKind;
@@ -154,6 +185,28 @@ export const TYPES: Record<
       title: 'أحكام النون الساكنة والتنوين',
       slides:
         'الإظهار\nحروفه ستة: الهمزة والهاء والعين والحاء والغين والخاء\nتُنطق النون واضحة دون غنّة زائدة\n\nالإدغام\nحروفه ستة مجموعة في كلمة: يرملون\nيكون بغنّة مع حروف: ينمو\n\nالإقلاب\nحرفه واحد: الباء\nتُقلب النون ميمًا مخفاة بغنّة\n\nالإخفاء\nحروفه الخمسة عشر الباقية\nتُنطق النون بين الإظهار والإدغام مع الغنّة'
+    }
+  },
+  remind: {
+    label: 'بطاقة موعد السرد',
+    size: [1080, 1080],
+    pdf: ['p', 200, 200],
+    lab: { title: 'عنوان البطاقة', intro: 'سطر قبل الاسم', body: 'نص التذكير' },
+    def: {
+      title: 'موعد مجلس السرد',
+      intro: 'إلى الطالب',
+      body: 'نذكّرك بموعد سرد مستواك كاملًا، فاستعدّ له بالمراجعة، وفّقك الله.'
+    }
+  },
+  pass: {
+    label: 'بطاقة اجتياز السرد',
+    size: [1080, 1080],
+    pdf: ['p', 200, 200],
+    lab: { title: 'عنوان البطاقة', intro: 'سطر قبل الاسم', body: 'نص البطاقة' },
+    def: {
+      title: 'اجتاز مجلس السرد',
+      intro: 'نبارك للطالب',
+      body: 'على اجتيازه سرد المستوى كاملًا، بارك الله فيه وفي حفظه، وجعله من أهل القرآن.'
     }
   }
 };
@@ -288,14 +341,29 @@ const LBL: Record<string, string> = {
   sub: 'السطر الفرعي',
   stitle: 'عناوين الشرائح',
   bar: 'خط تحت عناوين الشرائح',
-  points: 'نقاط الشرائح'
+  points: 'نقاط الشرائح',
+  info: 'بيانات الطالب',
+  list: 'قائمة الطلاب',
+  medal: 'وسام اللون',
+  grade: 'عبارة اللون'
 };
 export const ELS: Record<Kind, string[]> = {
   certificate: ['bism', 'org', 'title', 'rule', 'intro', 'name', 'body', 'dateL', 'date', 'signL', 'signer'],
   card: ['badge', 'org', 'title', 'rule', 'intro', 'name', 'body', 'signer'],
   letter: ['bism', 'org', 'date', 'recipient', 'subject', 'body', 'signL', 'signer', 'footer'],
-  slides: ['title', 'tbar', 'sub', 'stitle', 'bar', 'points']
+  slides: ['title', 'tbar', 'sub', 'stitle', 'bar', 'points'],
+  /* البطاقة لكل طالب، ثم ما في بطاقة المجلس وحدها (list) */
+  remind: ['badge', 'org', 'title', 'rule', 'intro', 'name', 'info', 'list', 'body', 'signer'],
+  pass: ['medal', 'org', 'title', 'rule', 'intro', 'name', 'grade', 'info', 'list', 'body', 'date', 'signer']
 };
+/** عناصر التصميم كما يُرسم الآن: بطاقة المجلس لها عناصرها، والبطاقة لكل طالب ليس فيها قائمة الطلاب */
+const GROUP = ['org', 'title', 'rule', 'info', 'list', 'body', 'signer'];
+export const elsOf = (type: Kind, s?: Sard) =>
+  !isSard(type)
+    ? ELS[type]
+    : s && s.mode === 'all'
+      ? ELS[type].filter(id => GROUP.includes(id))
+      : ELS[type].filter(id => id !== 'list');
 /** اسم العنصر بالعربية */
 export const lbl = (type: Kind, id: string) => (type === 'slides' && id === 'title' ? 'عنوان العرض' : LBL[id] || id);
 export const COLORS: ColorKey[] = ['main', 'gold', 'gdark', 'ink', 'soft', 'paper'];
@@ -306,8 +374,101 @@ export type AnyField = (typeof F)[number];
 /** شكل جديد: النمط الرسمي دون تعديلات */
 export const freshLook = (): Look => {
   const { label: _l, ...s } = STYLES.formal;
-  return { style: 'formal', ...s, ov: { certificate: {}, card: {}, letter: {}, slides: {} } };
+  return { style: 'formal', ...s, ov: { certificate: {}, card: {}, letter: {}, slides: {}, remind: {}, pass: {} } };
 };
+
+/* ---------- مجالس السرد ---------- */
+/** ألوان الاجتياز التي يُختار منها، بأسمائها */
+export const PALETTE: Record<string, string> = {
+  '#2b8a3e': 'الأخضر',
+  '#1c64b0': 'الأزرق',
+  '#e0a800': 'الأصفر',
+  '#c92a2a': 'الأحمر',
+  '#e8590c': 'البرتقالي',
+  '#7048e8': 'البنفسجي',
+  '#0c8599': 'الفيروزي',
+  '#d6336c': 'الوردي',
+  '#8d5524': 'البني',
+  '#b8892b': 'الذهبي',
+  '#868e96': 'الرمادي',
+  '#212529': 'الأسود'
+};
+export const GRADES0: Grade[] = [
+  { name: 'أخضر', color: '#2b8a3e', text: 'اجتياز بتميّز' },
+  { name: 'أزرق', color: '#1c64b0', text: 'اجتياز متقن' },
+  { name: 'أصفر', color: '#e0a800', text: 'اجتياز جيد' },
+  { name: 'أحمر', color: '#c92a2a', text: 'اجتياز مع مراجعة' }
+];
+/** حقول البطاقة الجديدة: الموعد له يومه ووقته ومكانه، والاجتياز يكفيه المستوى */
+export const sardFresh = (type: Kind): Sard => ({
+  mode: 'each',
+  fields:
+    type === 'pass'
+      ? [{ label: 'المستوى', val: '' }]
+      : [
+          { label: 'المستوى', val: '' },
+          { label: 'اليوم', val: '' },
+          { label: 'الوقت', val: 'بعد صلاة العصر' },
+          { label: 'المكان', val: 'مصلى الحلقة' }
+        ],
+  rows: type === 'pass' ? 'عبدالله محمد، الثالث، أخضر' : 'عبدالله محمد، الثالث، الأحد ١٥ رجب',
+  grades: GRADES0.map(g => ({ ...g }))
+});
+export const isSard = (k: string): k is 'remind' | 'pass' => k === 'remind' || k === 'pass';
+const norm = (x: string) =>
+  x
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .trim();
+/** لون الطالب من كلمة في سطره: كلمة اللون أو عبارته */
+export function gradeOf(s: Sard, word: string) {
+  const w = norm(word);
+  if (!w) return null;
+  return s.grades.find(g => norm(g.name) === w || norm(g.text) === w) || null;
+}
+/** أسطر الطلاب كما يفهمها التطبيق: الاسم أولًا، ثم قيم الحقول بترتيبها، والفارغ يأخذ القيمة المشتركة */
+export function sardRows(s: Sard, pass: boolean): SardRow[] {
+  const out: SardRow[] = [];
+  for (const line of s.rows.split('\n')) {
+    if (!line.trim()) continue;
+    let parts = line.split(/[،,؛;]/).map(x => x.trim());
+    let grade: Grade | null = null;
+    if (pass) {
+      const i = parts.findIndex((x, k) => k > 0 && gradeOf(s, x));
+      if (i > 0) {
+        grade = gradeOf(s, parts[i]);
+        parts = parts.filter((_x, k) => k !== i);
+      }
+    }
+    const [name, ...rest] = parts;
+    while (rest.length > s.fields.length && !rest[rest.length - 1]) rest.pop();
+    out.push({
+      name: name || '',
+      vals: s.fields.map((f, k) => rest[k] || f.val.trim()),
+      own: s.fields.map((_f, k) => !!rest[k]),
+      grade,
+      extra: rest.slice(s.fields.length).filter(Boolean)
+    });
+  }
+  return out;
+}
+/** سطر بيانات الطالب: «الحقل: القيمة» لكل حقل له قيمة */
+const infoOf = (s: Sard, vals: string[], only?: (k: number) => boolean) =>
+  s.fields
+    .map((f, k) => (vals[k] && (!only || only(k)) ? (f.label.trim() ? f.label.trim() + ': ' : '') + vals[k] : ''))
+    .filter(Boolean);
+/** لون أغمق للنص (يُقرأ على الورق الفاتح) */
+function deep(hex: string, k = 0.45) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const [r, g, b] = [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)));
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+/** بطاقة المجلس: صفحة طولية تتسع لأسماء كثيرة */
+export const sizeOf = (type: Kind, s?: Sard): [number, number] =>
+  isSard(type) && s && s.mode === 'all' ? [1240, 1754] : TYPES[type].size;
+export const pdfOf = (type: Kind, s?: Sard): [string, number, number] =>
+  isSard(type) && s && s.mode === 'all' ? ['p', 210, 297] : TYPES[type].pdf;
 
 /* ---------- أدوات الرسم ---------- */
 function wrap(c: CanvasRenderingContext2D, s: string, w: number) {
@@ -661,8 +822,81 @@ const L: Record<DocKind, (d: any) => El[]> = {
     E('stitle', 'text', 0.5, 0.1, 0.85, 0.1, 70, 'title', 'main', { wt: 700, al: 'right', text: s.title }),
     E('bar', 'bar', 0.845, 0.205, 0.16, 0.006, 0, '', 'gold'),
     E('points', 'bullets', 0.5, 0.28, 0.85, 0.64, 46, 'body', 'ink', { al: 'right', text: s.points })
-  ]
+  ],
+  remind: (d: Vals) => [
+    E('badge', 'badge', 0.5, 0, 0.34, 0.17, 0, '', 'main'),
+    E('org', 'text', 0.5, 0.215, 0.8, 0.035, 26, 'body', 'soft', { wt: 600, text: d.org }),
+    E('title', 'text', 0.5, 0.255, 0.84, 0.1, 84, 'title', 'main', { wt: 700, text: d.title }),
+    E('rule', 'rule', 0.5, 0.365, 0.28, 0.02, 0, '', 'gold'),
+    E('intro', 'text', 0.5, 0.39, 0.8, 0.045, 30, 'body', 'ink', { text: d.intro }),
+    E('name', 'text', 0.5, 0.44, 0.84, 0.085, 70, 'title', 'gdark', { wt: 700, text: d.name }),
+    E('info', 'para', 0.5, 0.54, 0.78, 0.2, 34, 'body', 'ink', {
+      wt: 600,
+      lh: 1.6,
+      text: d.sard && d.row ? infoOf(d.sard, d.row.vals).join('\n') : ''
+    }),
+    E('body', 'para', 0.5, 0.75, 0.78, 0.1, 28, 'body', 'soft', { lh: 1.6, text: d.body }),
+    E('signer', 'text', 0.5, 0.87, 0.8, 0.045, 28, 'body', 'soft', {
+      wt: 600,
+      text: d.signer ? 'المعلّم/ ' + d.signer : ''
+    })
+  ],
+  pass: (d: Vals) => {
+    const g = d.row && d.row.grade ? d.row.grade : d.sard ? d.sard.grades[0] : null;
+    return [
+      E('medal', 'medal', 0.5, 0.05, 0.17, 0.15, 0, '', g ? g.color : 'main'),
+      E('org', 'text', 0.5, 0.215, 0.8, 0.035, 26, 'body', 'soft', { wt: 600, text: d.org }),
+      E('title', 'text', 0.5, 0.255, 0.84, 0.095, 80, 'title', 'main', { wt: 700, text: d.title }),
+      E('rule', 'rule', 0.5, 0.36, 0.28, 0.02, 0, '', 'gold'),
+      E('intro', 'text', 0.5, 0.385, 0.8, 0.045, 30, 'body', 'ink', { text: d.intro }),
+      E('name', 'text', 0.5, 0.435, 0.84, 0.085, 70, 'title', 'gdark', { wt: 700, text: d.name }),
+      E('grade', 'text', 0.5, 0.53, 0.8, 0.06, 44, 'title', g ? deep(g.color) : 'main', {
+        wt: 700,
+        text: g ? g.text : ''
+      }),
+      E('info', 'para', 0.5, 0.6, 0.78, 0.09, 30, 'body', 'ink', {
+        wt: 600,
+        lh: 1.5,
+        text: d.sard && d.row ? infoOf(d.sard, d.row.vals).join('\n') : ''
+      }),
+      E('body', 'para', 0.5, 0.7, 0.78, 0.13, 30, 'body', 'ink', { lh: 1.6, text: d.body }),
+      E('date', 'text', 0.28, 0.865, 0.36, 0.045, 26, 'body', 'soft', { text: d.date }),
+      E('signer', 'text', 0.72, 0.865, 0.36, 0.045, 28, 'body', 'soft', {
+        wt: 600,
+        text: d.signer ? 'المعلّم/ ' + d.signer : ''
+      })
+    ];
+  },
+  remindAll: (d: Vals) => groupEls(d, false),
+  passAll: (d: Vals) => groupEls(d, true)
 };
+/** بطاقة المجلس: ما يشترك فيه الطلاب في أعلاها، ثم سطر لكل طالب بما يخصه */
+function groupEls(d: Vals, pass: boolean) {
+  const s = d.sard!,
+    rows = sardRows(s, pass),
+    /* الحقل المشترك: ليس لأحد قيمة خاصة فيه */
+    common = (k: number) => !rows.some(r => r.own[k]),
+    lines = rows.map(r => {
+      const g = pass ? r.grade || s.grades[0] : null;
+      return [r.name, ...(g ? [g.text] : []), ...r.vals.filter((v, k) => v && !common(k))].filter(Boolean).join(' — ');
+    }),
+    shared = infoOf(s, rows[0] ? rows[0].vals : s.fields.map(f => f.val.trim()), common);
+  return [
+    E('org', 'text', 0.5, 0.06, 0.8, 0.03, 30, 'body', 'soft', { wt: 600, text: d.org }),
+    E('title', 'text', 0.5, 0.095, 0.84, 0.065, 86, 'title', 'main', { wt: 700, text: d.title }),
+    E('rule', 'rule', 0.5, 0.168, 0.28, 0.014, 0, '', 'gold'),
+    E('info', 'para', 0.5, 0.19, 0.8, 0.1, 32, 'body', 'ink', { wt: 600, lh: 1.5, text: shared.join('\n') }),
+    E('list', 'rows', 0.5, 0.3, 0.8, 0.5, 38, 'body', 'ink', {
+      wt: 600,
+      text: { lines, dots: pass ? rows.map(r => (r.grade || s.grades[0] || { color: '' }).color) : [] }
+    }),
+    E('body', 'para', 0.5, 0.81, 0.8, 0.07, 28, 'body', 'soft', { lh: 1.6, text: d.body }),
+    E('signer', 'text', 0.5, 0.9, 0.8, 0.03, 30, 'body', 'soft', {
+      wt: 600,
+      text: d.signer ? 'المعلّم/ ' + d.signer : ''
+    })
+  ];
+}
 
 /* ---------- رسم العناصر: كل نص يُضبط داخل صندوقه، ويُسجَّل ما رُسم فعلًا ---------- */
 function drawEls(
@@ -722,9 +956,12 @@ function drawEls(
     } as Rec;
     rec.push(r);
     const t = it.text,
-      empty = ['text', 'para', 'bullets'].includes(it.kind) && !(Array.isArray(t) ? t.length : String(t || '').trim());
+      empty =
+        it.kind === 'rows'
+          ? !(t && t.lines && t.lines.length)
+          : ['text', 'para', 'bullets'].includes(it.kind) && !(Array.isArray(t) ? t.length : String(t || '').trim());
     if (it.hidden || empty) continue;
-    const color = (th as any)[it.col] || th.ink,
+    const color = (th as any)[it.col] || (/^#[0-9a-f]{6}$/i.test(it.col) ? it.col : th.ink),
       fam = (FONTS[it.font] || FONTS.naskh).f;
     c.fillStyle = color;
     c.strokeStyle = color;
@@ -836,6 +1073,60 @@ function drawEls(
       const hh = Math.max(4, it.h);
       c.fillRect(it.cx - it.w / 2, it.cy - hh / 2, it.w, hh);
       Object.assign(r, { x0: it.cx - it.w / 2, x1: it.cx + it.w / 2, y0: it.cy - hh / 2, y1: it.cy + hh / 2 });
+    } else if (it.kind === 'rows') {
+      /* سطر لكل طالب، ونقطة بلونه إن كان له لون */
+      const lines: string[] = t.lines,
+        dots: string[] = t.dots || [],
+        hOf = (n: number, sz: number) => n * sz * 1.7;
+      let sz = it.size,
+        n = lines.length;
+      const pad = (z: number) => (dots.length ? z * 1.1 : 0);
+      for (; ; sz -= 1) {
+        c.font = `${it.wt} ${sz}px ${fam}`;
+        const wide = Math.max(...lines.map(l => c.measureText(l).width));
+        if ((hOf(n, sz) <= it.h && wide <= it.w - pad(sz)) || sz <= it.size * 0.5) break;
+      }
+      while (n > 1 && hOf(n, sz) > it.h) n--;
+      if (n < lines.length) r.cut = true;
+      /* الأسطر متحاذية لليمين في كتلة وسط الصفحة */
+      const block = Math.min(it.w, Math.max(...lines.slice(0, n).map(l => c.measureText(l).width)) + pad(sz)),
+        R = it.cx + block / 2;
+      /* القائمة القصيرة في وسط مساحتها */
+      const top = it.cy - it.h / 2 + Math.max(0, (it.h - hOf(n, sz)) / 2);
+      c.textAlign = 'right';
+      c.textBaseline = 'middle';
+      let mw = 0;
+      for (let i = 0; i < n; i++) {
+        const y = top + i * sz * 1.7 + sz * 0.85,
+          l = i === n - 1 && r.cut ? `و${lines.length - n + 1} آخرون…` : lines[i];
+        if (dots[i]) {
+          c.beginPath();
+          c.arc(R - sz * 0.35, y, sz * 0.3, 0, 7);
+          c.fillStyle = dots[i];
+          c.fill();
+        }
+        c.fillStyle = color;
+        const w = Math.min(c.measureText(l).width, it.w - pad(sz));
+        if (c.measureText(l).width > it.w - pad(sz)) r.cut = true;
+        c.fillText(l, R - pad(sz), y, it.w - pad(sz));
+        mw = Math.max(mw, w + pad(sz));
+      }
+      Object.assign(r, { x0: R - mw, x1: R, y0: top, y1: top + n * sz * 1.7, size: sz });
+    } else if (it.kind === 'medal') {
+      /* وسام بلون الطالب: دائرة بحلقة ذهبية ونجمة */
+      const rr = (Math.min(it.w, it.h / it.s) / 2) * it.s,
+        cx = it.cx,
+        cy = it.cy;
+      c.beginPath();
+      c.arc(cx, cy, rr, 0, 7);
+      c.fill();
+      c.lineWidth = rr * 0.12;
+      c.strokeStyle = th.gold;
+      c.beginPath();
+      c.arc(cx, cy, rr * 0.86, 0, 7);
+      c.stroke();
+      star(c, cx, cy, rr * 0.5, th.paper);
+      Object.assign(r, { x0: cx - rr, x1: cx + rr, y0: cy - rr, y1: cy + rr });
     } else if (it.kind === 'badge') {
       const rr = (it.w / 2) * it.s,
         top = it.cy - it.h / 2;
@@ -847,7 +1138,7 @@ function drawEls(
       Object.assign(r, { x0: it.cx - rr, x1: it.cx + rr, y0: Math.max(0, top), y1: top + rr });
     }
     r.drawn = true;
-    if (['text', 'para', 'bullets'].includes(it.kind))
+    if (['text', 'para', 'bullets', 'rows'].includes(it.kind))
       r.ratio = Math.min(...it.bgs.map(b => contrast(hex2rgb(color), b)));
   }
 }
@@ -858,18 +1149,30 @@ function drawDoc(
   ex: { s?: { title: string; points: string[] }; i?: number; n?: number } = {}
 ) {
   const th = THEMES[D.theme],
-    key: Kind = kind === 'tslide' || kind === 'cslide' ? 'slides' : kind,
-    [W, H] = TYPES[key].size,
+    key: Kind =
+      kind === 'tslide' || kind === 'cslide'
+        ? 'slides'
+        : kind === 'remindAll'
+          ? 'remind'
+          : kind === 'passAll'
+            ? 'pass'
+            : kind,
+    [W, H] = kind === 'remindAll' || kind === 'passAll' ? sizeOf(key, { mode: 'all' } as Sard) : TYPES[key].size,
     cv = canvas(W, H),
     c = cv.getContext('2d', { willReadFrequently: true })!;
   if (kind === 'letter') letterBg(c, W, H, th);
   else if (kind === 'tslide') tslideBg(c, W, H, th);
   else if (kind === 'cslide') cslideBg(c, W, H, th, ex.i!, ex.n!);
-  else decor(c, W, H, th, D.decor);
+  else if (kind === 'pass') {
+    /* إطار بطاقة الاجتياز بلون الطالب */
+    const g = d.row && d.row.grade ? d.row.grade : d.sard ? d.sard.grades[0] : null;
+    decor(c, W, H, g ? { ...th, main: g.color } : th, D.decor);
+  } else decor(c, W, H, th, D.decor);
   const rec: Rec[] = [];
   drawEls(c, W, H, th, L[kind](kind === 'cslide' ? ex.s : d), (D.ov && D.ov[key]) || {}, D, rec);
   if (typeof Ident !== 'undefined' && (kind === 'certificate' || kind === 'card' || kind === 'letter'))
     Ident.paintDoc(c, W, H, kind);
+  else if (typeof Ident !== 'undefined' && key !== 'slides') Ident.paintDoc(c, W, H, 'card');
   return { cv, rec, W, H, kind, cut: rec.some(r => r.drawn && r.cut) };
 }
 
@@ -907,6 +1210,32 @@ export function build(type: Kind, v: Vals, D: Look, limit = Infinity): Doc[] {
     );
     return out;
   }
+  if (isSard(type)) {
+    const s = v.sard!,
+      pass = type === 'pass',
+      label = TYPES[type].label;
+    if (s.mode === 'all') {
+      const n = sardRows(s, pass).length;
+      return [
+        {
+          ...drawDoc(pass ? 'passAll' : 'remindAll', v, D),
+          alt: `${label} للمجلس${n ? '، فيها ' + cnt(n, 'اسم واحد', 'اسمان', 'أسماء', 'اسمًا') : ''}: ${v.title}`,
+          d: v
+        }
+      ];
+    }
+    const rows = sardRows(s, pass);
+    return (rows.length ? rows : [{ name: '', vals: [], own: [], grade: null, extra: [] } as SardRow])
+      .slice(0, limit)
+      .map(row => {
+        const d = { ...v, name: row.name, row };
+        return {
+          ...drawDoc(type, d, D),
+          alt: `${label}${row.name ? ' باسم ' + row.name : ''}${pass && row.grade ? '، ' + row.grade.text : ''}: ${v.title}`,
+          d
+        };
+      });
+  }
   return namesOf(v)
     .slice(0, limit)
     .map(name => {
@@ -938,10 +1267,14 @@ const SAFE: Record<DocKind, [number, number]> = {
   card: [0.045, 0.045],
   letter: [0.05, 0.012],
   tslide: [0.03, 0.05],
-  cslide: [0.03, 0.03]
+  cslide: [0.03, 0.03],
+  remind: [0.045, 0.045],
+  pass: [0.045, 0.045],
+  remindAll: [0.045, 0.03],
+  passAll: [0.045, 0.03]
 };
-const GAP: Partial<Record<DocKind, number>> = { certificate: 0.2, card: 0.35 };
-const isTxt = (k: string) => ['text', 'para', 'bullets'].includes(k);
+const GAP: Partial<Record<DocKind, number>> = { certificate: 0.2, card: 0.35, remind: 0.3, pass: 0.3 };
+const isTxt = (k: string) => ['text', 'para', 'bullets', 'rows'].includes(k);
 export function checkDoc(type: Kind, doc: Pick<Doc, 'W' | 'H' | 'kind' | 'rec'>) {
   const out: string[] = [],
     { W, H, kind } = doc,
@@ -955,7 +1288,11 @@ export function checkDoc(type: Kind, doc: Pick<Doc, 'W' | 'H' | 'kind' | 'rec'>)
   }
   const [sx, sy] = SAFE[kind];
   for (const r of vis)
-    if (r.kind !== 'badge' && (r.x0 < sx * W || r.x1 > W - sx * W || r.y0 < sy * H || r.y1 > H - sy * H))
+    if (
+      r.kind !== 'badge' &&
+      r.kind !== 'medal' &&
+      (r.x0 < sx * W || r.x1 > W - sx * W || r.y0 < sy * H || r.y1 > H - sy * H)
+    )
       out.push(
         `«${lb(r.id)}» ${r.x1 < 0 || r.x0 > W || r.y1 < 0 || r.y0 > H ? 'خارج الصفحة تمامًا' : 'يخرج عن الحدود الآمنة للصفحة أو يلامس الإطار'}.`
       );
@@ -972,7 +1309,7 @@ export function checkDoc(type: Kind, doc: Pick<Doc, 'W' | 'H' | 'kind' | 'rec'>)
     }
   const gap = GAP[kind];
   if (gap) {
-    const ys = vis.filter(r => r.kind !== 'badge').sort((a, b) => a.y0 - b.y0);
+    const ys = vis.filter(r => r.kind !== 'badge' && r.kind !== 'medal').sort((a, b) => a.y0 - b.y0);
     let prev: { y1: number; id: string | null } = { y1: sy * H, id: null },
       best: { g: number; a: string | null; b: string | null } | null = null;
     for (const r of [...ys, { y0: H - sy * H, y1: H, id: null }]) {
@@ -994,7 +1331,19 @@ export function checkDoc(type: Kind, doc: Pick<Doc, 'W' | 'H' | 'kind' | 'rec'>)
 /** ملاحظات الفحص كلها: الحقول الفارغة، ثم المستند الأول، ثم ما يخص غيره */
 export function runChecks(type: Kind, v: Vals, list: Doc[]) {
   const out = new Set<string>();
-  if (type !== 'slides') {
+  if (isSard(type)) {
+    const s = v.sard!,
+      rows = sardRows(s, type === 'pass');
+    if (!v.title) out.add('العنوان فارغ.');
+    if (!rows.length) out.add('لا يوجد طالب: اكتب كل طالب في سطر.');
+    for (const r of rows) {
+      const who = r.name || 'سطر بلا اسم';
+      if (!r.name) out.add('في القائمة سطر يبدأ بفاصلة، فليس له اسم.');
+      if (r.extra.length) out.add(`في سطر ${who} قيم أكثر من الحقول: ${r.extra.join('، ')}. أضف حقلًا لها أو احذفها.`);
+      if (type === 'pass' && !r.grade && s.grades.length)
+        out.add(`لم يُكتب لون ${who} في سطره، فأخذ اللون الأول: ${s.grades[0].name}.`);
+    }
+  } else if (type !== 'slides') {
     if (!v.title) out.add('العنوان فارغ.');
     if (!v.body) out.add('النص فارغ.');
     if (type !== 'letter' && !v.names.trim()) out.add('لا يوجد اسم طالب.');
@@ -1032,6 +1381,8 @@ function posWord(r: Rec, W: number, H: number) {
     (x < 0.38 ? 'جهة اليسار' : x > 0.62 ? 'جهة اليمين' : 'في المنتصف')
   );
 }
+const colName = (th: Theme, c: string) =>
+  (th.n as any)[c] || PALETTE[c] || Object.entries(PALETTE).find(([h]) => deep(h) === c)?.[1] || '';
 /** حال عنصر بالكلام: مكانه وحجمه وخطه ولونه، أو أنه مخفي أو فارغ */
 export function elState(type: Kind, D: Look, docs: Doc[], id: string) {
   const d = docs.find(x => x.rec.some(r => r.id === id)),
@@ -1045,8 +1396,8 @@ export function elState(type: Kind, D: Look, docs: Doc[], id: string) {
   return (
     `«${lb}»: ${posWord(r, d.W, d.H)}${(o.s || 1) === 1 ? '' : `، الحجم ${pct(o.s!)} من حجمه الأصلي`}` +
     (isTxt(r.kind)
-      ? `، خط ${FONTS[r.font].l}، اللون ${(th.n as any)[r.col] || ''}، حجم الخط ${sizeWord(r.size, d.W)}`
-      : `، اللون ${(th.n as any)[r.col] || ''}`) +
+      ? `، خط ${FONTS[r.font].l}، اللون ${colName(th, r.col)}، حجم الخط ${sizeWord(r.size, d.W)}`
+      : `، اللون ${colName(th, r.col)}`) +
     (r.cut ? '. تنبيه: نصه مختصر لطوله' : '') +
     '.'
   );
@@ -1057,7 +1408,7 @@ export function describeLayout(type: Kind, D: Look, docs: Doc[]) {
   const th = THEMES[D.theme];
   out.push(
     `${TYPES[type].label}، ${D.style && STYLES[D.style] ? 'نمط ' + STYLES[D.style].label + '، ' : ''}ألوان ${th.label}، الخلفية ${type === 'letter' ? 'بشريط علوي ' + th.n.main + ' و' : ''}${th.n.paper}` +
-      (['certificate', 'card'].includes(type) ? `، الزخرفة: ${DECORS[D.decor]}.` : '.')
+      (['certificate', 'card', 'remind', 'pass'].includes(type) ? `، الزخرفة: ${DECORS[D.decor]}.` : '.')
   );
   for (const d of docs.slice(0, type === 'slides' ? 2 : 1)) {
     if (type === 'slides') out.push(d.kind === 'tslide' ? 'شريحة العنوان:' : 'الشرائح الداخلية، مثل الشريحة الثانية:');
@@ -1083,6 +1434,28 @@ export function summary(type: Kind, v: Vals, D: Look, docs: Doc[]) {
     m = runChecks(type, v, docs),
     note = m.length ? ' ملاحظات الفحص: ' + m.join(' ') : '',
     look = `الشكل: ${D.style && STYLES[D.style] ? STYLES[D.style].label + '، ' : ''}${THEMES[D.theme].label}.`;
+  if (isSard(type)) {
+    const s = v.sard!,
+      pass = type === 'pass',
+      rows = sardRows(s, pass),
+      who = rows.map(r =>
+        [r.name || 'بلا اسم', pass ? (r.grade || s.grades[0] || { text: '' }).text : '', ...infoOf(s, r.vals)]
+          .filter(Boolean)
+          .join('، ')
+      );
+    return (
+      `${t.label}، ${s.mode === 'all' ? 'بطاقة واحدة للمجلس' : 'بطاقة لكل طالب'}. العنوان: ${v.title}. ` +
+      (rows.length
+        ? `${cnt(rows.length, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا')}: ${who.join('؛ ')}. `
+        : 'لا طلاب بعد. ') +
+      (v.intro ? `قبل الاسم: ${v.intro}. ` : '') +
+      (v.body ? `النص: ${v.body} ` : '') +
+      (pass && v.date ? `التاريخ: ${v.date}. ` : '') +
+      (v.signer ? `المعلّم: ${v.signer}. ` : '') +
+      look +
+      note
+    );
+  }
   if (type === 'slides') {
     const sl = parseSlides(v.slides);
     return (

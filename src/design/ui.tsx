@@ -119,7 +119,13 @@ function what(id: string) {
   const d = M.normDesign(M.parse(Store.get(M.key(id))), id);
   if (!d) return '';
   if (d.type === 'slides') return cnt(E.parseSlides(d.f.slides).length + 1, 'شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة');
-  const n = E.namesOf(d.f).filter(Boolean);
+  const n = E.isSard(d.type)
+    ? E.sardRows(d.sard, d.type === 'pass')
+        .map(r => r.name)
+        .filter(Boolean)
+    : E.namesOf(d.f).filter(Boolean);
+  if (E.isSard(d.type) && d.sard.mode === 'all')
+    return 'للمجلس' + (n.length ? '، ' + cnt(n.length, 'اسم واحد', 'اسمان', 'أسماء', 'اسمًا') : '');
   return n.length === 1 ? 'باسم ' + n[0] : n.length ? cnt(n.length, '', 'نسختان', 'نسخ', 'نسخة') : 'بلا اسم طالب';
 }
 /** بطاقات الأنواع: كما في الرئيسية */
@@ -127,7 +133,9 @@ export const TILE: Record<Kind, { icon: string; bg: string; small: string }> = {
   certificate: { icon: 'award', bg: '#0f5a43', small: 'لإتمام حفظ أو تفوق' },
   card: { icon: 'star', bg: '#c0841a', small: 'مربعة للواتساب' },
   letter: { icon: 'mail', bg: '#1d4e7a', small: 'دعوة أو تنبيه أو تهنئة' },
-  slides: { icon: 'slides', bg: '#7a1f2b', small: 'عرض سريع من نص' }
+  slides: { icon: 'slides', bg: '#7a1f2b', small: 'عرض سريع من نص' },
+  remind: { icon: 'cal', bg: '#0c6e7a', small: 'لمجلس السرد، لكل طالب موعده' },
+  pass: { icon: 'award', bg: '#2b8a3e', small: 'بلون كل طالب: أخضر أو أزرق أو غيرهما' }
 };
 /** تصميم جديد من نوعه، ويُفتح */
 export function newDesign(k: Kind) {
@@ -293,8 +301,198 @@ function Hub() {
 }
 
 /* ---------- المحتوى ---------- */
-const ALL: Kind[] = ['certificate', 'card', 'letter', 'slides'],
-  DOCS: Kind[] = ['certificate', 'card', 'letter'];
+const ALL: Kind[] = ['certificate', 'card', 'letter', 'slides', 'remind', 'pass'],
+  DOCS: Kind[] = ['certificate', 'card', 'letter'],
+  CARDS: Kind[] = ['certificate', 'card', 'letter', 'remind', 'pass'];
+/* ---------- مجالس السرد: طريقة البطاقات، والحقول، وأسطر الطلاب، وألوان الاجتياز ---------- */
+const colorOpts = Object.entries(E.PALETTE).map(([h, n]) => (
+  <option key={h} value={h}>
+    {n}
+  </option>
+));
+function SardData() {
+  const st = useStudio(),
+    d = st.d!,
+    s = d.sard,
+    pass = d.type === 'pass';
+  const order = ['الاسم', ...s.fields.map((f, i) => f.label.trim() || 'حقل ' + AR(i + 1))].join('، ثم ');
+  return (
+    <>
+      <fieldset className="card" style={{ margin: '12px 0' }}>
+        <legend>البطاقات</legend>
+        <div className="opts two" id="sardMode">
+          <label className="opt">
+            <input
+              type="radio"
+              id="sardEach"
+              name="sardMode"
+              checked={s.mode === 'each'}
+              onChange={() => S.sardMode('each')}
+            />
+            بطاقة لكل طالب
+          </label>
+          <label className="opt">
+            <input
+              type="radio"
+              id="sardAll"
+              name="sardMode"
+              checked={s.mode === 'all'}
+              onChange={() => S.sardMode('all')}
+            />
+            بطاقة واحدة للمجلس فيها كل الأسماء
+          </label>
+        </div>
+      </fieldset>
+      <div>
+        <label className="f" htmlFor="sardRows">
+          الطلاب
+        </label>
+        <textarea
+          id="sardRows"
+          style={{ minHeight: 120 }}
+          aria-describedby="h-sardRows"
+          value={s.rows}
+          onChange={e => S.sardRows(e.target.value)}
+        />
+        <p className="hint" id="h-sardRows">
+          {`اكتب كل طالب في سطر: ${order}، وافصل بينها بفاصلة. القيمة التي تتركها فارغة تأخذ القيمة المشتركة للحقل.` +
+            (pass
+              ? ` واكتب في سطره كلمة لونه، مثل: ${s.grades
+                  .map(g => g.name)
+                  .filter(Boolean)
+                  .join(' أو ')}.`
+              : '')}
+        </p>
+        <div className="row">
+          <button type="button" className="alt" id="sardHear" onClick={() => S.announce(S.sardHeard())}>
+            اسمع ما فهمه التطبيق من الأسطر
+          </button>
+          <Mic t="sardRows" label="إملاء صوتي للطلاب" />
+        </div>
+      </div>
+      <h2 className="sec-title" id="h-fields">
+        الحقول
+      </h2>
+      <p className="hint">كل حقل يظهر في البطاقة سطرًا: اسمه ثم قيمته. الحقل الذي لا قيمة له لا يظهر.</p>
+      <ol className="sard-list" aria-labelledby="h-fields" style={{ paddingInlineStart: 20 }}>
+        {s.fields.map((f, i) => {
+          const nm = f.label.trim() || 'حقل ' + AR(i + 1);
+          return (
+            <li key={i} style={{ marginBottom: 12 }}>
+              <label className="f" htmlFor={'fl' + i}>
+                {'اسم الحقل ' + AR(i + 1)}
+              </label>
+              <input type="text" id={'fl' + i} value={f.label} onChange={e => S.fieldSet(i, 'label', e.target.value)} />
+              <label className="f" htmlFor={'fv' + i}>
+                {'قيمة «' + nm + '» المشتركة لكل الطلاب'}
+              </label>
+              <input type="text" id={'fv' + i} value={f.val} onChange={e => S.fieldSet(i, 'val', e.target.value)} />
+              <div className="row">
+                <button
+                  type="button"
+                  className="alt"
+                  disabled={i === 0}
+                  onClick={() => {
+                    S.fieldMove(i, -1);
+                    S.announce('صار «' + nm + '» قبل «' + (s.fields[i].label || 'الحقل السابق') + '».');
+                  }}
+                >
+                  {'قدّم «' + nm + '»'}
+                </button>
+                <button
+                  type="button"
+                  className="alt danger"
+                  onClick={() => {
+                    S.fieldDel(i);
+                    S.announce(
+                      'حُذف حقل «' + nm + '»، وقيمه من أسطر الطلاب. للتراجع اضغط «تراجع عن آخر تغيير» بعد الحقول.'
+                    );
+                  }}
+                >
+                  {'احذف «' + nm + '»'}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <button
+        type="button"
+        className="alt block"
+        id="fieldAdd"
+        onClick={() =>
+          S.announce(
+            S.fieldAdd()
+              ? 'أُضيف حقل جديد في آخر الحقول. اكتب اسمه، وقيمته في آخر سطر كل طالب أو قيمة مشتركة.'
+              : 'وصلت إلى أكثر عدد من الحقول، اثنا عشر حقلًا.'
+          )
+        }
+      >
+        أضف حقلًا
+      </button>
+      <button type="button" className="alt block" id="sardUndo" disabled={!st.hist.length} onClick={() => S.undo()}>
+        تراجع عن آخر تغيير
+      </button>
+      {pass && (
+        <>
+          <h2 className="sec-title" id="h-grades">
+            ألوان الاجتياز
+          </h2>
+          <p className="hint">
+            كلمة اللون تكتبها في سطر الطالب، وعبارته تظهر في بطاقته. الطالب الذي لا لون في سطره يأخذ اللون الأول.
+          </p>
+          <ol aria-labelledby="h-grades" style={{ paddingInlineStart: 20 }}>
+            {s.grades.map((g, i) => (
+              <li key={i} style={{ marginBottom: 12 }}>
+                <label className="f" htmlFor={'gn' + i}>
+                  {'كلمة اللون ' + AR(i + 1)}
+                </label>
+                <input type="text" id={'gn' + i} value={g.name} onChange={e => S.gradeSet(i, 'name', e.target.value)} />
+                <label className="f" htmlFor={'gc' + i}>
+                  {'لون «' + (g.name || 'اللون ' + AR(i + 1)) + '» في البطاقة'}
+                </label>
+                <select id={'gc' + i} value={g.color} onChange={e => S.gradeSet(i, 'color', e.target.value)}>
+                  {colorOpts}
+                </select>
+                <label className="f" htmlFor={'gt' + i}>
+                  {'عبارة «' + (g.name || 'اللون ' + AR(i + 1)) + '» في البطاقة'}
+                </label>
+                <input type="text" id={'gt' + i} value={g.text} onChange={e => S.gradeSet(i, 'text', e.target.value)} />
+                <div className="row">
+                  <button
+                    type="button"
+                    className="alt danger"
+                    disabled={s.grades.length < 2}
+                    onClick={() => {
+                      S.gradeDel(i);
+                      S.announce('حُذف اللون «' + g.name + '».');
+                    }}
+                  >
+                    {'احذف «' + (g.name || 'اللون ' + AR(i + 1)) + '»'}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            className="alt block"
+            id="gradeAdd"
+            onClick={() =>
+              S.announce(
+                S.gradeAdd()
+                  ? 'أُضيف لون جديد في آخر الألوان: اكتب كلمته وعبارته واختر لونه.'
+                  : 'وصلت إلى أكثر عدد من الألوان.'
+              )
+            }
+          >
+            أضف لونًا
+          </button>
+        </>
+      )}
+    </>
+  );
+}
 function Content() {
   const st = useStudio(),
     d = st.d;
@@ -311,7 +509,7 @@ function Content() {
           </label>
           <input type="text" id="title" value={f.title} onChange={e => S.setField('title', e.target.value)} />
         </div>
-        <div hidden={on(DOCS)}>
+        <div hidden={on(CARDS)}>
           <label className="f" htmlFor="intro" id="l-intro">
             {E.TYPES[d.type].lab.intro || 'سطر قبل الاسم'}
           </label>
@@ -332,7 +530,8 @@ function Content() {
             اكتب كل اسم في سطر مستقل، فيُصنع مستند لكل طالب.
           </p>
         </div>
-        <div hidden={on(DOCS)}>
+        {E.isSard(d.type) && <SardData />}
+        <div hidden={on(CARDS)}>
           <label className="f" htmlFor="body" id="l-body">
             {E.TYPES[d.type].lab.body || 'النص'}
           </label>
@@ -359,7 +558,7 @@ function Content() {
             <Mic t="slides" label="إملاء صوتي للشرائح" />
           </div>
         </div>
-        <div hidden={on(DOCS)}>
+        <div hidden={on([...DOCS, 'pass'])}>
           <label className="f" htmlFor="date">
             التاريخ
           </label>
@@ -588,7 +787,7 @@ function Edit() {
           العنصر
         </label>
         <select id="elSel" value={st.el} onChange={e => S.selectEl(e.target.value)}>
-          {E.ELS[d.type].map(id => (
+          {E.elsOf(d.type, d.sard).map(id => (
             <option key={id} value={id}>
               {E.lbl(d.type, id)}
             </option>

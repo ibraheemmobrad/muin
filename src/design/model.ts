@@ -1,8 +1,8 @@
 // التصاميم المحفوظة: فهرس «تصاميمي» (muin-designs)، وكل تصميم في مفتاحه (muin-design-<id>).
 // هنا تصحيح ما يُقرأ منها (فلا تكسر بياناتٌ تالفة أو ناقصة شيئًا)، ونقل التصميم الوحيد الذي كان قبل هذا الإصدار
 // (muin-v1 للمحتوى وmuin-design-v1 للشكل) كما كان يُفتح فيه تمامًا.
-import { TYPES, THEMES, FONTS, DECORS, STYLES, COLORS, KINDS, freshLook } from './engine';
-import type { Kind, Look, Fields, Field, Ov } from './engine';
+import { TYPES, THEMES, FONTS, DECORS, STYLES, COLORS, KINDS, PALETTE, freshLook, sardFresh } from './engine';
+import type { Kind, Look, Fields, Field, Ov, Sard } from './engine';
 
 export const IDX = 'muin-designs';
 export const PRE = 'muin-design-';
@@ -28,6 +28,8 @@ export interface Design {
   type: Kind;
   f: Fields;
   look: Look;
+  /** بيانات بطاقتي مجالس السرد: الحقول وأسطر الطلاب وألوان الاجتياز */
+  sard: Sard;
   created: number;
   upd: number;
 }
@@ -129,6 +131,27 @@ function normFields(x: unknown): Fields {
   for (const k of FIELDS) f[k] = o[k] == null ? '' : clean(k, String(o[k]));
   return f;
 }
+/** بيانات مجالس السرد: ما لا يُفهم منها يعود إلى ما في البطاقة الجديدة */
+export function normSard(x: unknown, type: Kind): Sard {
+  const d = sardFresh(type);
+  if (!isObj(x)) return d;
+  const fields = Array.isArray(x.fields)
+    ? x.fields.filter(isObj).map(f => ({ label: clean('title', str(f.label)), val: clean('title', str(f.val)) }))
+    : d.fields;
+  const grades = Array.isArray(x.grades)
+    ? x.grades.filter(isObj).map(g => ({
+        name: clean('title', str(g.name)),
+        color: typeof g.color === 'string' && PALETTE[g.color] ? g.color : '#2b8a3e',
+        text: clean('title', str(g.text))
+      }))
+    : d.grades;
+  return {
+    mode: x.mode === 'all' ? 'all' : 'each',
+    fields: fields.slice(0, 12),
+    rows: typeof x.rows === 'string' ? clean('rows', x.rows) : d.rows,
+    grades: grades.slice(0, 12)
+  };
+}
 /** تصميم مقروء من المخزن: null إن لم يكن تصميمًا أصلًا */
 export function normDesign(x: unknown, id: string): Design | null {
   if (!isObj(x) || !isObj(x.f)) return null;
@@ -139,6 +162,7 @@ export function normDesign(x: unknown, id: string): Design | null {
     type: isKind(x.type) ? x.type : 'certificate',
     f: normFields(x.f),
     look: normLook(x.look) || freshLook(),
+    sard: normSard(x.sard, isKind(x.type) ? x.type : 'certificate'),
     created: num(x.created),
     upd: num(x.upd)
   };
@@ -185,6 +209,7 @@ export function fresh(type: Kind, now = Date.now()): Design {
       date: hijri()
     },
     look: freshLook(),
+    sard: sardFresh(type),
     created: now,
     upd: now
   };
@@ -229,6 +254,7 @@ export function fromLegacy(v1: string | null, d1: string | null, now = Date.now(
     type,
     f,
     look,
+    sard: sardFresh(type),
     created: now,
     upd: now
   };
