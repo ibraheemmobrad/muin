@@ -149,6 +149,39 @@ await T('1.13 التقسيم بالتساوي بمقدار الدرس والصف
  for(const [t,n] of [['من الفاتحة إلى الناس',30],['من الفاتحة إلى الناس',60],['البقرة',10],['الجزء ٣٠',30],['المستوى ٨',10],['الحزب ٦٠',10],['الأحزاب ٥٧ و٥٩',6],['جزء عم',37]]){
   const Bl=P.portion(t).blocks,X=P.split(Bl,n,{...D,where:'spread'});eq(X.length,n,t);eq(coverage(X,Bl),'',t)}
  const t0=Date.now();P.split(P.portion('من الفاتحة إلى الناس').blocks,300,{...D,where:'spread'});ok(Date.now()-t0<4000,'الوقت '+(Date.now()-t0))});
+await T('1.14 الأذكى: يختار التطبيق الدروس التي فيها الزيادة لتبدأ الدروس بأوائل السور، بعددها نفسه، والدرس الذي فيه الزيادة أكبر، وبالعكس، وفي وقت قصير',async()=>{
+ const D={step:1,W:0.75,sur:true,rub:true,fall:'page'},st=R=>[R.filter(([x])=>P.startKind(x)===2).length,R.filter(([x])=>P.startKind(x)<2&&P.pages(x,P.surahR(P.sa(x).s)[1])<1).length],
+  big=(R,nm)=>{const sz=R.map(([x,y])=>P.pages(x,y)),ex=R.recv;if(ex.length&&ex.length<R.length)ok(Math.min(...ex.map(j=>sz[j]))>Math.max(...sz.filter((_,j)=>!ex.includes(j))),nm+': الزيادة أكبر')};
+ for(const [t,n,min] of [['من غافر إلى الناس',20,12],['المستوى ٨',30,25],['جزء تبارك',7,5],['من الفاتحة إلى الناس',60,15],['الأجزاء ٢٨ إلى ٣٠',15,14],['الأحزاب ٥٧ و٥٩',6,6]]){
+  const B=P.portion(t).blocks,T0=B.reduce((x,[a,b])=>x+P.pages(a,b),0),S=P.split(B,n,{...D,where:'smart'}),Sp=P.split(B,n,{...D,where:'spread'});
+  eq(coverage(S,B),'',t);eq(S.recv.length,P.amounts(T0,n,{where:'smart',step:1}).recv.length,t+': عدد الدروس التي فيها الزيادة');
+  const [c,tl]=st(S),[c0,tl0]=st(Sp);ok(c>=min&&c>=c0&&tl<=tl0,t+': بأول سورة '+c+' والموزعة '+c0+'، والبقايا القصيرة '+tl+' و'+tl0);big(S,t)}
+ const B=P.portion('من غافر إلى الناس').blocks,R=P.split(B,20,{...D,where:'smart',reverse:true});
+ eq(coverage(R,B),'');eq(P.validate(R.slice().reverse().map(([a,b])=>({a,b})),{seq:true,blocks:B}),[],'بالعكس');big(R,'بالعكس');eq(st(R)[1],0,'بالعكس بلا بقايا قصيرة');
+ eq(P.split(P.portion('الجزء ٢٩').blocks,10,{...D,where:'smart'}).recv,[],'الجزء ٢٩ بلا صفحات زائدة');
+ const Q0=P.portion('من الفاتحة إلى الناس').blocks,t0=Date.now(),Q=P.split(Q0,250,{...D,where:'smart'});ok(Date.now()-t0<4000,'الوقت '+(Date.now()-t0));eq(coverage(Q,Q0),'','٢٥٠ درسًا')});
+await T('1.15 العدّاد في المحرك: الحدّ إلى أقرب آخر سورة، ويأخذ من المجاور أو يوزّع على ما بعده والمثبت بمقداره، والدرس الأخير من الذي قبله، والاقتراحات تبدأ بالبقية القصيرة',async()=>{
+ const B=P.portion('من غافر إلى الناس').blocks,M=P.split(B,20,{step:1,W:0.75,sur:true,rub:true,fall:'page',where:'spread'}).map(x=>x.slice()),sz=R=>R.map(([a,b])=>P.pages(a,b)),s0=sz(M),
+  good=(R,nm)=>{eq(coverage(R,B),'',nm);eq(P.validate(R.map(([a,b])=>({a,b})),{seq:true,blocks:B}),[],nm)},same=(R,js,nm)=>js.forEach(j=>eq(R[j],M[j],nm+': الدرس '+(j+1)));
+ /* الدرس ٢ ينتهي عند فصلت ٤٦: بزيادة صفحة ينتهي بآخر فصلت */
+ eq([P.sa(M[1][1]),P.sa(M[2][0])],[{s:41,a:46},{s:41,a:47}]);
+ const e=P.edgeAt(M[1][0],M[1][1],'right',s0[1]+1,M[1][0],M[2][1]-1,0.15);eq([P.sa(e),P.endKind(e)],[{s:41,a:54},0],'آخر فصلت');
+ let r=P.shift(M,1,'right',e,{rule:'next'});good(r.M,'المجاور');same(r.M,[0,...Array.from({length:17},(_,j)=>j+3)],'المجاور');eq(P.sa(r.M[2][0]),{s:42,a:1});
+ ok(Math.abs(P.pages(...r.M[1])+P.pages(...r.M[2])-s0[1]-s0[2])<1e-9,'مجموع الدرسين');
+ const pins=M.map((_,j)=>j===9);r=P.shift(M,1,'right',e,{rule:'after',pins,W:0.75});good(r.M,'ما بعده');same(r.M,[0],'ما بعده');ok(Math.abs(P.pages(...r.M[9])-s0[9])<=0.15,'المثبت '+P.pages(...r.M[9]).toFixed(2)+' و'+s0[9].toFixed(2));
+ ok(r.M.slice(2).filter((x,j)=>x[0]!==M[j+2][0]).length>=2,'تغيّر ما بعده');
+ /* كلها مثبتة: تصغر بنسبة واحدة */
+ r=P.shift(M,1,'right',e,{rule:'after',pins:M.map(()=>true)});good(r.M,'كلها مثبتة');
+ /* الدرس الأخير يأخذ من الذي قبله */
+ const n=M.length,e2=P.edgeAt(M[n-1][0],M[n-1][1],'left',s0[n-1]+1,M[n-2][0]+1,M[n-1][1]);r=P.shift(M,n-1,'left',e2,{rule:'next'});good(r.M,'الأخير');same(r.M,Array.from({length:18},(_,j)=>j),'الأخير');ok(P.pages(...r.M[n-1])>s0[n-1]+0.5,'الأخير زاد');
+ eq(P.shift(M,1,'right',M[1][0]-1,{rule:'next'}).error,'empty');eq(P.shift(M,1,'right',M[2][1],{rule:'next'}).error,'next');
+ /* أقرب آخر سورة، والاقتراحات: أولها البقية القصيرة من فصلت في أول الدرس ٣ */
+ const ne=P.nearEnds(M[1][0],M[1][1],'right',M[1][0],M[2][1]-1,2);eq([ne.grow.kind,ne.grow.s,ne.grow.e,Math.round(ne.grow.d*10)/10],['surah',41,e,1]);
+ const adv=P.advice(M);ok(adv.length>=5,'عدد الاقتراحات '+adv.length);eq([adv[0].why,adv[0].m,adv[0].kind,P.sa(adv[0].e+1)],['tail',1,'surah',{s:42,a:1}]);
+ ok(P.advice(M,M.map(()=>true)).length===0,'المثبتة كلها بلا اقتراحات');
+ /* خطة كبيرة: التوزيع على ما بعد الدرس الأول في وقت قصير */
+ const Q0=P.portion('من الفاتحة إلى الناس').blocks,Q=P.split(Q0,300,{step:1,W:0.75,sur:true,rub:true,fall:'page',where:'spread'}),t0=Date.now(),
+  eq0=P.edgeAt(Q[0][0],Q[0][1],'right',P.pages(...Q[0])+1,Q[0][0],Q[299][1]-299);r=P.shift(Q,0,'right',eq0,{rule:'after'});ok(Date.now()-t0<4000,'الوقت '+(Date.now()-t0));eq(coverage(r.M,Q0),'','٣٠٠ درس')});
 await T('2.1 قسم الخطط فارغًا: يدعو لأول خطة، و«خطة جديدة» تفتح سطر الطلب والتركيز فيه، وكل شاشات الخطة بلا خطة تعيد إليه',async()=>{const p=await page();
  await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
  ok(/^لا خطط بعد/.test(await p.textContent('#homePlan')),'الرئيسية');eq(await p.getAttribute('#homePlanBtn','data-go'),'p-new');
@@ -296,10 +329,15 @@ await T('2.8 المولّدات الأخرى: تقسيم المستوى بالت
  await p.fill('#p-portion','الحزب ٩٩');await p.waitForTimeout(800);ok(await p.$eval('#p-genList',e=>e.hidden),'تختفي المعاينة مع المقرر الخاطئ');eq(await p.textContent('#p-ordR'),'من آخره، مثل البدء بالناس');
  eq((await plan(p)).rows.length,12,'المعاينة لا تغيّر الصفوف');noErr(p);await close(p)});
 await T('2.8b مقدار الدرس والصفحات الزائدة في التقسيم بالتساوي: سطر يقول كم هي وعلى أي الدروس، وكل اختيار يغيّره، والمعاينة تعلّم دروس الزيادة، والأخطاء تُقال، والإعدادات تبقى',async()=>{const p=await page();await mk(p,GS('المستوى ٨'));await go(p,'p-hub');await go(p,'p-gen');
- ok(await p.isChecked('[name=pextra][value=spread]')&&await p.isChecked('#p-sSur')&&await p.isChecked('#p-sRub')&&await p.isChecked('[name=pfall][value=page]'),'الاختيارات الأولى');
+ ok(await p.isChecked('[name=pextra][value=smart]')&&await p.isChecked('#p-sSur')&&await p.isChecked('#p-sRub')&&await p.isChecked('[name=pfall][value=page]'),'الاختيارات الأولى');
  eq(await p.evaluate(()=>['sBase','sStep','sW'].map(i=>document.getElementById('p-'+i).value)),['','١','٠٫٧٥']);ok(await p.isHidden('#p-sChosen'),'أرقام الدروس مخفية');
  const info=()=>p.textContent('#p-sInfo'),settle=()=>p.waitForTimeout(600),lis=()=>p.$$eval('#p-genList li',l=>l.map(x=>x.textContent)),marked=async()=>(await lis()).map((x,i)=>/، وفيه الزيادة$/.test(x)?i+1:0).filter(Boolean);
  await p.fill('#p-portion','من غافر إلى الناس');await p.fill('#p-sN','20');await p.press('#p-sN','Tab');await settle();
+ /* الأذكى، وهو الاختيار الأول: يختار التطبيق الدروس */
+ const H0='المقرر نحو ١٣٨ صفحة على ٢٠ درسًا. الدرس ٦ صفحات، والزائد نحو ١٨ صفحة، ';eq(await info(),H0+'يُزاد منه صفحة واحدة على ١٨ درسًا يختارها التطبيق لتبدأ الدروس بأوائل السور والأرباع.');
+ await hush(p);await p.click('#p-genPrev');await said(p,/ الزيادة في ١٨ درسًا اختارها التطبيق: كل الدروس إلا الدرسين ٢ و١٠\. الدروس بين ٥٫٤ و٧٫٧ صفحة، ويبدأ بأول سورة ١٢ درسًا، وبأول ربع ٥ دروس، وبأول صفحة ٣ دروس\. القائمة/);
+ ok(!(await marked()).includes(2)&&!(await marked()).includes(10)&&(await marked()).length===18,'المعاينة تعلّم ما اختاره التطبيق');
+ await p.check('[name=pextra][value=spread]');await settle();
  const H='المقرر نحو ١٣٨ صفحة على ٢٠ درسًا. الدرس ٦ صفحات، والزائد نحو ١٨ صفحة، ';
  eq(await info(),H+'يُزاد منه صفحة واحدة على ١٨ درسًا: كل الدروس إلا الدرسين ٦ و١٦.');
  await hush(p);await p.click('#p-genPrev');await said(p,/ الزيادة في ١٨ درسًا\. الدروس بين ٥٫٣ و٧٫٧ صفحة، ويبدأ بأول سورة ١٢ درسًا، وبأول ربع ٣ دروس، وبأول صفحة ٥ دروس\. ويبدأ الدرس ٣ ببقية سورة أقل من صفحة\. القائمة كاملة بعد هذا الزر\.$/);
@@ -307,6 +345,8 @@ await T('2.8b مقدار الدرس والصفحات الزائدة في الت�
  await p.check('[name=pextra][value=start]');await p.fill('#p-sStep','٢');await settle();eq(await info(),H+'يُزاد منه صفحتان على ٩ دروس: الدروس من ١ إلى ٩.');eq(await marked(),[1,2,3,4,5,6,7,8,9],'المعاينة تتجدد');
  await p.check('[name=pextra][value=end]');await settle();eq(await marked(),[12,13,14,15,16,17,18,19,20]);
  await p.check('[name=pextra][value=chosen]');ok(await p.isHidden('#p-sStep')&&await p.isVisible('#p-sChosen'),'خانة الأرقام');
+ await hush(p);await p.click('#p-sChosenSug');await said(p,/^كتبت اقتراح التطبيق: الدروس ١ و٢ و٧ و٨ و٩ و١١ و١٥ و١٧ و٢٠، فيبدأ بأول سورة ١٨ درسًا\. غيّر الأرقام كما تشاء\.$/);
+ eq(await p.inputValue('#p-sChosen'),'١، ٢، من ٧ إلى ٩، ١١، ١٥، ١٧، ٢٠');await settle();eq(await info(),H+'يُزاد منه صفحتان على ٩ دروس: الدروس ١ و٢ و٧ و٨ و٩ و١١ و١٥ و١٧ و٢٠.');eq(await marked(),[1,2,7,8,9,11,15,17,20],'الاقتراح في المعاينة');
  await p.fill('#p-sChosen','٥، ١٠، ١٥ و٢٠');await settle();eq(await info(),H+'يُزاد منه ٤٫٥ صفحة على ٤ دروس: الدروس ٥ و١٠ و١٥ و٢٠.');eq(await marked(),[5,10,15,20]);
  await p.fill('#p-sChosen','من ١ إلى ٣');await settle();eq(await marked(),[1,2,3],'مدى');
  await p.fill('#p-sChosen','خمسة');await hush(p);await p.click('#p-genGo');await said(p,/^لم أفهم «خمسة» في أرقام الدروس/);eq(await p.evaluate(()=>document.activeElement.id),'p-sChosen');
@@ -322,6 +362,52 @@ await T('2.8b مقدار الدرس والصفحات الزائدة في الت�
  await go(p,'p-gen');eq(await p.evaluate(()=>['sBase','sStep','sW'].map(i=>document.getElementById('p-'+i).value)),['٥','٢','٠٫٥'],'يبقى للخطة');
  await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');await p.check('[name=pgen][value=split]');
  ok(await p.isChecked('[name=pextra][value=end]')&&!(await p.isChecked('#p-sRub')),'يبقى للخطط الجديدة');eq(await p.evaluate(()=>['sBase','sStep','sW'].map(i=>document.getElementById('p-'+i).value)),['','٢','٠٫٥'],'المقدار لكل خطة');
+ noErr(p);await close(p)});
+await T('2.8c مقادير الدروس: لكل درس عدّاد، و«زد» يعلن أثره على ما بعده ويثبّت الدرس، والمثبت يبقى، والمجاور وحده، والآية، والمقدار المكتوب، والاقتراحات، والدرس الأخير، والتراجع، والحدود',async()=>{const p=await page();
+ await mk(p,{type:'split',portion:'من غافر إلى الناس',n:20,where:'spread',step:1,W:0.75,sur:true,rub:true,fall:'page',base:0,chosen:'',rev:false,ms:'auto'});
+ await go(p,'p-hub');eq(await p.textContent('#p-amtsSub'),'عدّاد لكل درس، واقتراحات أين تزيد وكم');
+ await go(p,'p-amts');await p.waitForSelector('#p-amList li');eq(await p.$$eval('#p-amList li',l=>l.length),20);
+ ok(/^٢٠ درسًا في نحو ١٣٨ صفحة، أصغرها ٥٫٣ صفحة وأكبرها ٧٫٧ صفحة\. يبدأ بأول سورة ١٢ درسًا، وبأول ربع ٣ دروس، وبأول صفحة ٥ دروس\.$/.test(await p.textContent('#p-amSum')),await p.textContent('#p-amSum'));
+ const L=i=>p.$eval('#p-amList li[data-i="'+i+'"]',li=>[li.querySelector('h3').textContent,li.querySelector('p').textContent,[...li.querySelectorAll('.am-sug button')].map(b=>b.textContent),li.querySelector('input').value]),
+  rows=async()=>(await plan(p)).rows,size=r=>P.pages(r.a,r.b);
+ let x=await L(1);ok(/^الدرس ٢: ٧٫[١٢] صفحة$/.test(x[0]),x[0]);eq(x[1],'من غافر ٦٦ إلى فصلت ٤٦. يبدأ بأول ربع، وينتهي بآخر ربع.');ok(x[2].includes('زد صفحة واحدة لينتهي بآخر سورة فصلت'),x[2].join(' / '));
+ eq(await p.getAttribute('#p-amList li[data-i="1"] [data-act=inc]','aria-label'),'زد صفحة على الدرس ٢');
+ eq(await p.$eval('#p-amAdv li p',e=>e.textContent),'الدرس ٣ يبدأ ببقية قصيرة من سورة فصلت. انقل صفحة واحدة من الدرس ٣ إلى الدرس ٢، فيبدأ الدرس ٣ بأول سورة الشورى.');
+ /* زد على الدرس ٤: يوزَّع على كل ما بعده، ويُثبَّت */
+ let R0=await rows();await hush(p);await p.click('#p-amList li[data-i="3"] [data-act=inc]');let m=await said(p,/^الدرس ٤: /);
+ ok(/^الدرس ٤: ٧٫[٠-٩] صفحة، من .+\. وتغيّر بعده \S+ (دروس|درسًا)، نقص كل منها نحو ٠٫١ صفحة، والدرس ٥ يبدأ الآن من /.test(m),m);
+ let R1=await rows();ok(size(R1[3])>size(R0[3])+0.8,'زاد الدرس ٤');eq(R1.slice(0,3),R0.slice(0,3),'ما قبله كما هو');ok(R1[3].pin&&/، ضبطته بيدك$/.test((await L(3))[0]),'ثُبّت');
+ /* مقدار يكتبه: الدرس ٦ خمس صفحات */
+ await hush(p);await p.fill('#p-amList li[data-i="5"] input','٥ صفحات');await p.press('#p-amList li[data-i="5"] input','Enter');m=await said(p,/^الدرس ٦: /);ok(/^الدرس ٦: ٥ صفحات، /.test(m),m);eq((await L(5))[3],'٥');
+ /* زد على الدرس ٥: الدرس ٦ مثبت، فيتحرك بمقداره، ويتغير ما بعده */
+ R1=await rows();await hush(p);await p.click('#p-amList li[data-i="4"] [data-act=inc]');m=await said(p,/^الدرس ٥: /);ok(/وبقيت الدروس التي ضبطتها بيدك بمقاديرها\./.test(m),m);
+ let R2=await rows();ok(R2[5].a!==R1[5].a&&Math.abs(size(R2[5])-size(R1[5]))<=0.15,'المثبت تحرك بمقداره');eq(R2.slice(0,4).map(r=>[r.a,r.b]),R1.slice(0,4).map(r=>[r.a,r.b]),'ما قبله كما هو');eq(P.validate(R2.map(r=>({a:r.a,b:r.b})),{seq:true,blocks:(await plan(p)).blocks}),[]);
+ /* الدرس الذي بعده وحده */
+ await hush(p);await p.check('[name=pamr][value=next]');await said(p,/^ما تزيده على درس يُؤخذ من الدرس الذي بعده وحده\.$/);
+ R2=await rows();await hush(p);await p.click('#p-amList li[data-i="7"] [data-act=dec]');m=await said(p,/^الدرس ٨: /);ok(/\. والدرس ٩ صار /.test(m),m);
+ let R3=await rows();eq([...R3.slice(0,7),...R3.slice(9)].map(r=>[r.a,r.b]),[...R2.slice(0,7),...R2.slice(9)].map(r=>[r.a,r.b]),'لم يتغير غيرهما');
+ /* خطوة آية */
+ await hush(p);await p.selectOption('#p-amStep','ayah');await said(p,/^خطوة زرّي زد وانقص: آية\.$/);eq(await p.getAttribute('#p-amList li[data-i="9"] [data-act=inc]','aria-label'),'زد آية على الدرس ١٠');
+ R3=await rows();await p.click('#p-amList li[data-i="9"] [data-act=inc]');await p.waitForTimeout(300);let R4=await rows();eq([R4[9].b,R4[10].a],[R3[9].b+1,R3[10].a+1],'آية واحدة');
+ /* اقتراح الخطة */
+ await hush(p);await p.click('#p-amAdv button');m=await said(p,/^طُبّق: الدرس /);ok(/^طُبّق: الدرس \S+ صار .+\. والدرس \S+ صار .+\./.test(m),m);
+ /* الدرس الأخير يأخذ من الذي قبله */
+ R4=await rows();await p.selectOption('#p-amStep','1');await hush(p);await p.click('#p-amList li[data-i="19"] [data-act=inc]');m=await said(p,/^الدرس ٢٠: /);ok(/\. والدرس ١٩ صار /.test(m),m);
+ eq((await rows())[19].b,R4[19].b,'آخر المقرر كما هو');
+ await hush(p);await p.click('#p-amUndo');await said(p,/^تراجعت عن تعديل مقدار الدرس ٢٠\.$/);eq((await rows())[19].a,R4[19].a,'التراجع');
+ /* الحدود: يبقى من الدرس المجاور آية */
+ await hush(p);await p.fill('#p-amList li[data-i="11"] input','٥٠');await p.press('#p-amList li[data-i="11"] input','Enter');await said(p,/^الدرس ١٢: /);
+ let R5=await rows();eq(R5[12].a,R5[12].b,'بقيت من الدرس ١٣ آية');await hush(p);await p.click('#p-amList li[data-i="11"] [data-act=inc]');await said(p,/^لا يزيد الدرس ١٢ أكثر من هذا: لا بد أن يبقى من الدرس ١٣ آية على الأقل\.$/);
+ /* إلغاء التثبيت، والإعدادات تبقى */
+ await hush(p);await p.click('#p-amList li[data-i="3"] [data-act=unpin]');await said(p,/^ألغيت تثبيت الدرس ٤/);ok(!(await rows())[3].pin,'أُلغي');
+ await hush(p);await p.click('#p-amUnpin');await said(p,/^ألغيت تثبيت كل الدروس\.$/);ok(!(await rows()).some(r=>r.pin),'كلها');ok(await p.isDisabled('#p-amUnpin'),'الزر معطل');
+ await go(p,'p-hub');await go(p,'p-amts');eq(await p.inputValue('#p-amStep'),'1');ok(await p.isChecked('[name=pamr][value=next]'),'القاعدة تبقى');
+ noErr(p);await close(p)});
+await T('2.8d «طبّق ثم اضبط مقدار كل درس» يفتح مقادير الدروس، والمد والجزر بلا عدّاد',async()=>{const p=await page();await mk(p,GS('المستوى ٨'));await go(p,'p-hub');await go(p,'p-gen');
+ await p.check('[name=pgen][value=split]');await p.fill('#p-portion','الجزء ٣٠');await p.fill('#p-sN','10');await hush(p);await p.click('#p-genGoAm');
+ await said(p,/^صُنعت ١٠ صفوف بطريقة التقسيم بالتساوي، .+ وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد\.$/);eq(await cur(p),'p-amts');eq(await p.$$eval('#p-amList li',l=>l.length),10);
+ await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');eq(await p.textContent('#p-amtsSub'),'لا يعمل في المد والجزر');await go(p,'p-amts');
+ ok(/^في المد والجزر يراجع كل درس ما قبله/.test(await p.textContent('#p-amSum')),await p.textContent('#p-amSum'));ok(await p.isHidden('#p-amMain')&&await p.isHidden('#p-amSet'),'بلا عدّاد');
  noErr(p);await close(p)});
 await T('2.9 العنوان والرأس والمستوى: لكل مستوى هويته تلقائيًا (الأول زمرّدي، والثالث عنّابي، والثالث عشر يعود زمرّديًا)، وسطور الرأس، والبسملة والشارة تُخفيان',async()=>{const p=await page();await mk(p,GS('المستوى ٣'));
  eq(await p.evaluate(()=>PlanDraw.look(Plans.plan).n),'عنّابي');await go(p,'p-head');eq(await p.inputValue('#p-lvl'),'3');

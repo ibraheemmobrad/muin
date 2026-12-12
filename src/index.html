@@ -331,6 +331,7 @@
  <h2 class="sec-title">المحتوى</h2>
  <ul class="list">
   <li><button type="button" class="item" data-go="p-rows"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>الصفوف</b><small id="p-rowsSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-amts"><span class="ic" aria-hidden="true">__I_sliders__</span><span class="tx"><b>مقادير الدروس</b><small id="p-amtsSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-gen"><span class="ic" aria-hidden="true">__I_spark__</span><span class="tx"><b>املأ الصفوف تلقائيًا</b><small>المد والجزر، أو التقسيم بالتساوي، أو مقدار ثابت</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-head"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="p-headSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-cols"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>الأعمدة</b><small id="p-colsSub"></small></span>__I_chev__</button></li>
@@ -359,6 +360,19 @@
   <div class="grid2"><button type="button" class="alt" id="p-rowUp">انقله لأعلى</button><button type="button" class="alt" id="p-rowDown">انقله لأسفل</button></div>
   <div class="grid2"><button type="button" class="alt" id="p-rowDup">كرّره</button><button type="button" class="alt" id="p-rowIns">أدرج صفًا بعده</button></div>
   <div class="grid2"><button type="button" class="alt" id="p-rowUndo">تراجع</button><button type="button" class="danger" id="p-rowDel">احذف الصف</button></div></div>
+</section>
+
+<section class="screen" id="p-amts" data-title="مقادير الدروس" data-tab="plans" hidden>
+ <div class="card"><p id="p-amSum"></p>
+  <div id="p-amSet"><label for="p-amStep">خطوة زرّي «زد» و«انقص»</label><select id="p-amStep"><option value="1">صفحة</option><option value="0.5">نصف صفحة</option><option value="0.25">ربع صفحة</option><option value="ayah">آية</option></select>
+  <fieldset class="opts one" id="p-amRule"><legend>ما تزيده على درس أو تنقصه منه</legend><label class="opt"><input type="radio" name="pamr" value="after" checked> يُوزَّع على كل الدروس بعده</label><label class="opt"><input type="radio" name="pamr" value="next"> يُؤخذ من الدرس الذي بعده وحده</label></fieldset>
+  <p class="hint">الدرس الذي تضبطه بيدك يُثبَّت، فيبقى بمقداره حين يُوزَّع على ما بعده. والدروس الأخرى تبدأ بأوائل السور والأرباع إن قربت. والدرس الأخير يأخذ من الدرس الذي قبله.</p>
+  <div class="grid2"><button type="button" class="tonal" id="p-amUndo">تراجع</button><button type="button" class="alt" id="p-amUnpin">ألغِ تثبيت كل الدروس</button></div></div></div>
+ <div id="p-amMain">
+ <h2 class="sec-title" id="p-amAdvH">اقتراحات: أين تزيد وكم</h2>
+ <div class="card"><p class="hint" id="p-amAdvHint"></p><ol class="plain am-adv" id="p-amAdv" aria-labelledby="p-amAdvH"></ol></div>
+ <h2 class="sec-title" id="p-amListH">الدروس</h2>
+ <ol class="list amts" id="p-amList" aria-labelledby="p-amListH"></ol></div>
 </section>
 
 <section class="screen" id="p-gen" data-title="املأ الصفوف تلقائيًا" data-tab="plans" hidden>
@@ -396,10 +410,11 @@
   <h3 id="p-sAmtH">مقدار الدرس والصفحات الزائدة</h3>
   <label for="p-sBase">مقدار الدرس بالصفحات</label><input type="text" id="p-sBase" inputmode="decimal" autocomplete="off" aria-describedby="p-sBaseHint">
   <p class="hint" id="p-sBaseHint">اتركها فارغة ليكون الدرس أكبر عدد من الصفحات الكاملة. وما يبقى من المقرر بعد مقادير الدروس هو الصفحات الزائدة.</p>
-  <fieldset class="opts one" id="p-sWhere"><legend>أين تكون الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="spread" checked> موزعة على الخطة</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label><label class="opt"><input type="radio" name="pextra" value="end"> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="all"> على كل الدروس بالتساوي</label><label class="opt"><input type="radio" name="pextra" value="chosen"> في دروس أختارها</label></fieldset>
+  <fieldset class="opts one" id="p-sWhere"><legend>أين تكون الصفحات الزائدة</legend><label class="opt"><input type="radio" name="pextra" value="spread" checked> موزعة على الخطة</label><label class="opt"><input type="radio" name="pextra" value="smart"> يختار التطبيق مواضعها لتبدأ الدروس بأوائل السور</label><label class="opt"><input type="radio" name="pextra" value="start"> في الدروس الأولى</label><label class="opt"><input type="radio" name="pextra" value="end"> في الدروس الأخيرة</label><label class="opt"><input type="radio" name="pextra" value="all"> على كل الدروس بالتساوي</label><label class="opt"><input type="radio" name="pextra" value="chosen"> في دروس أختارها</label></fieldset>
   <div id="p-sStepBox"><label for="p-sStep">يُزاد على الدرس الواحد (صفحات)</label><input type="text" id="p-sStep" inputmode="decimal" autocomplete="off"></div>
   <div id="p-sChosenBox" hidden><label for="p-sChosen">أرقام الدروس التي فيها الزيادة</label><input type="text" id="p-sChosen" autocomplete="off" aria-describedby="p-sChosenHint">
-   <p class="hint" id="p-sChosenHint">مثل: ٥، ١٠، ١٥، ٢٠، أو: من ١ إلى ٥. ويُقسم الزائد عليها بالتساوي.</p></div>
+   <p class="hint" id="p-sChosenHint">مثل: ٥، ١٠، ١٥، ٢٠، أو: من ١ إلى ٥. ويُقسم الزائد عليها بالتساوي.</p>
+   <button type="button" class="alt" id="p-sChosenSug">اكتب اقتراح التطبيق</button></div>
   <p class="hint" id="p-sInfo"></p>
   <h3 id="p-sStartH">بداية الدرس</h3>
   <label class="opt"><input type="checkbox" id="p-sSur" checked> من أول السورة إن قربت</label>
@@ -415,7 +430,8 @@
   <fieldset class="opts two"><legend>عند التطبيق</legend><label class="opt"><input type="radio" name="pmode" value="replace" checked> استبدل الصفوف الحالية</label><label class="opt"><input type="radio" name="pmode" value="append"> أضفها بعد الصفوف الحالية</label></fieldset>
   <button type="button" class="tonal" id="p-genPrev">اقرأ الصفوف قبل التطبيق</button>
   <ol id="p-genList" class="plain" hidden aria-label="الصفوف التي ستُصنع"></ol>
-  <button type="button" class="block" id="p-genGo">طبّق</button></div>
+  <button type="button" class="block" id="p-genGo">طبّق</button>
+  <button type="button" class="alt block" id="p-genGoAm">طبّق ثم اضبط مقدار كل درس</button></div>
 </section>
 
 <section class="screen" id="p-head" data-title="العنوان والرأس" data-tab="plans" hidden>

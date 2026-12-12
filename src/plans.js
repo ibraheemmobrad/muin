@@ -57,13 +57,14 @@
   /* التقسيم بالتساوي: أين تكون الصفحات الزائدة، وكم يُزاد على الدرس، وبداية الدرس.
      آخر ما استعمله المعلّم يصير بداية الخطط الجديدة، أما مقدار الدرس وأرقام الدروس فلكل خطة */
   const SK = 'muin-split-set',
-    S0 = { where: 'spread', step: 1, W: 0.75, sur: true, rub: true, fall: 'page' },
-    WH = ['spread', 'start', 'end', 'all', 'chosen'];
+    S0 = { where: 'smart', step: 1, W: 0.75, sur: true, rub: true, fall: 'page' },
+    WH = ['spread', 'smart', 'start', 'end', 'all', 'chosen'];
   function splitDef() {
     const o = jget(SK) || {},
       w = o.where || o.extra;
+    /* «في دروس أختارها» لكل خطة أرقامها، فلا تكون بداية خطة جديدة */
     return {
-      where: WH.includes(w) ? w : S0.where,
+      where: WH.includes(w) && w !== 'chosen' ? w : S0.where,
       step: typeof o.step === 'number' && o.step > 0 ? o.step : S0.step,
       W: typeof o.W === 'number' && o.W >= 0 ? o.W : S0.W,
       sur: typeof o.sur === 'boolean' ? o.sur : S0.sur,
@@ -455,7 +456,7 @@
         if (c.error) return c;
         const sp = PlanCore.split(por.blocks, n, c.o);
         rows = sp.map(([a, b]) => ({ a, b }));
-        xr = new Set(PlanCore.amounts(T, n, c.o).recv);
+        xr = new Set(sp.recv || PlanCore.amounts(T, n, c.o).recv);
         /* أكثر مما كتبه المعلّم: لأن الصفحة لا تُقسم، أو الآية */
         if (Math.round(sp.dev * 100) > Math.round(c.o.W * 100))
           dev = {
@@ -476,7 +477,7 @@
       rows = L.map(([a, b]) => ({ a, b }));
     }
     if (!rows.length) return { error: 'لم تخرج أي صفوف. راجع المقرر.', field: 'portion' };
-    return { rows, por, segs, xr, dev };
+    return { rows, por, segs, xr, dev, smart: g.type === 'split' && g.where === 'smart' };
   }
   function applyGen(p, g, r, mode) {
     const rows = r.rows.map(x => ({ a: x.a, b: x.b }));
@@ -718,6 +719,13 @@
     $('rowsSub').textContent = n
       ? nRows(plan.rows.length) + ': ' + sumRows(plan.rows.filter(r => !r.head && r.a != null && r.b != null))
       : 'لا صفوف بعد';
+    const pinN = plan.rows.filter(r => !r.head && r.pin).length;
+    $('amtsSub').textContent =
+      plan.gen && plan.gen.type === 'madd'
+        ? 'لا يعمل في المد والجزر'
+        : n
+          ? 'عدّاد لكل درس، واقتراحات أين تزيد وكم' + (pinN ? '، ضبطت بيدك ' + nLess(pinN) : '')
+          : 'لا دروس بعد';
     $('headSub').textContent =
       ((plan.title || '').trim() || 'بلا عنوان') + (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '');
     $('colsSub').textContent = vis.map(colName).join('، ');
@@ -1619,6 +1627,13 @@
       t += '، والزائد نحو ' + (am.extra >= 1 ? pagesG(Math.round(am.extra)) : pgTxt(am.extra));
       if (where === 'chosen' && !ch.length) t += '. اكتب أرقام الدروس التي فيها الزيادة.';
       else if (am.recv.length === n) t += '، يُزاد منه ' + pgTxt(am.add, true) + ' على كل درس.';
+      else if (where === 'smart')
+        t +=
+          '، يُزاد منه ' +
+          pgTxt(am.add, true) +
+          ' على ' +
+          lessG(am.recv.length) +
+          ' يختارها التطبيق لتبدأ الدروس بأوائل السور والأرباع.';
       else
         t +=
           '، يُزاد منه ' + pgTxt(am.add, true) + ' على ' + lessG(am.recv.length) + ': ' + lessonsTxt(am.recv, n) + '.';
@@ -1646,7 +1661,18 @@
       .filter(([, k]) => PlanCore.startKind(k) < 2 && PlanCore.pages(k, PlanCore.surahR(PlanCore.sa(k).s)[1]) < 1)
       .map(([i]) => i);
     return (
-      (r.xr && r.xr.size && r.xr.size < rows.length ? 'الزيادة في ' + lessG(r.xr.size) + '. ' : '') +
+      (r.xr && r.xr.size && r.xr.size < rows.length
+        ? 'الزيادة في ' +
+          lessG(r.xr.size) +
+          (r.smart
+            ? ' اختارها التطبيق: ' +
+              lessonsTxt(
+                [...r.xr].sort((x, y) => x - y),
+                rows.length
+              )
+            : '') +
+          '. '
+        : '') +
       (Math.round(lo * 10) === Math.round(hi * 10)
         ? 'كل درس نحو ' + pgTxt(lo)
         : 'الدروس بين ' + dec(lo) + ' و' + pgTxt(hi)) +
@@ -2037,7 +2063,8 @@
   };
   $('gen').addEventListener('change', prevRe);
   $('gen').addEventListener('input', prevRe);
-  $('genGo').onclick = async () => {
+  /** طبّق: تُصنع الصفوف وتعود إلى الخطة، أو تفتح «مقادير الدروس» بعدها (am) */
+  async function genApply(am) {
     await PlanCore.init();
     const g = genRead(),
       r = generate(g);
@@ -2060,17 +2087,558 @@
     applyGen(plan, g, r, mode);
     save();
     App.back();
-    announce(
+    const t =
       'صُنعت ' +
-        nRows(r.rows.length) +
-        (mode === 'append' ? ' وأُضيفت بعد الصفوف السابقة' : '') +
-        ' بطريقة ' +
-        GENN[g.type] +
-        '، ' +
-        sumRows(r.rows) +
-        ' اضغط «صفها وافحصها» لتسمع وصف الصفحة.'
+      nRows(r.rows.length) +
+      (mode === 'append' ? ' وأُضيفت بعد الصفوف السابقة' : '') +
+      ' بطريقة ' +
+      GENN[g.type] +
+      '، ' +
+      sumRows(r.rows);
+    if (am && g.type !== 'madd') {
+      App.go('p-amts');
+      announce(t + ' وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد.');
+    } else announce(t + ' اضغط «صفها وافحصها» لتسمع وصف الصفحة.');
+  }
+  $('genGo').onclick = () => genApply(false);
+  $('genGoAm').onclick = () => genApply(true);
+  /* «في دروس أختارها»: يكتب التطبيق الدروس التي يختارها هو لتبدأ الدروس بأوائل السور، ثم يغيّرها المعلّم كما يشاء */
+  const numsTxt = L => {
+    const out = [];
+    for (let i = 0; i < L.length;) {
+      let j = i;
+      while (j + 1 < L.length && L[j + 1] === L[j] + 1) j++;
+      out.push(
+        j - i >= 2
+          ? 'من ' + A(L[i]) + ' إلى ' + A(L[j])
+          : L.slice(i, j + 1)
+              .map(A)
+              .join('، ')
+      );
+      i = j + 1;
+    }
+    return out.join('، ');
+  };
+  $('sChosenSug').onclick = async () => {
+    await PlanCore.init();
+    const g = Object.assign(genRead(), { where: 'smart', step: numIn($('sStep').value) || 1 }),
+      r = generate(g);
+    if (r.error) {
+      announce(r.error);
+      if (r.field && $(r.field)) $(r.field).focus();
+      return;
+    }
+    const L = [...r.xr].sort((x, y) => x - y).map(j => j + 1);
+    if (!L.length) {
+      announce('لا صفحات زائدة في هذه الخطة، فلا دروس تختار لها الزيادة.');
+      return;
+    }
+    $('sChosen').value = numsTxt(L);
+    sInfo();
+    prevRe();
+    const c = r.rows.filter(x => PlanCore.startKind(x.a) === 2).length;
+    announce(
+      'كتبت اقتراح التطبيق: ' +
+        lessonsTxt(
+          L.map(x => x - 1),
+          r.rows.length
+        ) +
+        '، فيبدأ بأول سورة ' +
+        nLess(c) +
+        '. غيّر الأرقام كما تشاء.'
     );
   };
+
+  /* ---------- مقادير الدروس: عدّاد لكل درس، وأثر التغيير على ما بعده، واقتراحات أين تزيد وكم ---------- */
+  const AMK = 'muin-amts',
+    AMS = { 1: 'صفحة', 0.5: 'نصف صفحة', 0.25: 'ربع صفحة', ayah: 'آية' };
+  function amSet() {
+    const o = jget(AMK) || {};
+    return { step: AMS[o.step] ? String(o.step) : '1', rule: o.rule === 'next' ? 'next' : 'after' };
+  }
+  /** الدروس بترتيبها {ri, n, a, b, pin, run, m}، والمتصلة منها مجموعات: كل درس يبدأ بعد الذي قبله مباشرة،
+      أو ينتهي قبله مباشرة إن بدأ الطالب من آخر المقرر (dir -1). M: دروس المجموعة بترتيب المصحف */
+  function amRuns() {
+    const L = [],
+      runs = [];
+    let cur = null,
+      n = 0;
+    plan.rows.forEach((r, ri) => {
+      if (r.head) return;
+      n++;
+      if (r.a == null || r.b == null || r.b < r.a) {
+        cur = null;
+        return;
+      }
+      const x = { ri, n, a: r.a, b: r.b, pin: !!r.pin },
+        p = cur && cur.L[cur.L.length - 1],
+        f = !!p && x.a === p.b + 1,
+        v = !!p && x.b === p.a - 1;
+      if (p && (cur.dir === 1 ? f : cur.dir === -1 ? v : f || v)) {
+        if (!cur.dir) cur.dir = f ? 1 : -1;
+        cur.L.push(x);
+      } else {
+        cur = { dir: 0, L: [x] };
+        runs.push(cur);
+      }
+      x.run = cur;
+      L.push(x);
+    });
+    runs.forEach(R => {
+      if (!R.dir) R.dir = 1;
+      R.M = R.dir > 0 ? R.L.slice() : R.L.slice().reverse();
+      R.M.forEach((x, m) => (x.m = m));
+    });
+    return { L, runs };
+  }
+  /** الحدّ الذي يتحرك: نهاية الدرس (right) أو بدايته (left) جهةَ الدرس الذي بعده بترتيب الدروس.
+      الدرس الأخير يأخذ من الذي قبله، والدرس الذي لا يتصل بغيره يتغير وحده */
+  function amSide(x) {
+    const R = x.run,
+      len = R.L.length;
+    if (len === 1) return { side: 'right', rule: 'none' };
+    if (R.L[len - 1] !== x) return { side: R.dir > 0 ? 'right' : 'left', rule: null };
+    return { side: R.dir > 0 ? 'left' : 'right', rule: 'next' };
+  }
+  /** حدود الحدّ: يبقى من الدرس آية، ومن كل درس يتغير معه آية */
+  function amLim(x, side, rule) {
+    const M = x.run.M,
+      m = x.m,
+      len = M.length;
+    if (side === 'right')
+      return [x.a, rule === 'none' ? PlanCore.N - 1 : rule === 'next' ? M[m + 1].b - 1 : M[len - 1].b - (len - 1 - m)];
+    return [rule === 'none' ? 0 : rule === 'next' ? M[m - 1].a + 1 : M[0].a + m, x.b];
+  }
+  /** إعادة التوزيع على ما بعد الدرس: بداية الدرس كما في إعداد التقسيم بالتساوي إن كان */
+  const amOpts = () => {
+    const g = plan.gen && plan.gen.type === 'split' && plan.gen.where != null ? plan.gen : null;
+    return { W: g && +g.W >= 0 ? +g.W : 0.75, sur: g ? g.sur !== false : true, rub: g ? g.rub !== false : true };
+  };
+  const amSz = (a, b) => {
+    const p = PlanCore.pages(a, b);
+    return p < 0.9 ? PlanCore.amountTxt(a, b) : pgTxt(p, true);
+  };
+  const amRange = (a, b) => {
+    const [f, e] = PlanCore.rangeTxt(a, b, plan.look);
+    return f === e ? 'سورة ' + f : 'من ' + f + ' إلى ' + e;
+  };
+  const amPos = k => {
+    const x = PlanCore.sa(k);
+    return x.a === 1 ? 'أول سورة ' + PlanCore.sname(x.s) : PlanCore.sname(x.s) + ' ' + A(x.a);
+  };
+  function amStartTxt(k) {
+    const sk = PlanCore.startKind(k),
+      x = PlanCore.sa(k);
+    if (sk === 2) return 'يبدأ بأول سورة ' + PlanCore.sname(x.s);
+    if (PlanCore.pages(k, PlanCore.surahR(x.s)[1]) < 1) return 'يبدأ ببقية قصيرة من سورة ' + PlanCore.sname(x.s);
+    return sk === 1 ? 'يبدأ بأول ربع' : sk === 0 ? 'يبدأ بأول صفحة' : 'يبدأ من داخل الصفحة';
+  }
+  function amEndTxt(a, k) {
+    const ek = PlanCore.endKind(k),
+      x = PlanCore.sa(k),
+      s0 = PlanCore.surahR(x.s)[0];
+    if (ek === 0) return 'ينتهي بآخر سورة ' + PlanCore.sname(x.s);
+    if (a < s0 && PlanCore.pages(s0, k) < 0.5) return 'ينتهي بأول قليل من سورة ' + PlanCore.sname(x.s);
+    return ek === 1 ? 'ينتهي بآخر ربع' : ek === 2 ? 'ينتهي بآخر صفحة' : 'ينتهي داخل الصفحة';
+  }
+  /** أقرب سورة أو ربع ينتهي به الدرس (أو يبدأ به) إن زاد قليلًا أو نقص */
+  function amNear(x) {
+    const { side, rule } = amSide(x),
+      [lo, hi] = amLim(x, side, rule || amSet().rule),
+      R = Math.min(2, Math.max(0.5, 0.3 * PlanCore.pages(x.a, x.b))),
+      ne = PlanCore.nearEnds(x.a, x.b, side, lo, hi, R),
+      out = [];
+    [ne.grow, ne.shrink].forEach((v, j) => {
+      if (!v) return;
+      const at = PlanCore.sa(v.e),
+        what =
+          side === 'right'
+            ? v.kind === 'surah'
+              ? 'لينتهي بآخر سورة ' + PlanCore.sname(v.s)
+              : 'لينتهي بآخر الربع، عند ' + PlanCore.sname(at.s) + ' ' + A(at.a)
+            : v.kind === 'surah'
+              ? 'ليبدأ بأول سورة ' + PlanCore.sname(v.s)
+              : 'ليبدأ بأول الربع، من ' + amPos(v.e);
+      out.push({ e: v.e, t: (j ? 'انقص ' : 'زد ') + pgTxt(v.d) + ' ' + what });
+    });
+    return out;
+  }
+  let amX = null;
+  function amUI() {
+    if (!current()) {
+      App.go('p-new', { replace: true });
+      return;
+    }
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(amUI);
+      return;
+    }
+    const st = amSet();
+    $('amStep').value = st.step;
+    setR('pamr', st.rule);
+    amX = amRuns();
+    const madd = !!plan.gen && plan.gen.type === 'madd',
+      none = madd || !amX.L.length;
+    $('amSet').hidden = none;
+    $('amMain').hidden = none;
+    const ol = $('amList');
+    ol.innerHTML = '';
+    if (none) {
+      $('amSum').textContent = madd
+        ? 'في المد والجزر يراجع كل درس ما قبله، فلا تتصل الدروس ولا يعمل فيها العدّاد. اضبط المقاطع من «املأ الصفوف تلقائيًا».'
+        : 'لا دروس فيها مواضع من المصحف بعد. املأ الصفوف أولًا من «املأ الصفوف تلقائيًا».';
+      return;
+    }
+    amX.L.forEach((x, i) => {
+      const li = document.createElement('li');
+      li.dataset.i = String(i);
+      li.innerHTML =
+        '<h3></h3><p class="hint" id="p-amt' +
+        i +
+        '"></p><div class="am-ctl"><button type="button" class="alt" data-act="dec">انقص</button>' +
+        '<input type="text" inputmode="decimal" autocomplete="off" data-act="val" aria-describedby="p-amt' +
+        i +
+        '"><button type="button" class="alt" data-act="inc">زد</button></div>' +
+        '<div class="am-sug"></div><button type="button" class="alt" data-act="unpin" hidden>ألغِ تثبيته</button>';
+      ol.append(li);
+    });
+    amPaint();
+  }
+  R['p-amts'] = amUI;
+  App.on('p-amts', amUI);
+  function amPaint() {
+    amX = amRuns();
+    const st = amSet(),
+      stepN = AMS[st.step],
+      lis = $('amList').children,
+      act = document.activeElement;
+    let lost = null;
+    amX.L.forEach((x, i) => {
+      const li = lis[i];
+      if (!li) return;
+      const N0 = A(x.n),
+        inp = li.querySelector('input'),
+        un = li.querySelector('[data-act=unpin]'),
+        box = li.querySelector('.am-sug');
+      li.querySelector('h3').textContent = 'الدرس ' + N0 + ': ' + amSz(x.a, x.b) + (x.pin ? '، ضبطته بيدك' : '');
+      li.querySelector('p').textContent = amRange(x.a, x.b) + '. ' + amStartTxt(x.a) + '، و' + amEndTxt(x.a, x.b) + '.';
+      inp.value = dec(PlanCore.pages(x.a, x.b));
+      inp.setAttribute('aria-label', 'مقدار الدرس ' + N0 + ' بالصفحات');
+      li.querySelector('[data-act=dec]').setAttribute('aria-label', 'انقص ' + stepN + ' من الدرس ' + N0);
+      li.querySelector('[data-act=inc]').setAttribute('aria-label', 'زد ' + stepN + ' على الدرس ' + N0);
+      un.hidden = !x.pin;
+      un.setAttribute('aria-label', 'ألغِ تثبيت الدرس ' + N0);
+      if (box.contains(act) || (act === un && !x.pin)) lost = inp;
+      box.innerHTML = '';
+      amNear(x).forEach(v => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tonal';
+        b.dataset.act = 'sug';
+        b.dataset.e = String(v.e);
+        b.textContent = v.t;
+        box.append(b);
+      });
+    });
+    const L = amX.L,
+      sz = L.map(x => PlanCore.pages(x.a, x.b)),
+      K = L.map(x => PlanCore.startKind(x.a)),
+      c = k => K.filter(v => v === k).length,
+      pins = L.filter(x => x.pin).length,
+      S = [
+        [2, 'بأول سورة'],
+        [1, 'بأول ربع'],
+        [0, 'بأول صفحة'],
+        [-1, 'من داخل الصفحة']
+      ]
+        .filter(([k]) => c(k))
+        .map(([k, w]) => w + ' ' + nLess(c(k)));
+    $('amSum').textContent =
+      nLess(L.length) +
+      ' في نحو ' +
+      nPages(Math.max(1, Math.round(sz.reduce((x, y) => x + y, 0)))) +
+      (L.length > 1 ? '، أصغرها ' + pgTxt(Math.min(...sz), true) + ' وأكبرها ' + pgTxt(Math.max(...sz), true) : '') +
+      '. يبدأ ' +
+      S.join('، و') +
+      '.' +
+      (pins ? ' ضبطت بيدك ' + nLess(pins) + '.' : '');
+    $('amUnpin').disabled = !pins;
+    amAdvPaint();
+    if (lost && document.activeElement !== lost) lost.focus();
+  }
+  /** اقتراحات الخطة كلها: أهم خمسة، كل واحد بزر يطبّقه */
+  const WHY = {
+    tail: (A0, B0, s) => 'الدرس ' + B0 + ' يبدأ ببقية قصيرة من سورة ' + s,
+    head: (A0, B0, s) => 'الدرس ' + A0 + ' ينتهي بأول قليل من سورة ' + s,
+    inside: (A0, B0, s) => 'الدرس ' + B0 + ' يبدأ من داخل سورة ' + s,
+    page: (A0, B0, s) => 'الدرس ' + B0 + ' يبدأ بأول صفحة داخل سورة ' + s,
+    rub: (A0, B0, s) => 'الدرس ' + B0 + ' يبدأ بأول ربع داخل سورة ' + s
+  };
+  let amAdv = [];
+  function amAdvPaint() {
+    const ol = $('amAdv'),
+      had = ol.contains(document.activeElement);
+    amAdv = [];
+    amX.runs.forEach(R => {
+      if (R.M.length < 2) return;
+      PlanCore.advice(
+        R.M.map(y => [y.a, y.b]),
+        R.M.map(y => y.pin)
+      ).forEach(v => amAdv.push({ ...v, R, x: R.M[v.m], y: R.M[v.m + 1] }));
+    });
+    amAdv.sort((p, q) => q.score - p.score);
+    ol.innerHTML = '';
+    const top = amAdv.slice(0, 5);
+    top.forEach((v, j) => {
+      const A0 = A(v.x.n),
+        B0 = A(v.y.n),
+        to = v.kind === 'surah' ? 'بأول سورة ' + PlanCore.sname(v.s) : 'بأول ربع، من ' + amPos(v.e + 1),
+        li = document.createElement('li'),
+        p = document.createElement('p'),
+        b = document.createElement('button');
+      p.textContent =
+        WHY[v.why](A0, B0, PlanCore.sname(PlanCore.surahOf(v.k))) +
+        '. انقل ' +
+        pgTxt(Math.abs(v.d)) +
+        ' من الدرس ' +
+        (v.d > 0 ? B0 + ' إلى الدرس ' + A0 : A0 + ' إلى الدرس ' + B0) +
+        '، فيبدأ الدرس ' +
+        B0 +
+        ' ' +
+        to +
+        '.';
+      b.type = 'button';
+      b.className = 'tonal';
+      b.dataset.adv = String(j);
+      b.textContent = 'طبّق';
+      b.setAttribute('aria-label', 'طبّق: يبدأ الدرس ' + B0 + ' ' + to);
+      li.append(p, b);
+      ol.append(li);
+    });
+    $('amAdvHint').textContent = amAdv.length
+      ? amAdv.length > 5
+        ? 'أهم ٥ اقتراحات من ' + A(amAdv.length) + '. كل اقتراح يغيّر الدرسين اللذين حول الحدّ فقط.'
+        : 'كل اقتراح يغيّر الدرسين اللذين حول الحدّ فقط.'
+      : 'لا اقتراحات: كل درس يبدأ بأول سورة، أو لا سورة ولا ربع قريب من بدايته.';
+    if (had) {
+      const f = ol.querySelector('button');
+      if (f) f.focus();
+      else $('amAdvHint').focus();
+    }
+  }
+  /** يكتب الدروس الجديدة في الخطة ويثبّت ما ضبطه المعلّم */
+  function amWrite(R, M, pinRi, label) {
+    snap(label);
+    R.M.forEach((y, j) => {
+      const row = plan.rows[y.ri];
+      row.a = M[j][0];
+      row.b = M[j][1];
+    });
+    pinRi.forEach(ri => (plan.rows[ri].pin = true));
+    save();
+  }
+  /** ما تغيّر: الدرس الذي ضبطه المعلّم، ثم أثره على ما بعده، ثم عدد الدروس التي تبدأ بأول سورة */
+  function amEffect(B, ri) {
+    const L = amX.L,
+      i0 = L.findIndex(y => y.ri === ri),
+      x = L[i0],
+      ch = L.filter((y, i) => i !== i0 && (y.a !== B.L[i].a || y.b !== B.L[i].b));
+    let t = 'الدرس ' + A(x.n) + ': ' + amSz(x.a, x.b) + '، ' + amRange(x.a, x.b) + '.';
+    if (ch.length === 1)
+      t += ' والدرس ' + A(ch[0].n) + ' صار ' + amSz(ch[0].a, ch[0].b) + '، ' + amRange(ch[0].a, ch[0].b) + '.';
+    else if (ch.length > 1) {
+      const un = ch.filter(y => !y.pin),
+        d = un.length
+          ? un.reduce((s0, y) => {
+              const o = B.L[L.indexOf(y)];
+              return s0 + PlanCore.pages(y.a, y.b) - PlanCore.pages(o.a, o.b);
+            }, 0) / un.length
+          : 0,
+        y0 = ch[0];
+      t +=
+        ' وتغيّر بعده ' +
+        nLess(ch.length) +
+        (Math.abs(d) >= 0.05 ? '، ' + (d < 0 ? 'نقص' : 'زاد') + ' كل منها نحو ' + pgTxt(Math.abs(d)) : '') +
+        '، والدرس ' +
+        A(y0.n) +
+        ' يبدأ الآن من ' +
+        amPos(y0.a) +
+        '.' +
+        (ch.some(y => y.pin) ? ' وبقيت الدروس التي ضبطتها بيدك بمقاديرها.' : '');
+    }
+    const c0 = B.L.filter(y => PlanCore.startKind(y.a) === 2).length,
+      c1 = L.filter(y => PlanCore.startKind(y.a) === 2).length;
+    if (c0 !== c1) t += ' ويبدأ بأول سورة الآن ' + nLess(c1) + '، وكان ' + A(c0) + '.';
+    return t;
+  }
+  /** زد، انقص، مقدار يكتبه المعلّم، أو اقتراح: يتحرك حدّ الدرس ويتغير ما بعده كما اختار المعلّم */
+  function amDo(i, act, val) {
+    const x = amX && amX.L[i];
+    if (!x) return;
+    const st = amSet(),
+      sd = amSide(x),
+      side = sd.side,
+      rule = sd.rule || st.rule,
+      [lo, hi] = amLim(x, side, rule),
+      Rt = side === 'right',
+      cur = Rt ? x.b : x.a,
+      N0 = A(x.n);
+    let e;
+    if (act === 'sug') e = val;
+    else if (act !== 'val' && st.step === 'ayah') e = cur + ((act === 'inc') === Rt ? 1 : -1);
+    else {
+      const s0 = PlanCore.pages(x.a, x.b),
+        s1 = act === 'val' ? val : s0 + (act === 'inc' ? 1 : -1) * +st.step;
+      e = PlanCore.edgeAt(x.a, x.b, side, Math.max(0, s1), lo, hi, act === 'val' ? 0.1 : Math.min(0.15, +st.step / 4));
+      if (act === 'inc' && (Rt ? e <= cur : e >= cur)) e = cur + (Rt ? 1 : -1);
+      if (act === 'dec' && (Rt ? e >= cur : e <= cur)) e = cur + (Rt ? -1 : 1);
+    }
+    const grow = Rt ? e > cur : e < cur;
+    if (e < lo || e > hi) {
+      if (!grow) announce('الدرس ' + N0 + ' ' + PlanCore.amountTxt(x.a, x.b) + '، فلا ينقص أكثر.');
+      else if (rule === 'none') announce('لا يزيد الدرس ' + N0 + ' أكثر من هذا.');
+      else {
+        const M = x.run.M,
+          y = rule === 'next' ? M[Rt ? x.m + 1 : x.m - 1] : null;
+        announce(
+          'لا يزيد الدرس ' +
+            N0 +
+            ' أكثر من هذا: ' +
+            (y ? 'لا بد أن يبقى من الدرس ' + A(y.n) + ' آية على الأقل.' : 'لا بد أن يبقى من كل درس بعده آية على الأقل.')
+        );
+      }
+      return;
+    }
+    if (e === cur) {
+      announce('الدرس ' + N0 + ' بقي ' + amSz(x.a, x.b) + '.');
+      if (act === 'val') amPaint();
+      return;
+    }
+    const R = x.run,
+      r = PlanCore.shift(
+        R.M.map(y => [y.a, y.b]),
+        x.m,
+        side,
+        e,
+        { rule, pins: R.M.map(y => y.pin), ...amOpts() }
+      );
+    if (r.error) {
+      announce(
+        r.error === 'after'
+          ? 'لا تتسع الدروس بعده لهذا.'
+          : r.error === 'next'
+            ? 'لا يبقى من الدرس المجاور شيء.'
+            : 'لا يبقى من الدرس شيء.'
+      );
+      return;
+    }
+    const B = amX;
+    amWrite(R, r.M, [x.ri], 'تعديل مقدار الدرس ' + N0);
+    amPaint();
+    announce(amEffect(B, x.ri));
+  }
+  $('amList').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    const i = +b.closest('li').dataset.i,
+      act = b.dataset.act;
+    if (act === 'unpin') {
+      const x = amX.L[i];
+      snap('تثبيت الدرس ' + A(x.n));
+      delete plan.rows[x.ri].pin;
+      save();
+      amPaint();
+      announce('ألغيت تثبيت الدرس ' + A(x.n) + '، فيتغير مقداره حين تضبط درسًا قبله.');
+      return;
+    }
+    amDo(i, act, act === 'sug' ? +b.dataset.e : 0);
+  });
+  $('amList').addEventListener('change', ev => {
+    const inp = ev.target.closest('input[data-act=val]');
+    if (!inp) return;
+    const i = +inp.closest('li').dataset.i,
+      v = numIn(inp.value);
+    if (!(v > 0)) {
+      announce('اكتب مقدار الدرس بالصفحات رقمًا أكبر من صفر، مثل: ٦ أو ٦٫٥.');
+      inp.value = dec(PlanCore.pages(amX.L[i].a, amX.L[i].b));
+      return;
+    }
+    amDo(i, 'val', v);
+  });
+  $('amAdv').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-adv]');
+    if (!b) return;
+    const v = amAdv[+b.dataset.adv];
+    if (!v) return;
+    const r = PlanCore.shift(
+      v.R.M.map(y => [y.a, y.b]),
+      v.m,
+      'right',
+      v.e,
+      { rule: 'next' }
+    );
+    if (r.error) {
+      announce('تعذّر تطبيق الاقتراح.');
+      return;
+    }
+    const B = amX,
+      xr = v.x.ri,
+      yr = v.y.ri;
+    amWrite(v.R, r.M, [xr, yr], 'اقتراح الدرسين ' + A(v.x.n) + ' و' + A(v.y.n));
+    amPaint();
+    const L = amX.L,
+      x = L.find(y => y.ri === xr),
+      y = L.find(z => z.ri === yr);
+    let t =
+      'طُبّق: الدرس ' +
+      A(x.n) +
+      ' صار ' +
+      amSz(x.a, x.b) +
+      '، ' +
+      amRange(x.a, x.b) +
+      '. والدرس ' +
+      A(y.n) +
+      ' صار ' +
+      amSz(y.a, y.b) +
+      '، ' +
+      amRange(y.a, y.b) +
+      '.';
+    const c0 = B.L.filter(z => PlanCore.startKind(z.a) === 2).length,
+      c1 = L.filter(z => PlanCore.startKind(z.a) === 2).length;
+    if (c0 !== c1) t += ' ويبدأ بأول سورة الآن ' + nLess(c1) + '، وكان ' + A(c0) + '.';
+    announce(t);
+  });
+  $('amStep').onchange = () => {
+    const st = amSet();
+    st.step = $('amStep').value;
+    LS.set(AMK, JSON.stringify(st), 'إعداد العدّاد');
+    amPaint();
+    announce('خطوة زرّي زد وانقص: ' + AMS[st.step] + '.');
+  };
+  document.querySelectorAll('[name=pamr]').forEach(
+    r =>
+      (r.onchange = () => {
+        const st = amSet();
+        st.rule = chk('pamr');
+        LS.set(AMK, JSON.stringify(st), 'إعداد العدّاد');
+        amPaint();
+        announce(
+          st.rule === 'next'
+            ? 'ما تزيده على درس يُؤخذ من الدرس الذي بعده وحده.'
+            : 'ما تزيده على درس يُوزَّع على كل الدروس بعده، إلا التي ضبطتها بيدك.'
+        );
+      })
+  );
+  $('amUndo').onclick = doUndo;
+  $('amUnpin').onclick = () => {
+    if (!plan.rows.some(r => r.pin)) return;
+    snap('تثبيت الدروس');
+    plan.rows.forEach(r => delete r.pin);
+    save();
+    amPaint();
+    announce('ألغيت تثبيت كل الدروس.');
+  };
+  $('amAdvHint').tabIndex = -1;
 
   /* ---------- العنوان والرأس ---------- */
   function headUI() {

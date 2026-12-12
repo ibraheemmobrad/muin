@@ -656,7 +656,86 @@ const PlanCore = (() => {
   }
   /** بداية الدرس: ٢ أول سورة، ١ أول ربع، ٠ أول صفحة، -١ داخل الصفحة */
   const startKind = k => (sa(k).a === 1 ? 2 : RB[bs(RB, k)] === k ? 1 : isPS(k) ? 0 : -1);
-  /** التقسيم بالتساوي: بمقادير الدروس والصفحات الزائدة وبداية الدرس (o.where)، أو كما كان قبلها */
+  /* ---------- الأذكى: يختار البرنامج الدروس التي فيها الزيادة لتبدأ الدروس بأوائل السور والأرباع ---------- */
+  /** n درسًا متصلة من a إلى b، منها k بمقدار L0 + add والباقي بمقدار L0، ويختار البرنامج أيّها الأكبر:
+      أقل مجموع لرتب البدايات، ثم أقرب المقادير. الأكبر يبقى أكبر من الأصغر، ولا يزيد درس أو ينقص عن مقداره أكثر من W،
+      ولا يبتعد آخر كل درس عن موضعه المنتظر أكثر من صفحتين تقريبًا. يعيد {R, big} (big بترتيب المصحف) أو null */
+  function cutSmart(a, b, n, L0, add, k, W, o) {
+    if (!(add > 0) || k <= 0 || k >= n) return null;
+    const C = cands(a, b, o, o.fall === 'ayah' || pageOf(b) - pageOf(a) < n - 1),
+      X = C.X,
+      K = X.length,
+      L1 = L0 + add,
+      m = Math.min(W, add / 2 - 1e-3),
+      DL = Math.max(2, W + add),
+      B = Math.floor((2 * DL) / add) + 2,
+      MM = 1e5;
+    if (K - 1 < n || m <= 0 || n * K * B > 8e6) return null;
+    const cum = X.map(x => (LP[x] - LP[a]) / 15),
+      lo = (j, c) => Math.ceil((cum[c] - j * L0 - DL) / add - 1e-9);
+    let f = new Float64Array(K * B).fill(Infinity);
+    f[-lo(0, 0)] = 0;
+    const back = [],
+      typ = [];
+    for (let j = 0; j < n; j++) {
+      const g = new Float64Array(K * B).fill(Infinity),
+        bk = new Int32Array(K * B).fill(-1),
+        tp = new Uint8Array(K * B);
+      for (let c = j + 1; c <= K - n + j; c++) {
+        if (j === n - 1 && c !== K - 1) continue;
+        const pc = c < K - 1 ? C.ty[c] * MM : 0,
+          l1 = lo(j + 1, c),
+          bMin = Math.max(0, k - (n - j - 1)),
+          bMax = Math.min(j + 1, k);
+        for (let c2 = c - 1; c2 >= j; c2--) {
+          const sz = cum[c] - cum[c2];
+          if (sz > L1 + W + 1e-9) break;
+          const sm = sz >= L0 - W - 1e-9 && sz <= L0 + m + 1e-9,
+            bg = sz >= L1 - m - 1e-9 && sz <= L1 + W + 1e-9;
+          if (!sm && !bg) continue;
+          const l0 = lo(j, c2),
+            ds = (sz - L0) * (sz - L0) + pc,
+            dg = (sz - L1) * (sz - L1) + pc;
+          for (let q = 0; q < B; q++) {
+            const v0 = f[c2 * B + q];
+            if (v0 === Infinity) continue;
+            const bb = l0 + q;
+            for (let t = 0; t < 2; t++) {
+              if (!(t ? bg : sm)) continue;
+              const b2 = bb + t,
+                q2 = b2 - l1;
+              if (b2 < bMin || b2 > bMax || q2 < 0 || q2 >= B) continue;
+              const v = v0 + (t ? dg : ds),
+                ix = c * B + q2;
+              if (v < g[ix]) {
+                g[ix] = v;
+                bk[ix] = c2;
+                tp[ix] = t;
+              }
+            }
+          }
+        }
+      }
+      back.push(bk);
+      typ.push(tp);
+      f = g;
+    }
+    const qe = k - lo(n, K - 1);
+    if (qe < 0 || qe >= B || f[(K - 1) * B + qe] === Infinity) return null;
+    const R = [],
+      big = [];
+    for (let j = n - 1, c = K - 1, bb = k; j >= 0; j--) {
+      const ix = c * B + (bb - lo(j + 1, c)),
+        c2 = back[j][ix];
+      R.push([X[c2], X[c] - 1]);
+      if (typ[j][ix]) big.push(j);
+      bb -= typ[j][ix];
+      c = c2;
+    }
+    return { R: R.reverse(), big: big.sort((x, y) => x - y) };
+  }
+  /** التقسيم بالتساوي: بمقادير الدروس والصفحات الزائدة وبداية الدرس (o.where)، أو كما كان قبلها.
+      يعيد الدروس بترتيبها، ومعها dev: أكثر ما زاد درس أو نقص عن مقداره، وrecv: الدروس التي فيها الزيادة */
   function split(blocks, n, o = {}) {
     if (o.where == null) return splitOld(blocks, n, o);
     const sz = blocks.map(([a, b]) => pages(a, b)),
@@ -666,7 +745,10 @@ const PlanCore = (() => {
         n,
         o
       ),
-      out = [];
+      smart = o.where === 'smart' && am.recv.length > 0 && am.recv.length < n && am.add >= 0.25,
+      W = Math.max(0, +o.W || 0),
+      out = [],
+      bigM = [];
     let A = am.A.slice(),
       ex = A.map((_, j) => am.recv.includes(j));
     if (o.reverse) {
@@ -676,18 +758,49 @@ const PlanCore = (() => {
     let at = 0,
       dev = 0;
     blocks.forEach(([a, b], i) => {
-      const m = c[i],
-        tb = A.slice(at, at + m),
-        sc = sz[i] / tb.reduce((x, y) => x + y, 0),
-        t = tb.map(x => x * sc),
-        R = cutAmounts(a, b, t, ex.slice(at, at + m), o) || cutLen(a, b, m);
+      const m = c[i];
+      let R = null,
+        t = null,
+        big = [];
+      if (smart) {
+        /* في كل جزء متصل من المقرر: عدد دروسه التي فيها الزيادة بقدر صفحاته الزائدة */
+        const kb = Math.max(0, Math.min(m, Math.round((sz[i] - am.base * m) / am.add))),
+          sc = sz[i] / (am.base * m + am.add * kb),
+          L0 = am.base * sc,
+          ad = am.add * sc;
+        for (const w of [W, W + 0.5, W + 1]) {
+          const r = cutSmart(a, b, m, L0, ad, kb, w, o);
+          if (r) {
+            R = r.R;
+            big = r.big;
+            t = R.map((_, j) => (big.includes(j) ? L0 + ad : L0));
+            break;
+          }
+        }
+        if (!R) {
+          /* إن لم يتيسر: موزعة على الخطة */
+          const eb = [...Array(m).keys()].map(j => kb === m || (kb > 0 && spreadAt(j, kb, m)));
+          t = eb.map(x => (x ? L0 + ad : L0));
+          R = cutAmounts(a, b, t, eb, o) || cutLen(a, b, m);
+          big = eb.map((x, j) => (x ? j : -1)).filter(j => j >= 0);
+        }
+      } else {
+        const tb = A.slice(at, at + m),
+          sc = sz[i] / tb.reduce((x, y) => x + y, 0),
+          eb = ex.slice(at, at + m);
+        t = tb.map(x => x * sc);
+        R = cutAmounts(a, b, t, eb, o) || cutLen(a, b, m);
+        big = eb.map((x, j) => (x ? j : -1)).filter(j => j >= 0);
+      }
       R.forEach(([x, y], j) => (dev = Math.max(dev, Math.abs(pages(x, y) - t[j]))));
+      big.forEach(j => bigM.push(at + j));
       out.push(...R);
       at += m;
     });
     /* dev: أكثر ما زاد درس أو نقص عن مقداره بالصفحات، ليعرف المعلّم إن تجاوز ما كتبه */
     const res = o.reverse ? out.reverse() : out;
     res.dev = dev;
+    res.recv = bigM.map(j => (o.reverse ? n - 1 - j : j)).sort((x, y) => x - y);
     return res;
   }
   /** كما كان قبل الإصدار الذي فيه مقدار الدرس: بأوائل الصفحات، والزائد صفحة صفحة (تُصنع به خطط المعلّم القديمة كما كتبها) */
@@ -806,6 +919,201 @@ const PlanCore = (() => {
     }
     return out;
   }
+  /* ---------- مقادير الدروس بعدّاد: حدّ الدرس، وأثره على ما بعده، والحدود الطبيعية القريبة ---------- */
+  /** نهاية الدرس عند k: ٠ آخر سورة، ١ آخر ربع، ٢ آخر صفحة، ٣ داخل الصفحة */
+  const endKind = k =>
+    k >= N - 1 || SS[bs(SS, k + 1)] === k + 1 ? 0 : RB[bs(RB, k + 1)] === k + 1 ? 1 : isPE(k) ? 2 : 3;
+  /** رتبة الحدّ: side right نهاية الدرس عند k، وleft بدايته عند k (٠ سورة، ١ ربع، ٢ صفحة، ٣ آية) */
+  const edgeRank = (k, side) => (side === 'right' ? endKind(k) : 2 - startKind(k));
+  /** موضع الحدّ ليصير الدرس s صفحة تقريبًا: side right نهايته (وبدايته a)، وleft بدايته (ونهايته b)، في حدود [lo, hi].
+      إن قرب منه آخر سورة أو آخر ربع أو آخر صفحة (أقل من tol صفحة) قُدِّم بهذا الترتيب */
+  function edgeAt(a, b, side, s, lo, hi, tol = 0.1) {
+    const R = side === 'right',
+      size = k => (R ? pages(a, k) : pages(k, b));
+    let L = lo,
+      H = hi;
+    while (L < H) {
+      const m = R ? (L + H + 1) >> 1 : (L + H) >> 1;
+      if (R ? size(m) <= s : size(m) > s) {
+        if (R) L = m;
+        else L = m + 1;
+      } else if (R) H = m - 1;
+      else H = m;
+    }
+    /* أقرب آية، ثم أفضل حدّ طبيعي حولها */
+    let best = L;
+    for (const k of [L - 1, L + 1])
+      if (k >= lo && k <= hi && Math.abs(size(k) - s) < Math.abs(size(best) - s)) best = k;
+    let bk = best,
+      br = edgeRank(best, side),
+      bd = Math.abs(size(best) - s);
+    for (const d of [1, -1])
+      for (let k = best; k >= lo && k <= hi && Math.abs(size(k) - s) <= tol + 1e-9; k += d) {
+        const r = edgeRank(k, side),
+          x = Math.abs(size(k) - s);
+        if (r < br || (r === br && x < bd)) {
+          bk = k;
+          br = r;
+          bd = x;
+        }
+      }
+    return bk;
+  }
+  /** يعيد تقسيم [a, b] على دروس بعدد old ([a, b] بترتيب المصحف): المثبتة (pins) بمقاديرها، والباقي بالتساوي،
+      وتبدأ الدروس بأوائل السور والأرباع إن قربت (o.sur وo.rub) في حدود o.W صفحة. إن ضاق المكان صغُرت كلها بنسبة واحدة */
+  function recut(a, b, old, pins, o = {}) {
+    const n = old.length;
+    if (!n) return [];
+    if (b - a + 1 < n) return null;
+    const S = pages(a, b),
+      sz = old.map(([x, y]) => pages(x, y)),
+      P = sz.reduce((t, v, j) => t + (pins[j] ? v : 0), 0),
+      u = old.filter((_, j) => !pins[j]).length;
+    let t,
+      tight = 0.15;
+    if (u && (S - P) / u >= 0.25) t = sz.map((v, j) => (pins[j] ? v : (S - P) / u));
+    else {
+      const f = S / sz.reduce((x, y) => x + y, 0);
+      t = sz.map(v => v * f);
+      tight = 0.3;
+    }
+    const W = o.W != null && +o.W >= 0 ? +o.W : 0.75,
+      C = cands(a, b, { sur: o.sur !== false, rub: o.rub !== false }, true);
+    for (const w of [1, 2, 4]) {
+      const R = cutDP(
+        a,
+        C,
+        t,
+        t.map((x, j) => x - (pins[j] ? tight : W) * w),
+        t.map((x, j) => x + (pins[j] ? tight : W) * w),
+        1e5
+      );
+      if (R) return R;
+    }
+    return cutDP(a, cands(a, b, {}, true), t, null, null, 0) || cutLen(a, b, n);
+  }
+  /** يحرّك حدّ الدرس m من دروس متصلة M ([a, b] بترتيب المصحف) إلى e: side right نهايته، وleft بدايته.
+      rule: none الدرس وحده، next الدرس المجاور في تلك الجهة، after كل الدروس في تلك الجهة (والمثبتة pins بمقاديرها).
+      يعيد {M} أو {error: empty (لا يبقى من الدرس آية)، next (لا يبقى من المجاور آية)، after (لا تتسع الدروس بعده)} */
+  function shift(M, m, side, e, o = {}) {
+    const R = M.map(x => x.slice()),
+      n = R.length,
+      pins = o.pins || [],
+      right = side === 'right',
+      rule = (right ? m === n - 1 : m === 0) ? 'none' : o.rule || 'next';
+    if (right ? e < R[m][0] : e > R[m][1]) return { error: 'empty' };
+    R[m][right ? 1 : 0] = e;
+    if (rule === 'none') return { M: R };
+    if (rule === 'next') {
+      const j = right ? m + 1 : m - 1;
+      if (right ? e + 1 > R[j][1] : e - 1 < R[j][0]) return { error: 'next' };
+      R[j][right ? 0 : 1] = right ? e + 1 : e - 1;
+      return { M: R };
+    }
+    const from = right ? m + 1 : 0,
+      to = right ? n : m,
+      sub = right
+        ? recut(e + 1, R[n - 1][1], R.slice(from, to), pins.slice(from, to), o)
+        : recut(R[0][0], e - 1, R.slice(from, to), pins.slice(from, to), o);
+    if (!sub) return { error: 'after' };
+    sub.forEach((x, j) => (R[from + j] = x));
+    return { M: R };
+  }
+  /** أقرب حدود طبيعية لحدّ الدرس [a, b] (side right نهايته، وleft بدايته) في حدود [lo, hi]:
+      grow يكبر به الدرس وshrink يصغر، كل منهما {e, d, kind: surah أو rub, s} أو null.
+      آخر سورة (أو أولها) على بعد R صفحة على الأكثر، وإلا آخر ربع (أو أوله) على بعد 0.6R */
+  function nearEnds(a, b, side, lo, hi, R) {
+    const right = side === 'right',
+      cur = right ? b : a,
+      out = { grow: null, shrink: null },
+      surE = s => (s < 114 ? SS[s] - 1 : N - 1);
+    const take = (e, kind, lim) => {
+      if (e < lo || e > hi || e === cur) return null;
+      if (right ? e < a : e > b) return null;
+      const d = right
+        ? e > cur
+          ? pages(cur + 1, e)
+          : pages(e + 1, cur)
+        : e < cur
+          ? pages(e, cur - 1)
+          : pages(cur, e - 1);
+      return d <= lim + 1e-9 ? { e, d, kind, s: surahOf(e) } : null;
+    };
+    const first = (gen, kind, lim) => {
+      for (const e of gen) {
+        if (e < lo || e > hi) return null;
+        const x = take(e, kind, lim);
+        if (x) return x;
+        if (Math.abs(pages(Math.min(e, cur), Math.max(e, cur))) > lim + 1) return null;
+      }
+      return null;
+    };
+    /* المواضع الطبيعية من الحدّ إلى الخارج (يكبر الدرس) وإلى الداخل (يصغر) */
+    const up = function* (arr, f) {
+      for (let i = bs(arr, cur); i < arr.length; i++) {
+        const e = f(i);
+        if (e > cur) yield e;
+      }
+    };
+    const down = function* (arr, f) {
+      for (let i = bs(arr, cur); i >= 0; i--) {
+        const e = f(i);
+        if (e < cur) yield e;
+      }
+    };
+    const surR = i => surE(i + 1),
+      rubR = i => (i + 1 < RB.length ? RB[i + 1] - 1 : N - 1),
+      surL = i => SS[i],
+      rubL = i => RB[i];
+    const pick = (g1, g2) => first(g1, 'surah', R) || first(g2, 'rub', 0.6 * R);
+    if (right) {
+      out.grow = pick(up(SS, surR), up(RB, rubR));
+      out.shrink = pick(down(SS, surR), down(RB, rubR));
+    } else {
+      out.grow = pick(down(SS, surL), down(RB, rubL));
+      out.shrink = pick(up(SS, surL), up(RB, rubL));
+    }
+    return out;
+  }
+  /** اقتراحات للدروس المتصلة M ([a, b] بترتيب المصحف): حدّ بين درسين لو انتقل قليلًا بدأ الدرس الذي بعده بأول سورة،
+      أو بأول ربع إن لم تقرب سورة. يعيد [{m, k, e, d, kind, s, why}] بالأهم أولًا: m الأول من الدرسين، وk بداية الثاني الآن،
+      وe نهاية الأول بعد الاقتراح، وd ما يزيده الأول (بالسالب ما ينقصه)، وwhy: tail بقية قصيرة من سورة، head أول قليل منها،
+      inside داخل السورة، page أول صفحة، rub أول ربع */
+  function advice(M, pins = []) {
+    const n = M.length,
+      out = [];
+    if (n < 2) return out;
+    const avg = M.reduce((t, [x, y]) => t + pages(x, y), 0) / n,
+      R = Math.min(2, Math.max(0.5, 0.3 * avg)),
+      W0 = { tail: 4, head: 3.5, inside: 3, page: 2, rub: 1 };
+    for (let m = 0; m < n - 1; m++) {
+      if (pins[m] && pins[m + 1]) continue;
+      const k = M[m + 1][0],
+        sk = startKind(k);
+      if (sk === 2) continue;
+      const s = surahOf(k),
+        s0 = SS[s - 1],
+        s1 = s < 114 ? SS[s] - 1 : N - 1,
+        tail = pages(k, s1),
+        head = pages(s0, k - 1),
+        why = tail < 1 ? 'tail' : head < 0.5 ? 'head' : sk === 1 ? 'rub' : sk === 0 ? 'page' : 'inside';
+      const opts = [];
+      if (s0 - 1 >= M[m][0]) opts.push({ e: s0 - 1, d: -head, kind: 'surah', s });
+      if (s1 + 1 <= M[m + 1][1]) opts.push({ e: s1, d: tail, kind: 'surah', s: s + 1 });
+      let fix = opts.filter(x => Math.abs(x.d) <= R).sort((x, y) => Math.abs(x.d) - Math.abs(y.d))[0];
+      if (!fix && sk < 1) {
+        const q = bs(RB, k),
+          qs = [];
+        if (RB[q] < k && RB[q] - 1 >= M[m][0])
+          qs.push({ e: RB[q] - 1, d: -pages(RB[q], k - 1), kind: 'rub', s: surahOf(RB[q]) });
+        if (q + 1 < RB.length && RB[q + 1] <= M[m + 1][1])
+          qs.push({ e: RB[q + 1] - 1, d: pages(k, RB[q + 1] - 1), kind: 'rub', s: surahOf(RB[q + 1]) });
+        fix = qs.filter(x => Math.abs(x.d) <= 0.6 * R).sort((x, y) => Math.abs(x.d) - Math.abs(y.d))[0];
+      }
+      if (fix) out.push({ m, k, why, ...fix, score: W0[why] - Math.abs(fix.d) / R });
+    }
+    return out.sort((x, y) => y.score - x.score);
+  }
   /* ---------- الفحص: أخطاء المواضع والفجوات والتداخل ---------- */
   function validate(rows, o = {}) {
     const out = [];
@@ -874,6 +1182,12 @@ const PlanCore = (() => {
     split,
     amounts,
     startKind,
+    endKind,
+    edgeAt,
+    recut,
+    shift,
+    nearEnds,
+    advice,
     unitsOf,
     byAmount,
     cutLen,
