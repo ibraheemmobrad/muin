@@ -2262,6 +2262,11 @@
   function rowSum() {
     const C = PlanDraw.cells(plan);
     $('rowSum').textContent = rowText(ri, C);
+    const r = plan.rows[ri];
+    $('rowLoc').textContent =
+      r && !r.head && !r.k && r.a != null && r.b != null && r.b >= r.a
+        ? 'موضع الدرس في المصحف: ' + PlanCore.locTxt(r.a, r.b) + '.'
+        : '';
   }
   function rowUI() {
     if (!current()) {

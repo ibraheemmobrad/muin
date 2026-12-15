@@ -371,7 +371,7 @@
 </section>
 
 <section class="screen" id="p-row" data-title="الصف" data-tab="plans" hidden>
- <div class="card"><h2 id="p-rowTitle"></h2><p class="hint" id="p-rowSum"></p>
+ <div class="card"><h2 id="p-rowTitle"></h2><p class="hint" id="p-rowSum"></p><p class="hint" id="p-rowLoc"></p>
   <div id="p-rowFields"></div></div>
  <div class="card"><div class="grid2"><button type="button" class="tonal" id="p-rowPrev">الصف السابق</button><button type="button" class="tonal" id="p-rowNext">الصف التالي</button></div>
   <div class="grid2"><button type="button" class="alt" id="p-rowUp">انقله لأعلى</button><button type="button" class="alt" id="p-rowDown">انقله لأسفل</button></div>
@@ -455,8 +455,8 @@
   <p class="hint" id="p-sWHint">ليبدأ الدرس من أول سورة أو أول ربع. والدرس الذي فيه زيادة يبقى أكبر من الذي ليس فيه. وإن بدأ الدرس من أول صفحة فقد يلزمه أكثر من هذا حتى صفحة، لأن الصفحة لا تُقسم، ويخبرك الملخص بذلك. ولتبقى المقادير كما هي تمامًا: اكتب ٠ واختر «أي آية».</p>
   <fieldset class="opts two"><legend>وإلا يبدأ الدرس من</legend><label class="opt"><input type="radio" name="pfall" value="page" checked> أول صفحة</label><label class="opt"><input type="radio" name="pfall" value="ayah"> أي آية</label></fieldset></div>
  <div class="card" id="p-gAmount" hidden><div class="grid2"><div><label for="p-aN">المقدار لكل درس</label><input type="text" id="p-aN" value="1" inputmode="decimal" aria-describedby="p-aHint"></div>
-  <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="line">سطر (تقديري)</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
-  <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة. والأسطر تقديرية: تُحسب من طول الآيات في مصحف الخمسة عشر سطرًا.</p>
+  <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="line">سطر</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
+  <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة و٠٫٢٥ لربعها. والأسطر من تخطيط مصحف المدينة (١٥ سطرًا في الصفحة)، والآية التي تبدأ وسط السطر تُحسب كسرًا منه.</p>
   <div id="p-aStartBox"><h3 id="p-aStartH">بداية الدرس</h3>
   <label class="opt"><input type="checkbox" id="p-aSur" checked> من أول السورة إن قربت</label>
   <label class="opt"><input type="checkbox" id="p-aRub" checked> من أول الربع إن قرب</label>
@@ -475,7 +475,7 @@
   <label for="p-cbNear">المراجعة القريبة: آخر كم درس</label><input type="text" id="p-cbNear" inputmode="numeric" autocomplete="off" aria-describedby="p-cbNearHint">
   <p class="hint" id="p-cbNearHint">يراجع الطالب كل يوم ما حفظه في آخر هذا العدد من الدروس. اكتب ٠ بلا مراجعة قريبة.</p>
   <div class="grid2"><div><label for="p-cbFar">المراجعة البعيدة: المقدار كل يوم</label><input type="text" id="p-cbFar" inputmode="decimal" autocomplete="off" aria-describedby="p-cbFarHint"></div>
-  <div><label for="p-cbFarU">الوحدة</label><select id="p-cbFarU"><option value="page">صفحة</option><option value="line">سطر (تقديري)</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
+  <div><label for="p-cbFarU">الوحدة</label><select id="p-cbFarU"><option value="page">صفحة</option><option value="line">سطر</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
   <p class="hint" id="p-cbFarHint">يمشي هذا المقدار كل يوم على ما حفظه الطالب قبل الدروس القريبة، بترتيب المصحف، ومن آخره إن اخترت في «يبدأ الطالب» أن يبدأ من آخر المقرر، ثم يعود إلى أوله. واكتب ٠ بلا مراجعة بعيدة. والجزء ٢٠ صفحة.</p>
   <label for="p-cbBase">المحفوظ قبل الخطة (اختياري)</label><input type="text" id="p-cbBase" autocomplete="off" aria-describedby="p-cbBaseHint">
   <p class="hint" id="p-cbBaseHint">يدخل في المراجعة البعيدة من أول يوم. مثل: الجزء ٣٠، أو الأجزاء ٢٨ إلى ٣٠.</p></div>
