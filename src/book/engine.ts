@@ -3,7 +3,7 @@
 // العنوان لا يبقى وحده في آخر الصفحة، والجدول يتكرر صف عناوينه، والبيت لا يُقطع، والآيات لا تُقطع إلا عند نهاية آية.
 // الإطار والخلفية والشارة من هويات المستويات في الخطط (PlanDraw)، فيأخذ كتاب المستوى هوية خطته إن شاء المعلّم.
 import * as M from './model';
-import type { Book, Sec } from './model';
+import type { Book, Lesson, Sec } from './model';
 
 export const SIZES = { a4: [2100, 2970], a5: [1480, 2100] } as const;
 /** عُشر مليمتر لكل نقطة طباعة */
@@ -106,25 +106,37 @@ interface Ln {
   words: string[];
   w: number;
   last: boolean;
+  /** كلمات ملوّنة (الكلمات المشروحة في الآيات) ولونها */
+  hi?: boolean[];
+  hc?: string;
 }
 function wrap(font: string, text: string, maxW: number): Ln[] {
-  const sp = tw(font, ' '),
+  return wrapWords(font, text.split(/\s+/).filter(Boolean), maxW);
+}
+/** توزيع كلمات على أسطر، مع ألوانها إن كانت، وبقياس خاص إن أُعطي (الفراغات في الأسئلة) */
+function wrapWords(font: string, words: string[], maxW: number, hi?: boolean[], meas?: (w: string) => number): Ln[] {
+  const m = meas || ((w: string) => tw(font, w)),
+    sp = tw(font, ' '),
     out: Ln[] = [];
   let cur: string[] = [],
+    ch: boolean[] = [],
     cw = 0;
-  for (const wd of text.split(/\s+/).filter(Boolean)) {
-    const ww = tw(font, wd),
+  const push = (last: boolean) => out.push(hi ? { words: cur, w: cw, last, hi: ch } : { words: cur, w: cw, last });
+  words.forEach((wd, i) => {
+    const ww = m(wd),
       nw = cur.length ? cw + sp + ww : ww;
     if (cur.length && nw > maxW) {
-      out.push({ words: cur, w: cw, last: false });
+      push(false);
       cur = [wd];
+      ch = [!!(hi && hi[i])];
       cw = ww;
     } else {
       cur.push(wd);
+      ch.push(!!(hi && hi[i]));
       cw = nw;
     }
-  }
-  if (cur.length) out.push({ words: cur, w: cw, last: true });
+  });
+  if (cur.length) push(true);
   return out;
 }
 type Al = 'right' | 'center' | 'left';
@@ -140,6 +152,23 @@ function line(
   al: Al = 'right'
 ) {
   c.font = font;
+  if (ln.hi && ln.hi.some(Boolean)) {
+    const ws = ln.words.map(w => tw(font, w)),
+      nat = ws.reduce((a, v) => a + v, 0),
+      full = just && !ln.last && ln.words.length > 1 && ln.w >= maxW * 0.62,
+      gap = full ? (maxW - nat) / (ln.words.length - 1) : tw(font, ' '),
+      lw = nat + gap * (ln.words.length - 1),
+      base = c.fillStyle;
+    let x = al === 'right' ? xR : al === 'center' ? xR - (maxW - lw) / 2 : xR - maxW + lw;
+    c.textAlign = 'right';
+    ln.words.forEach((w, i) => {
+      c.fillStyle = ln.hi![i] && ln.hc ? ln.hc : base;
+      c.fillText(w, x, y);
+      x -= ws[i] + gap;
+    });
+    c.fillStyle = base;
+    return;
+  }
   const latin = ln.words.some(w => /[A-Za-z]/.test(w));
   if (!just || ln.last || ln.words.length < 2 || latin || ln.w < maxW * 0.62) {
     c.textAlign = al;
@@ -217,6 +246,8 @@ interface Row {
   /** يجوز القطع بعده */
   brk: boolean;
   d: Draw;
+  /** للوصف: «q» أول سؤال، و«frame» إطار الرسم */
+  tag?: string;
 }
 interface Frag {
   rows: Row[];
@@ -248,6 +279,8 @@ interface Item {
   /** إطار القطعة (مربع، رأس جدول…): يُرسم قبل صفوفها */
   frame?: (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, f: Frag) => void;
   top?: (first: boolean) => number;
+  /** الآيات: عدد الكلمات المشروحة الملوّنة فيها */
+  marked?: number;
 }
 /** القطع العام: أكبر عدد من الصفوف يتسع، وينتهي حيث يجوز القطع */
 function rowTake(rows: Row[], top: (first: boolean) => number, bot: number) {
@@ -285,6 +318,47 @@ interface Ctx {
   lesson: number;
   unit: number;
   lid: string;
+  /** الكلمات المشروحة في الدرس، وما وُجد منها في آياته */
+  mean?: Mean;
+}
+interface Mean {
+  e: { raw: string; sk: string[] }[];
+  found: Set<number>;
+  any: boolean;
+}
+function meanOf(l: Lesson): Mean | undefined {
+  const e = M.meanings(l)
+    .map(raw => ({ raw, sk: raw.split(/\s+/).map(M.skel).filter(Boolean) }))
+    .filter(x => x.sk.length);
+  return e.length ? { e, found: new Set(), any: false } : undefined;
+}
+/** لون الكلمات المشروحة: لون الهوية، أغمق إن لم يُقرأ على خلفية الآيات */
+function hiColor(T: Tk) {
+  const bg = PlanDraw.mix(T.card, '#ffffff', 0.5);
+  let c = T.main;
+  for (let i = 0; i < 8 && PlanDraw.cr(c, bg) < 4.5; i++) c = PlanDraw.mix(c, '#000000', 0.25);
+  return c;
+}
+/** صور الكتاب: تُفتح قبل الترتيب، فيرسمها الرسم دون انتظار */
+const IMG = new Map<string, HTMLImageElement>();
+async function loadImgs(b: Book) {
+  const want = new Set<string>();
+  for (const l of M.lessonsOf(b)) for (const s of l.secs) if (s.k === 'image' && s.img) want.add(s.img);
+  for (const k of [...IMG.keys()]) if (!want.has(k)) IMG.delete(k);
+  await Promise.all(
+    [...want]
+      .filter(u => !IMG.has(u))
+      .map(async u => {
+        const im = new Image();
+        im.src = u;
+        try {
+          await im.decode();
+          IMG.set(u, im);
+        } catch {
+          /* صورة لا تُفتح: يُنبَّه إليها في الفحص */
+        }
+      })
+  );
 }
 export interface Prob {
   lvl: 'err' | 'warn' | 'info';
@@ -433,7 +507,7 @@ function build(x: Ctx, s: Sec): Item[] {
     return out;
   }
   if (s.k === 'break') return [{ kind: 'break', label: kl, ...base, brk: true, gap: 0, take: () => null }];
-  if (!M.filled(s)) return out;
+  if (!M.filled(s) && !s.keepEmpty) return out;
   const lab = s.title.trim() && s.k !== 'box' && s.k !== 'head' && s.k !== 'rule' ? [label(x, s.title.trim())] : [];
   const bodyFont = F('400', body, bf),
     lh = body * 1.78;
@@ -472,8 +546,24 @@ function build(x: Ctx, s: Sec): Item[] {
       const title = s.title.trim() || M.BOX[s.style || 'fayda'],
         color = s.style === 'fayda' || s.style === 'tarif' ? T.acc : T.main,
         pad = body * 0.75,
-        rows = textRows(x, s.t || '', { font: bodyFont, sz: body, lh, color: T.ink, w: G.w - 2 * pad }),
-        bx = boxed(x, title, color, rows);
+        src = (s.src || '').trim(),
+        rows = textRows(x, s.t || '', { font: bodyFont, sz: body, lh, color: T.ink, w: G.w - 2 * pad });
+      /* المصدر في آخر المربع، ولا ينفصل عن آخر سطر قبله */
+      if (src && rows.length) {
+        rows[rows.length - 1].brk = false;
+        rows.push(
+          ...textRows(x, 'المصدر: ' + src, {
+            font: F('400', body * 0.9, bf),
+            sz: body * 0.9,
+            lh: body * 1.6,
+            color: PlanDraw.mix(T.ink, T.card, 0.2),
+            w: G.w - 2 * pad,
+            al: 'left',
+            just: false
+          })
+        );
+      }
+      const bx = boxed(x, title, color, rows);
       rows.forEach(r => {
         const d = r.d;
         r.d = (c, X, y, w) => d(c, X + pad, y, w - 2 * pad);
@@ -620,7 +710,7 @@ function build(x: Ctx, s: Sec): Item[] {
       const all = (s.rows || []).map(r => r.map(c => c.trim())),
         hasHead = !!s.head && all.length > 1,
         head = hasHead ? all[0] : null,
-        data = (hasHead ? all.slice(1) : all).filter(r => r.some(Boolean)),
+        data = (hasHead ? all.slice(1) : all).filter(r => !!s.keepEmpty || r.some(Boolean)),
         cols = all[0] ? all[0].length : 1,
         pad = body * 0.45,
         hf = F(PlanDraw.bw(bf), body * 0.98, bf);
@@ -636,12 +726,12 @@ function build(x: Ctx, s: Sec): Item[] {
           2 * pad
       );
       const sum = want.reduce((a, v) => a + v, 0),
-        cw = want.map(v => (v / sum) * G.w);
+        cw = s.keepEmpty ? want.map(() => G.w / cols) : want.map(v => (v / sum) * G.w);
       const cellLines = (r: string[], font: string) => r.map((t, j) => wrap(font, t, cw[j] - 2 * pad));
       const rowOf = (r: string[], font: string, isHead: boolean, zi: number): Row => {
         const L = cellLines(r, font),
           n = Math.max(1, ...L.map(l => l.length)),
-          h = n * body * 1.6 + pad * 1.2;
+          h = Math.max(n * body * 1.6 + pad * 1.2, !isHead && s.keepEmpty ? body * 2.6 : 0);
         return {
           h,
           brk: true,
@@ -682,7 +772,268 @@ function build(x: Ctx, s: Sec): Item[] {
         c.lineWidth = body * 0.08;
         c.strokeRect(X, y, w, h);
       };
-      out.push(...lab, { kind: 'table', label: s.title || kl, ...base, gap, frame, top, take: rowTake(rows, top, 0) });
+      out.push(...lab, {
+        kind: s.keepEmpty ? 'track' : 'table',
+        label: s.title || kl,
+        ...base,
+        gap,
+        frame,
+        top,
+        take: rowTake(rows, top, 0)
+      });
+      break;
+    }
+    case 'quiz': {
+      const items = M.quizItems(s.t || ''),
+        tf = s.style === 'tf',
+        nl = tf ? 0 : (s.cnt ?? 2),
+        BL = '⁣',
+        sp = tw(bodyFont, ' '),
+        meas = (w: string) => (w === BL ? body * 5 : tw(bodyFont, w)),
+        numF = F(PlanDraw.tw(T.tf), body, T.tf),
+        numW = s.num !== false ? tw(numF, AR(items.length) + '.') + body * 0.5 : 0,
+        brW = tf ? body * 3.2 : 0,
+        ind = numW + brW,
+        rows: Row[] = [];
+      /* كلمات السؤال، والفراغ خط نقاط يُكتب عليه */
+      const say = (c: CanvasRenderingContext2D, ln: Ln, xR: number, y: number) => {
+        let xx = xR;
+        c.font = bodyFont;
+        c.textAlign = 'right';
+        c.textBaseline = 'middle';
+        for (const w of ln.words) {
+          const ww = meas(w);
+          if (w === BL) {
+            c.save();
+            c.strokeStyle = T.ink;
+            c.lineWidth = body * 0.07;
+            c.setLineDash([body * 0.12, body * 0.2]);
+            c.beginPath();
+            c.moveTo(xx - ww, y + body * 0.45);
+            c.lineTo(xx, y + body * 0.45);
+            c.stroke();
+            c.restore();
+          } else {
+            c.fillStyle = T.ink;
+            c.fillText(w, xx, y);
+          }
+          xx -= ww + sp;
+        }
+      };
+      items.forEach((it, qi) => {
+        const words = it.q
+            .replace(M.BLANK_RE, ' ' + BL + ' ')
+            .split(/\s+/)
+            .filter(Boolean),
+          lines = wrapWords(bodyFont, words.length ? words : [' '], G.w - ind, undefined, meas),
+          blk: Row[] = [];
+        lines.forEach((ln, li) =>
+          blk.push({
+            h: lh,
+            brk: false,
+            tag: li === 0 ? 'q' : undefined,
+            d: (c, X, y, w) => {
+              const yc = y + lh * 0.52;
+              if (li === 0) {
+                c.textBaseline = 'middle';
+                if (numW) {
+                  c.fillStyle = T.main;
+                  c.font = numF;
+                  c.textAlign = 'right';
+                  c.fillText(AR(qi + 1) + '.', X + w, yc);
+                }
+                if (tf) {
+                  const xr = X + w - numW - body * 0.2;
+                  c.strokeStyle = T.main;
+                  c.lineWidth = body * 0.08;
+                  rr(c, xr - body * 2.6, yc - body * 0.75, body * 2.6, body * 1.5, body * 0.5);
+                  c.stroke();
+                }
+              }
+              say(c, ln, X + w - ind, yc);
+            }
+          })
+        );
+        /* الاختيارات: دائرة قبل كل اختيار، تتوالى في السطر، وتنتقل إلى سطر بعده إن ضاق */
+        if (it.ch.length) {
+          const r = body * 0.32,
+            cws = it.ch.map(ch => r * 2 + body * 0.5 + tw(bodyFont, ch)),
+            ls: number[][] = [];
+          let cur: number[] = [],
+            used = 0;
+          cws.forEach((cw0, j) => {
+            const need = cur.length ? used + body * 1.6 + cw0 : cw0;
+            if (cur.length && need > G.w - ind) {
+              ls.push(cur);
+              cur = [j];
+              used = cw0;
+            } else {
+              cur.push(j);
+              used = need;
+            }
+          });
+          if (cur.length) ls.push(cur);
+          ls.forEach(js =>
+            blk.push({
+              h: lh,
+              brk: false,
+              d: (c, X, y, w) => {
+                const yc = y + lh * 0.52;
+                let xx = X + w - ind;
+                for (const j of js) {
+                  c.strokeStyle = T.main;
+                  c.lineWidth = body * 0.08;
+                  c.beginPath();
+                  c.arc(xx - r, yc, r, 0, 7);
+                  c.stroke();
+                  c.fillStyle = T.ink;
+                  c.font = bodyFont;
+                  c.textAlign = 'right';
+                  c.textBaseline = 'middle';
+                  c.fillText(it.ch[j], xx - r * 2 - body * 0.5, yc, G.w);
+                  xx -= cws[j] + body * 1.6;
+                }
+              }
+            })
+          );
+        } else
+          for (let k = 0; k < nl; k++)
+            blk.push({
+              h: body * 2.1,
+              brk: false,
+              d: (c, X, y, w) => {
+                c.strokeStyle = T.line;
+                c.lineWidth = body * 0.06;
+                c.beginPath();
+                c.moveTo(X, y + body * 1.75);
+                c.lineTo(X + w - ind, y + body * 1.75);
+                c.stroke();
+              }
+            });
+        /* السؤال مع اختياراته وأسطر إجابته لا ينقسم بين صفحتين */
+        blk[blk.length - 1].brk = true;
+        if (qi < items.length - 1) blk[blk.length - 1].h += body * 0.55;
+        rows.push(...blk);
+      });
+      if (!rows.length) break;
+      out.push(...lab, { kind: 'quiz', label: s.title || kl, ...base, gap, take: rowTake(rows, () => 0, 0) });
+      break;
+    }
+    case 'track': {
+      const all = (s.t || '')
+          .split('\n')
+          .map(v => v.trim())
+          .filter(Boolean),
+        cols = all.slice(0, 8);
+      if (!cols.length) break;
+      if (all.length > 8)
+        prob('warn', 'الدرس ' + AR(x.lesson + 1) + ': في جدول المتابعة أكثر من ٨ أعمدة، فظهرت الثمانية الأولى.');
+      out.push(
+        ...build(x, {
+          ...s,
+          k: 'table',
+          head: true,
+          keepEmpty: true,
+          rows: [cols, ...Array.from({ length: s.cnt ?? 5 }, () => cols.map(() => ''))]
+        })
+      );
+      break;
+    }
+    case 'space': {
+      const n = s.cnt ?? 6,
+        rl = body * 2.1,
+        rows: Row[] = [];
+      if (s.style === 'frame') {
+        const maxH = (G.y1 - G.y0) * 0.9 - (lab.length ? body * 2 : 0);
+        let h = n * rl;
+        if (h > maxH) {
+          h = maxH;
+          prob('info', 'الدرس ' + AR(x.lesson + 1) + ': إطار الرسم أطول من صفحة، فصار بطول الصفحة.');
+        }
+        rows.push({
+          h,
+          brk: true,
+          tag: 'frame',
+          d: (c, X, y, w) => {
+            c.save();
+            c.setLineDash([body * 0.55, body * 0.3]);
+            c.strokeStyle = T.main;
+            c.lineWidth = body * 0.1;
+            rr(c, X + body * 0.1, y + body * 0.1, w - body * 0.2, h - body * 0.2, body * 0.6);
+            c.stroke();
+            c.restore();
+          }
+        });
+      } else
+        for (let i = 0; i < n; i++)
+          rows.push({
+            h: rl,
+            brk: true,
+            d: (c, X, y, w) => {
+              c.strokeStyle = T.line;
+              c.lineWidth = body * 0.06;
+              c.beginPath();
+              c.moveTo(X, y + rl - body * 0.35);
+              c.lineTo(X + w, y + rl - body * 0.35);
+              c.stroke();
+            }
+          });
+      out.push(...lab, { kind: 'space', label: s.title || kl, ...base, gap, take: rowTake(rows, () => 0, 0) });
+      break;
+    }
+    case 'image': {
+      const im = IMG.get(s.img || ''),
+        alt = (s.alt || '').trim(),
+        L = 'الدرس ' + AR(x.lesson + 1) + ': ';
+      if (!im) prob('err', L + 'تعذّر فتح الصورة' + (alt ? ' «' + alt + '»' : '') + '. اخترها مرة أخرى.');
+      if (!alt) prob('warn', L + 'صورة بلا وصف. اكتب وصفها ليُقرأ لك في وصف الصفحة.');
+      const fr = s.w === 'half' ? 0.5 : s.w === 'third' ? 1 / 3 : 1,
+        iw = s.iw || (im && im.naturalWidth) || 4,
+        ih = s.ih || (im && im.naturalHeight) || 3,
+        maxH = (G.y1 - G.y0) * 0.72;
+      let w = G.w * fr,
+        h = (w * ih) / iw;
+      if (h > maxH) {
+        h = maxH;
+        w = (h * iw) / ih;
+      }
+      const cap = (s.t || '').trim()
+          ? textRows(x, (s.t || '').trim(), {
+              font: F('400', body * 0.92, bf),
+              sz: body * 0.92,
+              lh: body * 1.6,
+              color: T.ink,
+              w: G.w,
+              al: 'center',
+              just: false
+            })
+          : [],
+        rows: Row[] = [
+          {
+            h: h + (cap.length ? body * 0.35 : 0),
+            brk: !cap.length,
+            tag: 'img',
+            d: (c, X, y, wd) => {
+              const xx = X + (wd - w) / 2,
+                r = body * 0.35;
+              c.save();
+              rr(c, xx, y, w, h, r);
+              c.clip();
+              if (im) c.drawImage(im, xx, y, w, h);
+              else {
+                c.fillStyle = T.card;
+                c.fillRect(xx, y, w, h);
+              }
+              c.restore();
+              c.strokeStyle = T.main;
+              c.lineWidth = body * 0.08;
+              rr(c, xx, y, w, h, r);
+              c.stroke();
+            }
+          },
+          ...cap
+        ];
+      out.push(...lab, { kind: 'image', label: alt, ...base, gap, take: rowTake(rows, () => 0, 0) });
       break;
     }
     case 'rule': {
@@ -764,13 +1115,13 @@ function quran(x: Ctx, s: Sec, gap: number): Item {
   }
   a = Math.min(a, cnt);
   const items = Q.get(s.s!, a, b) as Array<{ a: number; u: string }>,
-    ays = items.map(it => ({
-      a: it.a,
-      words: it.u
+    ays = items.map(it => {
+      const words = it.u
         .split(/\s+/)
         .filter(Boolean)
-        .concat(s.num !== false ? ['۝' + AR(it.a)] : [])
-    })),
+        .concat(s.num !== false ? ['۝' + AR(it.a)] : []);
+      return { a: it.a, words, hi: words.map(() => false) };
+    }),
     qsz = body * 1.5,
     font = F('400', qsz, QF),
     qlh = qsz * 2.15,
@@ -779,7 +1130,29 @@ function quran(x: Ctx, s: Sec, gap: number): Item {
     basm = a === 1 && s.s !== 1 && s.s !== 9,
     color = T.main,
     title = 'سورة ' + sName;
-  const bx = boxed(x, title, color, [], { fill: PlanDraw.mix(T.card, '#ffffff', 0.5) });
+  const bx = boxed(x, title, color, [], { fill: PlanDraw.mix(T.card, '#ffffff', 0.5) }),
+    hc = hiColor(T);
+  /* الكلمات المشروحة في جدول الدرس تُلوَّن حيث وقعت في الآيات */
+  let marked = 0;
+  const mean = x.mean;
+  if (s.mark !== false && mean) {
+    mean.any = true;
+    const flat: { i: number; j: number; k: string }[] = [];
+    ays.forEach((ay, i) => ay.words.forEach((w, j) => !w.startsWith('۝') && flat.push({ i, j, k: M.skel(w) })));
+    mean.e.forEach((e, ei) => {
+      for (let p = 0; p + e.sk.length <= flat.length; p++) {
+        if (!e.sk.every((t, q) => M.skelMatch(flat[p + q].k, t, q === 0))) continue;
+        mean.found.add(ei);
+        for (let q = 0; q < e.sk.length; q++) {
+          const f = flat[p + q];
+          if (!ays[f.i].hi[f.j]) {
+            ays[f.i].hi[f.j] = true;
+            marked++;
+          }
+        }
+      }
+    });
+  }
   const basmRow: Row | null = basm
     ? {
         h: qlh * 1.05,
@@ -795,9 +1168,14 @@ function quran(x: Ctx, s: Sec, gap: number): Item {
     : null;
   /** أسطر الآيات من الموضع st إلى نهاية الآية e */
   const linesOf = (st: QS, e: number): Row[] => {
-    const words: string[] = [];
-    for (let i = st.p; i <= e; i++) words.push(...(i === st.p ? ays[i].words.slice(st.w) : ays[i].words));
-    const lines = wrap(font, words.join(' '), iw);
+    const words: string[] = [],
+      hs: boolean[] = [];
+    for (let i = st.p; i <= e; i++) {
+      const k0 = i === st.p ? st.w : 0;
+      words.push(...ays[i].words.slice(k0));
+      hs.push(...ays[i].hi.slice(k0));
+    }
+    const lines = wrapWords(font, words, iw, marked ? hs : undefined).map(l => (l.hi ? { ...l, hc } : l));
     return lines.map(ln => ({
       h: qlh,
       brk: true,
@@ -866,7 +1244,8 @@ function quran(x: Ctx, s: Sec, gap: number): Item {
     gap,
     frame: bx.frame,
     top: bx.top,
-    take
+    take,
+    marked
   };
 }
 
@@ -1341,7 +1720,7 @@ export interface Lay {
 export async function layout(b: Book): Promise<Lay> {
   const quranUsed = M.lessonsOf(b).some(l => l.secs.some(s => s.k === 'quran' && M.filled(s)));
   if (quranUsed) await Q.load();
-  await ensureFonts(b);
+  await Promise.all([ensureFonts(b), loadImgs(b)]);
   const G = geo(b),
     probs: Prob[] = [],
     pages: Page[] = [],
@@ -1432,7 +1811,7 @@ export async function layout(b: Book): Promise<Lay> {
     const showUnit = b.unitsOn && !!u.t.trim();
     u.lessons.forEach((l, li) => {
       const T = b.look.color === 'lesson' ? lookOf(b, n) : Tu,
-        x: Ctx = { b, G, T, probs, lesson: n, unit: ui, lid: l.id },
+        x: Ctx = { b, G, T, probs, lesson: n, unit: ui, lid: l.id, mean: meanOf(l) },
         items: Item[] = [];
       // شريط الوحدة يبدأ صفحة جديدة، فيتبعه رأس الدرس الأول في الصفحة نفسها
       const withUnit = showUnit && li === 0;
@@ -1448,6 +1827,25 @@ export async function layout(b: Book): Promise<Lay> {
       for (const s of l.secs) {
         if (M.isKnown(s.k) && !M.filled(s) && s.k !== 'break') empty++;
         items.push(...build(x, s));
+      }
+      const mn = x.mean;
+      if (mn && mn.any) {
+        const miss = mn.e.filter((_, i) => !mn.found.has(i)).map(e => '«' + e.raw + '»'),
+          k = miss.length;
+        if (k)
+          probs.push({
+            lvl: 'info',
+            msg:
+              'الدرس ' +
+              AR(n + 1) +
+              ': من معاني الكلمات لم أجد في الآيات ' +
+              (k === 1 ? 'كلمة واحدة' : k === 2 ? 'كلمتين' : AR(k) + (k > 10 ? ' كلمة' : ' كلمات')) +
+              ': ' +
+              miss.slice(0, 8).join('، ') +
+              (k > 8 ? '، وغيرها' : '') +
+              '. إن أردت تلوينها فاكتبها في الجدول كما هي في الآيات.',
+            lesson: l.id
+          });
       }
       const p0 = pages.length + 1;
       items.forEach((it, i) => place(it, T, i + 1 < items.length ? G.fs * 1.78 * 2.2 : 0));
@@ -1568,6 +1966,10 @@ const KN: Record<string, string> = {
   dhikr: 'ذكر',
   poem: 'أبيات',
   table: 'جدول',
+  quiz: 'أسئلة',
+  track: 'جدول متابعة',
+  space: 'مساحة للكتابة',
+  image: 'صورة',
   rule: 'فاصل زخرفي',
   toc: 'سطور الفهرس',
   sign: 'اسم المُعِدّ في آخر المقدمة'
@@ -1657,6 +2059,52 @@ export function describePage(lay: Lay, pg: Page): string {
       what =
         (q.f.first ? '' : 'تتمة الأبيات: ') +
         (r === 1 ? 'بيت واحد' : r === 2 ? 'بيتان' : AR(r) + (r > 10 ? ' بيتًا' : ' أبيات'));
+    const sc = q.it.sec,
+      nm = q.it.marked || 0;
+    if (k === 'quran' && q.f.first && nm)
+      what +=
+        '، ملوّن فيها ' +
+        (nm === 1
+          ? 'كلمة مشروحة'
+          : nm === 2
+            ? 'كلمتان مشروحتان'
+            : AR(nm) + (nm > 10 ? ' كلمة مشروحة' : ' كلمات مشروحة'));
+    if (k === 'quiz' && sc) {
+      const nq = q.f.rows.filter(x => x.tag === 'q').length,
+        qs = M.quizItems(sc.t || ''),
+        some = qs.some(x => x.ch.length),
+        every = qs.every(x => x.ch.length),
+        c = sc.cnt ?? 2;
+      what =
+        (q.f.first ? '' : 'تتمة الأسئلة: ') +
+        (nq === 1 ? 'سؤال واحد' : nq === 2 ? 'سؤالان' : AR(nq) + (nq > 10 ? ' سؤالًا' : ' أسئلة')) +
+        (sc.style === 'tf'
+          ? '، أمام كل عبارة قوسان لصح أو خطأ'
+          : (every ? '، كلها باختيارات' : some ? '، منها أسئلة باختيارات' : '') +
+            (!every && c
+              ? '، وتحت كل سؤال ' +
+                (some ? 'بلا اختيارات ' : '') +
+                (c === 1 ? 'سطر' : c === 2 ? 'سطران' : AR(c) + ' أسطر') +
+                ' للإجابة'
+              : ''));
+    }
+    if (k === 'track')
+      what =
+        (q.f.first ? '' : 'تتمة ') +
+        'جدول متابعة فيه ' +
+        (r === 1 ? 'صف واحد فارغ' : r === 2 ? 'صفّان فارغان' : AR(r) + (r > 10 ? ' صفًا فارغًا' : ' صفوف فارغة')) +
+        (sc && q.f.first ? '، أعمدته: ' + (sc.rows ? sc.rows[0] : []).join('، ') : '');
+    if (k === 'space')
+      what =
+        q.f.rows[0] && q.f.rows[0].tag === 'frame'
+          ? 'إطار فارغ للرسم'
+          : (r === 1 ? 'سطر واحد' : r === 2 ? 'سطران' : AR(r) + (r > 10 ? ' سطرًا' : ' أسطر')) + ' للكتابة';
+    if (k === 'image')
+      what =
+        'صورة' +
+        (q.it.label ? ' «' + q.it.label + '»' : ' بلا وصف') +
+        (sc && sc.w && sc.w !== 'full' ? ' ' + M.IMGW[sc.w] : '') +
+        (sc && (sc.t || '').trim() ? '، وتحتها تعليق' : '');
     parts.push(t + what + '، ' + frac(h / H));
     i++;
   }

@@ -151,7 +151,7 @@ await T('3.4 نموذج الدرس: إضافة قسم إليه وتطبيقه ع
  await p.evaluate(async()=>{Books.create('lessons');const b=Books.cur;b.units[0].lessons[0].secs[0].t='نص محفوظ';b.units[0].lessons.push(Books.M.freshLesson(b.tpl));await Books.relayout();App.go('b-tpl')});
  await p.waitForSelector('#b-addSlot');await p.selectOption('#b-addSlotK','list');await hush(p);await p.click('#b-addSlot');await said(p,/^أُضيف «قائمة» إلى نموذج الدرس/);
  await hush(p);await p.click('#b-applyTpl');eq(await said(p,/^طُبّق النموذج/),'طُبّق النموذج على درسين، وأُضيف قسمان. لم يُحذف شيء مما كتبت.');
- const r=await p.evaluate(()=>Books.cur.units[0].lessons.map(l=>l.secs.map(s=>s.k).join()+'|'+l.secs[0].t));eq(r,['para,box,list|نص محفوظ','para,box,list|']);
+ const r=await p.evaluate(()=>Books.cur.units[0].lessons.map(l=>l.secs.map(s=>s.k).join()+'|'+l.secs[0].t));eq(r,['para,box,quiz,list|نص محفوظ','para,box,quiz,list|']);
  await hush(p);await p.click('#b-applyTpl');await said(p,/^كل الدروس على النموذج، فلم يتغير شيء\.$/);noErr(p);await close(p)});
 
 await T('3.5 الشكل: تغيير الهوية والمقاس وحجم الخط يُعلَن مع أثره على عدد الصفحات',async()=>{const p=await page();
@@ -241,6 +241,67 @@ await T('4.6 شاشتا «بيانات الكتاب» و«أول الكتاب»:
  await p.fill('#b-ffields','الاسم\nالجوال');await p.fill('#b-fintro','مقدمة قصيرة');await p.waitForTimeout(900);
  const r=await p.evaluate(()=>({f:Books.cur.front,front:Books.lay.front,d:Books.E.describePage(Books.lay,Books.lay.pages[1])}));eq(r.f.fields,'الاسم\nالجوال');eq(r.front,3,'الغلاف والبيانات والمقدمة');ok(/خانتان بخطوط نقاط تُكتب باليد: الاسم، والجوال\./.test(r.d),r.d);
  noErr(p);await close(p)});
+
+/* ---------- ٥) أنواع أخرى: الأسئلة، والمتابعة، والمساحة، والصورة، والمصدر، والكلمات المشروحة ---------- */
+const FILL_N=`b.front.cover=false;b.front.info=false;const l=b.units[0].lessons[0];l.secs=[];
+const q=M.freshSec('quiz',{title:'أسئلة'});q.t='ما معنى «الصبر»؟\\nأكمل: الصبر ... الإيمان\\nكم ركعة في الفجر؟\\n- ركعتان\\n- ثلاث';l.secs.push(q);
+const tf=M.freshSec('quiz',{style:'tf'});tf.t='الصبر من الإيمان.\\nالفجر أربع ركعات.';l.secs.push(tf);
+l.secs.push(M.freshSec('track',{cnt:3}));l.secs.push(M.freshSec('space',{cnt:4}));l.secs.push(M.freshSec('space',{style:'frame',cnt:40}));
+const bx=M.freshSec('box');bx.t='الصبر ثلاثة أنواع.';bx.src='كتاب للتجربة';l.secs.push(bx);
+const cv=document.createElement('canvas');cv.width=300;cv.height=200;cv.getContext('2d').fillRect(0,0,300,200);
+const im=M.freshSec('image',{w:'half'});Object.assign(im,{img:cv.toDataURL('image/png'),iw:300,ih:200,alt:'مربع أسود',t:'تعليق'});l.secs.push(im);
+const im2=M.freshSec('image');Object.assign(im2,{img:cv.toDataURL('image/png'),iw:300,ih:200});l.secs.push(im2);`;
+await T('5.1 الأسئلة وجدول المتابعة والمساحة والصورة ومصدر المربع: تُرسم داخل الصفحة، وتُوصف، ويُنبَّه إلى ما يلزم',async()=>{const p=await page();await mkBook(p,'blank',FILL_N);
+ const r=await p.evaluate(()=>{const L=Books.lay,E=Books.E,G=L.G,bad=[],txt=[];let imgs=0;
+  for(const pg of L.pages){for(const q of pg.pieces)if(q.y<G.y0-0.5||q.y+q.f.h>G.y1+0.5)bad.push(pg.n+':'+q.it.kind);
+   const c=document.createElement('canvas').getContext('2d'),of=c.fillText,od=c.drawImage;c.fillText=function(t){txt.push(String(t));return of.apply(this,arguments)};
+   c.drawImage=function(im){if(im instanceof HTMLImageElement&&im.src.startsWith('data:image/png'))imgs++;return od.apply(this,arguments)};E.drawPage(c,L,pg,0.05)}
+  return{d:L.pages.map(pg=>E.describePage(L,pg)).join(' '),probs:L.probs.map(x=>x.msg),bad,imgs,src:txt.includes('المصدر: كتاب للتجربة')}});
+ for(const f of ['«أسئلة»: ٣ أسئلة، منها أسئلة باختيارات، وتحت كل سؤال بلا اختيارات سطران للإجابة','سؤالان، أمام كل عبارة قوسان لصح أو خطأ',
+  'جدول متابعة فيه ٣ صفوف فارغة، أعمدته: التاريخ، التسميع، التقدير، توقيع المعلّم','٤ أسطر للكتابة','إطار فارغ للرسم','مربع «فائدة»','صورة «مربع أسود» بنصف عرض الصفحة، وتحتها تعليق','صورة بلا وصف'])ok(r.d.includes(f),'الوصف بلا: '+f+' — '+r.d);
+ ok(r.probs.includes('الدرس ١: إطار الرسم أطول من صفحة، فصار بطول الصفحة.'),r.probs.join(' | '));ok(r.probs.includes('الدرس ١: صورة بلا وصف. اكتب وصفها ليُقرأ لك في وصف الصفحة.'),r.probs.join(' | '));
+ eq(r.bad,[],'خارج الحدود');eq(r.imgs,2,'الصورتان');ok(r.src,'المصدر في المربع');noErr(p);await close(p)});
+
+await T('5.2 الكلمات المشروحة تُلوَّن في الآيات ولو اختلف الرسم، ويُنبَّه إلى ما لم يوجد منها',async()=>{const p=await page();
+ const u=await p.evaluate(()=>{const M=Books.M,s=M.skel,m=M.skelMatch;return [s('يَتَسَآءَلُونَ')===s('يتساءلون'),m(s('وَٱلۡجِبَالَ'),s('الجبال')),m(s('وَٱلۡجِبَالَ'),s('جبال')),s('ٱلصَّلَوٰةَ')===s('الصلاة'),
+  s('ٱلۡمَلَٰٓئِكَةِ')===s('الملائكة'),m(s('بِٱلۡحَقِّ'),s('الحق')),!m(s('قَالَ'),s('ال')),!m(s('عَلِيمٌ'),s('عظيم')),M.meanings({secs:[{k:'table',title:'أحكام',head:true,rows:[['الحكم','مثاله'],['إظهار','من آمن']]}]}).length===0]});
+ eq(u,[true,true,true,true,true,true,true,true,true]);
+ await mkBook(p,'quran',FILL_Q+`b.front.cover=false;b.front.info=false;const m=b.units[0].lessons[0].secs[1];m.t='الكلمة: معناها\\nعمّ: عن أي شيء\\nالنبأ العظيم: الخبر العظيم\\nمهادًا: فراشًا\\nكلمة غائبة: للتجربة';m.rows=M.tableRows(m.t,':');`);
+ const look=()=>p.evaluate(()=>{const L=Books.lay,E=Books.E,S=Books.M.skel,pg=L.pages[L.lessons[0].p0-1],c=document.createElement('canvas').getContext('2d'),of=c.fillText,t=[];
+  c.fillText=function(x){t.push([String(x),String(this.fillStyle)]);return of.apply(this,arguments)};E.drawPage(c,L,pg,0.05);
+  const col=w=>(t.find(([x])=>S(x)===S(w))||[])[1];return{d:E.describePage(L,pg),probs:L.probs.filter(x=>/معاني الكلمات/.test(x.msg)).map(x=>x.msg),hi:col('عم'),plain:col('يتساءلون')}});
+ let r=await look();ok(/ملوّن فيها ٤ كلمات مشروحة/.test(r.d),r.d);ok(r.hi&&r.plain&&r.hi!==r.plain,'لون الكلمة المشروحة '+r.hi+' '+r.plain);
+ eq(r.probs,['الدرس ١: من معاني الكلمات لم أجد في الآيات كلمة واحدة: «كلمة غائبة». إن أردت تلوينها فاكتبها في الجدول كما هي في الآيات.']);
+ await p.evaluate(async()=>{Books.cur.units[0].lessons[0].secs[0].mark=false;await Books.relayout()});r=await look();ok(!/ملوّن/.test(r.d),r.d);eq(r.probs,[]);eq(r.hi,r.plain,'بلا تلوين');
+ noErr(p);await close(p)});
+
+await T('5.3 المحرر: الأسئلة تُفهم وتُقال، والصورة تُختار فتُصغَّر وتُوصف، ومصدر المربع، وتلوين الكلمات',async()=>{const p=await page();
+ await p.evaluate(()=>{Books.create('blank');Books.openLesson(Books.cur.units[0].lessons[0].id)});await p.waitForSelector('#b-addSec');
+ const last=()=>p.evaluate(()=>{const s=Books.cur.units[0].lessons[0].secs;return s[s.length-1].id});
+ await p.selectOption('#b-addSecK','quiz');await hush(p);await p.click('#b-addSec');await said(p,/^أُضيف قسم «أسئلة وتمارين»/);const qid=await last();
+ await p.fill('#b-t-'+qid,'ما معنى الصبر؟\nأكمل: الصبر ... الإيمان\nكم ركعة في الفجر؟\n- ركعتان\n- ثلاث');eq(await p.textContent('#b-qsay-'+qid),'فهمت ٣ أسئلة، منها سؤال باختيارات، وسؤال فيه فراغ.');
+ await hush(p);await p.selectOption('#b-cnt-'+qid,'3');await said(p,/^تحت كل سؤال ٣ أسطر للإجابة\./);
+ await hush(p);await p.selectOption('#b-qstyle-'+qid,'tf');await said(p,/^صح أو خطأ: قوسان أمام كل عبارة\./);ok(!await p.$('#b-cnt-'+qid),'لا أسطر إجابة في صح أو خطأ');
+ await p.selectOption('#b-addSecK','image');await hush(p);await p.click('#b-addSec');await said(p,/^أُضيف قسم «صورة»/);const iid=await last();
+ const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=3000;c.height=2000;const x=c.getContext('2d');x.fillStyle='#2a7';x.fillRect(0,0,3000,2000);return c.toDataURL('image/png').split(',')[1]});
+ await hush(p);await p.setInputFiles('#b-img-'+iid,{name:'شعار الحلقة.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ const m=await said(p,/^أُضيفت الصورة/,30000);ok(/^أُضيفت الصورة: أفقية، وحجمها [٠-٩]+ كيلوبايت\. وصفها الآن اسم ملفها «شعار الحلقة»، فغيّره إن شئت\./.test(m),m);
+ const s=await p.evaluate(id=>Books.cur.units[0].lessons[0].secs.find(x=>x.id===id),iid);eq([s.iw,s.ih,s.alt,s.img.slice(0,15)],[1600,1067,'شعار الحلقة','data:image/jpeg']);
+ ok(/^في القسم صورة أفقية، حجمها [٠-٩]+ كيلوبايت، ووصفها «شعار الحلقة»\.$/.test(await p.textContent('#b-img-'+iid+'-h')),'وصف الصورة في المحرر');
+ await hush(p);await p.selectOption('#b-imgw-'+iid,'half');await said(p,/^الصورة بنصف عرض الصفحة\./);
+ await hush(p);await p.setInputFiles('#b-img-'+iid,{name:'x.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});await said(p,/^هذا الملف ليس صورة/);
+ await p.evaluate(()=>{Books.create('quran');Books.openLesson(Books.cur.units[0].lessons[0].id)});const ids=await p.evaluate(()=>Books.cur.units[0].lessons[0].secs.map(s=>s.id));
+ await p.waitForSelector('#b-src-'+ids[2]);await hush(p);await p.uncheck('#b-mark-'+ids[0]);await said(p,/^لا تلوين للكلمات في الآيات\./);
+ eq(await p.evaluate(()=>Books.cur.units[0].lessons[0].secs[0].mark),false);noErr(p);await close(p)});
+
+await T('5.4 حفظ الأنواع الجديدة: تبقى حقولها بعد الحفظ والفتح، والقيم الخاطئة تُصحَّح',async()=>{const p=await page();
+ const r=await p.evaluate(()=>{const M=Books.M,b=M.fresh('blank'),l=b.units[0].lessons[0];
+  l.secs=[{id:'q1',k:'quiz',title:'',t:'س؟',style:'tf',cnt:5,num:false},{id:'t1',k:'track',title:'',t:'أ\nب',cnt:99},{id:'s1',k:'space',title:'',style:'zzz',cnt:0},
+   {id:'i1',k:'image',title:'',img:'javascript:alert(1)',iw:10,ih:5,alt:'و',w:'huge'},{id:'i2',k:'image',title:'',img:'data:image/png;base64,AAAA',iw:10,ih:5,alt:'و',w:'half',t:'ت'},
+   {id:'b1',k:'box',title:'',t:'ن',style:'note',src:'م'},{id:'r1',k:'quran',title:'',s:78,a:1,b:5,mark:false}];
+  const n=M.normBook(JSON.parse(JSON.stringify(b)),b.id),x=Object.fromEntries(n.units[0].lessons[0].secs.map(s=>[s.id,s]));
+  return [x.q1.style,x.q1.cnt,x.q1.num,x.t1.cnt,x.t1.t,x.s1.style,x.s1.cnt,x.i1.img,x.i1.w,x.i2.img,x.i2.w,x.i2.t,x.b1.src,x.r1.mark,M.filled(x.i1),M.filled(x.s1)]});
+ eq(r,['tf',5,false,30,'أ\nب','lines',1,'','full','data:image/png;base64,AAAA','half','ت','م',false,false,true]);noErr(p);await close(p)});
 
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);

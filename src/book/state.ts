@@ -460,6 +460,76 @@ export function setSecNow(lid: string, sid: string, patch: Partial<Sec>, msg: (s
     { lid }
   );
 }
+/** صورة من الجهاز: تُصغَّر إلى ١٦٠٠ نقطة على الأكثر، وتُحفظ JPEG إلا ما فيه شفافية فيبقى PNG */
+export async function setImage(lid: string, sid: string, file: File) {
+  if (!/^image\//.test(file.type)) return announce('هذا الملف ليس صورة. اختر صورة.');
+  if (file.size > 30e6) return announce('الصورة أكبر من ٣٠ ميغابايت. اختر صورة أصغر.');
+  let url = '';
+  try {
+    url = await new Promise<string>((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result));
+      r.onerror = () => no(r.error);
+      r.readAsDataURL(file);
+    });
+  } catch {
+    return announce('تعذّرت قراءة الملف.');
+  }
+  const im = new Image();
+  im.src = url;
+  try {
+    await im.decode();
+  } catch {
+    return announce('تعذّر فتح هذا الملف صورةً. جرّب صورة أخرى.');
+  }
+  const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight, 1)),
+    w = Math.max(1, Math.round(im.naturalWidth * k)),
+    h = Math.max(1, Math.round(im.naturalHeight * k)),
+    cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d')!;
+  c.drawImage(im, 0, 0, w, h);
+  let alpha = false;
+  if (file.type !== 'image/jpeg') {
+    const d = c.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < d.length; i += 4 * 5)
+      if (d[i] < 250) {
+        alpha = true;
+        break;
+      }
+  }
+  if (!alpha) {
+    c.globalCompositeOperation = 'destination-over';
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, w, h);
+  }
+  const out = alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.86),
+    kb = Math.round((out.length * 0.75) / 1024),
+    shape = w > h * 1.15 ? 'أفقية' : h > w * 1.15 ? 'عمودية' : 'مربعة تقريبًا',
+    name = file.name
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .trim(),
+    alt0 = /[\u0600-\u06FF]/.test(name) ? name : '';
+  return act(
+    b => {
+      const x = secOf(b, lid, sid);
+      if (!x) return '';
+      const had = (x.s.alt || '').trim();
+      Object.assign(x.s, { img: out, iw: w, ih: h }, had ? {} : { alt: alt0 });
+      return (
+        'أُضيفت الصورة: ' +
+        shape +
+        '، وحجمها ' +
+        AR(kb) +
+        ' كيلوبايت.' +
+        (had ? '' : alt0 ? ' وصفها الآن اسم ملفها «' + alt0 + '»، فغيّره إن شئت.' : ' اكتب وصفها ليُقرأ لك.')
+      );
+    },
+    { lid }
+  );
+}
 export async function addSec(lid: string, k: SecKind) {
   let id = '';
   await act(

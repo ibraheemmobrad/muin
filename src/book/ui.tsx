@@ -497,7 +497,7 @@ function F({
   rows
 }: {
   e: Ed;
-  k: 'title' | 't' | 'rawi' | 'src' | 'n' | 'fadl';
+  k: 'title' | 't' | 'rawi' | 'src' | 'n' | 'fadl' | 'alt';
   label: string;
   area?: boolean;
   hint?: string;
@@ -537,14 +537,14 @@ function F({
     </>
   );
 }
-function Chk({ e, k, label, say }: { e: Ed; k: 'num' | 'head'; label: string; say: (s: Sec) => string }) {
+function Chk({ e, k, label, say }: { e: Ed; k: 'num' | 'head' | 'mark'; label: string; say: (s: Sec) => string }) {
   const id = 'b-' + k + '-' + e.s.id;
   return (
     <label className="chk">
       <input
         type="checkbox"
         id={id}
-        checked={!!e.s[k]}
+        checked={k === 'mark' ? e.s.mark !== false : !!e.s[k]}
         onChange={x =>
           e.slot
             ? S.setSlot(e.s.id, { [k]: x.target.checked })
@@ -670,7 +670,7 @@ function SecFields({ e }: { e: Ed }) {
         hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
       />
     );
-  if (e.slot && s.k !== 'box' && s.k !== 'list' && s.k !== 'poem' && s.k !== 'table')
+  if (e.slot && !['box', 'list', 'poem', 'table', 'quiz', 'track', 'space'].includes(s.k))
     return M.isKnown(s.k) && s.k !== 'rule' && s.k !== 'break' && s.k !== 'head' ? T : null;
   switch (s.k) {
     case 'head':
@@ -722,6 +722,9 @@ function SecFields({ e }: { e: Ed }) {
             hint={'إن تركته فارغًا كان عنوانه «' + M.BOX[s.style || 'fayda'] + '».'}
           />
           {!e.slot && <F e={e} k="t" label="نص المربع" area rows={4} dict />}
+          {!e.slot && (
+            <F e={e} k="src" label="المصدر" hint="يُكتب في آخر المربع بخط أصغر. اتركه فارغًا إن لم يكن له مصدر." />
+          )}
         </>
       );
     }
@@ -730,6 +733,16 @@ function SecFields({ e }: { e: Ed }) {
         <>
           {T}
           <QuranEd e={e} />
+          {!e.slot && (
+            <Chk
+              e={e}
+              k="mark"
+              label="لوّن في الآيات الكلمات المشروحة في جدول معاني الدرس"
+              say={x =>
+                x.mark !== false ? 'تُلوَّن في الآيات الكلمات المكتوبة في جدول المعاني.' : 'لا تلوين للكلمات في الآيات.'
+              }
+            />
+          )}
         </>
       );
     case 'hadith':
@@ -822,6 +835,137 @@ function SecFields({ e }: { e: Ed }) {
         </>
       );
     }
+    case 'quiz': {
+      const id = 'b-qstyle-' + s.id;
+      return (
+        <>
+          {T}
+          <label htmlFor={id}>نوع الأسئلة</label>
+          <select
+            id={id}
+            value={s.style || 'write'}
+            onChange={x =>
+              e.slot
+                ? S.setSlot(s.id, { style: x.target.value })
+                : void S.setSecNow(e.lid, s.id, { style: x.target.value }, y => M.QUIZ[y.style || 'write'] + '.')
+            }
+          >
+            {Object.entries(M.QUIZ).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          {!e.slot && (
+            <>
+              <F
+                e={e}
+                k="t"
+                label="الأسئلة"
+                area
+                rows={6}
+                hint="كل سطر سؤال. ولسؤال الاختيار اكتب كل اختيار في سطر تحته يبدأ بشرطة -. ومكان الفراغ ثلاث نقاط ..."
+                dict
+              />
+              <p className="hint" id={'b-qsay-' + s.id}>
+                {quizSay(s)}
+              </p>
+            </>
+          )}
+          {(s.style || 'write') === 'write' && (
+            <Cnt
+              e={e}
+              label="أسطر الإجابة تحت كل سؤال"
+              say={n => (n ? 'تحت كل سؤال ' + linesN(n) + ' للإجابة.' : 'لا أسطر للإجابة تحت الأسئلة.')}
+            />
+          )}
+          <Chk e={e} k="num" label="ترقيم الأسئلة" say={x => (x.num ? 'الأسئلة مرقّمة.' : 'الأسئلة بلا أرقام.')} />
+        </>
+      );
+    }
+    case 'track':
+      return (
+        <>
+          {T}
+          <F e={e} k="t" label="أعمدة الجدول" area rows={5} hint="كل سطر عمود، وأكثرها ٨ أعمدة." />
+          <Cnt e={e} label="عدد الصفوف الفارغة" say={n => 'في الجدول ' + rowsN(n) + '.'} />
+        </>
+      );
+    case 'space': {
+      const id = 'b-sstyle-' + s.id;
+      return (
+        <>
+          {T}
+          <label htmlFor={id}>نوع المساحة</label>
+          <select
+            id={id}
+            value={s.style || 'lines'}
+            onChange={x =>
+              e.slot
+                ? S.setSlot(s.id, { style: x.target.value })
+                : void S.setSecNow(e.lid, s.id, { style: x.target.value }, y => M.SPACE[y.style || 'lines'] + '.')
+            }
+          >
+            {Object.entries(M.SPACE).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <Cnt
+            e={e}
+            label={(s.style || 'lines') === 'frame' ? 'ارتفاع الإطار بالأسطر' : 'عدد الأسطر'}
+            say={n => ((s.style || 'lines') === 'frame' ? 'ارتفاع الإطار ' + linesN(n) + '.' : linesN(n) + ' للكتابة.')}
+          />
+        </>
+      );
+    }
+    case 'image': {
+      const id = 'b-img-' + s.id,
+        wid = 'b-imgw-' + s.id;
+      return (
+        <>
+          {T}
+          {!e.slot && (
+            <>
+              <label htmlFor={id}>{s.img ? 'غيّر الصورة' : 'اختر صورة'}</label>
+              <input
+                type="file"
+                id={id}
+                accept="image/*"
+                aria-describedby={id + '-h'}
+                onChange={x => {
+                  const f = x.target.files && x.target.files[0];
+                  x.target.value = '';
+                  if (f) void S.setImage(e.lid, s.id, f);
+                }}
+              />
+              <p className="hint" id={id + '-h'}>
+                {imgSay(s)}
+              </p>
+              <F e={e} k="alt" label="وصف الصورة" hint="يُقرأ لك في وصف الصفحة والفحص، ولا يُطبع." />
+              <F e={e} k="t" label="تعليق تحت الصورة" hint="يُطبع تحتها بخط صغير. اتركه فارغًا إن لم ترده." />
+            </>
+          )}
+          <label htmlFor={wid}>عرض الصورة</label>
+          <select
+            id={wid}
+            value={s.w || 'full'}
+            onChange={x =>
+              e.slot
+                ? S.setSlot(s.id, { w: x.target.value })
+                : void S.setSecNow(e.lid, s.id, { w: x.target.value }, y => 'الصورة ' + M.IMGW[y.w || 'full'] + '.')
+            }
+          >
+            {Object.entries(M.IMGW).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </>
+      );
+    }
     case 'rule':
       return <p className="hint">زخرفة بين القسم الذي قبله والذي بعده.</p>;
     case 'break':
@@ -830,6 +974,70 @@ function SecFields({ e }: { e: Ed }) {
       return <p className="hint">قسم من نوع لا يعرفه هذا الإصدار. حدّث التطبيق لتعدّله.</p>;
   }
 }
+/** عدد يُختار من قائمة: أسطر الإجابة، وصفوف المتابعة، وأسطر المساحة */
+function Cnt({ e, label, say }: { e: Ed; label: string; say: (n: number) => string }) {
+  const id = 'b-cnt-' + e.s.id,
+    [lo, hi, d] = M.CNT[e.s.k] || [0, 8, 2],
+    v = e.s.cnt ?? d;
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        value={v}
+        onChange={x => {
+          const n = +x.target.value;
+          if (e.slot) S.setSlot(e.s.id, { cnt: n });
+          else void S.setSecNow(e.lid, e.s.id, { cnt: n }, () => say(n));
+        }}
+      >
+        {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(n => (
+          <option key={n} value={n}>
+            {AR(n)}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+const linesN = (n: number) => (n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : AR(n) + (n > 10 ? ' سطرًا' : ' أسطر'));
+const rowsN = (n: number) =>
+  n === 1 ? 'صف واحد فارغ' : n === 2 ? 'صفّان فارغان' : AR(n) + (n > 10 ? ' صفًا فارغًا' : ' صفوف فارغة');
+/** ما فهمه التطبيق من الأسئلة: عددها، وما فيه اختيارات، وما فيه فراغ */
+const quizSay = (s: Sec) => {
+  const qs = M.quizItems(s.t || ''),
+    n = qs.length,
+    ch = qs.filter(q => q.ch.length).length,
+    bl = qs.filter(q => new RegExp(M.BLANK_RE.source).test(q.q)).length,
+    cnt = (k: number, one: string, two: string, many: string) => (k === 1 ? one : k === 2 ? two : AR(k) + ' ' + many);
+  if (!n) return 'لا أسئلة بعد.';
+  return (
+    'فهمت ' +
+    cnt(n, 'سؤالًا واحدًا', 'سؤالين', n > 10 ? 'سؤالًا' : 'أسئلة') +
+    (ch
+      ? '، منها ' + cnt(ch, 'سؤال باختيارات', 'سؤالان باختيارات', ch > 10 ? 'سؤالًا باختيارات' : 'أسئلة باختيارات')
+      : '') +
+    (bl
+      ? (ch ? '، و' : '، منها ') +
+        cnt(bl, 'سؤال فيه فراغ', 'سؤالان فيهما فراغ', bl > 10 ? 'سؤالًا فيها فراغ' : 'أسئلة فيها فراغ')
+      : '') +
+    '.'
+  );
+};
+const imgSay = (s: Sec) => {
+  if (!s.img) return 'لا صورة بعد.';
+  const w = s.iw || 0,
+    h = s.ih || 0,
+    kb = Math.round(((s.img || '').length * 0.75) / 1024);
+  return (
+    'في القسم صورة ' +
+    (w > h * 1.15 ? 'أفقية' : h > w * 1.15 ? 'عمودية' : 'مربعة تقريبًا') +
+    '، حجمها ' +
+    AR(kb) +
+    ' كيلوبايت' +
+    ((s.alt || '').trim() ? '، ووصفها «' + (s.alt || '').trim() + '».' : '، ولا وصف لها بعد.')
+  );
+};
 const tableSay = (s: Sec) => {
   const rows = (s.rows || []).filter(r => r.some(c => c.trim())),
     cols = rows[0] ? rows[0].length : 0,

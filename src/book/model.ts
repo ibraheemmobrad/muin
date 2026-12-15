@@ -9,7 +9,21 @@ export const key = (id: string) => PRE + id;
 export const BKEY = /^muin-book-/;
 
 export type SecKind =
-  'head' | 'para' | 'list' | 'box' | 'quran' | 'hadith' | 'dhikr' | 'poem' | 'table' | 'rule' | 'break';
+  | 'head'
+  | 'para'
+  | 'list'
+  | 'box'
+  | 'quran'
+  | 'hadith'
+  | 'dhikr'
+  | 'poem'
+  | 'table'
+  | 'quiz'
+  | 'track'
+  | 'space'
+  | 'image'
+  | 'rule'
+  | 'break';
 /** قسم في درس، أو خانة في نموذج الدرس */
 export interface Sec {
   id: string;
@@ -40,6 +54,16 @@ export interface Sec {
   head?: boolean;
   /** الجدول: الفاصل بين الخانات في النص الذي يكتبه المعلّم */
   sep?: string;
+  /** عدد: أسطر الإجابة تحت كل سؤال، أو صفوف جدول المتابعة، أو ارتفاع المساحة بالأسطر */
+  cnt?: number;
+  /** الصورة: بياناتها ومقاسها، ووصفها الذي يُقرأ ولا يُطبع، وعرضها في الصفحة */
+  img?: string;
+  iw?: number;
+  ih?: number;
+  alt?: string;
+  w?: string;
+  /** الآيات: تلوين الكلمات المشروحة في جدول معاني الدرس */
+  mark?: boolean;
   [k: string]: unknown;
 }
 export interface Lesson {
@@ -125,6 +149,10 @@ export const KINDS: Record<SecKind, { label: string; small: string }> = {
   dhikr: { label: 'ذكر أو دعاء', small: 'الذكر، وعدد مراته، وفضله ومصدره' },
   poem: { label: 'أبيات ومتن', small: 'صدر كل بيت وعجزه متقابلان' },
   table: { label: 'جدول', small: 'صفوف وأعمدة' },
+  quiz: { label: 'أسئلة وتمارين', small: 'كل سطر سؤال، وتحته أسطر للإجابة أو اختيارات' },
+  track: { label: 'جدول متابعة', small: 'أعمدة تكتبها، وصفوف فارغة تُملأ باليد' },
+  space: { label: 'مساحة للكتابة أو الرسم', small: 'أسطر للكتابة، أو إطار فارغ للرسم والتلوين' },
+  image: { label: 'صورة', small: 'صورة من جهازك، مع وصف تكتبه لها' },
   rule: { label: 'فاصل زخرفي', small: 'زخرفة بين قسمين' },
   break: { label: 'بداية صفحة جديدة', small: 'ما بعده يبدأ في صفحة جديدة' }
 };
@@ -139,6 +167,68 @@ export const BOX: Record<string, string> = {
 };
 /** فواصل خانات الجدول فيما يكتبه المعلّم */
 export const SEPS: Record<string, string> = { ':': 'النقطتان «:»', '،': 'الفاصلة «،»', '|': 'الخط القائم «|»' };
+export const QUIZ: Record<string, string> = {
+  write: 'أسطر للإجابة تحت كل سؤال',
+  tf: 'صح أو خطأ: قوسان أمام كل عبارة'
+};
+export const SPACE: Record<string, string> = { lines: 'أسطر للكتابة', frame: 'إطار فارغ للرسم والتلوين' };
+export const IMGW: Record<string, string> = { full: 'بعرض الصفحة', half: 'بنصف عرض الصفحة', third: 'بثلث عرض الصفحة' };
+export const TRACK0 = 'التاريخ\nالتسميع\nالتقدير\nتوقيع المعلّم';
+/** حدود الأعداد وقيمتها الأولى: أسطر الإجابة، وصفوف المتابعة، وأسطر المساحة */
+export const CNT: Record<string, [number, number, number]> = { quiz: [0, 8, 2], track: [1, 30, 5], space: [1, 40, 6] };
+const cntOf = (k: string, v: unknown) => {
+  const [a, b, d] = CNT[k];
+  return typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;
+};
+/** الأسئلة: كل سطر سؤال، والسطر الذي يبدأ بشرطة اختيار للسؤال الذي قبله، والفراغ ثلاث نقاط أو أكثر */
+export interface QItem {
+  q: string;
+  ch: string[];
+}
+export const BLANK_RE = /\.{3,}|…+|_{3,}/g;
+export function quizItems(t: string): QItem[] {
+  const out: QItem[] = [];
+  for (const raw of t.split('\n')) {
+    const v = raw.trim();
+    if (!v) continue;
+    const m = /^[-–—•]\s*(.*)$/.exec(v);
+    if (m && out.length) {
+      if (m[1].trim()) out[out.length - 1].ch.push(m[1].trim());
+    } else out.push({ q: m ? m[1].trim() : v, ch: [] });
+  }
+  return out.filter(x => x.q || x.ch.length);
+}
+/** هيكل الكلمة للمقارنة بين ما يكتبه المعلّم ورسم المصحف: بلا تشكيل ولا علامات ولا ألفات */
+export function skel(w: string): string {
+  return w
+    .replace(/و\u0670/g, '')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640]/g, '')
+    .replace(/[ٱأإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064A]/g, '')
+    .replace(/ا/g, '');
+}
+/** هل كلمة المصحف (بهيكلها) هي كلمة المعلّم، ولو سبقتها واو أو فاء أو باء أو كاف أو لام أو «ال» */
+export function skelMatch(q: string, t: string, first = true): boolean {
+  if (!q || !t) return false;
+  if (q === t) return true;
+  return first && t.length >= 2 && q.endsWith(t) && /^(و|ف)?(ب|ك|ل|س)?(ل)?$/.test(q.slice(0, q.length - t.length));
+}
+/** الكلمات المشروحة في جداول الدرس: أول خانة من كل صف في جدول عنوانه أو رأسه عن المعاني */
+export function meanings(l: Lesson): string[] {
+  const out: string[] = [];
+  for (const s of l.secs) {
+    if (s.k !== 'table' || !s.rows) continue;
+    const head = s.head && s.rows.length > 1 ? s.rows[0].join(' ') : '';
+    if (!/معان|معنى|معناها|الكلم|مفرد|غريب/.test(s.title + ' ' + head)) continue;
+    (s.head ? s.rows.slice(1) : s.rows).forEach(r => {
+      const v = (r[0] || '').replace(/[«»"()[\]{}:،.؟!]/g, ' ').trim();
+      if (v && skel(v) && !out.includes(v)) out.push(v);
+    });
+  }
+  return out;
+}
 /** الأبيات من النص: بيت في كل سطر، صدره وعجزه بينهما نجمة أو ثلاث نقاط. وإن لم يكن في النص فاصل فكل سطرين بيت */
 export function poemRows(t: string): string[][] {
   const L = t
@@ -228,11 +318,12 @@ export const TPLS: Record<string, Tpl> = {
   },
   lessons: {
     label: 'دروس: عقيدة وفقه وسيرة وآداب',
-    small: 'فقرات الدرس، ثم مربع «فائدة»',
+    small: 'فقرات الدرس، ثم مربع «فائدة»، ثم أسئلة',
     title: 'الدروس',
     slots: [
       { k: 'para', title: '' },
-      { k: 'box', style: 'fayda', title: 'فائدة' }
+      { k: 'box', style: 'fayda', title: 'فائدة' },
+      { k: 'quiz', title: 'أسئلة' }
     ],
     look: { id: 'navy' }
   },
@@ -288,8 +379,20 @@ export function freshSec(k: SecKind, o: Partial<Sec> = {}): Sec {
   const s: Sec = { id: uid('s'), k, title: o.title || '' };
   if (k === 'head' || k === 'para' || k === 'list' || k === 'box') s.t = '';
   if (k === 'list') s.num = !!o.num;
-  if (k === 'box') s.style = o.style && BOX[o.style] ? o.style : 'fayda';
-  if (k === 'quran') Object.assign(s, { s: 0, a: 0, b: 0, num: true });
+  if (k === 'box') Object.assign(s, { style: o.style && BOX[o.style] ? o.style : 'fayda', src: '' });
+  if (k === 'quran') Object.assign(s, { s: 0, a: 0, b: 0, num: true, mark: o.mark !== false });
+  if (k === 'quiz')
+    Object.assign(s, {
+      t: '',
+      style: o.style && QUIZ[o.style] ? o.style : 'write',
+      cnt: cntOf('quiz', o.cnt),
+      num: o.num !== false
+    });
+  if (k === 'track')
+    Object.assign(s, { t: typeof o.t === 'string' && o.t.trim() ? o.t : TRACK0, cnt: cntOf('track', o.cnt) });
+  if (k === 'space')
+    Object.assign(s, { style: o.style && SPACE[o.style] ? o.style : 'lines', cnt: cntOf('space', o.cnt) });
+  if (k === 'image') Object.assign(s, { img: '', iw: 0, ih: 0, alt: '', w: o.w && IMGW[o.w] ? o.w : 'full', t: '' });
   if (k === 'hadith') Object.assign(s, { rawi: '', t: '', src: '' });
   if (k === 'dhikr') Object.assign(s, { t: '', n: '', fadl: '', src: '' });
   if (k === 'poem') Object.assign(s, { t: '', rows: [['', '']], num: o.num !== false });
@@ -386,12 +489,34 @@ export function normSec(x: unknown): Sec | null {
   if (typeof x.tid === 'string' && x.tid) s.tid = x.tid;
   if ('t' in s) s.t = x.k === 'head' ? line(x.t) : txt(x.t);
   if (x.k === 'list' || x.k === 'poem') s.num = x.num === true || (x.k === 'poem' && x.num !== false);
-  if (x.k === 'box') s.style = typeof x.style === 'string' && BOX[x.style] ? x.style : 'fayda';
+  if (x.k === 'box') {
+    s.style = typeof x.style === 'string' && BOX[x.style] ? x.style : 'fayda';
+    s.src = line(x.src);
+  }
+  if (x.k === 'quiz') {
+    s.style = typeof x.style === 'string' && QUIZ[x.style] ? x.style : 'write';
+    s.cnt = cntOf('quiz', x.cnt);
+    s.num = x.num !== false;
+  }
+  if (x.k === 'track') s.cnt = cntOf('track', x.cnt);
+  if (x.k === 'space') {
+    s.style = typeof x.style === 'string' && SPACE[x.style] ? x.style : 'lines';
+    s.cnt = cntOf('space', x.cnt);
+  }
+  if (x.k === 'image') {
+    const im = str(x.img);
+    s.img = /^data:image\/(png|jpeg|webp|gif);base64,/.test(im) ? im : '';
+    s.iw = num(x.iw);
+    s.ih = num(x.ih);
+    s.alt = line(x.alt);
+    s.w = typeof x.w === 'string' && IMGW[x.w] ? x.w : 'full';
+  }
   if (x.k === 'quran') {
     s.s = int(x.s, 1, 114);
     s.a = int(x.a, 1, 286);
     s.b = int(x.b, 1, 286);
     s.num = x.num !== false;
+    s.mark = x.mark !== false;
   }
   if (x.k === 'hadith' || x.k === 'dhikr') {
     s.rawi = line(x.rawi);
@@ -503,7 +628,10 @@ export function filled(s: Sec): boolean {
       return !!(s.t || '').trim();
     case 'rule':
     case 'break':
+    case 'space':
       return true;
+    case 'image':
+      return !!s.img;
     default:
       return isKnown(s.k) ? !!(s.t || '').trim() : false;
   }
