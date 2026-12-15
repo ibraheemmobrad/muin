@@ -273,7 +273,7 @@ export function pagesOf(a: E.LessonAt) {
     ? 'في الصفحة ' + AR(a.p0)
     : n === 2
       ? 'في الصفحتين ' + AR(a.p0) + ' و' + AR(a.p1)
-      : 'في ' + E.nPages(n) + '، من ' + AR(a.p0) + ' إلى ' + AR(a.p1);
+      : 'في ' + E.nPagesG(n) + '، من ' + AR(a.p0) + ' إلى ' + AR(a.p1);
 }
 export function whereText(lid: string, lay = st.lay) {
   const a = lay && lay.lessons.find(l => l.id === lid);
@@ -282,7 +282,7 @@ export function whereText(lid: string, lay = st.lay) {
 function effect(prev: E.Lay | null, lay: E.Lay, lid?: string) {
   const out: string[] = [];
   if (prev && prev.pages.length !== lay.pages.length)
-    out.push('صار الكتاب ' + E.nPages(lay.pages.length) + ' بعد أن كان ' + E.nPages(prev.pages.length) + '.');
+    out.push('صار الكتاب ' + E.nPagesG(lay.pages.length) + ' بعد أن كان ' + E.nPagesG(prev.pages.length) + '.');
   if (lid) out.push(whereText(lid, lay));
   const old = new Set((prev ? prev.probs : []).map(p => p.msg)),
     fresh = lay.probs.filter(p => p.lvl !== 'info' && !old.has(p.msg) && (!lid || !p.lesson || p.lesson === lid));
@@ -556,7 +556,7 @@ export function applyTpl() {
     }
     return touched
       ? 'طُبّق النموذج على ' +
-          E.nLessons(touched) +
+          E.nLessonsG(touched) +
           (added ? '، وأُضيف ' + (added === 1 ? 'قسم واحد' : added === 2 ? 'قسمان' : AR(added) + ' أقسام') : '') +
           '. لم يُحذف شيء مما كتبت.'
       : 'كل الدروس على النموذج، فلم يتغير شيء.';

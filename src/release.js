@@ -47,16 +47,22 @@ const REL = (() => {
     EIDX = 'muin-exams',
     /* «تصاميمي»: فهرس وتصميم في كل مفتاح. muin-v1 وmuin-design-v1 تصميم ما قبل الإصدار ٣ */
     DKEY = /^muin-design-(?!v1$)/,
-    DIDX = 'muin-designs';
+    DIDX = 'muin-designs',
+    /* «كتبي»: فهرس وكتاب في كل مفتاح */
+    BKEY = /^muin-book-/,
+    BIDX = 'muin-books';
   const ORG0 = 'حلقة تحفيظ القرآن الكريم';
   const C0 = (n, zero, ...f) => (n ? cnt(n, ...f) : zero);
   const nLessons = n => C0(n, 'لا دروس', 'درس واحد', 'درسان', 'دروس', 'درسًا'),
     nPlansR = n => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة'),
     nExamsR = n => C0(n, 'لا اختبارات', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا'),
-    nDesignsR = n => C0(n, 'لا تصاميم', 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا');
+    nDesignsR = n => C0(n, 'لا تصاميم', 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا'),
+    nBooksR = n => C0(n, 'لا كتب', 'كتاب واحد', 'كتابان', 'كتب', 'كتابًا');
   /* ما فيه شيء فقط: «درس واحد وتصميمان»، وإن لم يكن شيء فـ«لا دروس» */
-  const what = (l, p, e, d) =>
-    [l && nLessons(l), p && nPlansR(p), e && nExamsR(e), d && nDesignsR(d)].filter(Boolean).join(' و') || nLessons(0);
+  const what = (l, p, e, d, b) =>
+    [l && nLessons(l), p && nPlansR(p), e && nExamsR(e), d && nDesignsR(d), b && nBooksR(b)]
+      .filter(Boolean)
+      .join(' و') || nLessons(0);
   /* سطر واحد كما في خانته */
   const line = v => String(v == null ? '' : v).replace(/[\r\n]/g, '');
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -115,6 +121,7 @@ const REL = (() => {
       plans: ks.filter(k => PKEY.test(k)).length,
       exams: ks.filter(k => EKEY.test(k)).length,
       designs: ks.filter(k => DKEY.test(k)).length,
+      books: ks.filter(k => BKEY.test(k)).length,
       ids: refs(
         L.map(k => ls.get(k)),
         ls.get('ts-fx')
@@ -167,6 +174,7 @@ const REL = (() => {
         plans: st.plans,
         exams: st.exams,
         designs: st.designs,
+        books: st.books,
         media: n,
         names: (idx.list || []).map(m => m.name || '')
       };
@@ -192,7 +200,7 @@ const REL = (() => {
       if (ok) {
         ls.set('muin-bk-last', String(Date.now()));
         announce(
-          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams, st.designs)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
+          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams, st.designs, st.books)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
         );
       } else announce(Files.say(r, name));
     } catch (e) {
@@ -243,9 +251,10 @@ const REL = (() => {
         /* النسخ التي قبل الإصدار ٣ فيها تصميم واحد (muin-v1) */
         nd =
           Object.keys(store).filter(k => DKEY.test(k)).length ||
-          (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0);
+          (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0),
+        nb = Object.keys(store).filter(k => BKEY.test(k)).length;
       pend = { z, meta, store, media };
-      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne, nd)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.`;
+      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne, nd, nb)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.`;
       el('bkInfoTxt').textContent = t;
       el('bkInfo').hidden = false;
       announce(t);
@@ -297,6 +306,7 @@ const REL = (() => {
         rep.padd = n(PKEY);
         rep.eadd = n(EKEY);
         rep.dadd = n(DKEY) || (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0);
+        rep.badd = n(BKEY);
       } else {
         const loc = J(cur(IDX)) || { cur: null, list: [] },
           bk = J(store[IDX]) || { cur: null, list: [] };
@@ -368,6 +378,7 @@ const REL = (() => {
               ['muin-design-' + o.design.id]: JSON.stringify(o.design)
             });
         }
+        mergeIdx(BIDX, 'muin-book-', 'badd', 'bupd');
         /* الهوية: يُكمَل الناقص فقط. واسمك واسم حلقتك يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي)،
            وفي نسخة ما قبل الإصدار ٣ هما في التصميم */
         const bv = obj(J(v1));
@@ -416,6 +427,8 @@ const REL = (() => {
             EKEY.test(k) ||
             k === DIDX ||
             DKEY.test(k) ||
+            k === BIDX ||
+            BKEY.test(k) ||
             /^(muin-v1|muin-design-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k) ||
             typeof v !== 'string'
           )
@@ -447,6 +460,8 @@ const REL = (() => {
       if (rep.eupd) parts.push('حُدّث ' + nExamsR(rep.eupd) + ' إلى نسخته الأحدث');
       if (rep.dadd) parts.push('أُضيف ' + nDesignsR(rep.dadd));
       if (rep.dupd) parts.push('حُدّث ' + nDesignsR(rep.dupd) + ' إلى نسخته الأحدث');
+      if (rep.badd) parts.push('أُضيف ' + nBooksR(rep.badd));
+      if (rep.bupd) parts.push('حُدّث ' + nBooksR(rep.bupd) + ' إلى نسخته الأحدث');
       let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم'}، و${nMedia(nMed)}.`;
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
@@ -543,7 +558,7 @@ const REL = (() => {
   function refresh() {
     const st = stats(),
       last = lastBk();
-    const t = `عندك ${what(st.lessons, st.plans, st.exams, st.designs)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
+    const t = `عندك ${what(st.lessons, st.plans, st.exams, st.designs, st.books)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
     if (el('bkStat')) el('bkStat').textContent = t;
     if (el('bkSub')) el('bkSub').textContent = last ? 'آخر نسخة ' + ago(last) : 'احفظ كل عملك في ملف واحد';
     meter();

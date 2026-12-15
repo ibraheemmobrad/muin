@@ -1075,19 +1075,26 @@ export async function layout(b: Book): Promise<Lay> {
     });
   });
   if (!pages.length) newPage(T0);
-  /* صفحة شبه فارغة: سطر أو سطران في آخر درس طويل */
+  /* صفحة شبه فارغة: قليل من آخر درس، وبعدها درس يبدأ في صفحة جديدة */
   pages.forEach((p, i) => {
     const used = (p.y - G.y0) / (G.y1 - G.y0),
       nx = pages[i + 1];
     if (
-      used < 0.12 &&
+      used < 0.2 &&
       p.pieces.length &&
-      p.pieces.every(q => !q.f.first) &&
+      !p.pieces.some(q => q.it.kind === 'lesson' || q.it.kind === 'unit') &&
       (!nx || nx.pieces.some(q => q.it.kind === 'lesson'))
     )
       probs.push({
         lvl: 'info',
-        msg: 'الصفحة ' + AR(p.n) + ' فيها قليل من آخر ' + whereOf(p) + '، نحو ' + frac(used) + ' منها.'
+        msg:
+          'الصفحة ' +
+          AR(p.n) +
+          ' فيها قليل من آخر ' +
+          whereOf(p) +
+          '، ' +
+          frac(used) +
+          '. إن أردت ألا يأخذ صفحة أخرى فصغّر الخط أو قصّر شيئًا من الدرس.'
       });
   });
   for (const l of lessons) l.p0 = Math.max(1, l.p0);
@@ -1141,15 +1148,16 @@ export function canvasOf(lay: Lay, pg: Page, k: number) {
 }
 
 /* ---------- الوصف المسموع ---------- */
+/** مقدار من الصفحة بالكلمات */
 export function frac(v: number) {
-  if (v < 0.07) return 'قليل جدًا';
-  if (v < 0.19) return 'الثمن';
-  if (v < 0.29) return 'الربع';
-  if (v < 0.42) return 'الثلث';
-  if (v < 0.58) return 'النصف';
-  if (v < 0.71) return 'الثلثان';
-  if (v < 0.85) return 'ثلاثة أرباع';
-  return 'كلها تقريبًا';
+  if (v < 0.07) return 'أقل من ثمن الصفحة';
+  if (v < 0.19) return 'نحو ثمن الصفحة';
+  if (v < 0.29) return 'نحو ربع الصفحة';
+  if (v < 0.42) return 'نحو ثلث الصفحة';
+  if (v < 0.58) return 'نحو نصف الصفحة';
+  if (v < 0.71) return 'نحو ثلثي الصفحة';
+  if (v < 0.85) return 'نحو ثلاثة أرباع الصفحة';
+  return 'الصفحة كلها تقريبًا';
 }
 function whereOf(p: Page) {
   const q = p.pieces[0];
@@ -1204,11 +1212,13 @@ export function describePage(lay: Lay, pg: Page): string {
       what = (q.f.first ? '' : 'تتمة ') + 'آيات ' + q.it.label.replace(/\s*\([^)]*\)$/, '') + ' ' + (q.f.part || '');
     else if (k === 'box') what = 'مربع «' + q.it.label + '»' + (q.f.first ? '' : '، تتمته');
     else if (!q.f.first) what = 'تتمة ' + what;
-    if (k === 'table') what += ' فيه ' + AR(q.f.rows.length) + ' ' + (q.f.rows.length > 10 ? 'صفًا' : 'صفوف');
+    const r = q.f.rows.length;
+    if (k === 'table') what += ' فيه ' + (r === 1 ? 'صف واحد' : r === 2 ? 'صفّان' : AR(r) + (r > 10 ? ' صفًا' : ' صفوف'));
     if (k === 'poem')
-      what +=
-        ': ' + AR(q.f.rows.length) + ' ' + (q.f.rows.length === 1 ? 'بيت' : q.f.rows.length > 10 ? 'بيتًا' : 'أبيات');
-    parts.push(t + what + '، نحو ' + frac(h / H));
+      what =
+        (q.f.first ? '' : 'تتمة الأبيات: ') +
+        (r === 1 ? 'بيت واحد' : r === 2 ? 'بيتان' : AR(r) + (r > 10 ? ' بيتًا' : ' أبيات'));
+    parts.push(t + what + '، ' + frac(h / H));
     i++;
   }
   const free = Math.max(0, (G.y1 - pg.y) / H);
@@ -1220,11 +1230,17 @@ export function describePage(lay: Lay, pg: Page): string {
     ': ' +
     (parts.length ? parts.join('، ثم ') : 'فارغة') +
     '.' +
-    (parts.length && free > 0.15 ? ' ويبقى في أسفلها ' + frac(free) + ' فارغًا.' : '')
+    (parts.length && free > 0.15 ? ' ويبقى في أسفلها فراغ: ' + frac(free) + '.' : '')
   );
 }
 export const nPages = (n: number) =>
   n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? AR(n) + ' صفحات' : AR(n) + ' صفحة';
+/** بعد حرف جر: في صفحتين */
+export const nPagesG = (n: number) =>
+  n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتين' : n <= 10 ? AR(n) + ' صفحات' : AR(n) + ' صفحة';
+/** بعد حرف جر: على درسين */
+export const nLessonsG = (n: number) =>
+  n === 1 ? 'درس واحد' : n === 2 ? 'درسين' : n <= 10 ? AR(n) + ' دروس' : AR(n) + ' درسًا';
 export const nLessons = (n: number) =>
   n === 0 ? 'لا دروس' : n === 1 ? 'درس واحد' : n === 2 ? 'درسان' : n <= 10 ? AR(n) + ' دروس' : AR(n) + ' درسًا';
 export const nAyat = (n: number) =>
@@ -1249,7 +1265,7 @@ export function summary(b: Book, lay: Lay): string {
     (long.length
       ? ' ' +
         (long.length <= 3
-          ? long.map(l => 'الدرس ' + AR(l.n) + ' في ' + nPages(l.p1 - l.p0 + 1)).join('، و')
+          ? long.map(l => 'الدرس ' + AR(l.n) + ' في ' + nPagesG(l.p1 - l.p0 + 1)).join('، و')
           : 'أخذ ' + nLessons(long.length) + ' أكثر من صفحة') +
         '.'
       : '') +
