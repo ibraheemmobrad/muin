@@ -913,6 +913,8 @@ let tts: any = null,
   dict: any = null,
   sample: any = null;
 /** تُطلب الخدمات مرة واحدة عند البدء؛ ما لا يتاح منها تبقى أزراره مخفية */
+/** خانات خارج التصميم تستقبل الإملاء: مفتاح الخانة يبدأ باسمها ثم «:» (مثل خانات الكتب «bk:») */
+export const dictSinks: Record<string, (t: string, text: string) => void> = {};
 export function services() {
   cap('tts').then(t => {
     if (!t) return;
@@ -931,6 +933,8 @@ export function services() {
     d.onFinal(({ text }: { text: string }) => {
       const t = st.micT;
       if (!t) return;
+      const sink = dictSinks[t.split(':')[0]];
+      if (sink) return sink(t, text);
       const v = fieldText(t);
       setText(t, (v && !/\s$/.test(v) ? v + ' ' : v) + text);
     });

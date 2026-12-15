@@ -1862,6 +1862,14 @@ const PlanDraw = (() => {
     dateTxt,
     pctTxt,
     badgeTxt,
-    wrap
+    wrap,
+    /* لمصمم الكتب: الإطار والخلفية والشارة والخطوط نفسها */
+    frame,
+    pattern,
+    badge,
+    fonts,
+    tw,
+    bw,
+    on
   };
 })();

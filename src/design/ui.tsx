@@ -50,7 +50,7 @@ type ItemProps = {
   onClick?: () => void;
 };
 /** سطر في قائمة: يفتح شاشة (go) أو ينفّذ شيئًا */
-function Item({ icon, bg, title, small, smallId, go, id, onClick }: ItemProps) {
+export function Item({ icon, bg, title, small, smallId, go, id, onClick }: ItemProps) {
   return (
     <button type="button" className="item" id={id} data-go={go} onClick={onClick}>
       {icon && (
@@ -67,7 +67,7 @@ function Item({ icon, bg, title, small, smallId, go, id, onClick }: ItemProps) {
   );
 }
 /** زر الإملاء لخانة: يظهر حين تتاح خدمة الإملاء */
-function Mic({ t, label }: { t: string; label: string }) {
+export function Mic({ t, label }: { t: string; label: string }) {
   const st = useStudio(),
     on = st.mic === t;
   return (
@@ -104,7 +104,7 @@ const AR = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+
 const cnt = (n: number, one: string, two: string, few: string, many: string) =>
   n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;
 export const nDesigns = (n: number) => cnt(n, 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا');
-function ago(t: number) {
+export function ago(t: number) {
   const d = Math.max(0, (Date.now() - t) / 60000);
   return d < 1
     ? 'الآن'
@@ -175,6 +175,21 @@ function List() {
           ))}
         </ol>
       )}
+      <h2 className="sec-title" id="d-booksH">
+        كتب الحلقة
+      </h2>
+      <ul className="list" aria-labelledby="d-booksH">
+        <li>
+          <Item
+            id="d-books"
+            go="b-list"
+            icon="book"
+            bg="#0f5e46"
+            title="كتبي"
+            small="كتب ومناهج بإطارات وألوان: حفظ ومتون وأحاديث وأذكار وأنشطة"
+          />
+        </li>
+      </ul>
       <h2 className="sec-title" id="d-newH">
         تصميم جديد
       </h2>
