@@ -975,7 +975,105 @@
           );
       })
   );
+  /* ---------- «قوالبي»: خطة بعنوانها ورأسها وأعمدتها وهويتها وأيامها وطريقة ملئها، دون المقرر وتواريخه ---------- */
+  const TPK = 'muin-ptpls';
+  const tpls = () => (Array.isArray(jget(TPK)) ? jget(TPK) : []);
+  function tplOf(p0) {
+    const p = norm(J(JSON.stringify(p0)));
+    ['id', 'name', 'upd', 'label', 'units', 'blocks', 'level', 'studs'].forEach(k => delete p[k]);
+    p.autoName = true;
+    p.sub = null;
+    if (p.gen) {
+      if (p.gen.type !== 'list') p.rows = [];
+      Object.assign(p.gen, { portion: '', segs: '', chosen: '' });
+    }
+    if (p.sched) p.sched = { days: p.sched.days, cal: p.sched.cal, inCal: p.sched.inCal };
+    return p;
+  }
+  let tplDel = null,
+    tplDelT = 0;
+  function myTplUI() {
+    const L = tpls(),
+      ul = $('myTpl');
+    ul.innerHTML = '';
+    $('myTplH').hidden = ul.hidden = !L.length;
+    L.forEach((t, i) => {
+      const li = document.createElement('li'),
+        b = document.createElement('button'),
+        d = document.createElement('button');
+      b.type = d.type = 'button';
+      b.className = 'item';
+      b.id = 'p-tpl' + i;
+      b.innerHTML = '<span class="tx"><b></b><small></small></span>' + CHEV;
+      b.querySelector('b').textContent = t.name;
+      b.querySelector('small').textContent = t.p.gen ? 'طريقة الملء: ' + GENN[t.p.gen.type] : nRows(t.p.rows.length);
+      b.onclick = () => fromTpl(t);
+      d.className = 'alt';
+      d.id = 'p-tplDel' + i;
+      d.textContent = 'احذف القالب «' + t.name + '»';
+      d.onclick = () => {
+        if (tplDel !== t.id || Date.now() - tplDelT > 8000) {
+          tplDel = t.id;
+          tplDelT = Date.now();
+          announce('اضغط «احذف القالب» مرة أخرى ليُحذف «' + t.name + '». الخطط التي بدأت منه تبقى.');
+          return;
+        }
+        tplDel = null;
+        const R2 = tpls().filter(x => x.id !== t.id);
+        if (LS.set(TPK, JSON.stringify(R2), 'قوالبي')) {
+          myTplUI();
+          const f = $('tpl' + Math.min(i, R2.length - 1));
+          (f || $('quick')).focus();
+          announce('حُذف القالب «' + t.name + '».');
+        }
+      };
+      li.append(b, d);
+      ul.append(li);
+    });
+  }
+  async function fromTpl(t) {
+    await PlanCore.init();
+    flush();
+    const p = norm(J(JSON.stringify(t.p)));
+    p.id = uid();
+    p.name = '';
+    p.autoName = true;
+    p.upd = Date.now();
+    plan = p;
+    undo = [];
+    ri = 0;
+    save();
+    App.go('p-hub', { replace: true });
+    if (p.gen && p.gen.type !== 'list') {
+      App.go('p-gen', { focus: false });
+      $('portion').focus();
+      announce('بدأت خطة من القالب «' + t.name + '» بطريقة ' + GENN[p.gen.type] + '. اكتب المقرر، ثم اضغط «طبّق».');
+    } else announce('بدأت خطة من القالب «' + t.name + '»، فيها ' + nRows(p.rows.length) + '.');
+  }
+  $('tplSave').onclick = () => {
+    const n = $('tplName').value.trim();
+    if (!n) {
+      announce('اكتب اسمًا للقالب، مثل: تثبيت الصغار.');
+      $('tplName').focus();
+      return;
+    }
+    flush();
+    const L = tpls(),
+      i = L.findIndex(x => x.name === n),
+      t = { id: i >= 0 ? L[i].id : uid(), name: n, p: tplOf(plan), upd: Date.now() };
+    if (i >= 0) L[i] = t;
+    else L.push(t);
+    if (LS.set(TPK, JSON.stringify(L), 'قوالبي'))
+      announce(
+        (i >= 0 ? 'حُدّث القالب «' : 'حُفظ القالب «') +
+          n +
+          '». تجده في «خطة جديدة» تحت «قوالبي»' +
+          (t.p.gen ? '، وتكتب فيه المقرر' : '') +
+          '.'
+      );
+  };
   App.on('p-new', () => {
+    myTplUI();
     setTimeout(() => $('quick').focus({ preventScroll: true }), 30);
   });
 
@@ -1453,11 +1551,129 @@
       );
     });
   };
+  /* ---------- خطة لكل طالب: اسمه ومقرره، وبقية الخطة كما هي ---------- */
+  function studUI(focus) {
+    const box = $('stList'),
+      L = plan.studs || (plan.studs = []);
+    box.innerHTML = '';
+    L.forEach((x, i) => {
+      const q = 'الطالب ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 stud-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-sn${i}">${q}: الاسم</label><input type="text" id="p-sn${i}" autocomplete="off"></div>` +
+        `<div><label for="p-sp${i}">المقرر</label><input type="text" id="p-sp${i}" autocomplete="off" placeholder="${(plan.gen && plan.gen.portion) || ''}"></div>` +
+        `<button type="button" class="alt" id="p-sd${i}">احذف ${q}</button>`;
+      box.append(row);
+      [
+        ['sn', 'n'],
+        ['sp', 'p']
+      ].forEach(([id, f]) => {
+        const e = $(id + i);
+        e.value = x[f] || '';
+        e.addEventListener('input', () => {
+          x[f] = e.value;
+          later();
+        });
+      });
+      $('sd' + i).onclick = () => {
+        L.splice(i, 1);
+        save();
+        studUI(L.length ? 'p-sn' + Math.min(i, L.length - 1) : 'p-stAdd');
+        announce('حُذف ' + q + ((x.n || '').trim() ? '، ' + x.n.trim() : '') + '.' + (L.length ? '' : ' لا طلاب بعد.'));
+      };
+    });
+    $('stNone').hidden = L.length > 0;
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
+  $('stAdd').onclick = () => {
+    plan.studs = plan.studs || [];
+    plan.studs.push({ n: '', p: '' });
+    save();
+    const i = plan.studs.length - 1;
+    studUI('p-sn' + i);
+    announce('أُضيف الطالب ' + A(i + 1) + '. اكتب اسمه، ثم مقرره إن كان غير مقرر هذه الخطة.');
+  };
+  /** خطة الطالب: الخطة نفسها بمقرره، واسمه في سطر «اسم الطالب» من الرأس */
+  function studPlan(x) {
+    const p2 = norm(J(JSON.stringify(plan))),
+      name = (x.n || '').trim();
+    delete p2.studs;
+    if (plan.gen && plan.gen.type !== 'list' && (x.p || '').trim()) {
+      const g = Object.assign({}, plan.gen, { portion: x.p.trim(), segs: '', chosen: '' }),
+        r = generate(g);
+      if (r.error) return { error: r.error };
+      p2.sub = null;
+      p2.level = null;
+      applyGen(p2, g, r, 'replace');
+    }
+    const k = p2.info.find(y => /الطالب/.test(y.k || ''));
+    if (k) k.v = name;
+    else p2.info.unshift({ k: 'اسم الطالب', v: name });
+    return { p: p2 };
+  }
+  $('stGo').onclick = e => {
+    flush();
+    const L = (plan.studs || []).filter(x => (x.n || '').trim());
+    if (!L.length) {
+      announce('اكتب اسم طالب واحد على الأقل.');
+      ($('sn0') || $('stAdd')).focus();
+      return;
+    }
+    guard(e.currentTarget, async () => {
+      await PlanCore.init();
+      const pages = [],
+        files = [],
+        bad = [];
+      for (let i = 0; i < L.length; i++) {
+        if (i % 4 === 0) announce('جارٍ الصنع: ' + A(i + 1) + ' من ' + A(L.length) + '…');
+        const r = studPlan(L[i]);
+        if (r.error) {
+          bad.push(L[i].n.trim() + ': ' + r.error);
+          continue;
+        }
+        const res = await PlanDraw.render(r.p);
+        pages.push(...res.pages);
+        files.push({ name: fname(L[i].n.trim() + ' - ' + autoName(r.p)), pages: res.pages });
+      }
+      if (!pages.length) {
+        announce('لم تُصنع أي خطة. ' + bad.join(' '));
+        return;
+      }
+      let blob, name;
+      if (chk('pstout') === 'zip') {
+        const z = (await Libs.load('jszip'), new JSZip());
+        for (const f of files)
+          for (let k = 0; k < f.pages.length; k++)
+            z.file(
+              f.name + (f.pages.length > 1 ? ' - ' + (k + 1) : '') + '.png',
+              await new Promise(ok => f.pages[k].toBlob(ok, 'image/png'))
+            );
+        blob = await z.generateAsync({ type: 'blob' });
+        name = fname((plan.title || 'خطط') + ' - الطلاب') + '.zip';
+      } else {
+        blob = await pdfOf(pages);
+        name = fname((plan.title || 'خطط') + ' - الطلاب') + '.pdf';
+      }
+      announce(
+        Files.say(await Files.save(name, blob), name) +
+          ' فيه ' +
+          nPlans(files.length) +
+          ' في ' +
+          pagesG(pages.length) +
+          '.' +
+          (bad.length ? ' تعذّر: ' + bad.join(' ') : '')
+      );
+    });
+  };
   App.on('p-export', () => {
     if (!current()) {
       App.go('p-new', { replace: true });
       return;
     }
+    studUI();
     $('bOut').textContent = '';
     if (plan && plan.gen && plan.units && plan.units.length && !$('bUnits').value) {
       const k = plan.units[0][0];
@@ -2496,9 +2712,9 @@
     $('mCap').value = A(gr.cap);
     $('mMin').value = A(gr.min);
   }
-  function profUI(sel) {
-    const s = $('mProf'),
-      P = profiles();
+  /** السرعات الجاهزة لقواعد الزيادة في المد والجزر */
+  function profUI() {
+    const s = $('mProf');
     s.innerHTML = '';
     const opt = (v, t) => {
       const o = document.createElement('option');
@@ -2507,69 +2723,125 @@
       return o;
     };
     s.append(opt('', 'اختر لتملأ القواعد منها'));
-    const g1 = document.createElement('optgroup');
-    g1.label = 'جاهزة';
-    Object.entries(GRN).forEach(([k, t]) => g1.append(opt('r:' + k, t)));
-    s.append(g1);
-    const names = Object.keys(P).sort((a, b) => a.localeCompare(b, 'ar'));
-    if (names.length) {
-      const g2 = document.createElement('optgroup');
-      g2.label = 'محفوظة بأسمائها';
-      names.forEach(n => g2.append(opt('n:' + n, n)));
-      s.append(g2);
-    }
-    s.value = sel || '';
-    $('mProfDel').disabled = !/^n:/.test(s.value);
+    Object.entries(GRN).forEach(([k, t]) => s.append(opt('r:' + k, t)));
+    s.value = '';
   }
   $('mProf').onchange = () => {
     const v = $('mProf').value;
-    $('mProfDel').disabled = !/^n:/.test(v);
-    if (!v) return;
-    if (v.startsWith('r:')) {
-      const k = v.slice(2);
-      putGrow({ ...growOf(genRead()), rules: PlanCore.GROW[k] });
-      announce('قواعد الزيادة ' + GRN[k] + ': ' + rulesSay(PlanCore.GROW[k]) + '.');
-    } else {
-      const n = v.slice(2),
-        o = profiles()[n];
-      if (!o) return;
-      putGrow(normG(o));
-      $('mProfName').value = n;
-      announce('إعدادات ' + n + ': ' + rulesSay(normG(o).rules) + '، والسقف ' + A(normG(o).cap) + ' صفحة.');
-    }
+    if (!v.startsWith('r:')) return;
+    const k = v.slice(2);
+    putGrow({ ...growOf(genRead()), rules: PlanCore.GROW[k] });
+    announce('قواعد الزيادة ' + GRN[k] + ': ' + rulesSay(PlanCore.GROW[k]) + '.');
     prevRe();
   };
-  $('mProfSave').onclick = () => {
-    const n = $('mProfName').value.trim(),
-      gr = growOf(genRead()),
-      chk1 = PlanCore.checkRules(gr.rules);
+  /* ---------- إعدادات الطلاب: كل إعدادات الملء إلا المقرر، محفوظة باسم الطالب ---------- */
+  const GPK = 'muin-gen-profiles',
+    PSKIP = ['portion', 'list', 'segs', 'chosen'];
+  function gprofs() {
+    const P = jget(GPK);
+    if (P) return P;
+    /* إعدادات المد والجزر المحفوظة قبل أن تشمل الإعدادات كل الطرق */
+    const old = profiles(),
+      out = {};
+    Object.keys(old).forEach(n => (out[n] = Object.assign({ type: 'madd' }, normG(old[n]))));
+    return out;
+  }
+  /** «المد والجزر، بعد ٨ مرات: ٤ مقاطع، والسقف ٤٠ صفحة، واختبار بعد كل حزب» */
+  function profSay(o) {
+    const t = o.type || 'madd',
+      gr = t === 'madd' ? growOf(o) : null,
+      rv = t !== 'madd' && (o.rvMode === 'every' || o.rvMode === 'day');
+    return (
+      (t === 'madd'
+        ? 'المد والجزر، ' + rulesSay(gr.rules) + '، والسقف ' + A(gr.cap) + ' صفحة'
+        : t === 'split'
+          ? 'التقسيم بالتساوي ' + (o.nBy === 'end' ? 'حتى آخر موعد' : 'على ' + lessG(Math.round(+o.n || 10)))
+          : t === 'amount'
+            ? 'مقدار ثابت، ' +
+              amtTxt(+o.amt || 1, UNITW[o.unit] ? o.unit : 'page') +
+              ' لكل درس' +
+              (o.steps && o.steps.length ? ' مع التدرّج' : '')
+            : 'مقاطع مكتوبة') +
+      (rv
+        ? '، ومراجعة ' +
+          (o.rvMode === 'every' ? 'بعد كل ' + lessG(Math.max(1, Math.round(+o.rvN || 5))) : 'يوم ' + WD[+o.rvDay || 0])
+        : '') +
+      (t !== 'madd' && TU[o.tu] ? '، واختبار بعد كل ' + TU[o.tu] : '')
+    );
+  }
+  function gprofUI(sel) {
+    const s = $('gProfSel'),
+      P = gprofs(),
+      names = Object.keys(P).sort((a, b) => a.localeCompare(b, 'ar'));
+    s.innerHTML = '';
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = names.length ? 'اختر لتملأ الحقول منها' : 'لا إعدادات محفوظة بعد';
+    s.append(o0);
+    names.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n;
+      o.textContent = n + '، ' + (GENN[P[n].type] || GENN.madd);
+      s.append(o);
+    });
+    s.value = sel && P[sel] ? sel : '';
+    $('gProfDel').disabled = !s.value;
+  }
+  $('gProfSel').onchange = () => {
+    const n = $('gProfSel').value,
+      o = gprofs()[n];
+    $('gProfDel').disabled = !n;
+    if (!o) return;
+    const c = genRead();
+    genFill(Object.assign({}, o, { portion: c.portion, list: c.list, segs: '', chosen: '' }));
+    $('gProfName').value = n;
+    announce('إعدادات ' + n + ': ' + profSay(o) + '. والمقرر كما كتبته.');
+    prevRe();
+  };
+  $('gProfSave').onclick = () => {
+    const n = $('gProfName').value.trim(),
+      g = genRead();
     if (!n) {
       announce('اكتب اسمًا للإعدادات، مثل اسم الطالب.');
-      $('mProfName').focus();
+      $('gProfName').focus();
       return;
     }
-    if (chk1.error) {
-      announce('في قواعد الزيادة: ' + chk1.error);
-      ($('rt0') || $('mRuleAdd')).focus();
-      return;
+    if (g.type === 'madd') {
+      const c = PlanCore.checkRules(growOf(g).rules);
+      if (c.error) {
+        announce('في قواعد الزيادة: ' + c.error);
+        ($('rt0') || $('mRuleAdd')).focus();
+        return;
+      }
+      g.rules = c.rules;
     }
-    const P = profiles(),
+    if (g.type === 'amount') {
+      const c = stepsCheck(g.steps || [], g.unit);
+      if (c.error) {
+        announce(c.error);
+        $('as' + c.i + 'n').focus();
+        return;
+      }
+      g.steps = c.list;
+    }
+    PSKIP.forEach(k => delete g[k]);
+    const P = gprofs(),
       had = n in P;
-    P[n] = { ...gr, rules: chk1.rules };
-    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
-      profUI('n:' + n);
-      announce((had ? 'حُدّثت إعدادات ' : 'حُفظت الإعدادات باسم ') + n + '.');
+    P[n] = g;
+    if (LS.set(GPK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      gprofUI(n);
+      announce((had ? 'حُدّثت إعدادات ' : 'حُفظت الإعدادات باسم ') + n + ': ' + profSay(g) + '.');
     }
   };
-  $('mProfDel').onclick = () => {
-    const v = $('mProf').value;
-    if (!v.startsWith('n:')) return;
-    const n = v.slice(2),
-      P = profiles();
+  $('gProfDel').onclick = () => {
+    const n = $('gProfSel').value;
+    if (!n) return;
+    const P = gprofs();
     delete P[n];
-    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
-      profUI();
-      announce('حُذفت إعدادات ' + n + '. القواعد المكتوبة الآن في الخانة باقية.');
+    if (LS.set(GPK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      gprofUI();
+      $('gProfSel').focus();
+      announce('حُذفت إعدادات ' + n + '. الحقول المكتوبة الآن باقية.');
     }
   };
   function genRead() {
@@ -2619,7 +2891,14 @@
     await PlanCore.init();
     const dr = genDraft && genDraft.id === plan.id ? genDraft.g : null;
     genDraft = null;
-    const g = dr || plan.gen || { type: 'madd' };
+    genFill(dr || plan.gen || { type: 'madd' });
+    gprofUI();
+    $('gProfName').value = '';
+    setR('pmode', 'replace');
+    if (dr) setTimeout(() => $('gDatesGo').focus(), 60);
+  }
+  /** يملأ حقول الملء من إعدادات: من الخطة، أو من إعدادات طالب، أو بعد العودة من التواريخ */
+  function genFill(g) {
     setR('pgen', g.type || 'madd');
     $('portion').value = g.portion || '';
     $('mUnit').value = g.u || 'auto';
@@ -2657,14 +2936,12 @@
     setR('pord', g.rev ? 'rev' : 'fwd');
     $('lText').value = g.list || '';
     fillMs($('gMs'), g.ms || 'auto');
-    setR('pmode', 'replace');
     segAuto = '';
     $('mSegs').value = g.segs || '';
     if (!g.segs) segAuto = '';
     genShow();
     porCheck();
     if (g.type === 'madd' && !g.segs) reseg(false);
-    if (dr) setTimeout(() => $('gDatesGo').focus(), 60);
   }
   R['p-gen'] = genUI;
   App.on('p-gen', genUI);
@@ -3364,7 +3641,7 @@
     $('sub').placeholder = plan.label ? 'تلقائي: ' + plan.label : '';
     $('lvl').value = plan.level ? plan.level.n : 0;
     $('lvlS').value = (plan.level && plan.level.sfx) || '';
-    $('infoT').value = (plan.info || []).map(x => (x.k || '') + ':' + (x.v ? ' ' + x.v : '')).join('\n');
+    infoUI();
     $('foot').value = plan.foot || '';
     $('bism').checked = plan.bism !== false;
     $('badge').checked = plan.look.badge !== false;
@@ -3408,20 +3685,65 @@
     },
     'تعديل سطر الأسفل'
   );
-  hIn(
-    'infoT',
-    e => {
-      plan.info = e.value
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean)
-        .map(l => {
-          const i = l.search(/[:：]/);
-          return i < 0 ? { k: l, v: '' } : { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() };
+  /** سطور الرأس: لكل سطر خانة لاسمه وخانة لقيمته */
+  function infoUI(focus) {
+    const box = $('infoList'),
+      L = plan.info || (plan.info = []);
+    box.innerHTML = '';
+    L.forEach((x, i) => {
+      const q = 'سطر الرأس ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 info-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-ik${i}">${q}: الاسم</label><input type="text" id="p-ik${i}" autocomplete="off"></div>` +
+        `<div><label for="p-iv${i}">القيمة</label><input type="text" id="p-iv${i}" autocomplete="off"></div>` +
+        `<button type="button" class="alt" id="p-id${i}">احذف ${q}</button>`;
+      box.append(row);
+      [
+        ['ik', 'k'],
+        ['iv', 'v']
+      ].forEach(([id, f]) => {
+        const e = $(id + i);
+        let sn = false;
+        e.value = x[f] || '';
+        e.addEventListener('focus', () => (sn = false));
+        e.addEventListener('input', () => {
+          if (!sn) {
+            snap('تعديل سطور الرأس');
+            sn = true;
+          }
+          x[f] = e.value;
+          later();
         });
-    },
-    'تعديل سطور الرأس'
-  );
+      });
+      $('id' + i).onclick = () => {
+        snap('حذف سطر من الرأس');
+        L.splice(i, 1);
+        save();
+        infoUI(L.length ? 'p-ik' + Math.min(i, L.length - 1) : 'p-infoAdd');
+        announce(
+          'حُذف ' +
+            q +
+            ((x.k || '').trim() ? '، «' + x.k.trim() + '»' : '') +
+            '. ' +
+            (L.length ? '' : 'لا سطور في الرأس.')
+        );
+      };
+    });
+    $('infoNone').hidden = L.length > 0;
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
+  $('infoAdd').onclick = () => {
+    snap('إضافة سطر إلى الرأس');
+    plan.info = plan.info || [];
+    plan.info.push({ k: '', v: '' });
+    save();
+    const i = plan.info.length - 1;
+    infoUI('p-ik' + i);
+    announce('أُضيف سطر الرأس ' + A(i + 1) + '. اكتب اسمه، مثل: الحلقة، ثم قيمته.');
+  };
   const lvlSet = () => {
     const n = Math.round(+QNAT($('lvl').value) || 0),
       sfx = $('lvlS').value.trim();
@@ -4341,6 +4663,7 @@
       return;
     }
     $('fname').value = plan.name || '';
+    $('tplName').value = '';
   });
   $('fname').addEventListener('input', () => {
     plan.name = $('fname').value;
