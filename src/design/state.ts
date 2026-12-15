@@ -258,6 +258,16 @@ export function create(type: Kind) {
   void render();
   return d;
 }
+/** بطاقة سرد جديدة بقيم حقولها المشتركة وأسطر طلابها، تُبنى من قسم آخر كالخطط */
+export function createSard(type: 'remind' | 'pass', o: { vals?: Record<string, string>; rows?: string }) {
+  const d = create(type);
+  sardEdit(s => {
+    for (const f of s.fields)
+      if (o.vals && Object.prototype.hasOwnProperty.call(o.vals, f.label)) f.val = M.clean('title', o.vals[f.label]);
+    if (o.rows != null) s.rows = M.clean('rows', o.rows);
+  });
+  return d;
+}
 export const nameNow = () => (st.d ? M.nameOf(M.entryOf(st.d)) : '');
 /** نسخة مستقلة من التصميم المفتوح، وتُفتح */
 export function duplicate() {

@@ -1059,7 +1059,7 @@ const PlanDraw = (() => {
       const auto = c => {
         switch (c.t) {
           case 'num':
-            return k ? KN[k] : PlanCore.D(lx + 1, st);
+            return k ? (r.full ? 'قراءة' : KN[k]) : PlanCore.D(lx + 1, st);
           case 'from':
             return r.a != null ? PlanCore.rangeTxt(r.a, r.b, st)[0] : '';
           case 'to':
@@ -1811,16 +1811,18 @@ const PlanDraw = (() => {
       );
     const rows = (plan.rows || []).filter(r => !r.head).length,
       heads = (plan.rows || []).filter(r => r.head).length,
-      nRev = (plan.rows || []).filter(r => r.k === 'rev').length,
+      nFull = (plan.rows || []).filter(r => r.full).length,
+      nRev = (plan.rows || []).filter(r => r.k === 'rev' && !r.full).length,
       nTest = (plan.rows || []).filter(r => r.k === 'test').length;
     parts.push(
       'ثم جدول من ' +
         rowsTxt(rows) +
-        (nRev || nTest
+        (nRev || nTest || nFull
           ? '، منها ' +
             [
               nRev && (nRev === 1 ? 'صف مراجعة' : rowsTxt(nRev) + ' للمراجعة'),
-              nTest && (nTest === 1 ? 'صف اختبار' : rowsTxt(nTest) + ' للاختبار')
+              nTest && (nTest === 1 ? 'صف اختبار' : rowsTxt(nTest) + ' للاختبار'),
+              nFull && (nFull === 1 ? 'صف القراءة الكاملة' : rowsTxt(nFull) + ' للقراءة الكاملة')
             ]
               .filter(Boolean)
               .join(' و') +
