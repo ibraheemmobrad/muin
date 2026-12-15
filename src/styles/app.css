@@ -917,6 +917,31 @@ body[data-screen='e-exam'] .status {
 .bk-sec {
   border-inline-start: 6px solid var(--line);
 }
+.list > li.bk-row {
+  padding-bottom: 8px;
+}
+.list > li.bk-row > button.danger {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.bk-more {
+  margin: 10px 0 4px;
+}
+.bk-more > summary,
+details.card > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.bk-more select,
+.bk-more button,
+details.card select,
+details.card button {
+  margin-top: 6px;
+}
 .bk-probs {
   list-style: none;
   padding: 0;

@@ -353,6 +353,17 @@ export const TPLS: Record<string, Tpl> = {
   }
 };
 export const TPL_KEYS = Object.keys(TPLS);
+/** «قوالبي»: نموذج درس وشكل كتاب يحفظهما المعلّم باسم، فيبدأ منهما كتبًا جديدة.
+ * المفتاح لا يبدأ بـ «muin-book-» حتى لا يُحسب كتابًا. */
+export const UTPL = 'muin-booktpls';
+export interface UTpl {
+  id: string;
+  name: string;
+  slots: Sec[];
+  look: Look;
+  front: Omit<Front, 'intro'>;
+  created: number;
+}
 
 /* ---------- أدوات ---------- */
 const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -592,6 +603,29 @@ export function normBook(x: unknown, id: string): Book | null {
     created: num(x.created),
     upd: num(x.upd)
   };
+}
+export function normUTpls(x: unknown): UTpl[] {
+  const list = isObj(x) && Array.isArray(x.list) ? x.list : [];
+  return list
+    .filter(isObj)
+    .map((t: Record<string, any>) => {
+      const f = isObj(t.front) ? t.front : {};
+      return {
+        id: typeof t.id === 'string' && t.id ? t.id : uid('t'),
+        name: line(t.name).trim(),
+        slots: secs(t.slots),
+        look: normLook(t.look),
+        front: {
+          cover: f.cover !== false,
+          info: f.info !== false,
+          toc: f.toc !== false,
+          fields: typeof f.fields === 'string' ? txt(f.fields) : FIELDS0
+        },
+        created: num(t.created)
+      };
+    })
+    .filter((t: UTpl) => t.name && t.slots.length)
+    .slice(0, 50);
 }
 export const lessonsOf = (b: Book) => b.units.flatMap(u => u.lessons);
 export const entryOf = (b: Book): Entry => ({

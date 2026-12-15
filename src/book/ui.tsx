@@ -100,9 +100,78 @@ function BList() {
           </li>
         ))}
       </ul>
+      <UTpls />
+      <div className="card">
+        <label htmlFor="b-docxNew">كتاب جديد من ملف وورد</label>
+        <input
+          type="file"
+          id="b-docxNew"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          aria-describedby="b-docxNewH"
+          onChange={x => {
+            const f = x.target.files && x.target.files[0];
+            x.target.value = '';
+            if (f) void S.importDocx(f, false, () => App.go('b-hub'));
+          }}
+        />
+        <p className="hint" id="b-docxNewH">
+          {DOCX_HINT}
+        </p>
+      </div>
     </>
   );
 }
+const DOCX_HINT =
+  'اكتب الكتاب في وورد بأنماط العناوين: «عنوان ١» للوحدة، و«عنوان ٢» للدرس. وإن لم تكن فيه وحدات فاجعل الدروس «عنوان ١». الفقرات والقوائم والجداول والصور تصير أقسامًا في الدرس، ووصف الصورة في وورد يصير وصفها هنا.';
+/** «قوالبي»: ما حفظه المعلّم من نماذج الدروس وأشكال الكتب */
+function UTpls() {
+  useBook();
+  const [sure, setSure] = useState('');
+  const list = S.utpls();
+  if (!list.length) return null;
+  return (
+    <>
+      <h2 className="sec-title" id="b-utplH">
+        قوالبي
+      </h2>
+      <ul className="list" aria-labelledby="b-utplH">
+        {list.map(t => (
+          <li key={t.id} className="bk-row">
+            <Item
+              id={'b-utpl-' + t.id}
+              icon="book"
+              bg={lookColor(t.look.id)}
+              title={t.name}
+              small={'نموذج درس فيه ' + secsN(t.slots.length)}
+              onClick={() => {
+                if (!S.createFrom(t.id)) return;
+                App.go('b-hub');
+                S.announce('كتاب جديد من قالبك «' + t.name + '»، فيه درس واحد بأقسام القالب.');
+              }}
+            />
+            <button
+              type="button"
+              className="danger"
+              id={'b-utplDel-' + t.id}
+              onClick={() => {
+                if (sure !== t.id) {
+                  setSure(t.id);
+                  S.announce('اضغط مرة أخرى لحذف القالب «' + t.name + '».');
+                  return;
+                }
+                setSure('');
+                S.delUTpl(t.id);
+              }}
+            >
+              {sure === t.id ? 'تأكيد حذف القالب' : 'احذف القالب «' + t.name + '»'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+const secsN = (n: number) => (n === 1 ? 'قسم واحد' : n === 2 ? 'قسمان' : AR(n) + (n > 10 ? ' قسمًا' : ' أقسام'));
 
 /* ---------- الكتاب ---------- */
 function BHub() {
@@ -480,6 +549,23 @@ function BLessons() {
         )}
         <p className="hint">الدرس الجديد يأخذ أقسام «نموذج الدرس»، فتملأ حقولها.</p>
       </div>
+      <div className="card">
+        <label htmlFor="b-docxAdd">أضف دروسًا من ملف وورد</label>
+        <input
+          type="file"
+          id="b-docxAdd"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          aria-describedby="b-docxAddH"
+          onChange={x => {
+            const f = x.target.files && x.target.files[0];
+            x.target.value = '';
+            if (f) void S.importDocx(f, true);
+          }}
+        />
+        <p className="hint" id="b-docxAddH">
+          {'تُضاف دروس الملف في آخر الكتاب. ' + DOCX_HINT}
+        </p>
+      </div>
     </>
   );
 }
@@ -824,6 +910,17 @@ function SecFields({ e }: { e: Ed }) {
               <p className="hint" id={'b-tsay-' + s.id}>
                 {tableSay(s)}
               </p>
+              <label htmlFor={'b-tfile-' + s.id}>املأ الجدول من ملف نصي أو CSV</label>
+              <input
+                type="file"
+                id={'b-tfile-' + s.id}
+                accept=".txt,.csv,.tsv,text/plain,text/csv"
+                onChange={x => {
+                  const f = x.target.files && x.target.files[0];
+                  x.target.value = '';
+                  if (f) void S.tableFromFile(e.lid, s.id, f);
+                }}
+              />
             </>
           )}
           <Chk
@@ -1051,6 +1148,52 @@ const tableSay = (s: Sec) => {
         '.'
     : 'الجدول فارغ.';
 };
+/** خيارات أخرى للقسم: تحويله إلى نوع آخر، ونسخه إلى درس آخر */
+function SecMore({ e }: { e: Ed }) {
+  const st = useBook(),
+    s = e.s,
+    all = st.b ? M.lessonsOf(st.b) : [],
+    [to, setTo] = useState(e.lid),
+    t = all.some(l => l.id === to) ? to : e.lid,
+    conv = S.TEXT_KINDS.includes(s.k as SecKind);
+  return (
+    <details className="bk-more">
+      <summary>خيارات أخرى للقسم</summary>
+      {conv && (
+        <>
+          <label htmlFor={'b-sconv-' + s.id}>حوّل القسم إلى</label>
+          <select
+            id={'b-sconv-' + s.id}
+            value={s.k}
+            onChange={x => void S.convertSec(e.lid, s.id, x.target.value as SecKind)}
+          >
+            {S.TEXT_KINDS.map(k => (
+              <option key={k} value={k}>
+                {M.KINDS[k].label}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+      <label htmlFor={'b-scopy-' + s.id}>انسخ القسم إلى</label>
+      <select id={'b-scopy-' + s.id} value={t} onChange={x => setTo(x.target.value)}>
+        {all.map((l, i) => (
+          <option key={l.id} value={l.id}>
+            {S.lessonName(l, i + 1) + (l.id === e.lid ? ' (هذا الدرس)' : '')}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="tonal block"
+        id={'b-scopyGo-' + s.id}
+        onClick={() => void S.copySec(e.lid, s.id, t)}
+      >
+        انسخ القسم
+      </button>
+    </details>
+  );
+}
 /** قسم في الدرس أو في نموذج الدرس، مع نقله وحذفه */
 function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
   const s = e.s,
@@ -1070,6 +1213,7 @@ function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
     >
       <legend>{'القسم ' + AR(i + 1) + ': ' + name}</legend>
       <SecFields e={e} />
+      {!e.slot && <SecMore e={e} />}
       <div className="grid3 bk-acts">
         <button
           type="button"
@@ -1163,6 +1307,7 @@ function BLesson() {
           الدرس التالي
         </button>
       </div>
+      <CopyLesson key={l.id} lid={l.id} />
       {!next && (
         <button
           type="button"
@@ -1174,6 +1319,31 @@ function BLesson() {
         </button>
       )}
     </>
+  );
+}
+/** نسخة من الدرس: بعده في الكتاب نفسه، أو في آخر كتاب آخر */
+function CopyLesson({ lid }: { lid: string }) {
+  const st = useBook(),
+    b = st.b!,
+    others = S.sorted().filter(e => e.id !== b.id),
+    [to, setTo] = useState(b.id),
+    t = to === b.id || others.some(e => e.id === to) ? to : b.id;
+  return (
+    <details className="card">
+      <summary>انسخ هذا الدرس</summary>
+      <label htmlFor="b-copyTo">إلى</label>
+      <select id="b-copyTo" value={t} onChange={x => setTo(x.target.value)}>
+        <option value={b.id}>هذا الكتاب: نسخة بعد الدرس</option>
+        {others.map(e => (
+          <option key={e.id} value={e.id}>
+            {'كتاب «' + M.nameOf(e) + '»: في آخره'}
+          </option>
+        ))}
+      </select>
+      <button type="button" className="block tonal" id="b-copyLesson" onClick={() => void S.copyLesson(lid, t)}>
+        انسخ الدرس
+      </button>
+    </details>
   );
 }
 function lessonSay(b: Book, lid: string) {
@@ -1209,7 +1379,32 @@ function BTpl() {
         </button>
         <p className="hint">يضيف إلى كل درس ما ينقصه من أقسام النموذج، ويرتّبها بترتيبه. لا يحذف شيئًا مما كتبت.</p>
       </div>
+      <SaveUTpl />
     </>
+  );
+}
+function SaveUTpl() {
+  const st = useBook(),
+    [name, setName] = useState('');
+  return (
+    <div className="card">
+      <label htmlFor="b-utplName">احفظه في «قوالبي» باسم</label>
+      <input
+        type="text"
+        id="b-utplName"
+        autoComplete="off"
+        value={name}
+        placeholder={st.b ? M.nameOf(st.b) : ''}
+        aria-describedby="b-utplH2"
+        onChange={x => setName(x.target.value)}
+      />
+      <button type="button" className="block tonal" id="b-utplSave" onClick={() => S.saveUTpl(name)}>
+        احفظ القالب
+      </button>
+      <p className="hint" id="b-utplH2">
+        يُحفظ نموذج الدرس بأقسامه، وشكل الكتاب، وخيارات أول الكتاب، فتبدأ منها كتبًا جديدة من «كتبي».
+      </p>
+    </div>
   );
 }
 

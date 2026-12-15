@@ -2,6 +2,7 @@
 // لا يعرف شيئًا عن React: الشاشات تقرأ من st وتستدعي الدوال، وتُرسم من جديد حين يتغير شيء (subscribe).
 import * as M from './model';
 import * as E from './engine';
+import * as D from './docx';
 import type { Book, Lesson, Sec, SecKind } from './model';
 import { Store } from '../data/store';
 import { announce } from '../design/state';
@@ -460,27 +461,16 @@ export function setSecNow(lid: string, sid: string, patch: Partial<Sec>, msg: (s
     { lid }
   );
 }
-/** صورة من الجهاز: تُصغَّر إلى ١٦٠٠ نقطة على الأكثر، وتُحفظ JPEG إلا ما فيه شفافية فيبقى PNG */
-export async function setImage(lid: string, sid: string, file: File) {
-  if (!/^image\//.test(file.type)) return announce('هذا الملف ليس صورة. اختر صورة.');
-  if (file.size > 30e6) return announce('الصورة أكبر من ٣٠ ميغابايت. اختر صورة أصغر.');
-  let url = '';
-  try {
-    url = await new Promise<string>((ok, no) => {
-      const r = new FileReader();
-      r.onload = () => ok(String(r.result));
-      r.onerror = () => no(r.error);
-      r.readAsDataURL(file);
-    });
-  } catch {
-    return announce('تعذّرت قراءة الملف.');
-  }
-  const im = new Image();
-  im.src = url;
+/** صورة: تُصغَّر إلى ١٦٠٠ نقطة على الأكثر، وتُحفظ JPEG إلا ما فيه شفافية فيبقى PNG. ولا شيء إن لم تُفتح */
+async function prepImage(blob: Blob): Promise<{ img: string; iw: number; ih: number } | null> {
+  const u = URL.createObjectURL(blob),
+    im = new Image();
+  im.src = u;
   try {
     await im.decode();
   } catch {
-    return announce('تعذّر فتح هذا الملف صورةً. جرّب صورة أخرى.');
+    URL.revokeObjectURL(u);
+    return null;
   }
   const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight, 1)),
     w = Math.max(1, Math.round(im.naturalWidth * k)),
@@ -490,8 +480,9 @@ export async function setImage(lid: string, sid: string, file: File) {
   cv.height = h;
   const c = cv.getContext('2d')!;
   c.drawImage(im, 0, 0, w, h);
+  URL.revokeObjectURL(u);
   let alpha = false;
-  if (file.type !== 'image/jpeg') {
+  if (blob.type !== 'image/jpeg') {
     const d = c.getImageData(0, 0, w, h).data;
     for (let i = 3; i < d.length; i += 4 * 5)
       if (d[i] < 250) {
@@ -504,31 +495,324 @@ export async function setImage(lid: string, sid: string, file: File) {
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, w, h);
   }
-  const out = alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.86),
-    kb = Math.round((out.length * 0.75) / 1024),
-    shape = w > h * 1.15 ? 'أفقية' : h > w * 1.15 ? 'عمودية' : 'مربعة تقريبًا',
-    name = file.name
+  return { img: alpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.86), iw: w, ih: h };
+}
+const shapeOf = (w: number, h: number) => (w > h * 1.15 ? 'أفقية' : h > w * 1.15 ? 'عمودية' : 'مربعة تقريبًا');
+const kbOf = (img: string) => Math.round((img.length * 0.75) / 1024);
+/** صورة من الجهاز في قسم صورة */
+export async function setImage(lid: string, sid: string, file: File) {
+  if (!/^image\//.test(file.type)) return announce('هذا الملف ليس صورة. اختر صورة.');
+  if (file.size > 30e6) return announce('الصورة أكبر من ٣٠ ميغابايت. اختر صورة أصغر.');
+  const x0 = await prepImage(file);
+  if (!x0) return announce('تعذّر فتح هذا الملف صورةً. جرّب صورة أخرى.');
+  const name = file.name
       .replace(/\.[^.]+$/, '')
       .replace(/[_-]+/g, ' ')
       .trim(),
-    alt0 = /[\u0600-\u06FF]/.test(name) ? name : '';
+    alt0 = /[؀-ۿ]/.test(name) ? name : '';
   return act(
     b => {
       const x = secOf(b, lid, sid);
       if (!x) return '';
       const had = (x.s.alt || '').trim();
-      Object.assign(x.s, { img: out, iw: w, ih: h }, had ? {} : { alt: alt0 });
+      Object.assign(x.s, x0, had ? {} : { alt: alt0 });
       return (
         'أُضيفت الصورة: ' +
-        shape +
+        shapeOf(x0.iw, x0.ih) +
         '، وحجمها ' +
-        AR(kb) +
+        AR(kbOf(x0.img)) +
         ' كيلوبايت.' +
         (had ? '' : alt0 ? ' وصفها الآن اسم ملفها «' + alt0 + '»، فغيّره إن شئت.' : ' اكتب وصفها ليُقرأ لك.')
       );
     },
     { lid }
   );
+}
+
+/* ---------- الاستيراد من وورد ---------- */
+const cnt = (n: number, w: [string, string, string, string]) =>
+  n === 1 ? w[0] : n === 2 ? w[1] : AR(n) + ' ' + (n <= 10 ? w[2] : w[3]);
+/** ما نُقل من الملف، بالعدد */
+function docSay(r: D.Docx, bad: number) {
+  const ls = r.units.flatMap(u => u.lessons),
+    ss = ls.flatMap(l => l.secs),
+    k = (x: string) => ss.filter(s => s.k === x),
+    paras = k('para').reduce((a, s) => a + (s.t || '').split('\n').filter(Boolean).length, 0),
+    imgs = k('image'),
+    noAlt = imgs.filter(s => !(s.alt || '').trim()).length,
+    nu = r.units.filter(u => u.t).length,
+    what = [
+      paras && cnt(paras, ['فقرة واحدة', 'فقرتان', 'فقرات', 'فقرة']),
+      k('head').length && cnt(k('head').length, ['عنوان فرعي واحد', 'عنوانان فرعيان', 'عناوين فرعية', 'عنوانًا فرعيًا']),
+      k('list').length && cnt(k('list').length, ['قائمة واحدة', 'قائمتان', 'قوائم', 'قائمة']),
+      k('table').length && cnt(k('table').length, ['جدول واحد', 'جدولان', 'جداول', 'جدولًا']),
+      imgs.length && cnt(imgs.length, ['صورة واحدة', 'صورتان', 'صور', 'صورة'])
+    ].filter(Boolean);
+  return (
+    [nu && cnt(nu, ['وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة']), cnt(ls.length, ['درس واحد', 'درسان', 'دروس', 'درسًا'])]
+      .filter(Boolean)
+      .join('، و') +
+    (what.length ? '، فيها ' + what.join('، و') : '') +
+    '.' +
+    (bad ? ' ولم أنقل ' + cnt(bad, ['صورة واحدة', 'صورتين', 'صور', 'صورة']) + ' لأن صيغتها لا تُفتح في المتصفح.' : '') +
+    (noAlt ? ' ' + cnt(noAlt, ['صورة واحدة', 'صورتان', 'صور', 'صورة']) + ' بلا وصف، فاكتبه في قسمها.' : '') +
+    (r.intro ? ' والنص الذي قبل أول عنوان صار مقدمة الكتاب.' : '') +
+    ' راجع الدروس، وحوّل أي قسم إلى نوع آخر إن شئت، كأن تجعل فقرة حديثًا.'
+  );
+}
+/** كتاب جديد من ملف وورد، أو دروس منه تُضاف إلى الكتاب المفتوح */
+export async function importDocx(file: File, into: boolean, go?: () => void) {
+  if (!/\.docx$/i.test(file.name))
+    return announce('اختر ملف وورد بصيغة docx. إن كان بصيغة doc القديمة فاحفظه من وورد بصيغة docx أولًا.');
+  if (into && !st.b) return;
+  st.busy = true;
+  st.prog = 'أقرأ ملف وورد…';
+  bump();
+  announce(st.prog);
+  let r: D.Docx | null = null,
+    bad = 0;
+  try {
+    await Libs.load('jszip');
+    r = await D.parseDocx(file);
+    for (const it of r.imgs) {
+      const f = r.zip.file(it.path),
+        x = f ? await prepImage(await f.async('blob')) : null;
+      if (x) Object.assign(it.sec, x);
+      else {
+        bad++;
+        for (const u of r.units) for (const l of u.lessons) l.secs = l.secs.filter(s => s !== it.sec);
+      }
+    }
+  } catch {
+    r = null;
+  }
+  st.busy = false;
+  st.prog = '';
+  bump();
+  if (!r) return announce('تعذّرت قراءة الملف. تأكد أنه ملف وورد بصيغة docx.');
+  const res = r,
+    ls = res.units.flatMap(u => u.lessons);
+  if (!ls.length && !res.intro) return announce('لم أجد في الملف نصًا أنقله.');
+  const titled = res.units.some(u => u.t);
+  if (!into) {
+    create('blank');
+    if (go) go();
+    return act(b => {
+      b.title = res.title || file.name.replace(/\.docx$/i, '').trim();
+      if (ls.length) b.units = res.units;
+      b.unitsOn = titled;
+      b.front.intro = res.intro;
+      return 'صنعت كتاب «' + b.title + '» من الملف: ' + docSay(res, bad);
+    });
+  }
+  return act(b => {
+    if (b.unitsOn && titled) b.units.push(...res.units);
+    else b.units[b.units.length - 1].lessons.push(...ls);
+    if (res.intro && !b.front.intro.trim()) b.front.intro = res.intro;
+    return 'أضفت من الملف ' + docSay(res, bad);
+  });
+}
+/** جدول من ملف نصي أو CSV: سطر لكل صف، والخانات بفاصلة أو فاصلة منقوطة أو مسافة جدولة */
+export async function tableFromFile(lid: string, sid: string, file: File) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let t = '';
+  if (buf[0] === 0xff && buf[1] === 0xfe) t = new TextDecoder('utf-16le').decode(buf);
+  else
+    try {
+      t = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      t = new TextDecoder('windows-1256').decode(buf);
+    }
+  t = t.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const lines = t.split('\n').filter(x => x.trim()),
+    sep = lines.some(x => x.includes('\t'))
+      ? '\t'
+      : lines.some(x => x.includes(';')) && !lines.some(x => x.includes(','))
+        ? ';'
+        : ',';
+  const cells = (x: string) => {
+    const out: string[] = [];
+    let cur = '',
+      q = false;
+    for (let i = 0; i < x.length; i++) {
+      const ch = x[i];
+      if (q) {
+        if (ch === '"' && x[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') q = false;
+        else cur += ch;
+      } else if (ch === '"' && !cur.trim()) q = true;
+      else if (ch === sep) {
+        out.push(cur.trim());
+        cur = '';
+      } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out.map(c => c.replace(/\|/g, '/'));
+  };
+  const rows = lines
+    .map(cells)
+    .filter(r => r.some(Boolean))
+    .slice(0, 400);
+  if (!rows.length) return announce('الملف فارغ.');
+  return act(
+    b => {
+      const x = secOf(b, lid, sid);
+      if (!x) return '';
+      x.s.sep = '|';
+      x.s.t = rows.map(r => r.join(' | ')).join('\n');
+      x.s.rows = M.tableRows(x.s.t, '|');
+      const n = x.s.rows.length - (x.s.head ? 1 : 0),
+        c = x.s.rows[0] ? x.s.rows[0].length : 0;
+      return (
+        'ملأت الجدول من الملف: ' +
+        cnt(c, ['عمود واحد', 'عمودان', 'أعمدة', 'عمودًا']) +
+        '، و' +
+        cnt(Math.max(0, n), ['صف واحد', 'صفان', 'صفوف', 'صفًا']) +
+        (x.s.head ? ' بعد صف العناوين' : '') +
+        '.'
+      );
+    },
+    { lid }
+  );
+}
+
+/* ---------- تحويل القسم ونسخه ---------- */
+/** أنواع النص يتحول بعضها إلى بعض، فيبقى النص والعنوان */
+export const TEXT_KINDS: SecKind[] = ['para', 'list', 'box', 'head', 'hadith', 'dhikr', 'poem', 'quiz', 'table'];
+export function convertSec(lid: string, sid: string, k: SecKind) {
+  return act(
+    b => {
+      const x = secOf(b, lid, sid);
+      if (!x || x.s.k === k) return '';
+      const o = x.s,
+        t = o.k === 'poem' || o.k === 'table' ? o.t || M.rowsText(o) : o.t || '',
+        n = M.freshSec(k, { title: o.title });
+      n.id = o.id;
+      if (o.tid) n.tid = o.tid;
+      n.t = k === 'head' ? t.replace(/\n+/g, ' ') : t;
+      if (k === 'poem') n.rows = M.poemRows(n.t);
+      if (k === 'table') {
+        n.sep = o.k === 'table' ? o.sep : t.includes('|') ? '|' : t.includes(':') ? ':' : '،';
+        n.rows = M.tableRows(n.t, n.sep || ':');
+      }
+      if ((o.k === 'hadith' || o.k === 'dhikr') && (k === 'hadith' || k === 'dhikr')) n.src = o.src;
+      x.f.l.secs[x.i] = n;
+      return 'صار القسم ' + M.KINDS[k].label + '.';
+    },
+    { lid }
+  );
+}
+const cloneSec = (s: Sec): Sec => ({ ...(JSON.parse(JSON.stringify(s)) as Sec), id: M.uid('s') });
+const cloneLesson = (l: Lesson): Lesson => ({ id: M.uid('l'), t: l.t, secs: l.secs.map(cloneSec) });
+export function copySec(lid: string, sid: string, to: string) {
+  return act(
+    b => {
+      const x = secOf(b, lid, sid),
+        g = findLesson(b, to);
+      if (!x || !g) return '';
+      g.l.secs.push(cloneSec(x.s));
+      return 'نُسخ القسم إلى آخر الدرس ' + AR(g.n + 1) + '.';
+    },
+    { lid: to }
+  );
+}
+/** نسخة من الدرس: بعده في الكتاب نفسه، أو في آخر كتاب آخر */
+export async function copyLesson(lid: string, to: string) {
+  const b = st.b,
+    f = b && findLesson(b, lid);
+  if (!b || !f) return;
+  if (to === b.id) {
+    let n = 0;
+    await act(
+      x => {
+        const g = findLesson(x, lid);
+        if (!g) return '';
+        const c = cloneLesson(g.l);
+        x.units[g.u].lessons.splice(g.i + 1, 0, c);
+        n = g.n + 2;
+        return 'نُسخ الدرس، والنسخة بعده: الدرس ' + AR(n) + '.';
+      },
+      { lid }
+    );
+    return;
+  }
+  const t = readBook(to);
+  if (!t) return announce('تعذّر فتح الكتاب الآخر.');
+  t.units[t.units.length - 1].lessons.push(cloneLesson(f.l));
+  t.upd = Date.now();
+  if (!Store.set(M.key(t.id), JSON.stringify(t), 'الكتاب')) return;
+  upsert(M.entryOf(t));
+  saveIdx();
+  bump();
+  announce(
+    'نُسخ ' +
+      lessonName(f.l, f.n + 1) +
+      ' إلى كتاب «' +
+      M.nameOf(t) +
+      '»، فصار فيه الدرس ' +
+      AR(M.lessonsOf(t).length) +
+      '. وبقي هذا الكتاب مفتوحًا.'
+  );
+}
+
+/* ---------- «قوالبي» ---------- */
+export const utpls = () => M.normUTpls(M.parse(Store.get(M.UTPL)));
+function saveUTpls(list: M.UTpl[], msg: string) {
+  if (Store.set(M.UTPL, JSON.stringify({ v: 1, list }), 'القوالب')) {
+    bump();
+    announce(msg);
+  }
+}
+export function saveUTpl(name: string) {
+  const b = st.b;
+  if (!b) return;
+  const nm = name.replace(/\s+/g, ' ').trim() || M.nameOf(b),
+    old = utpls(),
+    had = old.some(t => t.name === nm),
+    { intro: _i, ...front } = b.front;
+  void _i;
+  saveUTpls(
+    [
+      {
+        id: M.uid('t'),
+        name: nm,
+        slots: JSON.parse(JSON.stringify(b.tpl)),
+        look: { ...b.look },
+        front,
+        created: Date.now()
+      },
+      ...old.filter(t => t.name !== nm)
+    ].slice(0, 50),
+    (had ? 'حُدّث القالب «' : 'حُفظ القالب «') +
+      nm +
+      '»: نموذج الدرس بأقسامه، وشكل الكتاب، وأول الكتاب. تجده في «كتبي» تحت «قوالبي».'
+  );
+}
+export function delUTpl(id: string) {
+  const old = utpls(),
+    t = old.find(x => x.id === id);
+  if (t)
+    saveUTpls(
+      old.filter(x => x.id !== id),
+      'حُذف القالب «' + t.name + '». كتبك التي بدأتها منه باقية.'
+    );
+}
+export function createFrom(id: string) {
+  const t = utpls().find(x => x.id === id);
+  if (!t) return null;
+  const b = M.fresh('blank', Date.now(), Ident.org(), Ident.name());
+  b.title = t.name;
+  b.tpl = t.slots;
+  b.look = t.look;
+  b.front = { ...b.front, ...t.front, intro: '' };
+  b.units[0].lessons = [M.freshLesson(b.tpl)];
+  opened(b);
+  persist();
+  bump();
+  void relayout();
+  return b;
 }
 export async function addSec(lid: string, k: SecKind) {
   let id = '';

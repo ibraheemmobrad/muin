@@ -20,6 +20,7 @@ const api = {
   },
   open: (id: string) => S.open(id),
   create: (kind: string) => S.create(kind),
+  utpls: () => S.utpls(),
   openLesson,
   relayout: () => S.relayout(),
   E,

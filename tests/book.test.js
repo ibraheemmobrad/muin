@@ -303,6 +303,69 @@ await T('5.4 حفظ الأنواع الجديدة: تبقى حقولها بعد 
   return [x.q1.style,x.q1.cnt,x.q1.num,x.t1.cnt,x.t1.t,x.s1.style,x.s1.cnt,x.i1.img,x.i1.w,x.i2.img,x.i2.w,x.i2.t,x.b1.src,x.r1.mark,M.filled(x.i1),M.filled(x.s1)]});
  eq(r,['tf',5,false,30,'أ\nب','lines',1,'','full','data:image/png;base64,AAAA','half','ت','م',false,false,true]);noErr(p);await close(p)});
 
+/* ---------- ٦) الاستيراد والمكتبة: وورد، والجدول من ملف، والتحويل والنسخ، وقوالبي ---------- */
+const DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+async function mkDocx(p){const JSZip=require(path.join(ROOT,'node_modules/jszip'));const png=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=60;c.height=40;c.getContext('2d').fillRect(0,0,60,40);return c.toDataURL('image/png').split(',')[1]});
+ const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',P=(t,st,np)=>'<w:p>'+(st||np?'<w:pPr>'+(st?'<w:pStyle w:val="'+st+'"/>':'')+(np?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>':'')+'</w:pPr>':'')+'<w:r><w:t xml:space="preserve">'+t+'</w:t></w:r></w:p>',
+  IMG=(rid,alt)=>'<w:p><w:r><w:drawing><wp:inline><wp:docPr id="1" name="x"'+(alt?' descr="'+alt+'"':'')+'/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="'+rid+'"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
+  C=t=>'<w:tc><w:p><w:r><w:t>'+t+'</w:t></w:r></w:p></w:tc>';
+ const body=P('كتاب الآداب','Title')+P('مقدمة الكتاب.')+P('آداب الطعام','a1')+P('التسمية','Heading2')+'<w:p><w:r><w:t xml:space="preserve">يسمّي المسلم </w:t></w:r><w:r><w:t>قبل الأكل.</w:t></w:r></w:p>'+P('وهي سنة.')+P('بسم الله','',1)+P('الأكل باليمين','',1)+P('فائدة','Heading3')
+  +'<w:p><w:r><w:t>باقٍ</w:t></w:r><w:del><w:r><w:delText>محذوف</w:delText></w:r></w:del></w:p><w:tbl><w:tr>'+C('الكلمة')+C('معناها')+'</w:tr><w:tr>'+C('يمين')+C('اليد اليمنى')+'</w:tr></w:tbl>'+IMG('rId5','صحن طعام')
+  +P('الحمد','Heading2')+P('يحمد الله بعد الأكل.')+P('آداب النوم','a1')+P('الوضوء قبل النوم','Heading2')+P('يتوضأ ثم ينام.')+IMG('rId6','');
+ const z=new JSZip();z.file('word/document.xml','<w:document '+W+' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+body+'</w:body></w:document>');
+ z.file('word/styles.xml','<w:styles '+W+'><w:style w:type="paragraph" w:styleId="a1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style></w:styles>');
+ z.file('word/numbering.xml','<w:numbering '+W+'><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>');
+ z.file('word/_rels/document.xml.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId5" Type="image" Target="media/image1.png"/><Relationship Id="rId6" Type="image" Target="media/image2.emf"/></Relationships>');
+ z.file('word/media/image1.png',Buffer.from(png,'base64'));z.file('word/media/image2.emf',Buffer.from('not an image'));
+ return {name:'آداب.docx',mimeType:DOCX_MIME,buffer:await z.generateAsync({type:'nodebuffer'})}}
+const shape=()=>Books.cur.units.map(u=>u.t+'['+u.lessons.map(l=>l.t+':'+l.secs.map(s=>s.k+(s.k==='list'?(s.num?'#':'•'):'')).join(',')).join(' / ')+']').join(' ');
+
+await T('6.1 كتاب من ملف وورد: العناوين وحدات ودروس، والفقرات والقوائم والجداول والصور أقسام، وما قبل أول عنوان مقدمة، ثم دروس تُضاف من ملف',async()=>{const p=await page();const f=await mkDocx(p);
+ await p.evaluate(()=>App.go('b-list'));await hush(p);await p.setInputFiles('#b-docxNew',f);const m=await said(p,/^صنعت كتاب/,60000);
+ ok(m.startsWith('صنعت كتاب «كتاب الآداب» من الملف: وحدتان، و٣ دروس، فيها ٥ فقرات، وعنوان فرعي واحد، وقائمة واحدة، وجدول واحد، وصورة واحدة. ولم أنقل صورة واحدة لأن صيغتها لا تُفتح في المتصفح. والنص الذي قبل أول عنوان صار مقدمة الكتاب.'),m);
+ eq(await cur(p),'b-hub');const r=await p.evaluate(s=>{const b=Books.cur,l=b.units[0].lessons[0];return{shape:new Function('return ('+s+')()')(),intro:b.front.intro,on:b.unitsOn,t:l.secs[0].t,list:l.secs[1].t,head:l.secs[2].t,p2:l.secs[3].t,rows:l.secs[4].rows,alt:l.secs[5].alt,img:l.secs[5].img.slice(0,10)}},shape.toString());
+ eq(r.shape,'آداب الطعام[التسمية:para,list#,head,para,table,image / الحمد:para] آداب النوم[الوضوء قبل النوم:para]');
+ eq([r.intro,r.on,r.t,r.list,r.head,r.p2,r.alt,r.img],['مقدمة الكتاب.',true,'يسمّي المسلم قبل الأكل.\nوهي سنة.','بسم الله\nالأكل باليمين','فائدة','باقٍ','صحن طعام','data:image']);eq(r.rows,[['الكلمة','معناها'],['يمين','اليد اليمنى']]);
+ await p.evaluate(()=>App.go('b-lessons'));await hush(p);await p.setInputFiles('#b-docxAdd',f);ok(/^أضفت من الملف وحدتان، و٣ دروس/.test(await said(p,/^أضفت من الملف/,60000)),'الإضافة');
+ eq(await p.evaluate(()=>[Books.cur.units.length,Books.M.lessonsOf(Books.cur).length]),[4,6]);
+ await hush(p);await p.setInputFiles('#b-docxAdd',{name:'x.doc',mimeType:'application/msword',buffer:Buffer.from('x')});await said(p,/^اختر ملف وورد بصيغة docx/);
+ await hush(p);await p.setInputFiles('#b-docxAdd',{name:'x.docx',mimeType:DOCX_MIME,buffer:Buffer.from('not a zip')});await said(p,/^تعذّرت قراءة الملف/,30000);noErr(p);await close(p)});
+
+await T('6.2 تحويل القسم إلى نوع آخر يبقي نصه، ونسخ القسم إلى درس آخر، ونسخ الدرس في الكتاب نفسه وإلى كتاب آخر',async()=>{const p=await page();
+ const other=await p.evaluate(()=>{Books.create('blank');const b=Books.cur;b.title='كتاب آخر';Store.set('muin-book-'+b.id,JSON.stringify(b));return b.id});
+ await p.evaluate(()=>{Books.create('lessons');const b=Books.cur,M=Books.M;b.units[0].lessons.push(M.freshLesson(b.tpl,'الثاني'));b.units[0].lessons[0].secs[0].t='عن عمر رضي الله عنه قال\nإنما الأعمال بالنيات';Books.relayout();Books.openLesson(b.units[0].lessons[0].id)});
+ const [sid,l2]=await p.evaluate(()=>[Books.cur.units[0].lessons[0].secs[0].id,Books.cur.units[0].lessons[1].id]);await p.waitForSelector('#b-sec-'+sid);
+ await p.click('#b-sec-'+sid+' .bk-more > summary');await hush(p);await p.selectOption('#b-sconv-'+sid,'hadith');ok(/^صار القسم حديث\./.test(await said(p,/^صار القسم/)),'التحويل');
+ eq(await p.evaluate(id=>{const s=Books.cur.units[0].lessons[0].secs.find(x=>x.id===id);return [s.k,s.t]},sid),['hadith','عن عمر رضي الله عنه قال\nإنما الأعمال بالنيات']);
+ await hush(p);await p.selectOption('#b-sconv-'+sid,'table');await said(p,/^صار القسم جدول\./);
+ await hush(p);await p.selectOption('#b-scopy-'+sid,l2);await p.click('#b-scopyGo-'+sid);ok(/^نُسخ القسم إلى آخر الدرس ٢\./.test(await said(p,/^نُسخ القسم/)),'نسخ القسم');
+ eq(await p.evaluate(()=>{const L=Books.cur.units[0].lessons;return [L[1].secs.map(s=>s.k).join(),L[1].secs[L[1].secs.length-1].id!==L[0].secs[0].id]}),['para,box,quiz,table',true]);
+ await p.click('summary:has-text("انسخ هذا الدرس")');await hush(p);await p.click('#b-copyLesson');{const m=await said(p,/^نُسخ الدرس/);ok(/^نُسخ الدرس، والنسخة بعده: الدرس ٢\./.test(m),m)}
+ eq(await p.evaluate(()=>Books.cur.units[0].lessons.length),3);
+ await hush(p);await p.selectOption('#b-copyTo',other);await p.click('#b-copyLesson');eq(await said(p,/^نُسخ الدرس ١ /),'نُسخ الدرس ١ إلى كتاب «كتاب آخر»، فصار فيه الدرس ٢. وبقي هذا الكتاب مفتوحًا.');
+ const mine=await p.evaluate(()=>Books.cur.id);eq(await p.evaluate(o=>{Books.open(o);return Books.M.lessonsOf(Books.cur).map(l=>l.secs.map(s=>s.k).join()).join(' / ')},other),'para / table,box,quiz');
+ ok(mine!==other);noErr(p);await close(p)});
+
+await T('6.3 «قوالبي»: يُحفظ نموذج الدرس وشكل الكتاب باسم، فيبدأ منه كتاب جديد، ويُحدَّث ويُحذف بتأكيد، ولا يُحسب كتابًا',async()=>{const p=await page();
+ const src=await p.evaluate(()=>{Books.create('kids');App.go('b-tpl');const b=Books.cur;return [b.tpl.map(s=>s.k).join(),JSON.stringify(b.look)]});
+ await p.fill('#b-utplName','كراسة الحروف');await hush(p);await p.click('#b-utplSave');ok(/^حُفظ القالب «كراسة الحروف»/.test(await said(p,/^حُفظ القالب/)),'الحفظ');
+ await hush(p);await p.click('#b-utplSave');await said(p,/^حُدّث القالب «كراسة الحروف»/);
+ const tid=await p.evaluate(()=>{App.go('b-list');const s=Books.utpls();return s.length===1&&s[0].id});ok(tid,'قالب واحد');await p.waitForSelector('#b-utpl-'+tid);
+ const n0=await p.evaluate(()=>Books.list.length);
+ await hush(p);await p.click('#b-utpl-'+tid);await said(p,/^كتاب جديد من قالبك «كراسة الحروف»/);eq(await cur(p),'b-hub');
+ eq(await p.evaluate(()=>{const b=Books.cur;return [b.title,b.tpl.map(s=>s.k).join(),JSON.stringify(b.look),Books.M.lessonsOf(b).length]}),['كراسة الحروف',src[0],src[1],1]);
+ eq(await p.evaluate(()=>Books.list.length),n0+1,'كتاب واحد جديد، والقالب ليس كتابًا');
+ await p.evaluate(()=>App.go('b-list'));await hush(p);await p.click('#b-utplDel-'+tid);await said(p,/^اضغط مرة أخرى لحذف القالب/);await hush(p);await p.click('#b-utplDel-'+tid);await said(p,/^حُذف القالب «كراسة الحروف»/);
+ eq(await p.evaluate(()=>[Books.utpls().length,Books.M.normUTpls({v:1,list:[{id:'x',name:'',slots:[{k:'para'}]},{id:'y',name:'ب',slots:[]},'z']}).length]),[0,0]);noErr(p);await close(p)});
+
+await T('6.4 الجدول من ملف CSV أو نص بمسافات الجدولة، بترميز UTF-8 أو UTF-16',async()=>{const p=await page();
+ await p.evaluate(()=>{Books.create('quran');Books.openLesson(Books.cur.units[0].lessons[0].id)});const tid=await p.evaluate(()=>Books.cur.units[0].lessons[0].secs[1].id);await p.waitForSelector('#b-tfile-'+tid);
+ await hush(p);await p.setInputFiles('#b-tfile-'+tid,{name:'معاني.csv',mimeType:'text/csv',buffer:Buffer.from('﻿الكلمة,معناها\nعمّ,"عن أي شيء، وعمّ يسألون"\nمهادا,فراشا\n')});
+ {const m=await said(p,/^ملأت الجدول/);ok(m.startsWith('ملأت الجدول من الملف: عمودان، وصفان بعد صف العناوين.'),m)}
+ eq(await p.evaluate(id=>Books.cur.units[0].lessons[0].secs.find(s=>s.id===id).rows,tid),[['الكلمة','معناها'],['عمّ','عن أي شيء، وعمّ يسألون'],['مهادا','فراشا']]);
+ await hush(p);await p.setInputFiles('#b-tfile-'+tid,{name:'م.txt',mimeType:'text/plain',buffer:Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from('الكلمة\tمعناها\nسباتا\tراحة','utf16le')])});
+ await said(p,/^ملأت الجدول من الملف: عمودان، وصف واحد بعد صف العناوين\./);noErr(p);await close(p)});
+
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
 const md='# نتائج اختبارات مصمم الكتب\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
