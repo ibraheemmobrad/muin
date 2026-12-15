@@ -901,3 +901,56 @@ body[data-screen='e-exam'] .status {
   padding-top: 10px;
   margin-top: 10px;
 }
+
+/* ---------- مصمم الكتب ---------- */
+.bk-acts {
+  margin-top: 8px;
+}
+.bk-acts button {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.bk-lessons > li.bk-row {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.bk-sec {
+  border-inline-start: 6px solid var(--line);
+}
+.bk-probs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.bk-probs li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bk-probs p {
+  margin: 0 0 6px;
+}
+.bk-pages {
+  list-style: none;
+  padding: 0;
+  margin: 0 8px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.bk-pages li {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: var(--shadow);
+}
+.bk-thumb canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+.bk-pages p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 8px 0 0;
+}

@@ -56,3 +56,37 @@ interface Window {
   /** إعلان بعد اكتمال الفتح، يُجمع مع إعلانات البدء الأخرى في إعلان واحد (src/data/say.ts) */
   sayWhenReady?: (m: string) => void;
 }
+
+/** رسم الخطط وهوياتها (src/plans-draw.js): يستعمل مصمم الكتب إطاراتها وخلفياتها وشاراتها */
+declare const PlanDraw: {
+  LOOKS: Record<string, Record<string, string>>;
+  KEYS: string[];
+  FONTN: Record<string, string>;
+  look(plan: { look?: { id?: string } }): Record<string, string>;
+  frame(c: CanvasRenderingContext2D, W: number, H: number, s: number, T: object): { top: number };
+  pattern(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, s: number, T: object): void;
+  badge(
+    c: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    R: number,
+    T: object,
+    l1: string,
+    l2: string,
+    s: number
+  ): void;
+  fonts(T: object): Promise<void>;
+  tw(f: string): string;
+  bw(f: string): string;
+  on(bg: string): string;
+  cr(a: string, b: string): number;
+  mix(a: string, b: string, t: number): string;
+};
+
+/** نص المصحف (src/quran.js) */
+declare const Q: {
+  load(): Promise<void>;
+  get(s: number, a1: number, a2?: number): Array<{ s: number; a: number; u: string; i: number }>;
+  count(s: number): number;
+  surahName(n: number): string;
+};
