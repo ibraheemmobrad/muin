@@ -416,6 +416,11 @@
     const base = +g.base,
       step = +g.step,
       W = +g.W;
+    if (ordOf(g) === 'surah') {
+      /* من آخر المقرر سورةً سورة: يختار التطبيق ما يُضم من السور القصيرة وما يُقطع من الطويلة، فلا مقدار ثابت ولا صفحات زائدة */
+      if (!(W >= 0)) return { error: 'اكتب ما يزيد الدرس أو ينقص رقمًا، من ٠ فأكثر.', field: 'sW' };
+      return { o: { desc: true, W, sur: !!g.sur, rub: !!g.rub, fall: g.fall === 'ayah' ? 'ayah' : 'page' } };
+    }
     if (!(base >= 0)) return { error: 'اكتب مقدار الدرس رقمًا، أو اتركه فارغًا ليُحسب وحده.', field: 'sBase' };
     if (base > 0 && base * n > T + 0.05)
       return {
@@ -467,6 +472,26 @@
     tu: TU[g.tu] ? g.tu : ''
   });
   const span = L => (L.length ? [Math.min(...L.map(x => x.a)), Math.max(...L.map(x => x.b))] : [null, null]);
+  /* ترتيب الدروس: fwd من أول المقرر، surah من آخره سورةً سورة (آيات كل سورة بترتيبها)، rev من آخره بالآيات عكسًا */
+  const ordOf = g =>
+    g && (g.ord === 'surah' || g.ord === 'rev' || g.ord === 'fwd') ? g.ord : g && g.rev ? 'rev' : 'fwd';
+  /** المقرر التنازلي: قطع المقرر بترتيب المشي، وما في المقرر من آيات. أو null إن لم يكن التنازلي */
+  function descCtx(g, blocks) {
+    if (!blocks || !blocks.length || ordOf(g) !== 'surah' || !PlanCore.ready()) return null;
+    const has = new Uint8Array(PlanCore.N + 1);
+    for (const [a, b] of blocks) for (let k = a; k <= b; k++) has[k] = 1;
+    return { pieces: PlanCore.descPieces(blocks), blocks, has };
+  }
+  /** اتجاه الدروس لـ weave: ١ من أول المقرر، و-١ من آخره بالآيات، أو {desc} للتنازلي */
+  const dirOf = (g, blocks) => {
+    const d = descCtx(g, blocks);
+    return d ? { desc: d } : ordOf(g) === 'rev' ? -1 : 1;
+  };
+  /** الدروس تغطي كل آيات الوحدة U التي في المقرر؟ (التنازلي) */
+  const unitDone = (D, walked, U) => {
+    for (let j = U[0]; j <= U[1]; j++) if (D.has[j] && !walked[j]) return false;
+    return true;
+  };
   /** مدى صف الاختبار ونصه: الوحدات التي اكتملت منذ الاختبار السابق، داخل ما حُفظ */
   function testSpan(u, L, all) {
     if (!L.length || !TU[u]) return { a: null, b: null, t: 'اختبار' };
@@ -487,6 +512,9 @@
       if (U[0] < a && U[1] + 1 <= first.b) a = U[1] + 1;
       b = PlanCore.unitR(u, first.b)[1];
     }
+    return testOut(u, a, b, lo, hi);
+  }
+  function testOut(u, a, b, lo, hi) {
     a = Math.max(a, lo);
     b = Math.min(b, hi);
     const U0 = PlanCore.unitR(u, a),
@@ -504,9 +532,30 @@
             : 'من ' + f + ' إلى ' + e)
     };
   }
+  /** التنازلي: الاختبار في الوحدات التي اكتمل مشيها بدروس هذه الفترة، وتُحسب من كل ما حُفظ حتى هنا */
+  function testSpanD(u, L, all, D) {
+    if (!L.length || !TU[u]) return { a: null, b: null, t: 'اختبار' };
+    const [lo, hi] = span(all),
+      walked = new Uint8Array(PlanCore.N + 1);
+    all.forEach(r => walked.fill(1, r.a, r.b + 1));
+    let a = null,
+      b = null;
+    for (const r of L)
+      for (let k = r.a; k <= r.b;) {
+        const U = PlanCore.unitR(u, k);
+        if (unitDone(D, walked, U)) {
+          a = a == null ? U[0] : Math.min(a, U[0]);
+          b = b == null ? U[1] : Math.max(b, U[1]);
+        }
+        k = U[1] + 1;
+      }
+    if (a == null) [a, b] = span(L);
+    return testOut(u, a, b, lo, hi);
+  }
   /** يحسب مدى صفوف المراجعة والاختبار من الدروس قبلها: بعد أي تعديل في الصفوف */
-  function fixK(rows) {
+  function fixK(rows, D) {
     if (!rows || !rows.some(r => r.k) || !PlanCore.ready()) return;
+    if (D === undefined) D = plan && plan.gen && plan.blocks ? descCtx(plan.gen, plan.blocks) : null;
     let all = [],
       since = [],
       sinceT = [];
@@ -525,7 +574,11 @@
         r.t = r.full ? 'قراءة كاملة' : r.w === 'all' ? 'مراجعة كل ما حُفظ' : 'مراجعة';
         since = [];
       } else {
-        const x = TU[r.u] ? testSpan(r.u, sinceT, all) : { a: span(sinceT)[0], b: span(sinceT)[1], t: 'اختبار' };
+        const x = TU[r.u]
+          ? D
+            ? testSpanD(r.u, sinceT, all, D)
+            : testSpan(r.u, sinceT, all)
+          : { a: span(sinceT)[0], b: span(sinceT)[1], t: 'اختبار' };
         r.a = x.a;
         r.b = x.b;
         r.t = x.t;
@@ -537,7 +590,9 @@
   /** الأيام بالترتيب: درس جديد، أو مراجعة، أو اختبار. next(i, date) يعطي الدرس i [a, b] أو null.
       dir: ١ من أول المقرر، و-١ من آخره. يعيد {rows، ld: تاريخ كل درس، n: عدد الدروس} */
   function weave(next, o, dates, dir) {
-    const rows = [],
+    const D = dir && dir.desc ? dir.desc : null,
+      walked = D ? new Uint8Array(PlanCore.N + 1) : null,
+      rows = [],
       ld = [];
     let n = 0,
       since = 0,
@@ -545,8 +600,21 @@
       last = null,
       held = null,
       pend = false;
-    const adj = (x, L) => (dir < 0 ? L[1] === x[0] - 1 : L[0] === x[1] + 1),
-      done = L => (dir < 0 ? PlanCore.unitR(o.tu, L[1])[0] >= L[0] : PlanCore.unitR(o.tu, L[0])[1] <= L[1]);
+    /* التنازلي: يتصل الدرس بما قبله إن تابعه في السورة نفسها أو نزل إلى القطعة التي تحتها مباشرة، واكتمال الوحدة بمشي آياتها كلها */
+    const adj = D
+        ? (x, L) => L[0] === x[1] + 1 || L[1] + 1 === PlanCore.pieceStart(D.pieces, x[0])
+        : (x, L) => (dir < 0 ? L[1] === x[0] - 1 : L[0] === x[1] + 1),
+      done = D
+        ? L => {
+            walked.fill(1, L[0], L[1] + 1);
+            for (let k = L[0]; k <= L[1];) {
+              const U = PlanCore.unitR(o.tu, k);
+              if (unitDone(D, walked, U)) return true;
+              k = U[1] + 1;
+            }
+            return false;
+          }
+        : L => (dir < 0 ? PlanCore.unitR(o.tu, L[1])[0] >= L[0] : PlanCore.unitR(o.tu, L[0])[1] <= L[1]);
     for (let d = 0; d < 1500 && rows.length < 600; d++) {
       const date = dates ? dates[d] || null : null;
       if (pend) {
@@ -675,9 +743,10 @@
       },
       fac = d => (d && +F[d.getDay()] > 0 ? +F[d.getDay()] : 1),
       wo = weaveOf(g),
-      dir = g.rev ? -1 : 1,
+      dir = dirOf(g, por.blocks),
       o = {
-        reverse: !!g.rev,
+        reverse: ordOf(g) === 'rev',
+        desc: ordOf(g) === 'surah',
         nat: g.nat !== false,
         sur: g.aSur !== false,
         rub: g.aRub !== false,
@@ -722,6 +791,7 @@
     const N = Math.round(+o.near) || 0,
       V = +o.farAmt || 0,
       rv = !!o.rev,
+      dsc = !!o.desc,
       txt = list =>
         joinB(list)
           .map(([a, b]) => rngSay(a, b))
@@ -735,14 +805,26 @@
         const old = joinB([...base, ...L.slice(0, Math.max(0, i - N))]);
         let far = '';
         if (old.length) {
+          /* التنازلي: موضع المراجعة رقمٌ يرتب الآيات كما تُمشى: السور من الأعلى إلى الأدنى وآياتها من أولها */
+          const wk = k => (115 - PlanCore.surahOf(k)) * 1000 + (k - PlanCore.surahR(PlanCore.surahOf(k))[0]),
+            clipD = c => {
+              const out = [];
+              for (const [a, b] of PlanCore.descPieces(old)) {
+                if (wk(b) < c) continue;
+                const s0 = PlanCore.surahR(PlanCore.surahOf(a))[0];
+                out.push([wk(a) >= c ? a : s0 + c - wk(s0), b]);
+              }
+              return out;
+            };
           const clip = k =>
             old.map(([a, b]) => (rv ? [a, Math.min(b, k)] : [Math.max(a, k), b])).filter(([a, b]) => b >= a);
-          let B = cur == null ? old : clip(cur);
+          let B = cur == null ? old : dsc ? clipD(cur) : clip(cur);
           if (!B.length) B = old;
-          const w = PlanCore.walker(B, { unit: o.farU, reverse: rv, nat: false }).next(V);
+          const w = PlanCore.walker(B, { unit: o.farU, reverse: rv, desc: dsc, nat: false }).next(V);
           if (w) {
             far = rngSay(w[0], w[1]);
-            cur = rv ? w[0] - 1 : w[1] + 1;
+            /* آخر آية مُشيت: في التنازلي هي آخر القطعة الدنيا من الدرس لا آخره */
+            cur = dsc ? wk(Math.min(w[1], PlanCore.surahR(PlanCore.surahOf(w[0]))[1])) + 1 : rv ? w[0] - 1 : w[1] + 1;
           }
           if (trace) trace.push(w);
         } else if (trace) trace.push(null);
@@ -772,7 +854,12 @@
     if (x.error) return x;
     const L = x.rows.filter(r => !r.k && !r.head).map(r => [r.a, r.b]);
     x.far = [];
-    x.cells = comboCells(L, { near, farAmt, farU: fu, rev: g.rev }, base, x.far);
+    x.cells = comboCells(
+      L,
+      { near, farAmt, farU: fu, rev: ordOf(g) === 'rev', desc: ordOf(g) === 'surah' },
+      base,
+      x.far
+    );
     x.combo = { near, farAmt, farU: fu };
     return x;
   }
@@ -803,6 +890,11 @@
         field: 'wDay'
       };
     if (g.type === 'madd') {
+      if (ordOf(g) === 'surah')
+        return {
+          error: 'المد والجزر يمشي بمقاطعه من أول المقرر، فلا يصلح معه «من آخره سورةً سورة». اختر «من أول المقرر».',
+          field: 'pordS'
+        };
       if (por.blocks.length !== 1)
         return { error: 'المد والجزر يحتاج مقررًا متصلًا، مثل حزب أو جزء أو مدى واحد.', field: 'portion' };
       const [a, b] = por.blocks[0];
@@ -845,7 +937,7 @@
             const c2 = splitCheck(Object.assign({}, g, { base: 0 }), Math.max(1, m), T);
             if (c2.error) return c2;
             const L = PlanCore.split(por.blocks, Math.max(1, m), c2.o),
-              k = weaveOn(wo) ? weave(i => L[i] || null, wo, dates, g.rev ? -1 : 1).rows.length : L.length;
+              k = weaveOn(wo) ? weave(i => L[i] || null, wo, dates, dirOf(g, por.blocks)).rows.length : L.length;
             if (k === D || (k < D && it)) break;
             m = Math.max(1, m - (k - D));
           }
@@ -857,7 +949,7 @@
         rows = sp.map(([a, b]) => ({ a, b }));
         xr = new Set(sp.recv || PlanCore.amounts(T, n, c.o).recv);
         /* أكثر مما كتبه المعلّم: لأن الصفحة لا تُقسم، أو الآية */
-        if (Math.round(sp.dev * 100) > Math.round(c.o.W * 100))
+        if (!c.o.desc && Math.round(sp.dev * 100) > Math.round(c.o.W * 100))
           dev = {
             v: sp.dev,
             why: c.o.fall === 'ayah' || T < n ? 'ayah' : 'page'
@@ -905,7 +997,7 @@
         rows.push(...sp.map(([a, b]) => ({ a, b })));
         (sp.recv || PlanCore.amounts(T, cnt[i], c.o).recv).forEach(j => xr.add(off + j));
         off += cnt[i];
-        if (Math.round(sp.dev * 100) > Math.round(c.o.W * 100) && !dev)
+        if (!c.o.desc && Math.round(sp.dev * 100) > Math.round(c.o.W * 100) && !dev)
           dev = { v: sp.dev, why: c.o.fall === 'ayah' || T < cnt[i] ? 'ayah' : 'page' };
       }
       segs = cnt;
@@ -917,7 +1009,7 @@
         return { error: 'اكتب ما يزيد الدرس أو ينقص عن مقداره رقمًا بالصفحات، مثل ٠٫٥، أو ٠.', field: 'aW' };
       if (g.unit !== 'page' && Math.round(v) !== v)
         return { error: 'المقدار بال' + (UNITW[g.unit] || UNITW.page)[0] + ' عدد صحيح، مثل ٥.', field: 'aN' };
-      if (g.nat == null && !weaveOn(wo) && !(g.steps && g.steps.length) && !g.dayF)
+      if (g.nat == null && !weaveOn(wo) && !(g.steps && g.steps.length) && !g.dayF && ordOf(g) !== 'surah')
         /* خطة صُنعت قبل نهايات الدروس والتدرّج: تُصنع كما كانت */
         rows = PlanCore.byAmount(por.blocks, v, g.unit, { reverse: g.rev }).map(([a, b]) => ({ a, b }));
       else {
@@ -938,10 +1030,10 @@
     if (!rows.length) return { error: 'لم تخرج أي صفوف. راجع المقرر.', field: 'portion' };
     if (!woven && weaveOn(wo) && g.type !== 'madd' && g.type !== 'sard') {
       const L = rows.map(x => [x.a, x.b]),
-        dir = g.type === 'list' ? (L.length > 1 && L[1][1] < L[0][0] ? -1 : 1) : g.rev ? -1 : 1;
+        dir = g.type === 'list' ? (L.length > 1 && L[1][1] < L[0][0] ? -1 : 1) : dirOf(g, por.blocks);
       rows = weave(i => L[i] || null, wo, dates, dir).rows;
     }
-    fixK(rows);
+    fixK(rows, descCtx(g, por && por.blocks));
     return {
       rows,
       por,
@@ -1042,6 +1134,7 @@
       amt: 1,
       unit: 'page',
       rev: false,
+      ord: 'fwd',
       ms: 'auto',
       segs: '',
       list: ''
@@ -1054,8 +1147,13 @@
       .replace(/\s+/g, ' ')
       .trim();
     x = x
-      .replace(/\s*(?:من\s+(?:الآخر|الاخر|الأخير|النهاية|الناس)|بالعكس|معكوس[ةه]?)\s*$/, () => {
-        g.rev = true;
+      .replace(/\s*(?:من\s+(?:الآخر|الاخر|الأخير|النهاية|الناس)|بالعكس|معكوس[ةه]?)\s*$/, m => {
+        /* «من الناس» تعني البدء بآخر السور بترتيب عدل: السور تنازلية وآيات كل سورة بترتيبها. و«بالعكس» الآيات عكسًا */
+        if (/من/.test(m)) g.ord = 'surah';
+        else {
+          g.rev = true;
+          g.ord = 'rev';
+        }
         return '';
       })
       .trim();
@@ -1155,6 +1253,7 @@
             ...(k === 'combo' ? comboDef() : {}),
             cbBase: '',
             rev: false,
+            ord: 'fwd',
             ms: 'auto'
           };
         if (k === 'combo') p.look.orient = 'landscape';
@@ -1337,9 +1436,11 @@
     $('amtsSub').textContent =
       plan.gen && plan.gen.type === 'madd'
         ? 'لا يعمل في المد والجزر'
-        : n
-          ? 'عدّاد لكل درس، واقتراحات أين تزيد وكم' + (pinN ? '، ضبطت بيدك ' + nLess(pinN) : '')
-          : 'لا دروس بعد';
+        : plan.gen && ordOf(plan.gen) === 'surah'
+          ? 'لا يعمل في «من آخره سورةً سورة»'
+          : n
+            ? 'عدّاد لكل درس، واقتراحات أين تزيد وكم' + (pinN ? '، ضبطت بيدك ' + nLess(pinN) : '')
+            : 'لا دروس بعد';
     $('headSub').textContent =
       ((plan.title || '').trim() || 'بلا عنوان') + (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '');
     $('colsSub').textContent = vis.map(colName).join('، ');
@@ -1397,6 +1498,7 @@
       seq = !!g && g.type !== 'madd' && g.type !== 'list',
       o = { seq };
     if (g && plan.blocks && g.type !== 'list') o.blocks = plan.blocks;
+    if (g && ordOf(g) === 'surah') o.desc = true;
     return [...PlanCore.validate(plan.rows, o), ...PlanDraw.check(plan, meta)];
   }
   $('descBtn').onclick = async () => {
@@ -2723,6 +2825,14 @@
       step = numIn($('sStep').value),
       where = chk('pextra'),
       head = 'المقرر نحو ' + pagesG(Math.max(1, Math.round(T))) + ' على ' + lessG(n) + '. ';
+    if (chk('pord') === 'surah') {
+      out.textContent =
+        head +
+        'يقارب كل درس ' +
+        pgTxt(T / n) +
+        '. يختار التطبيق السور القصيرة التي تُضم في درس، والطويلة التي تُقطع من أولها، فلا يبدأ درس ببقية سورة. ولا تعمل معه إعدادات الصفحات الزائدة.';
+      return;
+    }
     if (!(base >= 0) || (base > 0 && base * n > T + 0.05)) {
       out.textContent = head + 'فلا يزيد مقدار الدرس على ' + dec(Math.floor((T / n) * 10) / 10) + ' صفحة.';
       return;
@@ -3126,11 +3236,42 @@
   function ordNames(p) {
     const ok = p && !p.error && p.blocks && p.blocks.length;
     let f = '',
-      e = '';
-    if (ok) [f, e] = PlanCore.rangeTxt(p.blocks[0][0], p.blocks[p.blocks.length - 1][1], {});
+      e = '',
+      h = '';
+    if (ok) {
+      [f, e] = PlanCore.rangeTxt(p.blocks[0][0], p.blocks[p.blocks.length - 1][1], {});
+      const hi = PlanCore.descPieces(p.blocks)[0];
+      h = PlanCore.rangeTxt(hi[0], hi[1], {})[0];
+    }
     $('ordF').textContent = ok ? 'من أول المقرر: ' + f : 'من أول المقرر';
-    $('ordR').textContent = ok ? 'من آخره: ' + e : 'من آخره، مثل البدء بالناس';
+    $('ordS').textContent = ok
+      ? 'من آخره سورةً سورة، وآيات كل سورة بترتيبها: يبدأ من ' + h
+      : 'من آخره سورةً سورة، وآيات كل سورة بترتيبها';
+    $('ordR').textContent = ok ? 'من آخره بالآيات عكسًا: ' + e : 'من آخره بالآيات عكسًا، مثل البدء بآخر آية في الناس';
   }
+  /* مقرر مكتوب تنازليًا («من المرسلات إلى الجن») يُختار له «سورةً سورة» مرة واحدة حين يصير كذلك، ويبقى اختيار المعلّم بعدها */
+  let lastDesc = false,
+    autoOrd = false;
+  function ordAuto(p) {
+    const d = !!(p && !p.error && p.desc);
+    if (d === lastDesc) return;
+    lastDesc = d;
+    if (d && chk('pord') === 'fwd') {
+      setR('pord', 'surah');
+      autoOrd = true;
+      announce(
+        'كتبت المقرر تنازليًا، فاخترت له «من آخره سورةً سورة»: تتابع السور من ' +
+          PlanCore.rangeTxt(p.blocks[p.blocks.length - 1][0], p.blocks[p.blocks.length - 1][1], {})[1] +
+          ' نزولًا، وآيات كل سورة بترتيبها. غيّره من «يبدأ الطالب» إن شئت.'
+      );
+    } else if (!d && autoOrd && chk('pord') === 'surah') setR('pord', 'fwd');
+    if (!d) autoOrd = false;
+  }
+  document.querySelectorAll('[name=pord]').forEach(r =>
+    r.addEventListener('change', () => {
+      autoOrd = false;
+    })
+  );
   function porCheck() {
     sInfo();
     const t = chk('pgen');
@@ -3147,6 +3288,7 @@
     }
     const p = PlanCore.portion(v);
     ordNames(p);
+    ordAuto(p);
     if (p.error) {
       $('porOut').textContent = p.error;
       return;
@@ -3400,6 +3542,9 @@
       announce('حُذفت إعدادات ' + n + '. الحقول المكتوبة الآن باقية.');
     }
   };
+  /** ترتيب الدروس من الخانات: المد والجزر والمقاطع المكتوبة لا يظهر لهما الاختيار فلا يُقرأ */
+  const ordIn = () =>
+    ['madd', 'list'].includes(chk('pgen')) ? 'fwd' : ['surah', 'rev'].includes(chk('pord')) ? chk('pord') : 'fwd';
   function genRead() {
     const t = chk('pgen');
     return {
@@ -3441,7 +3586,8 @@
       passes: Math.round(+QNAT($('rdN').value)) || 0,
       taper: numIn($('rdTaper').value),
       final: $('rdFinal').checked,
-      rev: chk('pord') === 'rev',
+      ord: ordIn(),
+      rev: ordIn() === 'rev',
       list: $('lText').value,
       ms: $('gMs').value
     };
@@ -3504,7 +3650,11 @@
     $('rdN').value = A(+g.passes >= 1 ? Math.round(+g.passes) : 3);
     $('rdTaper').value = decF(+g.taper >= 0 ? +g.taper : 0);
     $('rdFinal').checked = g.final !== false;
-    setR('pord', g.rev ? 'rev' : 'fwd');
+    setR('pord', ordOf(g));
+    /* خطة محفوظة مقررها مكتوب تنازليًا واختيارها «من أول المقرر»: لا يُغيَّر اختيارها عند فتحها */
+    const pp = g.portion ? PlanCore.portion(g.portion) : null;
+    lastDesc = !!(pp && !pp.error && pp.desc);
+    autoOrd = false;
     $('lText').value = g.list || '';
     fillMs($('gMs'), g.ms || 'auto');
     segAuto = '';
@@ -3868,7 +4018,8 @@
     setR('pamr', st.rule);
     amX = amRuns();
     const madd = !!plan.gen && plan.gen.type === 'madd',
-      none = madd || !amX.L.length;
+      dsc = !!plan.gen && ordOf(plan.gen) === 'surah',
+      none = madd || dsc || !amX.L.length;
     $('amSet').hidden = none;
     $('amMain').hidden = none;
     const ol = $('amList');
@@ -3876,7 +4027,9 @@
     if (none) {
       $('amSum').textContent = madd
         ? 'في المد والجزر يراجع كل درس ما قبله، فلا تتصل الدروس ولا يعمل فيها العدّاد. اضبط المقاطع من «املأ الصفوف تلقائيًا».'
-        : 'لا دروس فيها مواضع من المصحف بعد. املأ الصفوف أولًا من «املأ الصفوف تلقائيًا».';
+        : dsc
+          ? 'في «من آخره سورةً سورة» تُقسم الدروس على حدود السور، ولا تتصل الدروس ببعضها، فلا يعمل فيها العدّاد. عدّل الدرس من «الصفوف»، أو غيّر المقدار من «املأ الصفوف تلقائيًا».'
+          : 'لا دروس فيها مواضع من المصحف بعد. املأ الصفوف أولًا من «املأ الصفوف تلقائيًا».';
       return;
     }
     amX.L.forEach((x, i) => {

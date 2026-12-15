@@ -232,8 +232,18 @@ const PlanCore = (() => {
     if (a.error) return a;
     const b = pos(e, 'to');
     if (b.error) return b;
-    if (b.k < a.k) return { a: a.k, b: b.k, error: 'النهاية قبل البداية.' };
+    if (b.k < a.k) return { a: a.k, b: b.k, error: 'النهاية قبل البداية.', back: true };
     return { a: a.k, b: b.k };
+  }
+  /** مدى مكتوب تنازليًا بين سورتين مختلفتين: «من المرسلات إلى الجن» هو الجن إلى المرسلات، يُمشى من المرسلات */
+  function rangeBack(t) {
+    const x = norm(t).replace(/^من\s+/, ''),
+      parts = x.split(/\s+(?:إلى|الى|حتى)\s+|\s*[-–—]\s*/);
+    if (parts.length !== 2) return null;
+    const hi = pos(parts[0], 'to'),
+      lo = pos(parts[1], 'from');
+    if (hi.error || lo.error || lo.k > hi.k || surahOf(lo.k) === surahOf(hi.k)) return null;
+    return { a: lo.k, b: hi.k };
   }
   /* المقرر: أحزاب أو أجزاء أو صفحات أو سور أو مدى، أو «المستوى ٨» (آخر ثمانية أحزاب) */
   function portion(t) {
@@ -271,7 +281,8 @@ const PlanCore = (() => {
       .split(/\s*[،,؛;]\s*|\s+و(?=\s*\d)|\s+و(?=ال|سور)/)
       .map(s => s.trim())
       .filter(Boolean);
-    let kind = null;
+    let kind = null,
+      desc = false;
     const blocks = [],
       units = [];
     for (let tk of toks) {
@@ -300,7 +311,10 @@ const PlanCore = (() => {
         if (!r) return { error: 'لم أفهم «' + tk + '».' };
         let a = +r[1],
           b = r[2] ? +r[2] : a;
-        if (b < a) [a, b] = [b, a];
+        if (b < a) {
+          [a, b] = [b, a];
+          desc = true;
+        }
         const max = k2 === 'hizb' ? 60 : k2 === 'juz' ? 30 : 604;
         if (a < 1 || b > max)
           return {
@@ -314,7 +328,14 @@ const PlanCore = (() => {
       }
       if (!tk) return { error: 'اكتب اسم السورة بعد كلمة «سورة».' };
       const r = range(tk);
-      if (r.error) return { error: r.error };
+      if (r.error) {
+        const d = r.back ? rangeBack(tk) : null;
+        if (!d) return { error: r.error };
+        blocks.push([d.a, d.b]);
+        units.push(['range', 0]);
+        desc = true;
+        continue;
+      }
       blocks.push([r.a, r.b]);
       units.push(['range', 0]);
     }
@@ -328,9 +349,9 @@ const PlanCore = (() => {
     }
     const kinds = [...new Set(units.map(u => u[0]))],
       k1 = kinds.length === 1 ? kinds[0] : 'range';
-    return { blocks: mg, level, label: labelOf(k1, units, mg), kind: k1, units };
+    return { blocks: mg, level, label: labelOf(k1, units, mg, desc), kind: k1, units, desc };
   }
-  function labelOf(kind, units, blocks) {
+  function labelOf(kind, units, blocks, desc) {
     const U = [...new Set(units.filter(u => u[0] === kind).map(u => u[1]))].sort((a, b) => a - b);
     if ((kind === 'hizb' || kind === 'juz' || kind === 'page') && U.length) {
       const one = kind === 'hizb' ? 'الحزب' : kind === 'juz' ? 'الجزء' : 'الصفحة',
@@ -339,10 +360,11 @@ const PlanCore = (() => {
       const cont = U.every((v, i) => !i || v === U[i - 1] + 1);
       return many + ' (' + (cont ? QAR(U[0]) + '–' + QAR(U[U.length - 1]) : U.map(QAR).join('، ')) + ')';
     }
-    return blocks
+    /* ما كُتب تنازليًا يُسمّى كما كُتب: «من المرسلات إلى الجن» */
+    return (desc ? blocks.slice().reverse() : blocks)
       .map(([a, b]) => {
         const [f, t] = rangeTxt(a, b);
-        return f === t ? 'سورة ' + f : 'من ' + f + ' إلى ' + t;
+        return f === t ? 'سورة ' + f : desc ? 'من ' + t + ' إلى ' + f : 'من ' + f + ' إلى ' + t;
       })
       .join('، ');
   }
@@ -769,7 +791,104 @@ const PlanCore = (() => {
   }
   /** التقسيم بالتساوي: بمقادير الدروس والصفحات الزائدة وبداية الدرس (o.where)، أو كما كان قبلها.
       يعيد الدروس بترتيبها، ومعها dev: أكثر ما زاد درس أو نقص عن مقداره، وrecv: الدروس التي فيها الزيادة */
+  /* ---------- المقرر التنازلي: من آخره سورةً سورة، وآيات كل سورة بترتيبها ----------
+     القطعة: ما في المقرر من سورة واحدة. تُمشى القطع من أعلى سورة إلى أدناها، وآيات كل قطعة من أولها.
+     والدرس إما داخل قطعة واحدة، وإما قطع كاملة متجاورة في المصحف: فلا يجمع بقية سورة وأول التي قبلها. */
+  function descPieces(blocks) {
+    const out = [];
+    for (const [a, b] of blocks)
+      for (let s = surahOf(a); s <= surahOf(b); s++) {
+        const [x, y] = surahR(s);
+        out.push([Math.max(a, x), Math.min(b, y)]);
+      }
+    return out.sort((p, q) => surahOf(q[0]) - surahOf(p[0]) || p[0] - q[0]);
+  }
+  /** القطعة i متصلة بالتي بعدها في المشي: آخر التالية يسبق أول i مباشرة في المصحف */
+  const dLink = (P, i) => i + 1 < P.length && P[i + 1][1] + 1 === P[i][0];
+  /** أول القطعة التي فيها الآية k، أو k إن لم تكن في قطعة */
+  function pieceStart(P, k) {
+    const q = P.find(x => x[0] <= k && k <= x[1]);
+    return q ? q[0] : k;
+  }
+  /** التقسيم التنازلي إلى n درسًا: يختار التطبيق أي قطع تُضم في درس، وأيها يُقطع، لتقارب الدروس مقدارها.
+      لا ينتقل درس من بقية سورة إلى سورة أخرى. يعيد الدروس بترتيب المشي، وفيه dev وrecv كالتقسيم العادي */
+  function descSplit(blocks, n, o = {}) {
+    const P = descPieces(blocks),
+      m = P.length,
+      sz = P.map(([a, b]) => pages(a, b)),
+      T = sz.reduce((x, y) => x + y, 0),
+      INF = 1e18;
+    n = Math.max(1, Math.round(n));
+    const t = T / n,
+      cap = P.map(([a, b]) => b - a + 1),
+      f = Array.from({ length: m + 1 }, () => new Float64Array(n + 1).fill(INF)),
+      how = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(null));
+    f[0][0] = 0;
+    for (let i = 0; i < m; i++)
+      for (let j = 0; j < n; j++) {
+        const c0 = f[i][j];
+        if (c0 >= INF) continue;
+        /* قطعة تُقطع إلى c درسًا متساوية، وc = ١ قطعة كاملة وحدها */
+        const cm = Math.min(n - j, cap[i], Math.max(2, Math.ceil(sz[i] / t) + 2));
+        for (let c = 1; c <= cm; c++) {
+          const v = c0 + c * (sz[i] / c - t) ** 2;
+          if (v < f[i + 1][j + c]) {
+            f[i + 1][j + c] = v;
+            how[i + 1][j + c] = [i, j, 1, c];
+          }
+        }
+        /* قطع كاملة متجاورة في درس واحد */
+        let s = sz[i],
+          u = i;
+        while (dLink(P, u) && s < 2.5 * t) {
+          u++;
+          s += sz[u];
+          const v = c0 + (s - t) ** 2;
+          if (v < f[u + 1][j + 1]) {
+            f[u + 1][j + 1] = v;
+            how[u + 1][j + 1] = [i, j, 2, u];
+          }
+        }
+      }
+    let jn = n;
+    while (jn > 0 && f[m][jn] >= INF) jn--;
+    const out = [];
+    let dev = 0;
+    const put = R => {
+      R.forEach(r => (dev = Math.max(dev, Math.abs(pages(r[0], r[1]) - t))));
+      out.push(...R);
+    };
+    if (jn < 1) {
+      /* عدد الدروس أقل من عدد القطع المتصلة: كل متصلة في درس */
+      for (let i = 0; i < m;) {
+        let u = i;
+        while (dLink(P, u)) u++;
+        put([[P[u][0], P[i][1]]]);
+        i = u + 1;
+      }
+    } else {
+      const ops = [];
+      for (let i = m, j = jn; i > 0;) {
+        const h = how[i][j];
+        ops.push(h);
+        i = h[0];
+        j = h[1];
+      }
+      ops.reverse();
+      for (const [i, , kind, x] of ops) {
+        if (kind === 2) put([[P[x][0], P[i][1]]]);
+        else {
+          const [a, b] = P[i];
+          put(x === 1 ? [[a, b]] : split([[a, b]], x, { where: 'all', W: o.W, sur: o.sur, rub: o.rub, fall: o.fall }));
+        }
+      }
+    }
+    out.dev = dev;
+    out.recv = [];
+    return out;
+  }
   function split(blocks, n, o = {}) {
+    if (o.desc) return descSplit(blocks, n, o);
     if (o.where == null) return splitOld(blocks, n, o);
     const sz = blocks.map(([a, b]) => pages(a, b)),
       c = share(sz, n),
@@ -959,9 +1078,10 @@ const PlanCore = (() => {
      o: {unit, reverse, nat (نهايات طبيعية)، sur، rub، W (أكثر ما يزيد الدرس أو ينقص بالصفحات)، fall: page|ayah}.
      next(want) يعطي الدرس التالي [a, b] بترتيب المصحف، أو null إذا انتهى المقرر. الدرس لا يتجاوز كتلته */
   function walker(blocks, o = {}) {
-    const rv = !!o.reverse,
-      B = (rv ? blocks.slice().reverse() : blocks).map(x => x.slice()),
-      unit = o.unit || 'page',
+    const dsc = !!o.desc,
+      rv = !dsc && !!o.reverse,
+      B = (dsc ? descPieces(blocks) : rv ? blocks.slice().reverse() : blocks).map(x => x.slice()),
+      unit = dsc && o.unit === 'rub' ? 'page' : o.unit || 'page',
       nat = o.nat !== false,
       pref = nat ? { sur: o.sur !== false, rub: o.rub !== false } : {};
     let bi = 0,
@@ -1066,8 +1186,43 @@ const PlanCore = (() => {
       const c = best >= 0 ? X[best] : a;
       return c > a && pages(a, c - 1) < P / 2 ? [a, e] : [c, e];
     }
+    /* التنازلي: القطعة الكاملة التي لم يُؤخذ منها شيء تُضم إليها القطع الكاملة التي بعدها ما دام ذلك يقرّب الدرس من مقداره.
+       وما يبقى من المتصلة أقل من نصف المقدار يدخل في هذا الدرس. والقطعة الكبيرة تُقطع من أولها كما في العادي */
+    function nextD(want) {
+      if (o.unit === 'rub') want *= 2.5;
+      while (bi < B.length && cur > B[bi][1]) {
+        bi++;
+        if (bi < B.length) cur = B[bi][0];
+      }
+      if (bi >= B.length) return null;
+      const [a, b] = B[bi];
+      if (cur === a) {
+        const whole = unit === 'surah' || unit === 'ayah',
+          W = whole ? Math.max(1, Math.round(want)) : unit === 'line' ? want / 15 : want,
+          sz = (i, j) =>
+            unit === 'surah' ? j - i + 1 : unit === 'ayah' ? B[i][1] - B[j][0] + 1 : pages(B[j][0], B[i][1]);
+        let u = bi;
+        if (unit === 'surah') while (u - bi + 1 < W && dLink(B, u)) u++;
+        else {
+          while (dLink(B, u) && Math.abs(sz(bi, u + 1) - W) < Math.abs(sz(bi, u) - W) - 1e-9) u++;
+          let v = u;
+          while (dLink(B, v)) v++;
+          if (v > u && sz(u + 1, v) < W / 2 + 1e-9) u = v;
+        }
+        if (u > bi) {
+          const L = [B[u][0], B[bi][1]];
+          bi = u;
+          cur = B[u][1] + 1;
+          return L;
+        }
+      }
+      const L = fwd(cur, b, want);
+      cur = L[1] + 1;
+      return L;
+    }
     return {
       next(want) {
+        if (dsc) return nextD(want);
         while (bi < B.length && (rv ? cur < B[bi][0] : cur > B[bi][1])) {
           bi++;
           if (bi < B.length) cur = rv ? B[bi][1] : B[bi][0];
@@ -1087,6 +1242,12 @@ const PlanCore = (() => {
     const rv = !!o.reverse,
       nat = o.nat !== false,
       out = [];
+    if (o.desc) {
+      /* التنازلي: درسًا درسًا بالمقدار، فالقطع الصغيرة تُضم والكبيرة تُقطع */
+      const w = walker(blocks, { unit: 'page', desc: true, nat, sur: o.sur, rub: o.rub, W: o.W, fall: o.fall });
+      for (let j = 0, L; out.length < 400 && (L = w.next(tOf(j))); j++) out.push(L);
+      return out;
+    }
     let i = 0;
     for (const [a, b] of rv ? blocks.slice().reverse() : blocks) {
       const T = pages(a, b),
@@ -1348,13 +1509,37 @@ const PlanCore = (() => {
       }
       if (r.b < r.a) out.push('الصف ' + n + ': النهاية قبل البداية.');
       if (o.blocks && !o.blocks.some(([a, b]) => r.a >= a && r.b <= b)) out.push('الصف ' + n + ': خارج المقرر.');
-      if (o.seq && prev) {
+      if (o.seq && prev && !o.desc) {
         if (r.a > prev.b + 1 && !(o.blocks && o.blocks.some(([a]) => a === r.a)))
           out.push('بين الصف ' + QAR(i) + ' والصف ' + n + ' آيات لم تدخل في أي درس.');
         if (r.a <= prev.b) out.push('الصف ' + n + ' يتداخل مع الذي قبله.');
       }
       prev = r;
     });
+    if (o.seq && o.desc) out.push(...validateDesc(rows, o));
+    return out;
+  }
+  /** التنازلي: الدروس تغطي المقرر دون فجوة ولا تداخل، وتتتابع من أعلى سورة إلى أدناها وآيات كل سورة بترتيبها */
+  function validateDesc(rows, o) {
+    const L = [];
+    rows.forEach((r, i) => {
+      if (!r.head && !r.k && r.a != null && r.b != null && r.b >= r.a) L.push({ a: r.a, b: r.b, n: QAR(i + 1) });
+    });
+    const out = [],
+      S = L.slice().sort((x, y) => x.a - y.a);
+    S.forEach((r, i) => {
+      const q = S[i - 1];
+      if (!q) return;
+      if (r.a <= q.b) out.push('الصف ' + r.n + ' يتداخل مع الصف ' + q.n + '.');
+      else if (r.a > q.b + 1 && !(o.blocks && o.blocks.some(([a]) => a === r.a)))
+        out.push('بين الصف ' + q.n + ' والصف ' + r.n + ' آيات لم تدخل في أي درس.');
+    });
+    for (let i = 1; i < L.length; i++) {
+      const x = L[i - 1],
+        y = L[i];
+      if (!((surahOf(y.a) === surahOf(x.b) && y.a > x.b) || surahOf(y.b) < surahOf(x.a)))
+        out.push('الصف ' + y.n + ' ليس بعد الصف ' + x.n + ' بترتيب السور من آخر المقرر.');
+    }
     return out;
   }
   return {
@@ -1391,6 +1576,9 @@ const PlanCore = (() => {
     amountTxt,
     pos,
     range,
+    rangeBack,
+    descPieces,
+    pieceStart,
     portion,
     ordinal,
     levelTitle,
