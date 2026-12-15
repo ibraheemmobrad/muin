@@ -313,7 +313,7 @@ function secOf(b: Book, lid: string, sid: string) {
 }
 
 /* ---------- بيانات الكتاب والشكل ---------- */
-type InfoKey = 'title' | 'sub' | 'org' | 'level' | 'author' | 'year' | 'name';
+export type InfoKey = 'title' | 'sub' | 'org' | 'level' | 'author' | 'year' | 'name';
 export const setInfo = (k: InfoKey, v: string) =>
   edit('info-' + k, b => {
     b[k] = v.replace(/[\r\n]+/g, ' ');
@@ -326,7 +326,8 @@ const lookSay: Record<string, (b: Book) => string> = {
   fs: b => 'حجم الخط ' + M.FS_LABEL[b.look.fs] + '.',
   tf: b => 'خط العناوين: ' + fontLabel(b.look.tf, E.lookOf(b).tf) + '.',
   bf: b => 'خط النص: ' + fontLabel(b.look.bf, E.lookOf(b).bf) + '.',
-  newPage: b => (b.look.newPage ? 'كل درس يبدأ في صفحة جديدة.' : 'الدرس يبدأ بعد الذي قبله في الصفحة نفسها إن اتسعت.')
+  newPage: b => (b.look.newPage ? 'كل درس يبدأ في صفحة جديدة.' : 'الدرس يبدأ بعد الذي قبله في الصفحة نفسها إن اتسعت.'),
+  header: b => (b.look.header ? 'اسم الكتاب أعلى كل صفحة.' : 'لا شيء أعلى الصفحات.')
 };
 export const fontLabel = (k: string, def: string) =>
   k ? E.fontNames()[k] || k : 'خط الهوية (' + (E.fontNames()[def] || def) + ')';
@@ -566,33 +567,53 @@ export function applyTpl() {
 /* ---------- الملف ---------- */
 const bad = /[\\/:*?"<>|]+/g;
 export const fname = () => nameNow().replace(bad, ' ').trim().slice(0, 80) || 'كتاب';
-export async function pdf(dpi: number) {
-  const b = st.b;
+/** التنزيل: PDF للطباعة أو أخف، أو كتيّب A5 على ورق A4، أو صور الصفحات */
+export type Out = 'print' | 'light' | 'booklet' | 'images';
+const OUT: Record<Out, { what: string; ext: string; dpi: number; suf: string }> = {
+  print: { what: 'ملف PDF', ext: '.pdf', dpi: 300, suf: '' },
+  light: { what: 'ملف PDF', ext: '.pdf', dpi: 150, suf: '' },
+  booklet: { what: 'الكتيّب', ext: '.pdf', dpi: 300, suf: ' - كتيب' },
+  images: { what: 'صور الصفحات', ext: '.zip', dpi: 150, suf: ' - صور' }
+};
+export async function out(kind: Out) {
+  const b = st.b,
+    o = OUT[kind];
   if (!b || st.busy) return;
   st.busy = true;
   st.prog = 'جارٍ ترتيب الصفحات…';
   bump();
-  announce('جارٍ تجهيز ملف PDF…');
+  announce('جارٍ تجهيز ' + o.what + '…');
   try {
     const lay = (await relayout()) || st.lay;
     if (!lay) throw new Error('layout');
     let said = 0;
-    const blob = await E.pdf(lay, b, dpi, (i, n) => {
-      st.prog = 'الصفحة ' + AR(i) + ' من ' + AR(n);
+    const step = (i: number, n: number) => {
+      st.prog = (kind === 'booklet' ? 'الوجه ' : 'الصفحة ') + AR(i) + ' من ' + AR(n);
       bump();
       if (n >= 8 && i < n && i - said >= Math.ceil(n / 3)) {
         said = i;
-        announce('أُعدّت ' + E.nPages(i) + ' من ' + AR(n) + '…');
+        announce((kind === 'booklet' ? 'أُعدّ ' : 'أُعدّت ') + AR(i) + ' من ' + AR(n) + '…');
       }
-    });
-    const name = fname() + '.pdf',
+    };
+    const blob =
+      kind === 'booklet'
+        ? await E.booklet(lay, o.dpi, step)
+        : kind === 'images'
+          ? await E.images(lay, o.dpi, step)
+          : await E.pdf(lay, b, o.dpi, step);
+    const name = fname() + o.suf + o.ext,
       r = await Files.save(name, blob),
-      probs = lay.probs.filter(p => p.lvl !== 'info');
+      probs = lay.probs.filter(p => p.lvl !== 'info'),
+      done = r === 'saved' || r === 'downloaded',
+      sheets = Math.ceil(lay.pages.length / 4);
     announce(
       Files.say(r, name) +
-        ((r === 'saved' || r === 'downloaded') && probs.length
-          ? ' وفي الفحص ' + E.nNotes(probs.length) + '، تجدها في «الصفحات والفحص».'
-          : '')
+        (done && kind === 'booklet'
+          ? ' فيه ' +
+            (sheets === 1 ? 'ورقة واحدة' : sheets === 2 ? 'ورقتان' : AR(sheets) + (sheets > 10 ? ' ورقة' : ' أوراق')) +
+            '. اطبعه على الوجهين مع القلب على الحافة القصيرة، ثم ضع الأوراق بعضها فوق بعض واطوِها معًا من الوسط.'
+          : '') +
+        (done && probs.length ? ' وفي الفحص ' + E.nNotes(probs.length) + '، تجدها في «الصفحات والفحص».' : '')
     );
   } catch {
     announce('حدث خطأ أثناء تجهيز الملف، حاول مجددًا.');
@@ -602,3 +623,24 @@ export async function pdf(dpi: number) {
     bump();
   }
 }
+export const pdf = (dpi: number) => out(dpi >= 300 ? 'print' : 'light');
+
+/* ---------- أول الكتاب ---------- */
+export function setFront(k: 'cover' | 'info' | 'toc', on: boolean) {
+  const W: Record<string, [string, string]> = {
+    cover: ['للكتاب غلاف.', 'لا غلاف للكتاب.'],
+    info: ['في أول الكتاب صفحة بيانات الطالب.', 'لا صفحة بيانات.'],
+    toc: ['في أول الكتاب فهرس الدروس.', 'لا فهرس.']
+  };
+  return act(b => {
+    b.front[k] = on;
+    return (
+      W[k][on ? 0 : 1] +
+      (k === 'toc' && on && M.lessonsOf(b).length < 2 ? ' يظهر حين يكون في الكتاب درسان أو أكثر.' : '')
+    );
+  });
+}
+export const setFrontText = (k: 'intro' | 'fields', v: string) =>
+  edit('front-' + k, b => {
+    b.front[k] = v.replace(/\r\n?/g, '\n');
+  });

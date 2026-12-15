@@ -20,7 +20,7 @@ const focused=p=>p.evaluate(()=>document.activeElement&&document.activeElement.i
 /* كتاب للتجربة يُبنى في الصفحة: fill دالة تُنفَّذ هناك على الكتاب (b) والنموذج (M) */
 const mkBook=(p,kind,fill,arg)=>p.evaluate(async([kind,fill,arg])=>{const B=window.Books,M=B.M;B.create(kind);const b=B.cur;new Function('b','M','arg',fill)(b,M,arg);await B.relayout();return B.lay.pages.length},[kind,fill,arg||null]);
 /* كل ما في الصفحات: قطع كل صفحة بنوعها وموضعها، والمحتوى الذي حولها */
-const pieces=p=>p.evaluate(()=>{const L=Books.lay;return{G:L.G,probs:L.probs,lessons:L.lessons,pages:L.pages.map(pg=>({key:pg.T.key,y:pg.y,ps:pg.pieces.map(q=>({k:q.it.kind,l:q.it.lesson,y:q.y,h:q.f.h,first:q.f.first,last:q.f.last,part:q.f.part||'',rows:q.f.rows.length,label:q.it.label,forced:q.f.forced||''}))}))}});
+const pieces=p=>p.evaluate(()=>{const L=Books.lay;return{G:L.G,probs:L.probs,lessons:L.lessons,front:L.front,pages:L.pages.map(pg=>({kind:pg.kind||'',key:pg.T.key,y:pg.y,ps:pg.pieces.map(q=>({k:q.it.kind,l:q.it.lesson,y:q.y,h:q.f.h,first:q.f.first,last:q.f.last,part:q.f.part||'',rows:q.f.rows.length,label:q.it.label,forced:q.f.forced||''}))}))}});
 const FILL_Q=`b.title='كتاب الحفظ';const L=b.units[0].lessons;const l=L[0];l.t='النبأ';l.secs[0].s=78;l.secs[0].a=1;l.secs[0].b=40;
  l.secs[1].t='الكلمة: معناها\\nعمّ: عن أي شيء\\nمهادًا: فراشًا';l.secs[1].rows=M.tableRows(l.secs[1].t,':');l.secs[2].t='مثال لسبب النزول.';
  const l2=M.freshLesson(b.tpl,'البقرة');l2.secs[0].s=2;l2.secs[0].a=1;l2.secs[0].b=60;L.push(l2);
@@ -40,7 +40,7 @@ await T('1.1 الآيات لا تُقطع إلا عند نهاية آية: أج�
 
 await T('1.2 لا شيء خارج حدود الصفحة، ولا عنوان أو رأس درس وحده في آخر صفحة، ولا صفحة فارغة',async()=>{const p=await page();
  await mkBook(p,'quran',FILL_Q);const P=await pieces(p);const G=P.G;
- P.pages.forEach((pg,i)=>{ok(pg.ps.length,'صفحة فارغة '+(i+1));pg.ps.forEach(q=>ok(q.y>=G.y0-0.5&&q.y+q.h<=G.y1+0.5,'الصفحة '+(i+1)+': '+q.k+' من '+Math.round(q.y)+' إلى '+Math.round(q.y+q.h)+' والحد '+Math.round(G.y1)));
+ P.pages.forEach((pg,i)=>{if(pg.kind)return;ok(pg.ps.length,'صفحة فارغة '+(i+1));pg.ps.forEach(q=>ok(q.y>=G.y0-0.5&&q.y+q.h<=G.y1+0.5,'الصفحة '+(i+1)+': '+q.k+' من '+Math.round(q.y)+' إلى '+Math.round(q.y+q.h)+' والحد '+Math.round(G.y1)));
   const last=pg.ps[pg.ps.length-1];ok(pg.ps.length===1||!['label','lesson','unit','head'].includes(last.k),'الصفحة '+(i+1)+' تنتهي بـ'+last.k)});
  ok(!P.probs.some(x=>x.lvl==='err'),JSON.stringify(P.probs));noErr(p);await close(p)});
 
@@ -117,14 +117,14 @@ await T('3.1 «كتبي» من تبويب التصميم: القوالب الس�
  await p.evaluate(()=>App.tab('design'));await p.click('#d-books');eq(await cur(p),'b-list');ok(/لا كتب بعد/.test(await p.textContent('#b-listHint')),'التلميح');
  eq((await p.$$('[id^=b-new-]')).length,7,'القوالب');await hush(p);await p.click('#b-new-quran');eq(await cur(p),'b-hub');
  ok(/^كتاب جديد: كتاب حفظ القرآن، فيه درس واحد بأقسام القالب/.test(await said(p,/^كتاب جديد/)),'الإعلان');
- await p.waitForFunction(()=>/^الكتاب صفحة واحدة بمقاس A4، فيه درس واحد\. الهوية زمرّدي، ولون لكل درس\./.test(document.getElementById('b-sum').textContent));
- eq(await p.textContent('#scrTitle'),'كتاب الحفظ');await hush(p);await p.click('#b-sumBtn');await said(p,/^الكتاب صفحة واحدة/);
+ await p.waitForFunction(()=>/^الكتاب ٣ صفحات بمقاس A4، فيه درس واحد\. وفي أوله الغلاف وصفحة البيانات\. الهوية زمرّدي، ولون لكل درس\./.test(document.getElementById('b-sum').textContent));
+ eq(await p.textContent('#scrTitle'),'كتاب الحفظ');await hush(p);await p.click('#b-sumBtn');await said(p,/^الكتاب ٣ صفحات/);
  await p.evaluate(()=>App.go('b-list'));ok(/عندك كتاب واحد/.test(await p.textContent('#b-listHint')),'القائمة');noErr(p);await close(p)});
 
 await T('3.2 محرر الدرس: السورة والآيات بالتحقق المسموع، والجدول يُفهم ويُقال، وإضافة قسم ونقله يُعلَنان ويبقى التركيز، والتراجع',async()=>{const p=await page();
  await p.evaluate(()=>{Books.create('quran');Books.openLesson(Books.cur.units[0].lessons[0].id)});await p.waitForSelector('#b-lt');eq(await cur(p),'b-lesson');eq(await p.textContent('#scrTitle'),'الدرس ١');
  const sid=await p.evaluate(()=>Books.cur.units[0].lessons[0].secs[0].id);await p.waitForSelector('#b-qs-'+sid);await hush(p);
- await p.selectOption('#b-qs-'+sid,'78');ok(/^سورة النبإ، ٤٠ آية\. أُخذت الآيات من ١ إلى ١٠، وغيّر «إلى الآية» كما تشاء\. الدرس ١ في الصفحة ١\.$/.test(await said(p,/^سورة النبإ/)),'إعلان السورة');
+ await p.selectOption('#b-qs-'+sid,'78');ok(/^سورة النبإ، ٤٠ آية\. أُخذت الآيات من ١ إلى ١٠، وغيّر «إلى الآية» كما تشاء\. الدرس ١ في الصفحة ٣\.$/.test(await said(p,/^سورة النبإ/)),'إعلان السورة');
  await p.fill('#b-qb-'+sid,'١٦');const chk=await p.textContent('#b-qchk-'+sid);ok(/^سورة النبإ، من الآية ١ إلى ١٦، ١٦ آية\. أولها: «عَمَّ يَتَسَآءَلُونَ عَنِ ٱلنَّبَإِ», وآخرها|^سورة النبإ، من الآية ١ إلى ١٦، ١٦ آية\. أولها: «.+»، وآخرها: «.+»\.$/.test(chk),chk);
  await p.fill('#b-qb-'+sid,'٥٠');ok(/في السورة ٤٠ آية فقط\./.test(await p.textContent('#b-qchk-'+sid)),'تنبيه المدى');await p.fill('#b-qb-'+sid,'١٦');
  const tid=await p.evaluate(()=>Books.cur.units[0].lessons[0].secs[1].id);ok((await p.inputValue('#b-t-'+tid)).startsWith('الكلمة: معناها'),'نص الجدول من النموذج');
@@ -132,9 +132,9 @@ await T('3.2 محرر الدرس: السورة والآيات بالتحقق ا�
  await hush(p);await p.selectOption('#b-addSecK','hadith');ok(/الراوي/.test(await p.textContent('#b-addSecH')),'وصف النوع');await p.click('#b-addSec');
  ok(/^أُضيف قسم «حديث» في آخر الدرس\. الدرس ١ في /.test(await said(p,/^أُضيف قسم/)),'إعلان الإضافة');
  const hid=await p.evaluate(()=>{const s=Books.cur.units[0].lessons[0].secs;return s[s.length-1].id});await p.waitForFunction(id=>document.activeElement&&document.activeElement.id==='b-sec-'+id||document.activeElement.closest&&document.activeElement.closest('#b-sec-'+id),hid).catch(()=>{});
- await hush(p);await p.click('#b-smvu-'+hid);eq(await said(p,/^صار حديث/),'صار حديث القسم ٣ من ٤. الدرس ١ في الصفحة ١.','إعلان النقل');await p.waitForTimeout(100);eq(await focused(p),'b-smvu-'+hid,'التركيز بعد النقل');
+ await hush(p);await p.click('#b-smvu-'+hid);eq(await said(p,/^صار حديث/),'صار حديث القسم ٣ من ٤. الدرس ١ في الصفحة ٣.','إعلان النقل');await p.waitForTimeout(100);eq(await focused(p),'b-smvu-'+hid,'التركيز بعد النقل');
  eq(await p.evaluate(()=>Books.cur.units[0].lessons[0].secs.map(s=>s.k)),['quran','table','hadith','box']);
- await hush(p);await p.evaluate(()=>App.go('b-hub'));await p.click('#b-undo');await said(p,/^تراجعت عن آخر تعديل\. الكتاب الآن صفحة واحدة\.$/);eq(await p.evaluate(()=>Books.cur.units[0].lessons[0].secs.map(s=>s.k)),['quran','table','box','hadith'],'بعد التراجع');
+ await hush(p);await p.evaluate(()=>App.go('b-hub'));await p.click('#b-undo');await said(p,/^تراجعت عن آخر تعديل\. الكتاب الآن ٣ صفحات\.$/);eq(await p.evaluate(()=>Books.cur.units[0].lessons[0].secs.map(s=>s.k)),['quran','table','box','hadith'],'بعد التراجع');
  noErr(p);await close(p)});
 
 await T('3.3 الدروس والوحدات: إضافة درس ونقله وحذفه بتأكيد، والوحدات تُضاف وتُحذف فتنتقل دروسها',async()=>{const p=await page();
@@ -159,13 +159,13 @@ await T('3.5 الشكل: تغيير الهوية والمقاس وحجم الخ�
  await p.selectOption('#b-lookId','navy');ok(/^الهوية: [؀-ۿ]+\./.test(await said(p,/^الهوية/)),'الهوية');const n0=await p.evaluate(()=>Books.lay.pages.length);
  await hush(p);await p.check('input[name=b-size][value=a5]');const m=await said(p,/^المقاس A5\./);ok(new RegExp('^المقاس A5\\. صار الكتاب .+ بعد أن كان ').test(m),m);ok(await p.evaluate(()=>Books.lay.pages.length)>n0,'A5 أكثر صفحات');
  await hush(p);await p.check('input[name=b-fs][value=xl]');await said(p,/^حجم الخط كبير جدًا\./);await hush(p);await p.selectOption('#b-tf','Reem Kufi');await said(p,/^خط العناوين: الكوفي\./);
- eq(await p.evaluate(()=>Books.cur.look),{id:'navy',color:'lesson',tint:1,size:'a5',fs:'xl',tf:'Reem Kufi',bf:'',newPage:true});noErr(p);await close(p)});
+ eq(await p.evaluate(()=>Books.cur.look),{id:'navy',color:'lesson',tint:1,size:'a5',fs:'xl',tf:'Reem Kufi',bf:'',newPage:true,header:false});noErr(p);await close(p)});
 
 await T('3.6 الصفحات والفحص: وصف لكل صفحة وصورة مصغرة، وملاحظة الفحص تفتح الدرس',async()=>{const p=await page();
  await mkBook(p,'quran',`const L=b.units[0].lessons;L[0].secs[0].s=114;L[0].secs[0].a=1;L[0].secs[0].b=9;L.push(M.freshLesson(b.tpl));`);
  await p.evaluate(()=>App.go('b-pages'));await p.waitForSelector('.bk-pages li');const n=await p.evaluate(()=>Books.lay.pages.length);
- eq((await p.$$('.bk-pages li p')).length,n,'وصف لكل صفحة');await p.waitForFunction(n=>document.querySelectorAll('.bk-thumb canvas').length===n,n);
- ok(/^الصفحة ١ بلون زمرّدي: رأس الدرس ١ مع شارة رقمه، ثم «آيات الحفظ»: آيات سورة الناس \(١–٦\)/.test(await p.textContent('.bk-pages li p')),await p.textContent('.bk-pages li p'));
+ eq((await p.$$('.bk-pages li p')).length,n,'وصف لكل صفحة');const p0=await p.evaluate(()=>Books.lay.lessons[0].p0);await p.waitForFunction(n=>document.querySelectorAll('.bk-thumb canvas').length===n,n);
+ const d1=await p.textContent('.bk-pages li:nth-child('+p0+') p');ok(/^الصفحة [٠-٩]+ بلون زمرّدي: رأس الدرس ١ مع شارة رقمه، ثم «آيات الحفظ»: آيات سورة الناس \(١–٦\)/.test(d1),d1);
  const pr=await p.textContent('.bk-probs');ok(/الدرس ١: سورة الناس فيها ٦ آية/.test(pr)&&/الدرس ٢: لا محتوى فيه بعد\./.test(pr),pr);
  await p.click('.bk-probs li:nth-child(2) button');eq(await cur(p),'b-lesson');eq(await p.textContent('#scrTitle'),'الدرس ٢');noErr(p);await close(p)});
 
@@ -186,6 +186,61 @@ await T('3.9 على شاشة هاتف صغيرة (٣٦٠ بكسل) لا يخرج
  await mkBook(p,'quran',FILL_Q);const bad=[];for(const s of['b-list','b-hub','b-lessons','b-lesson','b-tpl','b-look','b-pages','b-file']){await p.evaluate(s=>{if(s==='b-lesson')Books.openLesson(Books.cur.units[0].lessons[0].id);else App.go(s)},s);await p.waitForTimeout(250);
   const w=await p.evaluate(()=>{const W=document.documentElement.clientWidth;return[...document.querySelectorAll('.screen:not([hidden]) *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>W+1||r.left<-1)}).map(e=>e.tagName+'#'+e.id).slice(0,3)});if(w.length)bad.push(s+': '+w.join(','))}
  ok(!bad.length,bad.join(' | '));noErr(p);await close(p)});
+
+/* ---------- ٤) الكتاب كاملًا: أول الكتاب، والكتيّب، والصور ---------- */
+await T('4.1 أول الكتاب بالترتيب: الغلاف، وبيانات الطالب، والمقدمة، والفهرس بأرقام صفحات الدروس، ثم الدروس',async()=>{const p=await page();
+ await mkBook(p,'quran',FILL_Q+`b.unitsOn=true;b.units[0].t='جزء عمّ';b.front.intro='الحمد لله وحده.\\nهذا كتاب لحلقتنا.';b.author='أبو محمد';b.sub='من النبأ';b.level='المستوى الأول';b.org='حلقة النور';b.year='١٤٤٨هـ';`);
+ const r=await p.evaluate(()=>{const L=Books.lay,E=Books.E;return{kinds:L.pages.slice(0,L.front).map(pg=>pg.kind||pg.pieces.map(q=>q.it.kind+':'+q.it.label).join(',')),front:L.front,p0:L.lessons.map(a=>a.p0),
+  d:L.pages.slice(0,L.front).map(pg=>E.describePage(L,pg)),sum:E.summary(Books.cur,L),toc:(()=>{const c=document.createElement('canvas').getContext('2d'),of=c.fillText,t=[];c.fillText=function(x){t.push(String(x));return of.apply(this,arguments)};
+   const pg=L.pages.find(pg=>pg.pieces.some(q=>q.it.kind==='toc'));E.drawPage(c,L,pg,0.05);return t})()}});
+ eq(r.kinds.slice(0,2),['cover','info']);ok(/fhead:المقدمة/.test(r.kinds[2])&&/sign:أبو محمد/.test(r.kinds[2]),r.kinds[2]);ok(/fhead:الفهرس,toc:الفهرس/.test(r.kinds[3]),r.kinds[3]);eq(r.front,4);eq(r.p0[0],5,'الدرس الأول بعد أول الكتاب');
+ ok(/^الصفحة ١، الغلاف بلون زمرّدي: في أعلاه اسم الحلقة «حلقة النور» وتحته زخرفة، ثم لوحة كبيرة بلون الهوية فيها العنوان «كتاب الحفظ» في سطر واحد، وتحته العنوان الفرعي «من النبأ»، ثم «المستوى الأول» في شارة، وفي أسفله «إعداد: أبو محمد»، والعام «١٤٤٨هـ»\.$/.test(r.d[0]),r.d[0]);
+ ok(/^الصفحة ٢، بيانات الطالب: .*، وتحته ٦ خانات بخطوط نقاط تُكتب باليد: اسم الطالب، والحلقة، والمستوى، واسم المعلّم، وتاريخ البدء، وتاريخ الإتمام\.$/.test(r.d[1]),r.d[1]);
+ ok(/وفي أوله الغلاف وصفحة البيانات والمقدمة والفهرس\./.test(r.sum),r.sum);
+ const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);for(const [i,t] of [[0,'الدرس ١: النبأ'],[1,'الدرس ٢: البقرة'],[2,'الدرس ٣: النازعات']]){const k=r.toc.indexOf(t);ok(k>=0&&r.toc[k+1]===ar(r.p0[i]),t+' في الفهرس '+JSON.stringify(r.toc))}
+ ok(r.toc.includes('الوحدة الأولى: جزء عمّ'),'عنوان الوحدة في الفهرس');noErr(p);await close(p)});
+
+await T('4.2 الغلاف: العنوان الطويل يصغر خطه ليتسع، والطويل جدًا يُنبَّه إليه، والغلاف بلا عنوان يُنبَّه إليه، ولا نص خارج الصفحة',async()=>{const p=await page();
+ const r=await p.evaluate(async()=>{const B=Books,o={};B.create('lessons');const b=B.cur;b.units[0].lessons[0].secs[0].t='نص';
+  for(const [k,t] of [['short','الفقه الميسر'],['long','شرح منظومة تحفة الأطفال والغلمان في تجويد القرآن للشيخ سليمان الجمزوري رحمه الله'],['huge','عنوان '.repeat(60)],['none','']]){b.title=t;await B.relayout();o[k]=B.lay.probs.map(x=>x.msg).join(' | ')}
+  const c=document.createElement('canvas').getContext('2d'),of=c.fillText,bad=[];b.title='شرح منظومة تحفة الأطفال والغلمان في تجويد القرآن';b.org='جمعية تحفيظ القرآن الكريم بالمنطقة الشرقية';b.level='المستوى الثالث المتقدم';b.author='الأستاذ عبد الرحمن بن عبد الله';await B.relayout();const L=B.lay;
+  c.fillText=function(t,x,y,mw){const tr=this.getTransform(),w=Math.min(this.measureText(t).width,mw||1e9)*tr.a,al=this.textAlign,px=tr.e+x*tr.a,l=al==='right'?px-w:al==='center'?px-w/2:px;if(l<L.G.x0*0.1-2||l+w>L.G.x1*0.1+2)bad.push(String(t));return of.apply(this,arguments)};
+  B.E.drawPage(c,L,L.pages[0],0.1);return{o,bad}});
+ ok(!/الغلاف|العنوان/.test(r.o.short),r.o.short);ok(/صغر خط العنوان في الغلاف/.test(r.o.long)||!/أطول/.test(r.o.long),r.o.long);ok(/عنوان الكتاب أطول من لوحة الغلاف حتى بأصغر خط/.test(r.o.huge),r.o.huge);ok(/الغلاف بلا عنوان/.test(r.o.none),r.o.none);
+ ok(!r.bad.length,'خارج الصفحة: '+r.bad.join(' | '));noErr(p);await close(p)});
+
+await T('4.3 اسم الكتاب أعلى كل صفحة يُنزل المحتوى ولا يُرسم في الغلاف ولا صفحة البيانات',async()=>{const p=await page();await mkBook(p,'quran',FILL_Q);
+ const r=await p.evaluate(async()=>{const B=Books,b=B.cur,y0=B.lay.G.y0;b.look.header=true;await B.relayout();const L=B.lay,seen=[];
+  for(const i of [0,1,L.front]){const c=document.createElement('canvas').getContext('2d'),of=c.fillText;c.fillText=function(t){if(t==='كتاب الحفظ')seen.push(i);return of.apply(this,arguments)};B.E.drawPage(c,L,L.pages[i],0.05)}
+  return{d:L.G.y0-y0,head:L.G.yHead,seen,front:L.front}});
+ ok(r.d>0&&r.head>0,JSON.stringify(r));eq(r.seen.filter(i=>i===r.front).length,1,'اسم الكتاب في صفحة الدرس');ok(!r.seen.includes(1),'في صفحة البيانات');noErr(p);await close(p)});
+
+await T('4.4 الكتيّب: كل صفحة مرة واحدة، وترتيب الطيّ للكتاب العربي، وملف PDF بأوراق A4 بالعرض',async()=>{const p=await page();
+ const o=await p.evaluate(()=>{const r={};for(let n=1;n<=13;n++)r[n]=Books.E.bookletOrder(n);return r});
+ for(const n in o){const f=o[n].flat(),N=Math.ceil(n/4)*4;eq(o[n].length,N/2,'وجوه '+n);for(let i=0;i<n;i++)eq(f.filter(x=>x===i).length,1,'الصفحة '+i+' من '+n);eq(f.filter(x=>x<0).length,N-n,'البيضاء '+n)}
+ eq(o[8],[[0,7],[6,1],[2,5],[4,3]],'ترتيب ٨ صفحات');
+ await mkBook(p,'adhkar',`b.look.size='a5';const L=b.units[0].lessons;L[0].secs[0].t='سبحان الله';for(let i=0;i<4;i++){const l=M.freshLesson(b.tpl,'ذكر '+i);l.secs[0].t='الحمد لله';L.push(l)}`);
+ const n=await p.evaluate(()=>Books.lay.pages.length);await p.evaluate(()=>App.go('b-hub'));ok(!await p.isDisabled('#b-booklet'),'زر الكتيّب معطّل في A5');await hush(p);
+ const [d]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.click('#b-booklet')]);ok(/ - كتيب\.pdf$/.test(d.suggestedFilename()),d.suggestedFilename());
+ const m=await said(p,/اطبعه على الوجهين/,60000);const sh=Math.ceil(n/4);ok(new RegExp('فيه '+(sh===1?'ورقة واحدة':sh===2?'ورقتان':'[٠-٩]+ أوراق')).test(m),m);
+ const doc=await PDFDocument.load(fs.readFileSync(await d.path()));eq(doc.getPageCount(),sh*2,'الوجوه');const z=doc.getPage(0).getSize();ok(Math.abs(z.width-841.9)<1&&Math.abs(z.height-595.3)<1,JSON.stringify(z));
+ await p.evaluate(async()=>{Books.cur.look.size='a4';await Books.relayout()});ok(await p.isDisabled('#b-booklet'),'الكتيّب متاح في A4');noErr(p);await close(p)});
+
+await T('4.5 صور الصفحات: ملف مضغوط فيه صورة لكل صفحة بالترتيب',async()=>{const p=await page();const n=await mkBook(p,'kids',`b.units[0].lessons[0].secs[0].t='نشاط';`);
+ await p.evaluate(()=>App.go('b-hub'));const [d]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.click('#b-imgs')]);ok(/ - صور\.zip$/.test(d.suggestedFilename()),d.suggestedFilename());
+ const JSZip=require(path.join(ROOT,'node_modules/jszip'));const z=await JSZip.loadAsync(fs.readFileSync(await d.path()));const names=Object.keys(z.files).sort();
+ eq(names,Array.from({length:n},(_,i)=>'صفحة '+String(i+1).padStart(2,'0')+'.jpg'));const b=await z.file(names[0]).async('uint8array');ok(b[0]===0xff&&b[1]===0xd8,'ليست JPEG');noErr(p);await close(p)});
+
+await T('4.6 شاشتا «بيانات الكتاب» و«أول الكتاب»: الخانات تُحفظ، وكل خيار يُعلَن مع أثره، والمقدمة تُزيح الدروس',async()=>{const p=await page();
+ await p.evaluate(()=>{Books.create('lessons');App.go('b-info')});for(const [k,v] of [['title','الآداب'],['sub','للصغار'],['level','الأول'],['org','حلقة الفجر'],['author','المعلّم'],['year','١٤٤٨']])await p.fill('#b-'+k,v);
+ await p.waitForTimeout(500);const b=await p.evaluate(()=>Books.cur);eq([b.title,b.sub,b.level,b.org,b.author,b.year],['الآداب','للصغار','الأول','حلقة الفجر','المعلّم','١٤٤٨']);
+ await p.evaluate(()=>App.go('b-front'));eq(await p.evaluate(()=>Books.lay.pages.map(x=>x.kind||(x.pieces[0]&&x.pieces[0].it.kind))),['cover','info','lesson'],'الدرس الأول في صفحة وحده بعد أول الكتاب');
+ await hush(p);await p.uncheck('#b-fcover');ok(/^لا غلاف للكتاب\. صار الكتاب صفحتين بعد أن كان ٣ صفحات\./.test(await said(p,/^لا غلاف للكتاب\./)),await p.textContent('#status'));
+ await hush(p);await p.check('#b-fcover');await said(p,/^للكتاب غلاف\. صار الكتاب ٣ صفحات بعد أن كان صفحتين\./);
+ await hush(p);await p.check('#b-ftoc');await p.uncheck('#b-ftoc');await said(p,/^لا فهرس\./);await p.check('#b-ftoc');await said(p,/^في أول الكتاب فهرس الدروس\. يظهر حين يكون في الكتاب درسان أو أكثر\./);
+ await p.fill('#b-ffields','الاسم\nالجوال');await p.fill('#b-fintro','مقدمة قصيرة');await p.waitForTimeout(900);
+ const r=await p.evaluate(()=>({f:Books.cur.front,front:Books.lay.front,d:Books.E.describePage(Books.lay,Books.lay.pages[1])}));eq(r.f.fields,'الاسم\nالجوال');eq(r.front,3,'الغلاف والبيانات والمقدمة');ok(/خانتان بخطوط نقاط تُكتب باليد: الاسم، والجوال\./.test(r.d),r.d);
+ noErr(p);await close(p)});
 
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);

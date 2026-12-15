@@ -51,7 +51,7 @@ function wire() {
     const id = S.st.idx.cur || (S.sorted()[0] && S.sorted()[0].id);
     if (!id || !S.open(id)) App.go('b-list', { replace: true });
   });
-  for (const id of ['b-info', 'b-lessons', 'b-lesson', 'b-tpl', 'b-look', 'b-pages', 'b-file'])
+  for (const id of ['b-info', 'b-front', 'b-lessons', 'b-lesson', 'b-tpl', 'b-look', 'b-pages', 'b-file'])
     App.on(id, () => {
       if (!S.st.b) App.go('b-list', { replace: true });
     });
@@ -59,8 +59,12 @@ function wire() {
   /* الإملاء في خانات الكتاب: «bk:الدرس:القسم:الحقل» */
   dictSinks.bk = (t, text) => {
     const [, lid, sid, k] = t.split(':'),
-      b = S.st.b,
-      f = b && S.findLesson(b, lid),
+      b = S.st.b;
+    if (lid === 'front' && b) {
+      const v = b.front.intro;
+      return S.setFrontText('intro', (v && !/\s$/.test(v) ? v + ' ' : v) + text);
+    }
+    const f = b && S.findLesson(b, lid),
       s = f && f.l.secs.find(x => x.id === sid);
     if (!s) return;
     const v = String(s[k] ?? '');

@@ -181,6 +181,8 @@ export interface Geo {
   /** حجم النص الأساسي (عُشر مم) */
   fs: number;
   pt: number;
+  /** وسط سطر اسم الكتاب أعلى الصفحة (0 إن لم يكن) */
+  yHead: number;
 }
 const topCache = new Map<string, number>();
 export function geo(b: Book): Geo {
@@ -202,9 +204,10 @@ export function geo(b: Book): Geo {
     fs = pt * PT,
     x0 = 120 * s,
     x1 = W - 120 * s,
-    y0 = 118 * s + top,
-    yNum = H - 104 * s;
-  return { W, H, s, x0, x1, y0, y1: yNum - fs * 1.15, w: x1 - x0, yNum, fs, pt };
+    yNum = H - 104 * s,
+    head = b.look.header ? fs * 2.1 : 0,
+    y0 = 118 * s + top + head;
+  return { W, H, s, x0, x1, y0, y1: yNum - fs * 1.15, w: x1 - x0, yNum, fs, pt, yHead: head ? y0 - head * 0.62 : 0 };
 }
 
 /* ---------- الأقسام صفوفًا ---------- */
@@ -962,6 +965,346 @@ function unitHead(x: Ctx, n: number, title: string): Item {
   };
 }
 
+/* ---------- أول الكتاب: الغلاف وبيانات الطالب والمقدمة والفهرس ---------- */
+export const fieldsOf = (b: Book) =>
+  b.front.fields
+    .split('\n')
+    .map(x => x.trim())
+    .filter(Boolean);
+/** عنوان صفحة في أول الكتاب («المقدمة» و«الفهرس»): في الوسط، وتحته زخرفة */
+function frontHead(x: Ctx, t: string): Item {
+  const { G, T } = x,
+    body = G.fs,
+    sz = body * 1.9,
+    font = F(PlanDraw.tw(T.tf), sz, T.tf),
+    h = sz * 2.5;
+  const rows: Row[] = [
+    {
+      h,
+      brk: true,
+      d: (c, X, y, w) => {
+        c.fillStyle = T.main;
+        c.font = font;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(t, X + w / 2, y + sz * 0.95);
+        ornament(c, X + w / 2, y + sz * 2.05, Math.min(w * 0.5, tw(font, t) * 2.2), body, T);
+      }
+    }
+  ];
+  return {
+    kind: 'fhead',
+    label: t,
+    lesson: -1,
+    unit: -1,
+    keep: true,
+    gap: body * 0.8,
+    take: rowTake(rows, () => 0, 0)
+  };
+}
+/** خط في وسطه معيّنات: تحت العناوين وفي الغلاف */
+function ornament(c: CanvasRenderingContext2D, m: number, yc: number, len: number, body: number, T: Tk) {
+  c.strokeStyle = T.acc;
+  c.lineWidth = body * 0.08;
+  c.beginPath();
+  c.moveTo(m - len / 2, yc);
+  c.lineTo(m - body * 1.1, yc);
+  c.moveTo(m + body * 1.1, yc);
+  c.lineTo(m + len / 2, yc);
+  c.stroke();
+  c.fillStyle = T.main;
+  for (const dx of [-0.7, 0, 0.7]) {
+    const r = dx ? body * 0.2 : body * 0.34;
+    c.beginPath();
+    c.moveTo(m + dx * body, yc - r);
+    c.lineTo(m + dx * body + r, yc);
+    c.lineTo(m + dx * body, yc + r);
+    c.lineTo(m + dx * body - r, yc);
+    c.closePath();
+    c.fill();
+  }
+}
+function introItems(x: Ctx): Item[] {
+  const { G, T, b } = x,
+    body = G.fs,
+    rows = textRows(x, b.front.intro, {
+      font: F('400', body, T.bf),
+      sz: body,
+      lh: body * 1.85,
+      color: T.ink,
+      w: G.w,
+      indent: 0
+    }),
+    out: Item[] = [
+      { kind: 'para', label: 'المقدمة', lesson: -1, unit: -1, gap: body, take: rowTake(rows, () => 0, 0) }
+    ];
+  const by = b.author.trim();
+  if (by) {
+    const font = F(PlanDraw.tw(T.tf), body * 1.05, T.tf);
+    out.push({
+      kind: 'sign',
+      label: by,
+      lesson: -1,
+      unit: -1,
+      gap: 0,
+      take: rowTake(
+        [
+          {
+            h: body * 2.2,
+            brk: true,
+            d: (c, X, y) => {
+              c.fillStyle = T.main;
+              c.font = font;
+              c.textAlign = 'left';
+              c.textBaseline = 'middle';
+              c.fillText(by, X + body, y + body * 1.1);
+            }
+          }
+        ],
+        () => 0,
+        0
+      )
+    });
+  }
+  return out;
+}
+/** الفهرس: سطر لكل درس (وللوحدات عناوينها)، ورقم صفحته بعد نقاط */
+function tocItem(x: Ctx, at: () => Map<string, number>): Item {
+  const { G, T, b } = x,
+    body = G.fs,
+    f = F('400', body, T.bf),
+    fb = F(PlanDraw.bw(T.bf), body * 1.04, T.bf),
+    lh = body * 2.05,
+    rows: Row[] = [];
+  const row = (t: string, font: string, color: string, lid: string, gapBefore = 0): Row => ({
+    h: lh + gapBefore,
+    brk: true,
+    d: (c, X, y, w) => {
+      const yc = y + gapBefore + lh * 0.5,
+        p = at().get(lid),
+        num = p ? AR(p) : '',
+        nw = tw(font, num),
+        max = w - nw - body * 2.5;
+      let tt = t;
+      if (tw(font, tt) > max) {
+        while (tt.length > 4 && tw(font, tt + '…') > max) tt = tt.slice(0, -1);
+        tt = tt.trim() + '…';
+      }
+      c.font = font;
+      c.fillStyle = color;
+      c.textBaseline = 'middle';
+      c.textAlign = 'right';
+      c.fillText(tt, X + w, yc);
+      c.textAlign = 'left';
+      c.fillText(num, X, yc);
+      c.fillStyle = T.line;
+      const a = X + nw + body * 0.6,
+        z = X + w - tw(font, tt) - body * 0.6;
+      for (let dx = a; dx < z; dx += body * 0.5) {
+        c.beginPath();
+        c.arc(dx, yc + body * 0.25, body * 0.07, 0, 7);
+        c.fill();
+      }
+    }
+  });
+  let n = 0;
+  b.units.forEach((u, ui) => {
+    if (b.unitsOn && u.t.trim() && u.lessons[0])
+      rows.push(row(unitWord(ui) + ': ' + u.t.trim(), fb, T.main, u.lessons[0].id, ui ? body * 0.6 : 0));
+    for (const l of u.lessons) {
+      n++;
+      rows.push(row('الدرس ' + AR(n) + (l.t.trim() ? ': ' + l.t.trim() : ''), f, T.ink, l.id));
+    }
+  });
+  return { kind: 'toc', label: 'الفهرس', lesson: -1, unit: -1, gap: 0, take: rowTake(rows, () => 0, 0) };
+}
+const ORD = [
+  'الأولى',
+  'الثانية',
+  'الثالثة',
+  'الرابعة',
+  'الخامسة',
+  'السادسة',
+  'السابعة',
+  'الثامنة',
+  'التاسعة',
+  'العاشرة'
+];
+export const unitWord = (i: number) => 'الوحدة ' + (ORD[i] || AR(i + 1));
+
+/** نص في سطور لا تزيد على max، يصغر خطه حتى يتسع (يعيد الخط والسطور) */
+function fit(t: string, fam: string, w8: string, size: number, min: number, maxW: number, max: number) {
+  let z = size,
+    font = F(w8, z, fam),
+    L = wrap(font, t, maxW);
+  while ((L.length > max || L.some(l => l.w > maxW)) && z > min) {
+    z *= 0.93;
+    font = F(w8, z, fam);
+    L = wrap(font, t, maxW);
+  }
+  return { z, font, L, ok: L.length <= max && !L.some(l => l.w > maxW + 1) };
+}
+/** مواضع الغلاف وأحجامه: يرسمها drawCover ويفحصها coverProbs ويصفها الوصف */
+function coverPlan(b: Book, G: Geo, T: Tk) {
+  const W = G.W,
+    H = G.H,
+    body = G.fs,
+    big = Math.min(W, H) / 1654,
+    pw = W * 0.74,
+    pad = body * 1.6,
+    title = b.title.trim() || 'كتاب بلا عنوان';
+  const tt = fit(title, T.tf, PlanDraw.tw(T.tf), 128 * big, body * 1.7, pw - 2 * pad, 3),
+    st = b.sub.trim() ? fit(b.sub.trim(), T.bf, '400', 54 * big, body * 1.05, pw - 2 * pad, 2) : null,
+    th = tt.L.length * tt.z * 1.35 + (st ? st.L.length * st.z * 1.5 + body * 1.2 : 0),
+    ph = Math.max(H * 0.22, th + 2 * pad),
+    py = H * 0.5 - ph / 2 - H * 0.02;
+  return { W, H, body, big, pw, pad, title, tt, st, ph, py, px: (W - pw) / 2 };
+}
+function coverProbs(b: Book, G: Geo, probs: Prob[]) {
+  const P = coverPlan(b, G, lookOf(b));
+  if (!b.title.trim()) probs.push({ lvl: 'warn', msg: 'الغلاف بلا عنوان. اكتب عنوان الكتاب في «بيانات الكتاب».' });
+  if (!P.tt.ok) probs.push({ lvl: 'warn', msg: 'عنوان الكتاب أطول من لوحة الغلاف حتى بأصغر خط. اختصره.' });
+  else if (P.tt.z < 80 * P.big) probs.push({ lvl: 'info', msg: 'صغر خط العنوان في الغلاف ليتسع في ثلاثة أسطر.' });
+  if (P.st && !P.st.ok) probs.push({ lvl: 'warn', msg: 'العنوان الفرعي أطول من لوحة الغلاف. اختصره.' });
+}
+function drawCover(c: CanvasRenderingContext2D, lay: Lay, T: Tk) {
+  const b = lay.b,
+    P = coverPlan(b, lay.G, T),
+    { W, H, body, big, pw, pad, px, py, ph, tt, st } = P,
+    head = T.head,
+    logo = typeof Ident !== 'undefined' && Ident.has('logo');
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  /* الشعار واسم الحلقة */
+  if (logo) Ident.paintDoc(c, W, H, 'book');
+  const org = b.org.trim();
+  if (org) {
+    const o = fit(org, T.tf, PlanDraw.tw(T.tf), 46 * big, body * 1.1, W * 0.7, 2);
+    c.fillStyle = T.main;
+    c.font = o.font;
+    const y0 = logo ? H * 0.235 : H * 0.17;
+    o.L.forEach((l, i) => line(c, o.font, l, W / 2 + W * 0.35, y0 + i * o.z * 1.4, W * 0.7, false, 'center'));
+    ornament(c, W / 2, y0 + o.L.length * o.z * 1.4 + body * 0.4, W * 0.36, body, T);
+  }
+  /* لوحة العنوان */
+  c.fillStyle = T.main;
+  rr(c, px, py, pw, ph, body * 1.6);
+  c.fill();
+  c.strokeStyle = T.acc;
+  c.lineWidth = body * 0.22;
+  rr(c, px + body * 0.55, py + body * 0.55, pw - body * 1.1, ph - body * 1.1, body * 1.2);
+  c.stroke();
+  const th = tt.L.length * tt.z * 1.35 + (st ? st.L.length * st.z * 1.5 + body * 1.2 : 0);
+  let y = py + (ph - th) / 2 + tt.z * 0.68;
+  c.fillStyle = head;
+  tt.L.forEach(l => {
+    line(c, tt.font, l, W / 2 + (pw - 2 * pad) / 2, y, pw - 2 * pad, false, 'center');
+    y += tt.z * 1.35;
+  });
+  if (st) {
+    y += body * 1.2 - tt.z * 0.68 + st.z * 0.75;
+    c.fillStyle = PlanDraw.cr(T.acc, T.main) >= 3 ? T.acc : head;
+    st.L.forEach(l => {
+      line(c, st.font, l, W / 2 + (pw - 2 * pad) / 2, y, pw - 2 * pad, false, 'center');
+      y += st.z * 1.5;
+    });
+  }
+  /* المستوى في شارة */
+  const lv = b.level.trim();
+  if (lv) {
+    const f = F(PlanDraw.tw(T.tf), 44 * big, T.tf),
+      w = Math.min(W * 0.6, tw(f, lv) + body * 3),
+      h = 44 * big * 1.9,
+      y1 = py + ph + body * 2.4;
+    c.fillStyle = T.acc;
+    rr(c, (W - w) / 2, y1, w, h, h / 2);
+    c.fill();
+    c.fillStyle = T.pillT || PlanDraw.on(T.acc);
+    c.font = f;
+    c.fillText(lv, W / 2, y1 + h * 0.52, w - body * 2);
+  }
+  /* الإعداد والعام */
+  const by = b.author.trim(),
+    yr = b.year.trim(),
+    f2 = F(PlanDraw.tw(T.tf), 40 * big, T.tf);
+  c.fillStyle = T.main;
+  c.font = f2;
+  if (by) c.fillText('إعداد: ' + by, W / 2, H * 0.79, W * 0.7);
+  if (yr) {
+    c.font = F('400', 34 * big, T.bf);
+    c.fillStyle = T.ink;
+    c.fillText(yr, W / 2, H * 0.79 + (by ? 40 * big * 1.8 : 0), W * 0.6);
+  }
+}
+/** صفحة بيانات الطالب: خانات بخطوط نقاط يُكتب عليها باليد */
+function drawInfo(c: CanvasRenderingContext2D, lay: Lay, T: Tk) {
+  const G = lay.G,
+    b = lay.b,
+    body = G.fs,
+    fields = fieldsOf(b).slice(0, 12),
+    tf = F(PlanDraw.tw(T.tf), body * 1.7, T.tf),
+    hh = body * 3.4,
+    hw = Math.min(G.w * 0.7, tw(tf, 'بيانات الطالب') + body * 6),
+    y0 = G.y0 + body * 0.6;
+  c.fillStyle = T.main;
+  rr(c, G.x0 + (G.w - hw) / 2, y0, hw, hh, hh / 2);
+  c.fill();
+  c.fillStyle = T.head;
+  c.font = tf;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('بيانات الطالب', G.x0 + G.w / 2, y0 + hh * 0.52);
+  const top = y0 + hh + body * 2.4,
+    avail = G.y1 - top - body * 2,
+    rh = Math.min(body * 4.2, Math.max(body * 2.6, avail / Math.max(1, fields.length))),
+    lf = F(PlanDraw.bw(T.bf), body * 1.15, T.bf),
+    pad = body * 1.4;
+  c.fillStyle = T.card;
+  rr(c, G.x0, top - body, G.w, fields.length * rh + body * 2, body);
+  c.fill();
+  c.strokeStyle = T.line;
+  c.lineWidth = body * 0.08;
+  c.stroke();
+  fields.forEach((t, i) => {
+    const yc = top + i * rh + rh * 0.55,
+      xr = G.x1 - pad;
+    c.fillStyle = T.main;
+    c.font = lf;
+    c.textAlign = 'right';
+    c.fillText(t + ':', xr, yc, G.w * 0.45);
+    const a = G.x0 + pad,
+      z = xr - Math.min(G.w * 0.45, tw(lf, t + ':')) - body * 0.8;
+    c.fillStyle = PlanDraw.mix(T.ink, T.card, 0.45);
+    for (let dx = a; dx < z; dx += body * 0.42) {
+      c.beginPath();
+      c.arc(dx, yc + body * 0.55, body * 0.075, 0, 7);
+      c.fill();
+    }
+  });
+}
+/** اسم الكتاب أعلى الصفحة، واسم الوحدة إن كان الكتاب مقسّمًا إلى وحدات */
+function drawHeader(c: CanvasRenderingContext2D, lay: Lay, pg: Page, T: Tk) {
+  const G = lay.G,
+    b = lay.b,
+    body = G.fs,
+    q = pg.pieces.find(x => x.it.unit >= 0),
+    u = q && b.unitsOn ? b.units[q.it.unit] : null,
+    t = [b.title.trim(), u && u.t.trim()].filter(Boolean).join(' · ');
+  if (!t) return;
+  const f = F('400', body * 0.85, T.bf);
+  c.fillStyle = T.main;
+  c.font = f;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(t, G.x0 + G.w / 2, G.yHead, G.w);
+  c.strokeStyle = T.line;
+  c.lineWidth = body * 0.06;
+  c.beginPath();
+  c.moveTo(G.x0, G.yHead + body * 0.75);
+  c.lineTo(G.x1, G.yHead + body * 0.75);
+  c.stroke();
+}
+
 /* ---------- ملء الصفحات ---------- */
 export interface Piece {
   it: Item;
@@ -974,6 +1317,8 @@ export interface Page {
   pieces: Piece[];
   /** أعلى ما وصل إليه المحتوى */
   y: number;
+  /** صفحة مرسومة كلها: الغلاف أو بيانات الطالب */
+  kind?: 'cover' | 'info';
 }
 export interface LessonAt {
   id: string;
@@ -989,6 +1334,9 @@ export interface Lay {
   probs: Prob[];
   lessons: LessonAt[];
   empty: number;
+  b: Book;
+  /** صفحات أول الكتاب قبل الدروس */
+  front: number;
 }
 export async function layout(b: Book): Promise<Lay> {
   const quranUsed = M.lessonsOf(b).some(l => l.secs.some(s => s.k === 'quran' && M.filled(s)));
@@ -1050,7 +1398,35 @@ export async function layout(b: Book): Promise<Lay> {
       newPage(T);
     }
   };
-  const T0 = lookOf(b);
+  const T0 = lookOf(b),
+    at = new Map<string, number>(),
+    nL = M.lessonsOf(b).length,
+    fx: Ctx = { b, G, T: T0, probs, lesson: -1, unit: -1, lid: '' };
+  /* أول الكتاب: الغلاف، وبيانات الطالب، والمقدمة، والفهرس */
+  if (b.front.cover) {
+    newPage(T0);
+    pg!.kind = 'cover';
+    coverProbs(b, G, probs);
+  }
+  if (b.front.info && fieldsOf(b).length) {
+    newPage(T0);
+    pg!.kind = 'info';
+    if (fieldsOf(b).length > 12)
+      probs.push({ lvl: 'warn', msg: 'في صفحة البيانات أكثر من ١٢ خانة، فظهرت الاثنتا عشرة الأولى.' });
+  }
+  if (b.front.intro.trim()) {
+    newPage(T0);
+    const its = [frontHead(fx, 'المقدمة'), ...introItems(fx)];
+    its.forEach((it, i) => place(it, T0, i + 1 < its.length ? G.fs * 4 : 0));
+  }
+  if (b.front.toc && nL >= 2) {
+    newPage(T0);
+    const its = [frontHead(fx, 'الفهرس'), tocItem(fx, () => at)];
+    its.forEach((it, i) => place(it, T0, i + 1 < its.length ? G.fs * 4 : 0));
+  }
+  const front = pages.length;
+  /* الدروس تبدأ بصفحة جديدة بعد أول الكتاب، ولا تُكتب على الغلاف أو صفحة البيانات */
+  pg = null;
   b.units.forEach((u, ui) => {
     const Tu = b.look.color === 'unit' ? lookOf(b, ui) : T0;
     const showUnit = b.unitsOn && !!u.t.trim();
@@ -1058,9 +1434,16 @@ export async function layout(b: Book): Promise<Lay> {
       const T = b.look.color === 'lesson' ? lookOf(b, n) : Tu,
         x: Ctx = { b, G, T, probs, lesson: n, unit: ui, lid: l.id },
         items: Item[] = [];
-      if (showUnit && li === 0) items.push(unitHead(x, ui + 1, u.t.trim()));
+      // شريط الوحدة يبدأ صفحة جديدة، فيتبعه رأس الدرس الأول في الصفحة نفسها
+      const withUnit = showUnit && li === 0;
+      if (withUnit) items.push(unitHead(x, ui + 1, u.t.trim()));
       items.push(
-        lessonHead(x, n + 1, l.t, b.look.newPage || b.look.color === 'lesson' || (li === 0 && b.look.color === 'unit'))
+        lessonHead(
+          x,
+          n + 1,
+          l.t,
+          !withUnit && (b.look.newPage || b.look.color === 'lesson' || (li === 0 && b.look.color === 'unit'))
+        )
       );
       for (const s of l.secs) {
         if (M.isKnown(s.k) && !M.filled(s) && s.k !== 'break') empty++;
@@ -1081,6 +1464,7 @@ export async function layout(b: Book): Promise<Lay> {
       nx = pages[i + 1];
     if (
       used < 0.2 &&
+      i >= front &&
       p.pieces.length &&
       !p.pieces.some(q => q.it.kind === 'lesson' || q.it.kind === 'unit') &&
       (!nx || nx.pieces.some(q => q.it.kind === 'lesson'))
@@ -1097,12 +1481,15 @@ export async function layout(b: Book): Promise<Lay> {
           '. إن أردت ألا يأخذ صفحة أخرى فصغّر الخط أو قصّر شيئًا من الدرس.'
       });
   });
-  for (const l of lessons) l.p0 = Math.max(1, l.p0);
+  for (const l of lessons) {
+    l.p0 = Math.max(front + 1, Math.min(l.p0, pages.length));
+    at.set(l.id, l.p0);
+  }
   const ink = T0.ink,
     cr = PlanDraw.cr(ink, T0.page);
   if (cr < 4.5) probs.push({ lvl: 'warn', msg: 'لون النص على خلفية الصفحة ضعيف التباين. اختر خلفية أفتح.' });
   if (G.pt < MIN_PT) probs.push({ lvl: 'warn', msg: 'خط النص أصغر من حد القراءة في الطباعة. اختر خطًا أكبر.' });
-  return { G, pages, probs, lessons, empty };
+  return { G, pages, probs, lessons, empty, b, front };
 }
 
 /* ---------- الرسم ---------- */
@@ -1116,6 +1503,13 @@ export function drawPage(c: CanvasRenderingContext2D, lay: Lay, pg: Page, k: num
   c.fillRect(0, 0, G.W, G.H);
   PlanDraw.pattern(c, 0, 0, G.W, G.H, G.s, T);
   PlanDraw.frame(c, G.W, G.H, G.s, T);
+  if (pg.kind === 'cover') {
+    drawCover(c, lay, T);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    return;
+  }
+  if (pg.kind === 'info') drawInfo(c, lay, T);
+  if (G.yHead && pg.n > lay.front) drawHeader(c, lay, pg, T);
   for (const p of pg.pieces) {
     const it = p.it;
     if (it.frame) it.frame(c, G.x0, p.y, G.w, p.f.h, p.f);
@@ -1161,7 +1555,7 @@ export function frac(v: number) {
 }
 function whereOf(p: Page) {
   const q = p.pieces[0];
-  return q ? 'الدرس ' + AR(q.it.lesson + 1) : 'الكتاب';
+  return q && q.it.lesson >= 0 ? 'الدرس ' + AR(q.it.lesson + 1) : q && q.it.kind === 'toc' ? 'الفهرس' : 'أول الكتاب';
 }
 const KN: Record<string, string> = {
   label: 'عنوان قسم',
@@ -1174,9 +1568,49 @@ const KN: Record<string, string> = {
   dhikr: 'ذكر',
   poem: 'أبيات',
   table: 'جدول',
-  rule: 'فاصل زخرفي'
+  rule: 'فاصل زخرفي',
+  toc: 'سطور الفهرس',
+  sign: 'اسم المُعِدّ في آخر المقدمة'
 };
+const and = (a: string[]) => a.join('، و');
+function coverSay(lay: Lay, pg: Page) {
+  const b = lay.b,
+    P = coverPlan(b, lay.G, pg.T),
+    o: string[] = [];
+  if (typeof Ident !== 'undefined' && Ident.has('logo')) o.push('في أعلاه شعارك');
+  if (b.org.trim()) o.push((o.length ? 'ثم ' : 'في أعلاه ') + 'اسم الحلقة «' + b.org.trim() + '» وتحته زخرفة');
+  o.push(
+    'ثم لوحة كبيرة بلون الهوية فيها العنوان «' +
+      P.title +
+      '» في ' +
+      (P.tt.L.length === 1 ? 'سطر واحد' : P.tt.L.length === 2 ? 'سطرين' : 'ثلاثة أسطر') +
+      (b.sub.trim() ? '، وتحته العنوان الفرعي «' + b.sub.trim() + '»' : '')
+  );
+  if (b.level.trim()) o.push('ثم «' + b.level.trim() + '» في شارة');
+  const by = b.author.trim(),
+    yr = b.year.trim();
+  if (by || yr)
+    o.push('وفي أسفله ' + and([by ? '«إعداد: ' + by + '»' : '', yr ? 'العام «' + yr + '»' : ''].filter(Boolean)));
+  return 'الصفحة ' + AR(pg.n) + '، الغلاف بلون ' + pg.T.n + ': ' + o.join('، ') + '.';
+}
 export function describePage(lay: Lay, pg: Page): string {
+  if (pg.kind === 'cover') return coverSay(lay, pg);
+  if (pg.kind === 'info') {
+    const f = fieldsOf(lay.b).slice(0, 12);
+    return (
+      'الصفحة ' +
+      AR(pg.n) +
+      '، بيانات الطالب: عنوانها في شريط بلون الهوية، وتحته ' +
+      (f.length === 1
+        ? 'خانة واحدة'
+        : f.length === 2
+          ? 'خانتان'
+          : AR(f.length) + (f.length > 10 ? ' خانة' : ' خانات')) +
+      ' بخطوط نقاط تُكتب باليد: ' +
+      and(f) +
+      '.'
+    );
+  }
   const G = lay.G,
     H = G.y1 - G.y0,
     parts: string[] = [];
@@ -1194,6 +1628,11 @@ export function describePage(lay: Lay, pg: Page): string {
     }
     if (it.kind === 'unit') {
       parts.push('شريط الوحدة «' + it.label + '»');
+      i++;
+      continue;
+    }
+    if (it.kind === 'fhead') {
+      parts.push('عنوان «' + it.label + '» في الوسط وتحته زخرفة');
       i++;
       continue;
     }
@@ -1262,6 +1701,7 @@ export function summary(b: Book, lay: Lay): string {
     '، فيه ' +
     nLessons(lay.lessons.length) +
     '.' +
+    (lay.front ? ' وفي أوله ' + frontSay(lay) + '.' : '') +
     (long.length
       ? ' ' +
         (long.length <= 3
@@ -1276,6 +1716,17 @@ export function summary(b: Book, lay: Lay): string {
     '.' +
     (errs ? ' وفي الفحص ' + nNotes(errs) + '.' : ' ولا ملاحظات في الفحص.')
   );
+}
+
+/** ما في أول الكتاب: «الغلاف وصفحة البيانات والمقدمة والفهرس» */
+export function frontSay(lay: Lay) {
+  const o: string[] = [],
+    F0 = lay.pages.slice(0, lay.front);
+  if (F0.some(p => p.kind === 'cover')) o.push('الغلاف');
+  if (F0.some(p => p.kind === 'info')) o.push('صفحة البيانات');
+  if (F0.some(p => p.pieces.some(q => q.it.kind === 'fhead' && q.it.label === 'المقدمة'))) o.push('المقدمة');
+  if (F0.some(p => p.pieces.some(q => q.it.kind === 'fhead' && q.it.label === 'الفهرس'))) o.push('الفهرس');
+  return and(o).replace(/، و/g, ' و').replace(/، /g, ' و');
 }
 
 /* ---------- PDF ---------- */
@@ -1297,4 +1748,69 @@ export async function pdf(lay: Lay, b: Book, dpi: number, step?: (i: number, n: 
   }
   doc.setProperties({ title: b.title || 'كتاب' });
   return doc.output('blob');
+}
+
+/* ---------- الكتيّب وصور الصفحات ---------- */
+/** ترتيب الكتيّب: كل ورقة A4 بالعرض فيها صفحتان من A5 على كل وجه، وتُطوى الأوراق معًا من الوسط.
+    الكتاب العربي يُفتح من اليمين، فالغلاف في النصف الأيسر من الوجه الأول. يعيد [يسار، يمين] لكل وجه (‎-1 صفحة بيضاء) */
+export function bookletOrder(n: number): Array<[number, number]> {
+  const N = Math.ceil(Math.max(1, n) / 4) * 4,
+    out: Array<[number, number]> = [];
+  for (let s = 0; s < N / 4; s++) {
+    out.push([2 * s, N - 1 - 2 * s]);
+    out.push([N - 2 - 2 * s, 2 * s + 1]);
+  }
+  return out.map(([a, b]) => [a < n ? a : -1, b < n ? b : -1]);
+}
+export async function booklet(lay: Lay, dpi: number, step?: (i: number, n: number) => void): Promise<Blob> {
+  await Libs.load('jspdf');
+  const k = dpi / 254,
+    AW = 2970,
+    AH = 2100,
+    G = lay.G,
+    doc = new window.jspdf.jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true }),
+    cv = document.createElement('canvas'),
+    half = document.createElement('canvas'),
+    order = bookletOrder(lay.pages.length);
+  cv.width = Math.round(AW * k);
+  cv.height = Math.round(AH * k);
+  half.width = Math.round(G.W * k);
+  half.height = Math.round(G.H * k);
+  const c = cv.getContext('2d')!,
+    h = half.getContext('2d')!;
+  for (let i = 0; i < order.length; i++) {
+    if (i) doc.addPage('a4', 'l');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, cv.width, cv.height);
+    order[i].forEach((pi, side) => {
+      if (pi < 0) return;
+      drawPage(h, lay, lay.pages[pi], k);
+      const x = side === 0 ? (AW / 2 - G.W) / 2 : AW / 2 + (AW / 2 - G.W) / 2;
+      c.drawImage(half, Math.round(x * k), Math.round(((AH - G.H) / 2) * k));
+    });
+    doc.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+    if (step) step(i + 1, order.length);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  doc.setProperties({ title: lay.b.title || 'كتاب' });
+  return doc.output('blob');
+}
+export async function images(lay: Lay, dpi: number, step?: (i: number, n: number) => void): Promise<Blob> {
+  await Libs.load('jszip');
+  const z = new JSZip(),
+    k = dpi / 254,
+    cv = document.createElement('canvas');
+  cv.width = Math.round(lay.G.W * k);
+  cv.height = Math.round(lay.G.H * k);
+  const c = cv.getContext('2d')!;
+  for (let i = 0; i < lay.pages.length; i++) {
+    drawPage(c, lay, lay.pages[i], k);
+    const blob = await new Promise<Blob>((ok, no) =>
+      cv.toBlob(b => (b ? ok(b) : no(new Error('blob'))), 'image/jpeg', 0.9)
+    );
+    z.file('صفحة ' + String(i + 1).padStart(2, '0') + '.jpg', blob);
+    if (step) step(i + 1, lay.pages.length);
+  }
+  return z.generateAsync({ type: 'blob' });
 }

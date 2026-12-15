@@ -132,7 +132,20 @@ function BHub() {
       </div>
       <ul className="list">
         <li>
-          <Item go="b-info" icon="info" title="عنوان الكتاب" small={b.title.trim() || 'بلا عنوان'} />
+          <Item
+            go="b-info"
+            icon="info"
+            title="بيانات الكتاب"
+            small={[b.title.trim() || 'بلا عنوان', b.level.trim(), b.org.trim()].filter(Boolean).join(' · ')}
+          />
+        </li>
+        <li>
+          <Item
+            go="b-front"
+            icon="award"
+            title="أول الكتاب"
+            small={lay && lay.front ? E.frontSay(lay) : 'الغلاف وصفحة البيانات والمقدمة والفهرس'}
+          />
         </li>
         <li>
           <Item
@@ -183,7 +196,25 @@ function BHub() {
           <button type="button" id="b-pdfLight" className="alt" disabled={st.busy} onClick={() => void S.pdf(150)}>
             PDF أخف للمشاركة
           </button>
+          <button type="button" id="b-imgs" className="alt" disabled={st.busy} onClick={() => void S.out('images')}>
+            صور الصفحات للواتساب
+          </button>
+          <button
+            type="button"
+            id="b-booklet"
+            className="alt"
+            disabled={st.busy || b.look.size !== 'a5'}
+            aria-describedby="b-bookletH"
+            onClick={() => void S.out('booklet')}
+          >
+            كتيّب على ورق A4
+          </button>
         </div>
+        <p className="hint" id="b-bookletH">
+          {b.look.size === 'a5'
+            ? 'الكتيّب: كل ورقة A4 فيها أربع صفحات، تطبعها على الوجهين ثم تطويها من الوسط.'
+            : 'الكتيّب لكتاب بمقاس A5: اختره من «الشكل والألوان».'}
+        </p>
         <p className="hint" id="b-prog">
           {st.prog || 'ملف الطباعة بدقة ٣٠٠ نقطة في البوصة، والأخف بنصفها فيصغر حجمه.'}
         </p>
@@ -193,25 +224,97 @@ function BHub() {
 }
 
 /* ---------- عنوان الكتاب ---------- */
+const INFO: Array<[S.InfoKey, string, string]> = [
+  [
+    'title',
+    'عنوان الكتاب',
+    'يظهر في الغلاف، ويكون اسم الكتاب في قائمتك واسم ملفه إلا إن سمّيته باسم آخر في «ملف الكتاب».'
+  ],
+  ['sub', 'العنوان الفرعي', 'تحت العنوان في الغلاف، مثل: من سورة النبأ إلى سورة الناس.'],
+  ['level', 'المستوى أو الصف', 'في شارة تحت لوحة العنوان، مثل: المستوى الثالث.'],
+  ['org', 'اسم الحلقة أو الجهة', 'في أعلى الغلاف.'],
+  ['author', 'إعداد', 'في أسفل الغلاف بعد كلمة «إعداد»، وفي آخر المقدمة.'],
+  ['year', 'العام', 'في أسفل الغلاف، مثل: ١٤٤٨هـ.']
+];
 function BInfo() {
   const st = useBook(),
     b = st.b;
   if (!b) return null;
   return (
     <div className="card">
-      <label htmlFor="b-title">عنوان الكتاب</label>
-      <input
-        type="text"
-        id="b-title"
-        autoComplete="off"
-        value={b.title}
-        aria-describedby="b-titleHint"
-        onChange={e => S.setInfo('title', e.target.value)}
-      />
-      <p className="hint" id="b-titleHint">
-        يكون اسم الكتاب في قائمتك واسم ملفه، إلا إن سمّيته باسم آخر في «ملف الكتاب».
-      </p>
+      {INFO.map(([k, l, h]) => (
+        <div key={k}>
+          <label htmlFor={'b-' + k}>{l}</label>
+          <input
+            type="text"
+            id={'b-' + k}
+            autoComplete="off"
+            value={b[k]}
+            aria-describedby={'b-' + k + 'H'}
+            onChange={e => S.setInfo(k, e.target.value)}
+          />
+          <p className="hint" id={'b-' + k + 'H'}>
+            {h}
+          </p>
+        </div>
+      ))}
     </div>
+  );
+}
+
+/* ---------- أول الكتاب ---------- */
+function BFront() {
+  const st = useBook(),
+    b = st.b;
+  if (!b) return null;
+  const F0 = b.front,
+    chk = (k: 'cover' | 'info' | 'toc', l: string) => (
+      <label className="chk">
+        <input type="checkbox" id={'b-f' + k} checked={F0[k]} onChange={e => void S.setFront(k, e.target.checked)} />
+        {l}
+      </label>
+    );
+  return (
+    <>
+      <div className="card">
+        {chk('cover', 'الغلاف')}
+        <p className="hint">
+          فيه الشعار واسم الحلقة، والعنوان في لوحة كبيرة، والمستوى، والإعداد والعام. تكتبها في «بيانات الكتاب».
+        </p>
+        {chk('info', 'صفحة بيانات الطالب')}
+        {F0.info && (
+          <>
+            <label htmlFor="b-ffields">خانات صفحة البيانات</label>
+            <textarea
+              id="b-ffields"
+              rows={6}
+              value={F0.fields}
+              aria-describedby="b-ffieldsH"
+              onChange={e => S.setFrontText('fields', e.target.value)}
+            />
+            <p className="hint" id="b-ffieldsH">
+              كل سطر خانة يُكتب أمامها باليد، حتى اثنتي عشرة خانة.
+            </p>
+          </>
+        )}
+        {chk('toc', 'الفهرس')}
+        <p className="hint">الدروس وعناوين الوحدات بأرقام صفحاتها، يُحدَّث وحده.</p>
+      </div>
+      <div className="card">
+        <label htmlFor="b-fintro">المقدمة</label>
+        <textarea
+          id="b-fintro"
+          rows={7}
+          value={F0.intro}
+          aria-describedby="b-fintroH"
+          onChange={e => S.setFrontText('intro', e.target.value)}
+        />
+        <p className="hint" id="b-fintroH">
+          كل سطر فقرة. اتركها فارغة إن لم ترد مقدمة. وفي آخرها اسمك من خانة «إعداد».
+        </p>
+        <Mic t="bk:front::intro" label="أمْلِ المقدمة" />
+      </div>
+    </>
   );
 }
 
@@ -1020,6 +1123,15 @@ function BLook() {
           كل درس يبدأ في صفحة جديدة
         </label>
         {L.color === 'lesson' && <p className="hint">مع لون لكل درس يبدأ كل درس في صفحة جديدة دائمًا.</p>}
+        <label className="chk">
+          <input
+            type="checkbox"
+            id="b-header"
+            checked={L.header}
+            onChange={x => void S.setLook('header', x.target.checked)}
+          />
+          اسم الكتاب أعلى كل صفحة
+        </label>
       </div>
     </>
   );
@@ -1166,6 +1278,7 @@ const SCREENS: Array<[string, () => ReactNode]> = [
   ['b-list', BList],
   ['b-hub', BHub],
   ['b-info', BInfo],
+  ['b-front', BFront],
   ['b-lessons', BLessons],
   ['b-lesson', BLesson],
   ['b-tpl', BTpl],

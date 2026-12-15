@@ -352,6 +352,11 @@ const Ident = (() => {
     if (o.docs === false) return;
     const L = imgs.logo,
       G = imgs.sig;
+    /* غلاف الكتاب: الشعار في وسط أعلاه */
+    if (kind === 'book') {
+      if (L) fitBox(c, L, (W - W * 0.17) / 2, H * 0.065, W * 0.17, W * 0.17);
+      return;
+    }
     if (L) {
       const s = kind === 'letter' ? H * 0.105 : kind === 'card' ? W * 0.13 : W * 0.1;
       const x = kind === 'letter' ? W * 0.04 : W * 0.065,

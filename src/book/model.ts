@@ -66,14 +66,19 @@ export interface Look {
   bf: string;
   /** كل درس في صفحة جديدة */
   newPage: boolean;
+  /** اسم الكتاب أعلى كل صفحة */
+  header: boolean;
 }
-/** ما قبل الدروس (المرحلة الثانية): الغلاف وصفحة بيانات الطالب والمقدمة والفهرس */
+/** ما قبل الدروس: الغلاف وصفحة بيانات الطالب والمقدمة والفهرس */
 export interface Front {
   cover: boolean;
   info: boolean;
   intro: string;
   toc: boolean;
+  /** خانات صفحة البيانات، سطر لكل خانة */
+  fields: string;
 }
+export const FIELDS0 = 'اسم الطالب\nالحلقة\nالمستوى\nاسم المعلّم\nتاريخ البدء\nتاريخ الإتمام';
 export interface Book {
   v: 1;
   id: string;
@@ -312,7 +317,18 @@ export function freshLesson(tpl: Sec[], t = ''): Lesson {
   return { id: uid('l'), t, secs: tpl.filter(x => isKnown(x.k)).map(fromSlot) };
 }
 export function freshLook(o: Partial<Look> = {}): Look {
-  return normLook({ id: 'emerald', color: 'book', tint: 1, size: 'a4', fs: 'm', tf: '', bf: '', newPage: true, ...o });
+  return normLook({
+    id: 'emerald',
+    color: 'book',
+    tint: 1,
+    size: 'a4',
+    fs: 'm',
+    tf: '',
+    bf: '',
+    newPage: true,
+    header: false,
+    ...o
+  });
 }
 export function fresh(kind: string, now = Date.now(), org = '', author = ''): Book {
   const T = TPLS[kind] || TPLS.blank;
@@ -336,7 +352,7 @@ export function fresh(kind: string, now = Date.now(), org = '', author = ''): Bo
     units: [{ id: uid('u'), t: '', lessons: [freshLesson(tpl)] }],
     tpl,
     look: freshLook(T.look),
-    front: { cover: true, info: true, intro: '', toc: true },
+    front: { cover: true, info: true, intro: '', toc: true, fields: FIELDS0 },
     created: now,
     upd: now
   };
@@ -355,7 +371,8 @@ export function normLook(x: unknown): Look {
     fs: o.fs === 's' || o.fs === 'l' || o.fs === 'xl' ? o.fs : 'm',
     tf: str(o.tf),
     bf: str(o.bf),
-    newPage: o.newPage !== false
+    newPage: o.newPage !== false,
+    header: o.header === true
   };
 }
 export function normSec(x: unknown): Sec | null {
@@ -440,7 +457,13 @@ export function normBook(x: unknown, id: string): Book | null {
     units,
     tpl: secs(x.tpl),
     look: normLook(x.look),
-    front: { cover: f.cover !== false, info: f.info !== false, intro: txt(f.intro), toc: f.toc !== false },
+    front: {
+      cover: f.cover !== false,
+      info: f.info !== false,
+      intro: txt(f.intro),
+      toc: f.toc !== false,
+      fields: typeof f.fields === 'string' ? txt(f.fields) : FIELDS0
+    },
     created: num(x.created),
     upd: num(x.upd)
   };
