@@ -1030,6 +1030,7 @@ const PlanDraw = (() => {
     q: 'النص'
   };
   const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const KN = { rev: 'مراجعة', test: 'اختبار' };
   function pctTxt(v, st) {
     const dec = st && st.pct === 'int' ? 0 : 2;
     let t = dec ? (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') : String(Math.round(v));
@@ -1043,17 +1044,22 @@ const PlanDraw = (() => {
       cols = plan.cols,
       rows = plan.rows || [],
       tot = rows.filter(r => !r.head).length,
+      /* صفوف المراجعة والاختبار تأخذ يومًا ولا تُحسب درسًا: الترقيم والإنجاز للدروس وحدها */
+      totL = rows.filter(r => !r.head && !r.k).length,
       ev = (plan.ms && +plan.ms.every) || 0;
     const dates = schedule(plan, tot);
-    let i = 0;
+    let i = 0,
+      li = 0;
     return rows.map(r => {
       if (r.head) return { head: r.head };
       const idx = i++,
+        k = r.k === 'rev' || r.k === 'test' ? r.k : '',
+        lx = k ? -1 : li++,
         out = {};
       const auto = c => {
         switch (c.t) {
           case 'num':
-            return PlanCore.D(idx + 1, st);
+            return k ? KN[k] : PlanCore.D(lx + 1, st);
           case 'from':
             return r.a != null ? PlanCore.rangeTxt(r.a, r.b, st)[0] : '';
           case 'to':
@@ -1066,8 +1072,9 @@ const PlanDraw = (() => {
           case 'amount':
             return r.a != null ? PlanCore.amountTxt(r.a, r.b) : '';
           case 'pct': {
-            const m = r.m != null ? r.m : ev > 0 && ((idx + 1) % ev === 0 || idx + 1 === tot);
-            return m && tot ? pctTxt((100 * (idx + 1)) / tot, st) : '';
+            if (k) return '';
+            const m = r.m != null ? r.m : ev > 0 && ((lx + 1) % ev === 0 || lx + 1 === totL);
+            return m && totL ? pctTxt((100 * (lx + 1)) / totL, st) : '';
           }
           case 'date':
             return dates[idx] ? dateTxt(dates[idx], plan.sched) : '';
@@ -1082,6 +1089,10 @@ const PlanDraw = (() => {
         out[c.id] = v != null && v !== '' ? String(v) : auto(c);
       });
       if (r.qf) out._q = 1;
+      if (k) {
+        out._k = k;
+        out._t = r.t || KN[k];
+      }
       return out;
     });
   }
@@ -1512,7 +1523,10 @@ const PlanDraw = (() => {
           c.fillText(r.head, W / 2, y + rh / 2 + sz * 0.36);
           return;
         }
-        if (j % 2 === 1) {
+        if (r._k) {
+          c.fillStyle = mix(T.paper, r._k === 'test' ? T.main : T.acc, 0.16);
+          c.fillRect(x0, y, tW, rh);
+        } else if (j % 2 === 1) {
           c.fillStyle = T.soft;
           c.fillRect(x0, y, tW, rh);
         }
@@ -1523,7 +1537,19 @@ const PlanDraw = (() => {
             t = r[col.id] || '',
             cx = x - w / 2,
             cy = y + rh / 2;
-          if (col.t === 'num' && t) {
+          if (col.t === 'num' && t && r._k) {
+            /* المراجعة والاختبار: كلمتهما في شارة بدل رقم الدرس */
+            const sz = fitFont(c, t, { w: w - pad, wt: bw(bf) }, bf, fs * 0.86, 16 * s);
+            c.font = font(bw(bf), sz, bf);
+            const tw2 = Math.min(w - pad * 0.4, c.measureText(t).width + sz * 1.1),
+              ph = Math.min(rh * 0.7, sz * 1.65);
+            c.fillStyle = r._k === 'test' ? T.main : T.pill;
+            rr(c, cx - tw2 / 2, cy - ph / 2, tw2, ph, ph / 2);
+            c.fill();
+            c.fillStyle = r._k === 'test' ? on(T.main) : T.pillT;
+            c.textAlign = 'center';
+            c.fillText(t, cx, cy + sz * 0.34);
+          } else if (col.t === 'num' && t) {
             c.fillStyle = mix(T.paper, T.main, 0.13);
             c.beginPath();
             c.arc(cx, cy, Math.min(rh * 0.36, fs * 0.95), 0, 7);
@@ -1784,10 +1810,22 @@ const PlanDraw = (() => {
         'ثم ' + info.map(x => (x.k || '') + (x.v ? ': ' + x.v : '، وبجانبه خط منقّط للكتابة باليد')).join('، و') + '.'
       );
     const rows = (plan.rows || []).filter(r => !r.head).length,
-      heads = (plan.rows || []).filter(r => r.head).length;
+      heads = (plan.rows || []).filter(r => r.head).length,
+      nRev = (plan.rows || []).filter(r => r.k === 'rev').length,
+      nTest = (plan.rows || []).filter(r => r.k === 'test').length;
     parts.push(
       'ثم جدول من ' +
         rowsTxt(rows) +
+        (nRev || nTest
+          ? '، منها ' +
+            [
+              nRev && (nRev === 1 ? 'صف مراجعة' : rowsTxt(nRev) + ' للمراجعة'),
+              nTest && (nTest === 1 ? 'صف اختبار' : rowsTxt(nTest) + ' للاختبار')
+            ]
+              .filter(Boolean)
+              .join(' و') +
+            ' بلون مختلف'
+          : '') +
         (heads ? ' و' + A(heads) + ' عناوين فاصلة' : '') +
         '، أعمدته من اليمين: ' +
         meta.cols.join('، ') +

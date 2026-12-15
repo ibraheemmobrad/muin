@@ -359,6 +359,7 @@
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
  <ol class="list" id="p-rowList" aria-label="صفوف الخطة" aria-describedby="p-rowsHint"></ol>
+ <div class="grid2" style="margin:12px 4px 0"><button type="button" class="tonal" id="p-addRev">أضف صف مراجعة</button><button type="button" class="tonal" id="p-addTest">أضف صف اختبار</button></div>
  <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="p-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="p-undo2">تراجع</button></div>
  <button type="button" class="fab" id="p-addRow">__I_plus__ صف جديد</button>
 </section>
@@ -416,7 +417,9 @@
   <label for="p-mProfName">احفظ هذه الإعدادات باسم، مثل اسم الطالب</label><input type="text" id="p-mProfName" autocomplete="off">
   <div class="grid2"><button type="button" class="alt" id="p-mProfSave">احفظ الإعدادات</button><button type="button" class="alt" id="p-mProfDel" disabled>احذف الإعدادات المختارة</button></div>
   <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div>
- <div class="card" id="p-gSplit" hidden><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric">
+ <div class="card" id="p-gSplit" hidden><fieldset class="opts one" id="p-sNBy"><legend>كيف يُحدَّد عدد الدروس</legend><label class="opt"><input type="radio" name="psnby" value="n" checked> أكتبه</label><label class="opt"><input type="radio" name="psnby" value="end"> من أيام الدراسة حتى آخر موعد</label></fieldset>
+  <div id="p-sNBox"><label for="p-sN">عدد الدروس</label><input type="number" id="p-sN" min="1" max="300" value="10" inputmode="numeric"></div>
+  <p class="hint" id="p-sNEnd" hidden></p>
   <h3 id="p-sAmtH">مقدار الدرس والصفحات الزائدة</h3>
   <label for="p-sBase">مقدار الدرس بالصفحات</label><input type="text" id="p-sBase" inputmode="decimal" autocomplete="off" aria-describedby="p-sBaseHint">
   <p class="hint" id="p-sBaseHint">اتركها فارغة ليكون الدرس أكبر عدد من الصفحات الكاملة. وما يبقى من المقرر بعد مقادير الدروس هو الصفحات الزائدة.</p>
@@ -433,9 +436,32 @@
   <p class="hint" id="p-sWHint">ليبدأ الدرس من أول سورة أو أول ربع. والدرس الذي فيه زيادة يبقى أكبر من الذي ليس فيه. وإن بدأ الدرس من أول صفحة فقد يلزمه أكثر من هذا حتى صفحة، لأن الصفحة لا تُقسم، ويخبرك الملخص بذلك. ولتبقى المقادير كما هي تمامًا: اكتب ٠ واختر «أي آية».</p>
   <fieldset class="opts two"><legend>وإلا يبدأ الدرس من</legend><label class="opt"><input type="radio" name="pfall" value="page" checked> أول صفحة</label><label class="opt"><input type="radio" name="pfall" value="ayah"> أي آية</label></fieldset></div>
  <div class="card" id="p-gAmount" hidden><div class="grid2"><div><label for="p-aN">المقدار لكل درس</label><input type="text" id="p-aN" value="1" inputmode="decimal" aria-describedby="p-aHint"></div>
-  <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
-  <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة.</p></div>
+  <div><label for="p-aU">الوحدة</label><select id="p-aU"><option value="page">صفحة</option><option value="line">سطر (تقديري)</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
+  <p class="hint" id="p-aHint">يقبل الكسور في الصفحات، مثل: ٠٫٥ لنصف صفحة. والأسطر تقديرية: تُحسب من طول الآيات في مصحف الخمسة عشر سطرًا.</p>
+  <div id="p-aStartBox"><h3 id="p-aStartH">بداية الدرس</h3>
+  <label class="opt"><input type="checkbox" id="p-aSur" checked> من أول السورة إن قربت</label>
+  <label class="opt"><input type="checkbox" id="p-aRub" checked> من أول الربع إن قرب</label>
+  <label for="p-aW">يزيد الدرس أو ينقص عن مقداره حتى (صفحات)</label><input type="text" id="p-aW" inputmode="decimal" autocomplete="off" aria-describedby="p-aWHint">
+  <p class="hint" id="p-aWHint">ليبدأ الدرس من أول سورة أو أول ربع إن كان قريبًا، فلا يبدأ ببقية قصيرة من سورة. اكتب ٠ لتبقى المقادير كما هي.</p></div>
+  <h3 id="p-aStepsH">تدرّج المقدار</h3>
+  <p class="hint" id="p-aStepsHint">مثل: نصف صفحة في أول ١٠ دروس، ثم صفحة. في كل قاعدة: بعد كم درس يتغير المقدار، وكم يصير.</p>
+  <div id="p-aSteps" role="group" aria-labelledby="p-aStepsH" aria-describedby="p-aStepsHint"></div>
+  <p class="hint" id="p-aStepsNone">لا تدرّج: المقدار نفسه في كل درس.</p>
+  <button type="button" class="alt" id="p-aStepAdd">أضف قاعدة تدرّج</button>
+  <h3 id="p-aDaysH">مقدار بعض الأيام</h3>
+  <p class="hint" id="p-aDaysHint">مثل: نصف درس يوم الخميس.</p>
+  <div id="p-aDays" class="grid2" role="group" aria-labelledby="p-aDaysH" aria-describedby="p-aDaysHint"></div></div>
  <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
+ <div class="card" id="p-gWeave" hidden><h3 id="p-wH">المراجعة والاختبار</h3>
+  <p class="hint">كل صف مراجعة أو اختبار يأخذ يومًا من أيام الدراسة، ولا يُحسب درسًا.</p>
+  <label for="p-wRv">صفوف المراجعة</label><select id="p-wRv" aria-describedby="p-wRvHint"><option value="">بلا مراجعة</option><option value="every">بعد عدد من الدروس</option><option value="day">في يوم من الأسبوع</option></select>
+  <p class="hint" id="p-wRvHint" hidden>ويراجع الطالب أيضًا قبل أن ينتقل إلى موضع لا يتصل بما قبله.</p>
+  <div id="p-wNBox" hidden><label for="p-wN">بعد كل كم درس</label><input type="text" id="p-wN" inputmode="numeric" autocomplete="off"></div>
+  <div id="p-wDayBox" hidden><label for="p-wDay">يوم المراجعة</label><select id="p-wDay"><option value="0">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div>
+  <fieldset class="opts one" id="p-wWBox" hidden><legend>تشمل المراجعة</legend><label class="opt"><input type="radio" name="pww" value="since" checked> ما حُفظ منذ آخر مراجعة أو اختبار</label><label class="opt"><input type="radio" name="pww" value="all"> كل ما حُفظ من أول الخطة</label></fieldset>
+  <label for="p-wTest">صف اختبار بعد كل</label><select id="p-wTest"><option value="">بلا اختبار</option><option value="surah">سورة</option><option value="rub">ربع حزب</option><option value="hizb">حزب</option><option value="juz">جزء</option></select></div>
+ <div class="card" id="p-gDates"><h3 id="p-gDatesH">التواريخ</h3><p class="hint" id="p-gDatesOut"></p>
+  <button type="button" class="alt" id="p-gDatesGo">التواريخ وأيام الدراسة</button></div>
  <div class="card"><label for="p-gMs">الإنجاز يُكتب</label><select id="p-gMs"></select>
   <fieldset class="opts two"><legend>عند التطبيق</legend><label class="opt"><input type="radio" name="pmode" value="replace" checked> استبدل الصفوف الحالية</label><label class="opt"><input type="radio" name="pmode" value="append"> أضفها بعد الصفوف الحالية</label></fieldset>
   <button type="button" class="tonal" id="p-genPrev">اقرأ الصفوف قبل التطبيق</button>
@@ -474,12 +500,18 @@
 </section>
 
 <section class="screen" id="p-sched" data-title="التواريخ وأيام الدراسة" data-tab="plans" hidden>
- <div class="card"><p class="hint">تُكتب التواريخ في عمودي «التاريخ» و«اليوم»، ولكل درس يوم دراسة بالترتيب.</p>
-  <label for="p-start">تاريخ أول درس</label><input type="date" id="p-start">
+ <div class="card"><p class="hint">تُكتب التواريخ في عمودي «التاريخ» و«اليوم»، ولكل صف يوم دراسة بالترتيب.</p>
+  <fieldset class="opts two" id="p-inCal"><legend>أكتب التواريخ هنا بالتقويم</legend><label class="opt"><input type="radio" name="pincal" value="hijri" checked> الهجري</label><label class="opt"><input type="radio" name="pincal" value="greg"> الميلادي</label></fieldset>
+  <div id="p-startBox"></div>
+  <div id="p-endBox"></div>
+  <p class="hint" id="p-endHint">اختياري. إن حددته يخبرك التطبيق هل تنتهي الخطة قبله، ويحسب منه عدد الدروس في «تقسيم المقرر بالتساوي» إن اخترت ذلك.</p>
   <fieldset class="opts" id="p-days"><legend>أيام الدراسة</legend></fieldset>
-  <fieldset class="opts" id="p-cal"><legend>التقويم</legend><label class="opt"><input type="radio" name="pcal" value="hijri" checked> هجري</label><label class="opt"><input type="radio" name="pcal" value="greg"> ميلادي</label><label class="opt"><input type="radio" name="pcal" value="both"> كلاهما</label></fieldset>
-  <label for="p-off">أيام الإجازة</label><textarea id="p-off" rows="3" aria-describedby="p-offHint"></textarea><p class="hint" id="p-offHint">كل إجازة في سطر بالتاريخ الميلادي: سنة-شهر-يوم، مثل ٢٠٢٦-١٢-٢٠، أو مدى: ٢٠٢٦-١٢-٢٠ إلى ٢٠٢٦-١٢-٣١.</p>
-  <p class="hint" id="p-schedOut"></p>
+  <fieldset class="opts" id="p-cal"><legend>التقويم في الصفحة</legend><label class="opt"><input type="radio" name="pcal" value="hijri" checked> هجري</label><label class="opt"><input type="radio" name="pcal" value="greg"> ميلادي</label><label class="opt"><input type="radio" name="pcal" value="both"> كلاهما</label></fieldset></div>
+ <div class="card"><h2 id="p-offH">الإجازات</h2><p class="hint">لكل إجازة أول يوم فيها وآخر يوم. والإجازة التي لا آخر لها يوم واحد.</p>
+  <div id="p-offList"></div>
+  <p class="hint" id="p-offNone">لا إجازات.</p>
+  <button type="button" class="alt" id="p-offAdd">أضف إجازة</button></div>
+ <div class="card"><p class="hint" id="p-schedOut"></p>
   <div class="grid2"><button type="button" class="tonal" id="p-addDate">أضف عمود التاريخ</button><button type="button" class="tonal" id="p-addDay">أضف عمود اليوم</button></div></div>
 </section>
 

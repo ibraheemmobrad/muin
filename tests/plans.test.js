@@ -435,8 +435,9 @@ await T('2.10 الأعمدة ومواضع الإنجاز: «كل ٣ دروس» �
  await p.click('#p-colList li:nth-child(1) button');for(let i=0;i<4;i++){await hush(p);await p.click('#p-colDel');await said(p,/^حُذف العمود/);await p.click('#p-colList li:nth-child(1) button')}
  await hush(p);await p.click('#p-colDel');eq(await said(p,/^لا بد/),'لا بد من عمود واحد على الأقل.');noErr(p);await close(p)});
 await T('2.11 التواريخ: تبدأ من يوم تختاره، وتتخطى الجمعة والسبت والإجازات، وتُكتب بالهجري بأرقام عربية، وبالميلادي عند الطلب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-sched');
- eq(await p.textContent('#p-schedOut'),'لم يُحدَّد تاريخ أول درس.');await hush(p);await p.fill('#p-start','2026-12-13');const m=await said(p,/^أول درس/);ok(/^أول درس: الأحد [^0-9]*[٠-٩][^0-9]*، وآخر درس: [^0-9]+\.$/.test(m),m);
- await p.fill('#p-off','2026-12-16');await p.press('#p-off','Tab');await p.waitForTimeout(250);await hush(p);await p.click('#p-addDay');await said(p,/^أُضيف عمود «/);await p.click('#p-addDate');await p.waitForTimeout(150);
+ eq(await p.textContent('#p-schedOut'),'لم يُحدَّد تاريخ أول درس.');await p.check('[name=pincal][value=greg]');await p.click('#p-startF-set');await p.selectOption('#p-startF-y','2026');await p.selectOption('#p-startF-m','12');
+ await hush(p);await p.selectOption('#p-startF-d','13');const m=await said(p,/^تاريخ أول درس: /);ok(/^تاريخ أول درس: الأحد ١٣ ديسمبر ٢٠٢٦، الموافق [^0-9]+\. أول صف: الأحد [^0-9]+، وآخر صف: [^0-9]+\.$/.test(m),m);
+ await p.click('#p-offAdd');await p.selectOption('#p-off0f-d','16');await p.waitForTimeout(150);await hush(p);await p.click('#p-addDay');await said(p,/^أُضيف عمود «/);await p.click('#p-addDate');await p.waitForTimeout(150);
  await hush(p);await p.click('#p-addDay');await said(p,/موجود\.$/);
  const r=await p.evaluate(()=>{const D=PlanDraw.schedule(Plans.plan,17),C=PlanDraw.cells(Plans.plan),day=Plans.plan.cols.find(c=>c.t==='day').id,date=Plans.plan.cols.find(c=>c.t==='date').id;
   return{iso:D.map(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')),wd:D.map(d=>d.getDay()),days:C.map(c=>c[day]),dates:C.map(c=>c[date]),pos:Plans.plan.cols.map(c=>c.t)}});
@@ -524,6 +525,86 @@ await T('2.20 التراجع حين لا شيء يُتراجع عنه، والد
  await hush(p);await p.click('#p-undo');eq(await said(p,/^لا شيء/),'لا شيء للتراجع عنه.');
  const g=await p.textContent('#s-guide');ok(/أول خطة حفظ أو مراجعة/.test(g)&&/«خطة جديدة»/.test(g)&&/تثبيت الحزب ٥٣/.test(g)&&/Alt\+4/.test(g),'الدليل');
  const a=await p.textContent('#s-about');ok(/quran-meta/.test(a)&&/MIT/.test(a),'عن التطبيق');noErr(p);await close(p)});
+
+/* ===== المرحلة أ من أفكار الخطط: الحفظ بالمقدار، والمراجعة والاختبار، والتواريخ ===== */
+await T('1.16 المقدار الثابت بنهايات طبيعية: جزء عم صفحةً صفحة يبدأ أكثره بأوائل السور، وبالعكس من الناس، والتدرّج، والأسطر، والآيات لا تعبر آخر السورة، والتغطية كاملة',async()=>{const J30=P.juzR(30),t0=Date.now(),o={nat:true,sur:true,rub:true,W:.5},pg=([a,b])=>P.pages(a,b);
+ let L=P.byTargets([J30],()=>1,o);eq(coverage(L,[J30]),'','صفحة');ok(L.length>=21&&L.length<=25,L.length);const st=L.filter(([a])=>P.sa(a).a===1).length;ok(st>=18,'بأول سورة '+st+' من '+L.length);
+ ok(L.every(x=>pg(x)>.45&&pg(x)<1.6),L.map(x=>pg(x).toFixed(2)).join(' '));
+ const R=P.byTargets([J30],()=>1,Object.assign({reverse:true},o));eq(P.sa(R[0][1]).s,114,'يبدأ بالناس');eq(coverage(R.slice().reverse(),[J30]),'','العكس');
+ const H51=P.hizbR(51),G2=P.byTargets([H51],i=>i<3?.5:1,o);eq(coverage(G2,[H51]),'','التدرّج');ok(G2.slice(0,3).every(x=>pg(x)<.85)&&G2.slice(4,-1).every(x=>pg(x)>.6),G2.map(x=>pg(x).toFixed(2)).join(' '));
+ const Ln=P.byTargets([J30],()=>7/15,o);eq(coverage(Ln,[J30]),'','الأسطر');ok(Ln.length>=40&&Ln.length<=60,Ln.length);ok(Ln.every(([a,b])=>P.lines(a,b)>=3&&P.lines(a,b)<=13),Ln.map(([a,b])=>P.lines(a,b).toFixed(1)).join(' '));
+ const B=P.portion('من الملك إلى القلم').blocks,W=P.walker(B,{unit:'ayah'}),A=[];for(let x;(x=W.next(10));)A.push(x);eq(coverage(A,B),'','الآيات');ok(A.every(([a,b])=>P.sa(a).s===P.sa(b).s),'درس يعبر آخر السورة');
+ ok(Date.now()-t0<4000,'الوقت '+(Date.now()-t0))});
+await T('2.21 الحفظ بالمقدار في شاشة الملء: بداية الدرس من أول السورة، وقواعد التدرّج حقولًا وأخطاؤها، والأسطر، ومقدار يوم الخميس يحتاج التواريخ ويبقى في الحقول بعد العودة منها',async()=>{const p=await page();await mk(p,GA('جزء عم',1,'page'));await go(p,'p-hub');await go(p,'p-gen');
+ ok(await p.isChecked('#p-aSur')&&await p.isChecked('#p-aRub'),'بداية الدرس');eq(await p.inputValue('#p-aW'),'٠٫٥');
+ await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);let pl=await plan(p);const st=pl.rows.filter(r=>P.sa(r.a).a===1).length;ok(st>=18,'بأول سورة '+st+' من '+pl.rows.length);eq(pl.gen.aW,.5);eq(coverage(pl.rows,[P.juzR(30)]),'','التغطية');
+ await go(p,'p-gen');ok(await p.isVisible('#p-aStepsNone'),'لا تدرّج');await p.fill('#p-aN','٠٫٥');await hush(p);await p.click('#p-aStepAdd');let m=await said(p,/^أُضيفت قاعدة التدرّج ١/);ok(/بعد ١٠ دروس يصير المقدار صفحة\./.test(m),m);eq(await p.evaluate(()=>document.activeElement.id),'p-as0n');
+ await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);pl=await plan(p);const sz=pl.rows.map(r=>P.pages(r.a,r.b));ok(sz.slice(0,10).every(x=>x<.9)&&sz.slice(11,-1).every(x=>x>.6),sz.map(x=>x.toFixed(2)).join(' '));eq(pl.gen.steps,[[10,1]]);
+ await go(p,'p-gen');eq(await p.inputValue('#p-as0n'),'١٠');eq(await p.inputValue('#p-as0v'),'١');await p.fill('#p-as0n','٠');await hush(p);await p.click('#p-genPrev');await said(p,/^في قاعدة التدرّج ١: /);eq(await p.evaluate(()=>document.activeElement.id),'p-as0n');
+ await hush(p);await p.click('#p-as0d');await said(p,/^حُذفت قاعدة التدرّج ١\. لا تدرّج/);eq(await p.evaluate(()=>document.activeElement.id),'p-aStepAdd');
+ await p.selectOption('#p-aU','line');await p.fill('#p-aN','٧');ok(await p.isVisible('#p-aStartBox'),'بداية الدرس للأسطر');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع/);const n7=await p.$$eval('#p-genList li',l=>l.length);ok(n7>=40&&n7<=60,n7);
+ await p.selectOption('#p-aU','ayah');ok(!(await p.isVisible('#p-aStartBox')),'بداية الدرس تختفي للآيات');await p.selectOption('#p-aU','page');await p.fill('#p-aN','١');
+ eq(await p.$$eval('#p-aDays select',l=>l.map(s=>s.id)),['p-ad0','p-ad1','p-ad2','p-ad3','p-ad4']);await p.selectOption('#p-ad4','0.5');await hush(p);await p.click('#p-genPrev');await said(p,/^مقدار بعض الأيام يحتاج تاريخ أول درس/);eq(await p.evaluate(()=>document.activeElement.id),'p-gDatesGo');
+ await p.click('#p-gDatesGo');eq(await cur(p),'p-sched');await p.check('[name=pincal][value=greg]');await p.click('#p-startF-set');await p.selectOption('#p-startF-y','2026');await p.selectOption('#p-startF-m','12');await p.selectOption('#p-startF-d','13');
+ await p.evaluate(()=>App.back());await p.waitForTimeout(400);eq(await cur(p),'p-gen');eq(await p.inputValue('#p-ad4'),'0.5','بقي مقدار الخميس');eq(await p.inputValue('#p-aU'),'page');eq(await p.evaluate(()=>document.activeElement.id),'p-gDatesGo');
+ ok(/^أول درس: الأحد ١٣ ديسمبر ٢٠٢٦/.test(await p.textContent('#p-gDatesOut')),await p.textContent('#p-gDatesOut'));
+ await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع/);ok(/^الأحد [^:]+: من النبأ ١ /.test(await p.textContent('#p-genList li')),await p.textContent('#p-genList li'));
+ await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);
+ const th=await p.evaluate(()=>{const D=PlanDraw.schedule(Plans.plan,Plans.plan.rows.length);return Plans.plan.rows.map((r,i)=>[D[i].getDay(),PlanCore.pages(r.a,r.b)])});
+ const thu=th.filter(x=>x[0]===4).map(x=>x[1]),oth=th.slice(0,-1).filter(x=>x[0]!==4).map(x=>x[1]);ok(thu.length>=3&&thu.every(x=>x<.85)&&oth.every(x=>x>.6),th.map(x=>x[0]+':'+x[1].toFixed(2)).join(' '));
+ noErr(p);await close(p)});
+await T('2.22 صفوف المراجعة والاختبار: مراجعة كل ٥ دروس، واختبار بعد كل حزب، والترقيم للدروس وحدها، ونوع الصف يُغيَّر من شاشته، والإضافة من الصفوف، والنص يحفظها، والرسم والوصف',async()=>{const p=await page();await mk(p,GA('جزء عم',1,'page'));await go(p,'p-hub');await go(p,'p-gen');
+ ok(await p.isVisible('#p-gWeave'),'بطاقة المراجعة');ok(!(await p.isVisible('#p-wNBox')),'خانة العدد مخفية');await p.selectOption('#p-wRv','every');ok(await p.isVisible('#p-wNBox')&&await p.isVisible('#p-wWBox'),'الخانات');eq(await p.inputValue('#p-wN'),'٥');await p.selectOption('#p-wTest','hizb');
+ await hush(p);await p.click('#p-genPrev');let m=await said(p,/^ستُصنع/);ok(/، منها [^،]*مراجعات? و(?:اختباران|اختبار واحد)/.test(m),m);
+ const li=await p.$$eval('#p-genList li',l=>l.map(x=>x.textContent));ok(li.some(x=>/^مراجعة: من النبأ /.test(x))&&li.some(x=>/^اختبار الحزب ٥٩$/.test(x))&&/^اختبار الحزب ٦٠$/.test(li[li.length-1]),li.join(' | '));
+ await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت [^،]+، منها /);let pl=await plan(p);const L=pl.rows.filter(r=>!r.k);
+ eq(coverage(L,[P.juzR(30)]),'','الدروس تغطي الجزء');let run=0;for(const r of pl.rows){if(r.k)run=0;else{run++;ok(run<=5,'أكثر من ٥ دروس بلا مراجعة')}}
+ const t59=pl.rows.find(r=>r.k==='test');ok(t59&&t59.u==='hizb'&&t59.a===P.hizbR(59)[0]&&t59.b===P.hizbR(59)[1],JSON.stringify(t59));
+ const C=await cells(p),num=pl.cols.find(c=>c.t==='num').id;eq(C.filter(c=>!c._k).map(c=>c[num]),L.map((_,i)=>P.D(i+1)),'ترقيم الدروس');ok(C.filter(c=>c._k).every(c=>c[num]==='مراجعة'||c[num]==='اختبار'),'اسم الصف');
+ const ir=pl.rows.findIndex(r=>r.k==='rev');await go(p,'p-rows');await p.click('#p-rowList li:nth-child('+(ir+1)+') button');eq(await cur(p),'p-row');eq(await p.inputValue('#p-rf-kind'),'rev');eq(await p.inputValue('#p-rf-w'),'since');
+ const fr=pl.cols.find(c=>c.t==='from').id;ok(!(await p.$('#p-rf-'+fr)),'لا خانة «من» للمراجعة');
+ await hush(p);await p.selectOption('#p-rf-w','all');m=await said(p,/^مراجعة كل ما حُفظ: من النبأ /);
+ await hush(p);await p.selectOption('#p-rf-kind','test');m=await said(p,/^صار الصف اختبارًا، ومداه يُحسب من الدروس قبله\. اختبار ما حُفظ من الحزب ٥٩: من النبأ /);eq(await p.inputValue('#p-rf-u'),'hizb');eq(await p.evaluate(()=>document.activeElement.id),'p-rf-kind');
+ await hush(p);await p.selectOption('#p-rf-u','');await said(p,/^اختبار: من النبأ /);
+ await go(p,'p-rows');await hush(p);await p.click('#p-addRev');m=await said(p,/^أُضيف صف مراجعة في آخر الجدول/);eq(await cur(p),'p-row');eq(await p.evaluate(()=>document.activeElement.id),'p-rf-kind');
+ await hush(p);await p.selectOption('#p-rf-w','all');await said(p,/^مراجعة كل ما حُفظ: من النبأ إلى الناس$/);
+ await go(p,'p-text');const tx=await p.inputValue('#p-textArea');ok(/^مراجعة$/m.test(tx)&&/^اختبار حزب$/m.test(tx)&&/^اختبار$/m.test(tx)&&/^مراجعة كل ما حفظ$/m.test(tx),tx.slice(0,400));
+ const key=r=>[r.k||'',r.w||'',r.u||'',r.a,r.b],b0=(await plan(p)).rows.map(key);await p.click('#p-textApply');await p.waitForTimeout(250);eq((await plan(p)).rows.map(key),b0,'النص يعيد الصفوف كما هي');
+ const d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return{d:PlanDraw.describe(Plans.plan,r.meta),w:PlanDraw.check(Plans.plan,r.meta)}});ok(/، منها [^.]*للمراجعة[^.]*بلون مختلف/.test(d.d),d.d);eq(d.w,[],'تنبيهات');
+ const tx2=await p.evaluate(()=>Plans.plainText(Plans.plan));ok(/^• اختبار الحزب ٥٩$/m.test(tx2)&&/^• اختبار من النبأ إلى /m.test(tx2)&&/^• مراجعة من الغاشية /m.test(tx2)&&/^• مراجعة كل ما حُفظ من النبأ إلى الناس$/m.test(tx2),tx2);
+ noErr(p);await close(p)});
+await T('2.23 التواريخ بالهجري: قوائم اليوم والشهر والسنة، والشهر من ٢٩ يومًا، وآخر موعد يقول هل تكفي الخطة، والإجازة من يوم إلى يوم، والإجازات القديمة تُقرأ، والميلادي',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-sched');
+ ok(await p.isChecked('[name=pincal][value=hijri]'),'الهجري أولًا');eq(await p.textContent('#p-schedOut'),'لم يُحدَّد تاريخ أول درس.');await p.click('#p-startF-set');eq(await p.evaluate(()=>document.activeElement.id),'p-startF-d');
+ eq((await p.$$eval('#p-startF-m option',o=>o.map(x=>x.textContent)))[6],'رجب');
+ await p.selectOption('#p-startF-y','1448');await p.selectOption('#p-startF-m','7');await hush(p);await p.selectOption('#p-startF-d','4');let m=await said(p,/^تاريخ أول درس: /);ok(/^تاريخ أول درس: الأحد ٤ رجب ١٤٤٨، الموافق ١٣ ديسمبر ٢٠٢٦\. أول صف: /.test(m),m);eq((await plan(p)).sched.start,'2026-12-13');
+ const hf=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}),hp=d=>{const o={};hf.formatToParts(d).forEach(x=>o[x.type]=x.value);return[+o.month,+o.day,parseInt(o.year)]};
+ let m29=0;for(let d=new Date('2026-12-14T12:00:00'),k=0;!m29&&k<400;k++,d.setDate(d.getDate()+1)){const[,dd,yy]=hp(d);if(dd===1&&yy===1448){const x=new Date(d);x.setDate(x.getDate()-1);const[mm,d2]=hp(x);if(d2===29)m29=mm}}ok(m29,'شهر من ٢٩ يومًا');
+ await p.selectOption('#p-startF-d','30');await hush(p);await p.selectOption('#p-startF-m',String(m29));m=await said(p,/فصار اليوم ٢٩\./);ok(/^شهر [^٠-٩]+ ٢٩ يومًا، فصار اليوم ٢٩\. تاريخ أول درس: [^ ]+ ٢٩ /.test(m),m);eq(await p.$$eval('#p-startF-d option',o=>o.length),29);
+ await p.selectOption('#p-startF-m','7');await p.selectOption('#p-startF-d','4');eq((await plan(p)).sched.start,'2026-12-13');
+ await hush(p);await p.click('#p-endF-set');m=await said(p,/^آخر موعد للخطة: /);ok(/تنتهي الخطة قبل آخر موعد، ويبقى بعدها [٠-٩]+ يوم دراسة\.$/.test(m),m);
+ await p.selectOption('#p-endF-m','7');await hush(p);await p.selectOption('#p-endF-d','10');m=await said(p,/^آخر موعد للخطة: /);ok(/ومن أول درس إليه ٥ أيام دراسة\. تتجاوز الخطة آخر موعد: تحتاج ١٢ يوم دراسة بعده\.$/.test(m),m);
+ await hush(p);await p.click('#p-offAdd');await said(p,/^أُضيفت الإجازة ١: الأحد ٤ رجب/);eq(await p.evaluate(()=>document.activeElement.id),'p-off0f-d');
+ await p.selectOption('#p-off0f-d','7');await p.click('#p-off0t-set');await hush(p);await p.selectOption('#p-off0t-d','9');await said(p,/^آخر يوم في الإجازة ١: /);eq((await plan(p)).sched.off,['2026-12-16','2026-12-17','2026-12-18']);
+ await hush(p);await p.selectOption('#p-off0f-d','11');await said(p,/صارت الإجازة يومًا واحدًا/);await p.waitForTimeout(150);eq((await plan(p)).sched.offL,[{f:'2026-12-20',t:''}]);ok(await p.isVisible('#p-off0t-set'),'مُسح آخر يوم');eq(await p.evaluate(()=>document.activeElement.id),'p-off0f-d');
+ await hush(p);await p.click('#p-off0del');await said(p,/^حُذفت الإجازة ١\./);eq((await plan(p)).sched.offL,[]);ok(await p.isVisible('#p-offNone'),'لا إجازات');eq(await p.evaluate(()=>document.activeElement.id),'p-offAdd');
+ await p.evaluate(()=>{const S=Plans.plan.sched;delete S.offL;S.offT='2026-12-20 إلى 2026-12-22\n٢٠٢٧-١-٥';Plans.save()});await go(p,'p-hub');await go(p,'p-sched');
+ ok(/٢٠ ديسمبر/.test(await p.textContent('#p-off0f-say'))&&/٢٢ ديسمبر/.test(await p.textContent('#p-off0t-say'))&&/٥ يناير ٢٠٢٧/.test(await p.textContent('#p-off1f-say')),await p.textContent('#p-offList'));ok(await p.isVisible('#p-off1t-set'),'الإجازة الثانية يوم واحد');
+ await hush(p);await p.check('[name=pincal][value=greg]');await said(p,/^صارت خانات التواريخ بالميلادي\.$/);eq((await p.$$eval('#p-startF-m option',o=>o.map(x=>x.textContent)))[11],'ديسمبر');eq(await p.inputValue('#p-startF-d'),'13');
+ noErr(p);await close(p)});
+await T('2.24 آخر موعد في الملء: التقسيم بعدد أيام الدراسة حتى الموعد، والمقدار الذي لا يكفي يقترح ما يكفي، والمراجعة يوم الخميس، ويوم ليس من أيام الدراسة',async()=>{const p=await page();await mk(p,GS('المستوى ٨'));
+ await p.evaluate(()=>{Plans.plan.sched={start:'2026-12-13',end:'2027-01-28',days:[0,1,2,3,4],cal:'hijri',offL:[],off:[]};Plans.save()});await go(p,'p-hub');await go(p,'p-gen');
+ await p.check('[name=psnby][value=end]');ok(await p.isVisible('#p-sNEnd')&&!(await p.isVisible('#p-sNBox')),'الخانات');ok(/^من أول درس إلى آخر موعد ٣٥ يوم دراسة/.test(await p.textContent('#p-sNEnd')),await p.textContent('#p-sNEnd'));
+ await p.selectOption('#p-wTest','hizb');await hush(p);await p.click('#p-genGo');let m=await said(p,/^صُنعت/);let pl=await plan(p);const nt=pl.rows.filter(r=>r.k==='test').length;
+ ok(pl.rows.length<=35&&pl.rows.length>=33&&nt>=7,pl.rows.length+' صفًا، و'+nt+' اختبارات');ok(/تنتهي الخطة (?:في آخر موعد تمامًا|قبل آخر موعد)/.test(m),m);eq(pl.gen.nBy,'end');
+ await go(p,'p-gen');ok(await p.isChecked('[name=psnby][value=end]'),'بقي الاختيار');await p.check('[name=pgen][value=amount]');await p.fill('#p-portion','المستوى ٨');await p.fill('#p-aN','١');await p.selectOption('#p-wTest','');
+ await hush(p);await p.click('#p-genPrev');m=await said(p,/^ستُصنع/);ok(/تتجاوز الخطة آخر موعد: تحتاج [٠-٩]+ يوم دراسة بعده\. وليكفي الموعد اجعل المقدار [^.]+\./.test(m),m);
+ const sug=m.match(/اجعل المقدار ([^.]+)\./)[1],NM={'صفحتان':2,'صفحتان ونصف':2.5,'صفحة ونصف':1.5,'ثلاثة أرباع صفحة':.75},v=NM[sug]||+sug.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace('٫','.').replace(/\s*صفح.*$/,'');ok(v>1&&v<4,sug);
+ await p.fill('#p-aN',String(v));await hush(p);await p.click('#p-genPrev');m=await said(p,/^ستُصنع/);ok(/تنتهي الخطة (?:في آخر موعد تمامًا|قبل آخر موعد)/.test(m),m);ok(/^الأحد ٤ رجب: من /.test(await p.textContent('#p-genList li')),await p.textContent('#p-genList li'));
+ await p.selectOption('#p-wRv','day');ok(await p.isVisible('#p-wDayBox'),'يوم المراجعة');eq(await p.inputValue('#p-wDay'),'4');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);
+ const kd=await p.evaluate(()=>{const D=PlanDraw.schedule(Plans.plan,Plans.plan.rows.length);return Plans.plan.rows.map((r,i)=>[D[i].getDay(),r.k||''])});
+ ok(kd.filter(x=>x[0]===4).every(x=>x[1]==='rev')&&kd.slice(0,-1).filter(x=>x[1]==='rev').every(x=>x[0]===4),kd.map(x=>x.join(':')).join(' '));
+ await p.evaluate(()=>{Plans.plan.sched.days=[0,1,2,3];Plans.save()});await go(p,'p-gen');await hush(p);await p.click('#p-genPrev');await said(p,/^يوم الخميس ليس من أيام الدراسة/);eq(await p.evaluate(()=>document.activeElement.id),'p-wDay');
+ noErr(p);await close(p)});
 
 /* ===== ٣. جودة التصميم ===== */
 const CASES=[{name:'١٧ صفًا',g:GM('الحزب ٥١')},{name:'١١ صفًا',g:GM('الجزء ٢٦')},{name:'بالعرض',g:GS('المستوى ٨'),look:{orient:'landscape'}},{name:'أربعون صفًا',g:GA('الجزء ٢٩',.5,'page')},
