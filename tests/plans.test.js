@@ -31,6 +31,8 @@ const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
 const go=async(p,id)=>{await p.evaluate(id=>App.go(id),id);await p.waitForTimeout(200)};
 const cur=p=>p.evaluate(()=>App.current());
+// الانتقال بعد نقرة غير متزامن: ننتظر الشاشة بدل مهلة ثابتة، فلا يفشل الاختبار حين يثقل الجهاز
+const onScreen=(p,id)=>p.waitForFunction(id=>App.current()===id,id,{timeout:20000});
 const plan=p=>p.evaluate(()=>JSON.parse(JSON.stringify(Plans.plan)));
 const cells=p=>p.evaluate(()=>PlanDraw.cells(Plans.plan));
 const hush=p=>p.evaluate(()=>{document.getElementById('status').textContent=''});
@@ -209,10 +211,10 @@ await T('2.3 فهم سطر الطلب: المراجعة بعدد الدروس، 
  await go(p,'p-new');await p.fill('#p-quick','جدول الحزب ٥');await hush(p);await p.press('#p-quick','Enter');await said(p,/^ابدأ بنوع الخطة/);eq(await cur(p),'p-new');eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
  noErr(p);await close(p)});
 await T('2.4 القوالب: المد والجزر يفتح المقرر والتركيز فيه، والجدول الحر بأربعة أعمدة وثلاثة صفوف، والخطة الفارغة بلا صفوف',async()=>{const p=await page();
- await go(p,'p-new');await p.click('[data-tpl=madd]');await p.waitForTimeout(300);eq(await cur(p),'p-gen');eq(await p.evaluate(()=>document.activeElement.id),'p-portion');
+ await go(p,'p-new');await p.click('[data-tpl=madd]');await onScreen(p,'p-gen');eq(await p.evaluate(()=>document.activeElement.id),'p-portion');
  let pl=await plan(p);eq([pl.title,pl.gen.type,pl.rows.length],['خطة التثبيت','madd',0]);ok(await p.isChecked('[name=pgen][value=madd]'),'المد والجزر غير مختار');
- await go(p,'p-new');await p.click('[data-tpl=free]');await p.waitForTimeout(250);eq(await cur(p),'p-hub');pl=await plan(p);eq([pl.title,pl.cols.length,pl.rows.length,pl.ms.every],['جدول',4,3,0]);
- await go(p,'p-new');await p.click('[data-tpl=blank]');await p.waitForTimeout(300);pl=await plan(p);eq([pl.title,pl.rows.length],['خطة',0]);eq(await p.textContent('#p-rowsSub'),'لا صفوف بعد');
+ await go(p,'p-new');await p.click('[data-tpl=free]');await onScreen(p,'p-hub');pl=await plan(p);eq([pl.title,pl.cols.length,pl.rows.length,pl.ms.every],['جدول',4,3,0]);
+ await go(p,'p-new');await p.click('[data-tpl=blank]');await onScreen(p,'p-hub');pl=await plan(p);eq([pl.title,pl.rows.length],['خطة',0]);eq(await p.textContent('#p-rowsSub'),'لا صفوف بعد');
  eq((await p.evaluate(()=>Plans.load().list)).length,3);noErr(p);await close(p)});
 await T('2.5 تحرير صف: الملاحظة، والموضع يُقرأ من المصحف مع صفحته وتنبيه إن سبقت النهايةُ البداية، والنص الحر يُكتب كما هو ويغلب الحساب، والمدى كاملًا في «من»، والتراجع',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const a0=(await plan(p)).rows[1];
  await go(p,'p-rows');eq(await p.$$eval('#p-rowList li',l=>l.length),17);const t1=await p.textContent('#p-rowList li:first-child b');ok(/^الدرس ١: من الفتح( ١)? إلى الفتح ١٧$/.test(t1),t1);
@@ -650,7 +652,7 @@ await T('2.27 خطة لكل طالب: الاسم والمقرر حقولًا ت�
 
 /* ===== المرحلة ج من أفكار الخطط: الاستعداد للسرد ===== */
 await T('2.28 الاستعداد للسرد: عدد المرات وموعد المجلس، وتوزيع الدروس على المرات، وعنوان لكل مرة، وقراءة كاملة في آخر يوم، وتقصير كل مرة، والأخطاء، والإعدادات باسم الطالب',async()=>{const p=await page();
- await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');eq(await cur(p),'p-gen');eq(await p.evaluate(()=>document.activeElement.id),'p-portion');
+ await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.waitForFunction(()=>document.activeElement.id==='p-portion');
  ok(await p.isVisible('#p-gSard')&&await p.isVisible('#p-gSplit'),'البطاقتان');ok(!(await p.isVisible('#p-gWeave')),'لا مراجعة دورية');
  ok(!(await p.isVisible('#p-sNBy'))&&!(await p.isVisible('#p-sNBox'))&&!(await p.isVisible('#p-sBaseBox'))&&!(await p.isVisible('#p-sChosenOpt')),'ما لا يلزم مخفي');
  eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper'),await p.isChecked('#p-rdFinal')],['٣','٠',true]);
@@ -688,11 +690,11 @@ await T('2.28 الاستعداد للسرد: عدد المرات وموعد ال
  await p.evaluate(()=>{const S=Plans.plan.sched;delete S.end;Plans.save()});const e2=await E({});eq(e2[0],'حدّد تاريخ أول درس وموعد المجلس ليُوزَّع المقرر على أيام الدراسة بينهما.');eq(e2[1],'rdEndF-set');
  /* إعدادات باسم الطالب */
  await go(p,'p-hub');await go(p,'p-gen');await p.fill('#p-rdN','٤');await p.fill('#p-rdTaper','١٠');await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');await said(p,/^حُفظت الإعدادات باسم يوسف: الاستعداد للسرد، ٤ مرات، تقصر كل مرة ١٠٪، وقراءة كاملة في آخر يوم\.$/);
- await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: الاستعداد للسرد، ٤ مرات/);eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper')],['٤','١٠']);ok(await p.isChecked('[name=pgen][value=sard]'),'الطريقة');
+ await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: الاستعداد للسرد، ٤ مرات/);eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper')],['٤','١٠']);ok(await p.isChecked('[name=pgen][value=sard]'),'الطريقة');
  noErr(p);await close(p)});
 await T('2.29 من خطة السرد إلى بطاقة موعد السرد: الزر لخطة السرد وحدها، والمستوى وموعد المجلس وأسماء الطلاب تنتقل إلى البطاقة، ولا اسم فيكتب «اسم الطالب»',async()=>{const p=await page();
  await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');ok(!(await p.isVisible('#p-hubCard')),'لا زر لغير السرد');
- await go(p,'p-new');await p.click('[data-tpl=sard]');await p.evaluate(()=>{const S=Plans.plan.sched={};Object.assign(S,{start:'2026-12-13',end:'2027-01-22',days:[0,1,2,3,4],cal:'both',inCal:'greg',offL:[],off:[]});Plans.save()});
+ await go(p,'p-new');await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.evaluate(()=>{const S=Plans.plan.sched={};Object.assign(S,{start:'2026-12-13',end:'2027-01-22',days:[0,1,2,3,4],cal:'both',inCal:'greg',offL:[],off:[]});Plans.save()});
  await go(p,'p-hub');await go(p,'p-gen');await p.fill('#p-portion','جزء عم');await p.click('#p-genGo');await said(p,/^صُنعت ٣٠ صفًا/);ok(await p.isVisible('#p-hubCard'),'زر البطاقة');
  const n0=await p.evaluate(()=>Designs.list.length);await hush(p);await p.click('#p-hubCard');let m=await said(p,/^بُنيت بطاقة موعد السرد من الخطة/);ok(/ولم تُكتب أسماء طلاب في الخطة، فكتبت «اسم الطالب» مكانه/.test(m),m);eq(await cur(p),'d-hub');
  let d=await p.evaluate(()=>JSON.parse(JSON.stringify(Designs.cur)));eq(d.type,'remind');eq(d.sard.rows,'اسم الطالب');eq(d.sard.fields.map(f=>f.label),['المستوى','اليوم','الوقت','المكان']);ok(/^الجزء/.test(d.sard.fields[0].val),d.sard.fields[0].val);ok(/^الجمعة /.test(d.sard.fields[1].val)&&/شعبان|يناير/.test(d.sard.fields[1].val),d.sard.fields[1].val);eq([d.sard.fields[2].val,d.sard.fields[3].val],['بعد صلاة العصر','مصلى الحلقة']);
@@ -785,7 +787,7 @@ await T('2.34 الخطة المركّبة: الجديد بمقداره ومعه 
  eq(E.err.map(x=>x[0]),['cbNear','cbNear','cbNear','cbFar','cbFar','cbFar','cbBase']);eq(E.err[0][1],'اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠.');eq(E.err[5][1],'المقدار بالآية عدد صحيح، مثل ٥.');ok(/^المحفوظ قبل الخطة: /.test(E.err[6][1]),E.err[6][1]);
  eq(E.weave,[true,true,true,true],'مع المراجعة والاختبار: الخانات للدروس وحدها');eq(E.rend,[],'الرسم بلا تنبيهات');
  // الشاشة
- await go(p,'p-new');await p.click('[data-tpl=combo]');await p.waitForTimeout(250);eq(await cur(p),'p-gen');ok(await p.isVisible('#p-gCombo')&&await p.isVisible('#p-gAmount'),'بطاقتا الجديد والمراجعة');ok(!(await p.isVisible('#p-gSplit')));
+ await go(p,'p-new');await p.click('[data-tpl=combo]');await onScreen(p,'p-gen');ok(await p.isVisible('#p-gCombo')&&await p.isVisible('#p-gAmount'),'بطاقتا الجديد والمراجعة');ok(!(await p.isVisible('#p-gSplit')));
  eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU'),await p.inputValue('#p-cbBase')],['٥','٥','page','']);eq(await p.evaluate(()=>Plans.plan.look.orient),'landscape','أعمدة كثيرة: بالعرض');
  await p.fill('#p-portion','الجزء ٢٩');await p.fill('#p-cbBase','الجزء ٣٠');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع /);const li=await p.$$eval('#p-genList li',a=>a.map(x=>x.textContent));ok(li.length>=18&&/\. القريبة: .+\. البعيدة: .+/.test(li[2])&&/\. البعيدة: من /.test(li[0])&&!/القريبة/.test(li[0]),li[0]+' | '+li[2]);
  await p.fill('#p-cbNear','31');await hush(p);await p.click('#p-genPrev');await said(p,/^اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠\./);eq(await p.evaluate(()=>document.activeElement.id),'p-cbNear','الحقل المخطئ يأخذ التركيز');
@@ -795,7 +797,7 @@ await T('2.34 الخطة المركّبة: الجديد بمقداره ومعه 
  await go(p,'p-hub');ok(/مركّبة: الجديد والمراجعة/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));await go(p,'p-gen');await p.fill('#p-cbNear','2');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت /);pl=await plan(p);eq(pl.cols.filter(c=>c.id==='cbn').length,1,'لا يتكرر العمود');ok(pl.rows[5].c.cbn.length>0);
  eq(await p.evaluate(()=>JSON.parse(Store.get('muin-combo-set'))),{near:2,farAmt:10,farU:'ayah'},'آخر ما استعمله المعلّم');
  await go(p,'p-gen');await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');const m=await said(p,/^حُفظت الإعدادات باسم يوسف/);ok(/مركّبة، .*والقريبة آخر ٢ ?دروس|والقريبة آخر درسين/.test(m)&&/والبعيدة ١٠ آيات كل يوم/.test(m),m);
- await go(p,'p-new');await p.click('[data-tpl=combo]');await p.waitForTimeout(250);eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU')],['٢','١٠','ayah'],'الخطة الجديدة تبدأ بآخر ما استعملت');
+ await go(p,'p-new');await p.click('[data-tpl=combo]');await onScreen(p,'p-gen');eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU')],['٢','١٠','ayah'],'الخطة الجديدة تبدأ بآخر ما استعملت');
  await hush(p);await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف/);eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbBase')],['٢','الجزء ٣٠'],'إعدادات الطالب تحمل المحفوظ قبل الخطة');
  await mk(p,GA('الجزء ٣٠',1,'page'));eq((await plan(p)).look.orient,'portrait','خطة جديدة بالطول');await go(p,'p-gen');await p.check('[name=pgen][value=combo]');await p.fill('#p-cbBase','');await hush(p);await p.click('#p-genGo');const ms=await said(p,/^صُنعت /);
  ok(/ وجُعلت الورقة بالعرض لتتسع الأعمدة\./.test(ms),ms);eq((await plan(p)).look.orient,'landscape','تُطبَّق المركّبة على خطة بالطول فتصير بالعرض');
@@ -812,6 +814,20 @@ await T('2.35 المقدار بالأسطر: ٥ أسطر للصغار تقسم �
  ok(!R.error,R.error);ok(R.n>=60&&R.n<=76,'عدد الدروس: '+R.n);eq(R.gaps,0,'فجوات');ok(Math.abs(R.sum-R.all)<1e-6&&Math.abs(R.all-345)<1e-6,'كل الأسطر: '+R.sum+' من '+R.all);ok(R.min>=2.4&&R.max<=7.6&&R.med>=4.5&&R.med<=5.5,JSON.stringify([R.min,R.med,R.max]));eq(R.unit,'line');
  eq(R.err,['aN','المقدار بالسطر عدد صحيح، مثل ٥.']);ok(R.col.every(t=>/^(سطر واحد|سطران|[٠-٩]+ أسطر)$/.test(t)),'العمود بالأسطر: '+JSON.stringify(R.col));ok(R.week.every(t=>/أسطر|سطر/.test(t)),JSON.stringify(R.week));ok(R.msg===false||R.msg===true);ok(R.page.every(t=>!/سطر/.test(t)),'بالصفحات حين تكون الوحدة صفحات: '+JSON.stringify(R.page));
  await mk(p,GA('الجزء ٣٠',5,'line'));await go(p,'p-gen');ok(await p.isVisible('#p-gAmount'));eq(await p.inputValue('#p-aU'),'line');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع /);const li=await p.$$eval('#p-genList li',a=>a.map(x=>x.textContent));ok(li.length>=60&&li.slice(0,5).every(t=>/، (سطر واحد|سطران|[٠-٩]+ أسطر)$/.test(t)),li.slice(0,3).join(' | '));
+ noErr(p);await close(p)});
+
+await T('2.36 بطاقة الأسبوع ورسالة ولي الأمر في الخطة المركّبة: لكل يوم ما يراجعه قريبًا وبعيدًا، وبلا مراجعة لا أثر لها',async()=>{const p=await page();
+ const R=await p.evaluate(async()=>{await PlanCore.init();const g={type:'combo',portion:'الجزء ٢٩',amt:1,unit:'page',near:5,farAmt:5,farU:'page',cbBase:'الجزء ٣٠',rev:false,ms:'auto'};
+  const x=Plans.generate(g);if(x.error)return{error:x.error};
+  await Plans.create(null,'blank');const P=Plans.plan;P.look.orient='landscape';Plans.applyGen(P,g,x,'replace');P.info=[{k:'اسم الطالب',v:'يوسف أحمد'}];P.sched={start:'2026-12-13',days:[0,1,2,3,4],cal:'greg',offL:[],off:[]};Plans.save();
+  const W=PlanDraw.views.weeks(P),o={};o.first=W[0].items.map(i=>[!!i.near,!!i.far]);o.mid=W[2].items.map(i=>[!!i.near,!!i.far]);o.msg=PlanDraw.views.weekText(P,W[2],{});
+  const res=await PlanDraw.views.render(P,'week',{week:2});o.warn=res.warn;o.desc=res.desc;
+  const g2=Object.assign({},g,{near:0,farAmt:0}),x2=Plans.generate(g2);await Plans.create(null,'blank');const Q=Plans.plan;Plans.applyGen(Q,g2,x2,'replace');Q.sched=P.sched;
+  o.plain=PlanDraw.views.weekText(Q,PlanDraw.views.weeks(Q)[0],{});const r2=await PlanDraw.views.render(Q,'week',{week:0});o.plainDesc=r2.desc;o.plainWarn=r2.warn;return o});
+ ok(!R.error,R.error);eq(R.first[0],[false,true],'أول يوم: لا قريبة، وبعيدة من المحفوظ قبل الخطة');ok(R.first.slice(1).every(x=>x[0]&&x[1]),JSON.stringify(R.first));ok(R.mid.every(x=>x[0]&&x[1]),JSON.stringify(R.mid));
+ eq((R.msg.match(/المراجعة القريبة: /g)||[]).length,5,'قريبة لكل يوم');eq((R.msg.match(/المراجعة البعيدة: /g)||[]).length,5,'بعيدة لكل يوم');ok(/^• .*: الدرس [٠-٩]+، .*، المراجعة القريبة: .*، المراجعة البعيدة: /m.test(R.msg),R.msg);
+ eq(R.warn,[],'البطاقة تتسع للمراجعة');ok(/المراجعة القريبة: .*المراجعة البعيدة: /.test(R.desc),R.desc);
+ ok(!/المراجعة/.test(R.plain)&&!/المراجعة/.test(R.plainDesc),'بلا مراجعة لا أثر لها في الرسالة ولا في الوصف');eq(R.plainWarn,[]);
  noErr(p);await close(p)});
 
 /* ===== ٣. جودة التصميم ===== */

@@ -1954,6 +1954,11 @@ const PlanDraw = (() => {
         const [f, t] = PlanCore.rangeTxt(r.a, r.b, plan.look);
         o.txt = f === t ? 'سورة ' + f : 'من ' + f + ' إلى ' + t;
         o.amt = PlanCore.amountTxt(r.a, r.b, amtUnit(plan));
+        /* الخطة المركّبة: ما يراجعه الطالب في اليوم نفسه، قريبًا وبعيدًا */
+        const nr = r.c && String(r.c.cbn || '').trim(),
+          fr = r.c && String(r.c.cbf || '').trim();
+        if (nr) o.near = nr;
+        if (fr) o.far = fr;
       } else if (r.c) o.txt = String(Object.values(r.c).find(v => v && String(v).trim()) || '');
       o.lab = k
         ? r.t || { rev: 'مراجعة', test: 'اختبار', full: 'قراءة كاملة' }[k]
@@ -1984,6 +1989,9 @@ const PlanDraw = (() => {
     const x = (plan.info || []).find(i => i && /الطالب/.test(i.k || '') && (i.v || '').trim());
     return x ? x.v.trim() : '';
   };
+  /** المراجعة القريبة والبعيدة لليوم، بعد فاصل (فارغة إن لم تكن في الخطة) */
+  const revSay = (it, sep) =>
+    (it.near ? sep + 'المراجعة القريبة: ' + it.near : '') + (it.far ? sep + 'المراجعة البعيدة: ' + it.far : '');
   /** رسالة ولي الأمر: ما في الأسبوع من دروس، بين بداية الرسالة ونهايتها */
   function weekText(plan, w, o = {}) {
     const S = plan.sched || {},
@@ -1993,7 +2001,9 @@ const PlanDraw = (() => {
       o.open || '',
       nm ? 'ولي أمر الطالب ' + nm : '',
       'خطة الأسبوع، من ' + dayDate(w.from, S) + ' إلى ' + dayDate(w.to, S) + ':',
-      ...w.items.map(it => '• ' + dayDate(it.date, S) + ': ' + it.lab + (it.txt ? '، ' + it.txt : '')),
+      ...w.items.map(
+        it => '• ' + dayDate(it.date, S) + ': ' + it.lab + (it.txt ? '، ' + it.txt : '') + revSay(it, '، ')
+      ),
       o.close || '',
       tn ? 'المعلّم: ' + tn : ''
     ]
@@ -2494,20 +2504,32 @@ const PlanDraw = (() => {
       c.fillStyle = T.main;
       c.textAlign = 'right';
       c.fillText(it.lab, tx1, by + 14 * s + lf);
-      const r = fitLines(
-        c,
-        it.txt + (it.amt && !k ? ' (' + it.amt + ')' : ''),
-        tx1 - tx0,
-        h - lf * 1.4 - 36 * s,
-        T.bf,
-        '600',
-        40 * s,
-        22 * s
-      );
+      const rvs = [it.near && 'المراجعة القريبة: ' + it.near, it.far && 'المراجعة البعيدة: ' + it.far].filter(Boolean),
+        avail = h - lf * 1.4 - 36 * s,
+        r = fitLines(
+          c,
+          it.txt + (it.amt && !k ? ' (' + it.amt + ')' : ''),
+          tx1 - tx0,
+          rvs.length ? avail * 0.46 : avail,
+          T.bf,
+          '600',
+          40 * s,
+          22 * s
+        );
       if (r.cut) warn.push('نص بعض الأيام اختُصر لضيق البطاقة.');
       c.font = font('600', r.sz, T.bf);
       c.fillStyle = T.ink;
       r.L.forEach((ln, j) => c.fillText(ln, tx1, by + 14 * s + lf * 1.5 + r.sz * (1 + j * 1.3)));
+      /* المراجعة القريبة والبعيدة، كل واحدة في سطرها تحت الدرس */
+      let top = by + 14 * s + lf * 1.5 + r.L.length * r.sz * 1.3 + 8 * s;
+      rvs.forEach((t, j) => {
+        const q = fitLines(c, t, tx1 - tx0, (by + h - 14 * s - top) / (rvs.length - j), T.bf, '500', 30 * s, 20 * s);
+        if (q.cut) warn.push('نص بعض الأيام اختُصر لضيق البطاقة.');
+        c.font = font('500', q.sz, T.bf);
+        c.fillStyle = T.main;
+        q.L.forEach((ln, m) => c.fillText(ln, tx1, top + q.sz * (1 + m * 1.3)));
+        top += q.L.length * q.sz * 1.3 + 6 * s;
+      });
       /* مربع «تمّ» على اليسار */
       const q = Math.min(96 * s, h - 90 * s),
         qx = x0 + 70 * s;
@@ -2562,7 +2584,9 @@ const PlanDraw = (() => {
         '. فيها ' +
         nDy(n) +
         ': ' +
-        w.items.map(it => DAYS[it.date.getDay()] + ': ' + it.lab + (it.txt ? '، ' + it.txt : '')).join('؛ ') +
+        w.items
+          .map(it => DAYS[it.date.getDay()] + ': ' + it.lab + (it.txt ? '، ' + it.txt : '') + revSay(it, '، '))
+          .join('؛ ') +
         '. لكل يوم مربع «تمّ» يُعلَّم بعد إتمامه، وفي أسفل البطاقة سطران: توقيع ولي الأمر وملاحظات المعلّم. الهوية: ' +
         T.n +
         '.'
