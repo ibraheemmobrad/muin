@@ -110,7 +110,12 @@ const PlanCore = (() => {
     ];
   }
   /* مقدار مقروء: «صفحتان ونصف تقريبًا» */
-  function amountTxt(a, b) {
+  function amountTxt(a, b, unit) {
+    if (unit === 'line') {
+      /* الأسطر تقدير من طول الآيات في مصحف الخمسة عشر سطرًا */
+      const n = Math.max(1, Math.round(lines(a, b)));
+      return n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : n <= 10 ? QAR(n) + ' أسطر' : QAR(n) + ' سطرًا';
+    }
     const p = pages(a, b);
     if (p < 0.9) {
       const n = b - a + 1;

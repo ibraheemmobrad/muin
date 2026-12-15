@@ -1039,6 +1039,11 @@ const PlanDraw = (() => {
     );
   }
   /* يحسب الخانات كلها: الترقيم والإنجاز والتواريخ، والنص الذي كتبه المعلّم يغلب الحساب */
+  /** وحدة المقدار في الخطة: «line» إن كان الحفظ بالأسطر، فيُكتب المقدار أسطرًا لا صفحات */
+  const amtUnit = plan =>
+    plan.gen && (plan.gen.type === 'amount' || plan.gen.type === 'combo') && plan.gen.unit === 'line'
+      ? 'line'
+      : undefined;
   function cells(plan) {
     const st = plan.look || {},
       cols = plan.cols,
@@ -1070,7 +1075,7 @@ const PlanDraw = (() => {
             return f === t ? f : f + ' – ' + t;
           }
           case 'amount':
-            return r.a != null ? PlanCore.amountTxt(r.a, r.b) : '';
+            return r.a != null ? PlanCore.amountTxt(r.a, r.b, amtUnit(plan)) : '';
           case 'pct': {
             if (k) return '';
             const m = r.m != null ? r.m : ev > 0 && ((lx + 1) % ev === 0 || lx + 1 === totL);
@@ -1948,7 +1953,7 @@ const PlanDraw = (() => {
       if (r.a != null && r.b != null && r.b >= r.a) {
         const [f, t] = PlanCore.rangeTxt(r.a, r.b, plan.look);
         o.txt = f === t ? 'سورة ' + f : 'من ' + f + ' إلى ' + t;
-        o.amt = PlanCore.amountTxt(r.a, r.b);
+        o.amt = PlanCore.amountTxt(r.a, r.b, amtUnit(plan));
       } else if (r.c) o.txt = String(Object.values(r.c).find(v => v && String(v).trim()) || '');
       o.lab = k
         ? r.t || { rev: 'مراجعة', test: 'اختبار', full: 'قراءة كاملة' }[k]

@@ -72,13 +72,13 @@ await T('1.2 حفظ نسخة احتياطية: ملف واحد فيه الدرو
   await Media.put('ident-logo',{blob:new Blob([lb],{type:'image/png'}),name:'شعار.png',type:'image/png'});Store.set('muin-id',JSON.stringify({...JSON.parse(Store.get('muin-id')),logo:'شعار.png',wm:'logo'}));
   const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));await DB.put('fx-ans-t1',{blob:new Blob([bin],{type:'audio/wav'}),name:'أحسنتم.wav',type:'audio/wav'});
   const fx=JSON.parse(Store.get('ts-fx')||'{}');fx.mine={ans:{id:'fx-ans-t1',name:'أحسنتم.wav'}};Store.set('ts-fx',JSON.stringify(fx));
-  Store.set('muin-ptpls','[]');Store.set('muin-gen-profiles','{}');Store.set('muin-week-msg','{"open":"أ","close":"ب"}');Store.set('other-site','x');await Store.flush();return d},W2.toString('base64'));
+  Store.set('muin-ptpls','[]');Store.set('muin-gen-profiles','{}');Store.set('muin-week-msg','{"open":"أ","close":"ب"}');Store.set('muin-combo-set','{"near":4,"farAmt":6,"farU":"page"}');Store.set('other-site','x');await Store.flush();return d},W2.toString('base64'));
  await hush(p);const r=await backupNow(p);BK=r.f;
  ok(/^مُعين المعلّم - نسخة احتياطية \d{4}-\d\d-\d\d\.zip$/.test(r.name),r.name);
  const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/^حُفظت النسخة الاحتياطية: فيها درس واحد وتصميم واحد وملفا وسائط، وحجمها .*ميغابايت\. احتفظ بالملف في بريدك أو في Drive\.$/.test(t),t);
  const z=await readZip(BK),meta=JSON.parse(await z.file('backup.json').async('string')),st=JSON.parse(await z.file('storage.json').async('string'));
  ok(meta.app==='muin'&&meta.kind==='backup'&&meta.v===1&&meta.lessons===1&&meta.designs===1&&meta.media===2&&meta.ver===BUILD&&meta.names.length===1,meta);
- for(const k of['ts-lessons-v2','ts-lesson-'+LID,'muin-id','muin-id-logo','muin-designs','muin-design-'+JSON.parse(st['muin-designs']).cur,'ts-fx','muin-ptpls','muin-gen-profiles','muin-week-msg'])ok(typeof st[k]==='string',k+' ليس في النسخة');
+ for(const k of['ts-lessons-v2','ts-lesson-'+LID,'muin-id','muin-id-logo','muin-designs','muin-design-'+JSON.parse(st['muin-designs']).cur,'ts-fx','muin-ptpls','muin-gen-profiles','muin-week-msg','muin-combo-set'])ok(typeof st[k]==='string',k+' ليس في النسخة');
  for(const k of['other-site','muin-bk-first','muin-bk-last'])ok(!(k in st),k+' في النسخة');
  ok(JSON.parse(st['muin-id']).name==='الأستاذ عبد الله','الاسم');ok(!('muin-v1' in st),'تصميم الإصدار السابق في نسخة جهاز جديد');
  const a=await z.file('media/'+BKID).async('uint8array');ok(a.length===W1.length&&hash(a)===hash(W1),'بايتات التسجيل');ok(JSON.parse(await z.file('media/'+BKID+'.json').async('string')).name==='تسجيلي.wav','اسم التسجيل');

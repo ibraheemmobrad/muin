@@ -86,6 +86,17 @@
       W: typeof o.W === 'number' && o.W >= 0 ? o.W : A0.W
     };
   }
+  /* الخطة المركّبة: لكل درس جديد مراجعة قريبة (آخر كم درس) وبعيدة (مقدار يدور على ما قبلها). آخر ما استعمله المعلّم يصير بداية الخطط الجديدة */
+  const CK = 'muin-combo-set',
+    C00 = { near: 5, farAmt: 5, farU: 'page' };
+  function comboDef() {
+    const o = jget(CK) || {};
+    return {
+      near: Number.isInteger(o.near) && o.near >= 0 ? o.near : C00.near,
+      farAmt: typeof o.farAmt === 'number' && o.farAmt >= 0 ? o.farAmt : C00.farAmt,
+      farU: typeof o.farU === 'string' && ['page', 'line', 'ayah', 'surah', 'rub'].includes(o.farU) ? o.farU : C00.farU
+    };
+  }
   /** رقم بفاصلة عشرية عربية: ١٫٤ */
   const dec = x => QAR(String(Math.round(x * 10) / 10)).replace('.', '٫'),
     /* للخانات: حتى منزلتين («٠٫٧٥») */
@@ -126,6 +137,7 @@
     madd: 'خطة التثبيت',
     split: 'خطة المراجعة',
     amount: 'خطة الحفظ',
+    combo: 'خطة الحفظ والمراجعة',
     sard: 'خطة الاستعداد للسرد',
     list: 'خطة'
   };
@@ -133,6 +145,7 @@
     madd: 'المد والجزر',
     split: 'التقسيم بالتساوي',
     amount: 'مقدار ثابت لكل درس',
+    combo: 'مركّبة: الجديد والمراجعة',
     sard: 'الاستعداد للسرد',
     list: 'مقاطع مكتوبة'
   };
@@ -689,7 +702,82 @@
     const W = PlanCore.walker(por.blocks, Object.assign({ unit }, o));
     return weave((i, d) => W.next(Math.max(1, Math.round(at(i) * fac(d)))), wo, dates, dir);
   }
+  /** يدمج الكتل المتجاورة أو المتداخلة: [[1,5],[6,9]] → [[1,9]] */
+  const joinB = L => {
+    const out = [];
+    for (const x of L.map(y => y.slice()).sort((p, q) => p[0] - q[0])) {
+      const l = out[out.length - 1];
+      if (l && x[0] <= l[1] + 1) l[1] = Math.max(l[1], x[1]);
+      else out.push(x);
+    }
+    return out;
+  };
+  const rngSay = (a, b) => {
+    const [f, e] = PlanCore.rangeTxt(a, b, plan ? plan.look : {});
+    return f === e ? f : 'من ' + f + ' إلى ' + e;
+  };
+  /** المراجعة القريبة والبعيدة لكل درس جديد. القريبة: ما حُفظ في آخر N درسًا. والبعيدة: مقدار V يمشي كل يوم على ما قبلها
+      (المحفوظ قبل الخطة ثم الدروس الأقدم) بترتيب الحفظ، ثم يعود إلى أوله إذا انتهى */
+  function comboCells(L, o, base, trace) {
+    const N = Math.round(+o.near) || 0,
+      V = +o.farAmt || 0,
+      rv = !!o.rev,
+      txt = list =>
+        joinB(list)
+          .map(([a, b]) => rngSay(a, b))
+          .join('، و'),
+      out = [];
+    let cur = null;
+    for (let i = 0; i < L.length; i++) {
+      const c = {};
+      if (N) c.cbn = txt(L.slice(Math.max(0, i - N), i));
+      if (V) {
+        const old = joinB([...base, ...L.slice(0, Math.max(0, i - N))]);
+        let far = '';
+        if (old.length) {
+          const clip = k =>
+            old.map(([a, b]) => (rv ? [a, Math.min(b, k)] : [Math.max(a, k), b])).filter(([a, b]) => b >= a);
+          let B = cur == null ? old : clip(cur);
+          if (!B.length) B = old;
+          const w = PlanCore.walker(B, { unit: o.farU, reverse: rv, nat: false }).next(V);
+          if (w) {
+            far = rngSay(w[0], w[1]);
+            cur = rv ? w[0] - 1 : w[1] + 1;
+          }
+          if (trace) trace.push(w);
+        } else if (trace) trace.push(null);
+        c.cbf = far;
+      }
+      out.push(c);
+    }
+    return out;
+  }
+  function generateCombo(g) {
+    const near = g.near == null ? C00.near : +g.near,
+      farAmt = g.farAmt == null ? C00.farAmt : +g.farAmt,
+      fu = UNITW[g.farU] ? g.farU : 'page';
+    if (!(near >= 0) || near > 30 || Math.round(near) !== near)
+      return { error: 'اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠.', field: 'cbNear' };
+    if (!(farAmt >= 0))
+      return { error: 'اكتب مقدار المراجعة البعيدة رقمًا، مثل ٥، أو ٠ بلا مراجعة بعيدة.', field: 'cbFar' };
+    if (fu !== 'page' && Math.round(farAmt) !== farAmt)
+      return { error: 'المقدار بال' + UNITW[fu][0] + ' عدد صحيح، مثل ٥.', field: 'cbFar' };
+    let base = [];
+    if ((g.cbBase || '').trim()) {
+      const pb = PlanCore.portion(g.cbBase);
+      if (pb.error) return { error: 'المحفوظ قبل الخطة: ' + pb.error, field: 'cbBase' };
+      base = pb.blocks;
+    }
+    const x = generate(Object.assign({}, g, { type: 'amount' }));
+    if (x.error) return x;
+    const L = x.rows.filter(r => !r.k && !r.head).map(r => [r.a, r.b]);
+    x.far = [];
+    x.cells = comboCells(L, { near, farAmt, farU: fu, rev: g.rev }, base, x.far);
+    x.combo = { near, farAmt, farU: fu };
+    return x;
+  }
   function generate(g) {
+    if (g.type === 'combo') return generateCombo(g);
     const por = g.type === 'list' ? null : PlanCore.portion(g.portion);
     if (por && por.error) return { error: por.error, field: 'portion' };
     let rows = [],
@@ -861,12 +949,20 @@
       xr,
       dev,
       dates,
+      unit: g.type === 'amount' && g.unit === 'line' ? 'line' : undefined,
       smart: (g.type === 'split' || g.type === 'sard') && g.where === 'smart',
       due: dueOf(rows.filter(x => !x.head).length, dates, g.type === 'sard')
     };
   }
   function applyGen(p, g, r, mode) {
-    const rows = r.rows.map(x => (x.k || x.head ? Object.assign({}, x) : { a: x.a, b: x.b }));
+    let li = 0;
+    const rows = r.rows.map(x => {
+      if (x.k || x.head) return Object.assign({}, x);
+      const o = { a: x.a, b: x.b },
+        c = r.cells && r.cells[li++];
+      if (c) o.c = Object.assign({}, c);
+      return o;
+    });
     if (mode === 'append') p.rows.push(...rows);
     else p.rows = rows;
     if (r.por) {
@@ -883,6 +979,19 @@
     if (!t0 || Object.values(TITLES).includes(t0)) p.title = TITLES[g.type];
     if (!p.cols.some(c => c.t === 'from' || c.t === 'to' || c.t === 'range'))
       p.cols.splice(p.cols.findIndex(c => c.t === 'num') + 1, 0, { id: uid(), t: 'from' }, { id: uid(), t: 'to' });
+    if (r.combo) {
+      /* عمودان نصيان قبل الملاحظات: تُملأ خاناتهما، ويعدّلها المعلّم كما يشاء */
+      let at = p.cols.findIndex(c => c.id === 'x' && c.t === 'text');
+      if (at < 0) at = p.cols.length;
+      [
+        r.combo.near && { id: 'cbn', t: 'text', name: 'المراجعة القريبة' },
+        r.combo.farAmt && { id: 'cbf', t: 'text', name: 'المراجعة البعيدة' }
+      ]
+        .filter(Boolean)
+        .forEach(c => {
+          if (!p.cols.some(z => z.id === c.id)) p.cols.splice(at++, 0, c);
+        });
+    }
   }
   /** «، منها ٣ مراجعات واختباران» */
   function kindsSay(rows) {
@@ -1030,7 +1139,7 @@
         flush();
         const p = fresh(k === 'free' || k === 'blank' ? k : 'std');
         if (TITLES[k]) p.title = TITLES[k];
-        if (k === 'madd' || k === 'split' || k === 'amount' || k === 'sard')
+        if (k === 'madd' || k === 'split' || k === 'amount' || k === 'sard' || k === 'combo')
           p.gen = {
             type: k,
             passes: 3,
@@ -1043,9 +1152,12 @@
             ...splitDef(),
             amt: 1,
             unit: 'page',
+            ...(k === 'combo' ? comboDef() : {}),
+            cbBase: '',
             rev: false,
             ms: 'auto'
           };
+        if (k === 'combo') p.look.orient = 'landscape';
         plan = p;
         undo = [];
         ri = 0;
@@ -2691,7 +2803,8 @@
     $('gMadd').hidden = t !== 'madd';
     $('gSplit').hidden = t !== 'split' && t !== 'sard';
     $('gSard').hidden = t !== 'sard';
-    $('gAmount').hidden = t !== 'amount';
+    $('gAmount').hidden = t !== 'amount' && t !== 'combo';
+    $('gCombo').hidden = t !== 'combo';
     $('gList').hidden = t !== 'list';
     $('genPor').hidden = t === 'list';
     $('gOrder').hidden = t === 'madd' || t === 'list';
@@ -3184,13 +3297,22 @@
               amtTxt(+o.amt || 1, UNITW[o.unit] ? o.unit : 'page') +
               ' لكل درس' +
               (o.steps && o.steps.length ? ' مع التدرّج' : '')
-            : t === 'sard'
-              ? 'الاستعداد للسرد، ' +
-                A(Math.max(1, Math.round(+o.passes || 3))) +
-                ' مرات' +
-                (+o.taper > 0 ? '، تقصر كل مرة ' + A(+o.taper) + '٪' : '') +
-                (o.final === false ? '' : '، وقراءة كاملة في آخر يوم')
-              : 'مقاطع مكتوبة') +
+            : t === 'combo'
+              ? 'مركّبة، ' +
+                amtTxt(+o.amt || 1, UNITW[o.unit] ? o.unit : 'page') +
+                ' لكل درس' +
+                (o.steps && o.steps.length ? ' مع التدرّج' : '') +
+                (+o.near > 0 ? '، والقريبة آخر ' + lessG(Math.round(+o.near)) : '، بلا قريبة') +
+                (+o.farAmt > 0
+                  ? '، والبعيدة ' + amtTxt(+o.farAmt, UNITW[o.farU] ? o.farU : 'page') + ' كل يوم'
+                  : '، بلا بعيدة')
+              : t === 'sard'
+                ? 'الاستعداد للسرد، ' +
+                  A(Math.max(1, Math.round(+o.passes || 3))) +
+                  ' مرات' +
+                  (+o.taper > 0 ? '، تقصر كل مرة ' + A(+o.taper) + '٪' : '') +
+                  (o.final === false ? '' : '، وقراءة كاملة في آخر يوم')
+                : 'مقاطع مكتوبة') +
       (rv
         ? '، ومراجعة ' +
           (o.rvMode === 'every' ? 'بعد كل ' + lessG(Math.max(1, Math.round(+o.rvN || 5))) : 'يوم ' + WD[+o.rvDay || 0])
@@ -3244,7 +3366,7 @@
       }
       g.rules = c.rules;
     }
-    if (g.type === 'amount') {
+    if (g.type === 'amount' || g.type === 'combo') {
       const c = stepsCheck(g.steps || [], g.unit);
       if (c.error) {
         announce(c.error);
@@ -3301,6 +3423,10 @@
       aW: numIn($('aW').value),
       steps: readSteps(),
       dayF: readDays(),
+      near: numIn($('cbNear').value),
+      farAmt: numIn($('cbFar').value),
+      farU: $('cbFarU').value,
+      cbBase: $('cbBase').value.trim(),
       rvMode: $('wRv').value,
       rvN: numIn($('wN').value),
       rvDay: +$('wDay').value,
@@ -3351,14 +3477,19 @@
     $('aN').value = g.amt ? decF(g.amt) : '١';
     $('aU').value = UNITW[g.unit] ? g.unit : 'page';
     const am =
-      g.type === 'amount' && g.nat != null
+      (g.type === 'amount' || g.type === 'combo') && g.nat != null
         ? { sur: g.aSur !== false, rub: g.aRub !== false, W: +g.aW >= 0 ? +g.aW : A0.W }
         : amountDef();
     $('aSur').checked = am.sur;
     $('aRub').checked = am.rub;
     $('aW').value = decF(am.W);
-    stepsUI(g.type === 'amount' && g.steps ? g.steps : []);
-    daysUI(g.type === 'amount' && g.dayF ? g.dayF : {});
+    stepsUI((g.type === 'amount' || g.type === 'combo') && g.steps ? g.steps : []);
+    daysUI((g.type === 'amount' || g.type === 'combo') && g.dayF ? g.dayF : {});
+    const cb = g.type === 'combo' && g.near != null ? g : comboDef();
+    $('cbNear').value = A(+cb.near >= 0 ? Math.round(cb.near) : C00.near);
+    $('cbFar').value = decF(+cb.farAmt >= 0 ? +cb.farAmt : C00.farAmt);
+    $('cbFarU').value = UNITW[cb.farU] ? cb.farU : 'page';
+    $('cbBase').value = g.cbBase || '';
     $('wRv').value = g.rvMode === 'every' || g.rvMode === 'day' ? g.rvMode : '';
     $('wN').value = A(+g.rvN >= 1 ? Math.round(+g.rvN) : 5);
     $('wDay').value = String(g.rvDay != null && +g.rvDay >= 0 ? +g.rvDay : 4);
@@ -3393,9 +3524,11 @@
               ? 'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.'
               : t === 'amount'
                 ? 'مقدار ثابت: اكتب المقرر والمقدار لكل درس.'
-                : t === 'sard'
-                  ? 'الاستعداد للسرد: اكتب المقرر، وحدّد أول درس وموعد المجلس وعدد المرات.'
-                  : 'مقاطع تكتبها: كل درس في سطر.'
+                : t === 'combo'
+                  ? 'مركّبة: اكتب المقرر والمقدار لكل درس، ثم المراجعة القريبة والبعيدة.'
+                  : t === 'sard'
+                    ? 'الاستعداد للسرد: اكتب المقرر، وحدّد أول درس وموعد المجلس وعدد المرات.'
+                    : 'مقاطع تكتبها: كل درس في سطر.'
         );
       })
   );
@@ -3412,6 +3545,7 @@
     reseg(true);
   };
   $('mReseg').onclick = () => reseg(true);
+  const comboSay = c => (c ? (c.cbn ? '. القريبة: ' + c.cbn : '') + (c.cbf ? '. البعيدة: ' + c.cbf : '') : '');
   /* القائمة المعاينة: كل درس بمقداره، فيُعرف أين وقعت الصفحات الزائدة */
   function prevList(r) {
     const ol = $('genList');
@@ -3439,7 +3573,12 @@
       if (x.k) li.textContent = day + (x.k === 'test' && TU[x.u] ? x.t : x.t + (rng ? ': ' + rng : ''));
       else {
         li.textContent =
-          day + rng + '، ' + PlanCore.amountTxt(x.a, x.b) + (mark && r.xr.has(k) ? '، وفيه الزيادة' : '');
+          day +
+          rng +
+          '، ' +
+          PlanCore.amountTxt(x.a, x.b, r.unit) +
+          (mark && r.xr.has(k) ? '، وفيه الزيادة' : '') +
+          comboSay(r.cells && r.cells[k]);
         k++;
       }
       ol.append(li);
@@ -3506,7 +3645,9 @@
     if (g.type === 'madd') {
       LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
     }
-    if (g.type === 'amount')
+    if (g.type === 'combo')
+      LS.set(CK, JSON.stringify({ near: g.near, farAmt: g.farAmt, farU: g.farU }), 'إعداد المراجعة المركّبة');
+    if (g.type === 'amount' || g.type === 'combo')
       LS.set(
         AK,
         JSON.stringify({ nat: g.nat, sur: g.aSur, rub: g.aRub, W: +g.aW >= 0 ? +g.aW : A0.W }),
@@ -3520,6 +3661,9 @@
       );
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);
+    /* عمودا المراجعة يحتاجان عرضًا: يبقى الاتجاه كما كان إن اختار المعلّم بالعرض، وإلا صار بالعرض ويُقال له */
+    const wide = g.type === 'combo' && (g.near > 0 || g.farAmt > 0) && plan.look.orient !== 'landscape';
+    if (wide) plan.look.orient = 'landscape';
     if (g.type === 'sard') sardInfo();
     save();
     App.back();
@@ -3533,7 +3677,8 @@
       '، ' +
       sumRows(r.rows.filter(x => !x.k && !x.head)) +
       (g.type === 'sard' ? sardSay(r) : '') +
-      dueSay(r, g);
+      dueSay(r, g) +
+      (wide ? ' وجُعلت الورقة بالعرض لتتسع الأعمدة.' : '');
     if (am && g.type !== 'madd') {
       App.go('p-amts');
       announce(t + ' وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد.');

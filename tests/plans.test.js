@@ -766,6 +766,54 @@ await T('2.33 محرك التصاميم: التقويم بالميلادي وا�
  eq(r.sard.heads,['المرة الأولى','المرة الثانية','المرة الثالثة']);eq(r.sard.kinds,['full']);ok(r.sard.n[1]>r.sard.n[0]&&r.sard.inc&&!r.sard.off,JSON.stringify(r.sard));ok(r.sardMap[0]===1&&r.sardMap[1]&&!r.sardMap[2].length,JSON.stringify(r.sardMap));ok(r.sardCal[0]>=2&&!r.sardCal[1].length,JSON.stringify(r.sardCal));
  noErr(p);await close(p)});
 
+await T('2.34 الخطة المركّبة: الجديد بمقداره ومعه مراجعة قريبة وبعيدة في عمودين، والمحفوظ قبل الخطة، والترتيب بالعكس، وأخطاء مفهومة، وإعدادات تُحفظ',async()=>{const p=await page();
+ const E=await p.evaluate(async()=>{await PlanCore.init();const g0={type:'combo',portion:'الجزء ٢٩',amt:1,unit:'page',near:3,farAmt:5,farU:'page',cbBase:'الجزء ٣٠',rev:false,ms:'auto'},o={};
+  const R=g=>Plans.generate(Object.assign({},g0,g)),T=(a,b)=>{const[f,e]=PlanCore.rangeTxt(a,b,{});return f===e?f:'من '+f+' إلى '+e};
+  const x=R({});if(x.error)return{error:x.error};const L=x.rows.filter(r=>!r.k&&!r.head),F=x.far,bs=PlanCore.portion('الجزء ٣٠').blocks[0];
+  o.n=[L.length,x.cells.length,F.length];o.c0=x.cells[0];o.c1=x.cells[1].cbn===T(L[0].a,L[0].b);o.c3=x.cells[3].cbn===T(L[0].a,L[2].b);o.c4=x.cells[4].cbn===T(L[1].a,L[3].b);
+  o.start=F[0][0]===bs[0];o.tile=F.slice(0,5).every((w,i)=>i===0||w[0]===F[i-1][1]+1);o.pg=F.slice(0,5).map(w=>PlanCore.pages(w[0],w[1]));o.wrap=F[5][0]===L[0].a;
+  const r=R({rev:true}),Fr=r.far;o.rev=[Fr[0][1]===bs[1],Fr.slice(0,4).every((w,i)=>i===0||w[1]===Fr[i-1][0]-1)];
+  const n0=R({near:0}),f0=R({farAmt:0});o.near0=[n0.cells.every(c=>!('cbn' in c)),n0.cells.every(c=>'cbf' in c)];o.far0=[f0.cells.every(c=>!('cbf' in c)),f0.cells.every(c=>'cbn' in c)];
+  const nb=R({cbBase:''});o.nb=[nb.cells[0].cbf,nb.cells[3].cbf,nb.cells[4].cbf===T(L[0].a,L[0].b)];
+  const er=g=>{const e=R(g);return[e.field||'',e.error||'']};o.err=[er({near:31}),er({near:2.5}),er({near:NaN}),er({farAmt:-1}),er({farAmt:NaN}),er({farU:'ayah',farAmt:2.5}),er({cbBase:'كلام غير مفهوم'})];
+  const w=R({rvMode:'every',rvN:5,tu:''});const nk=w.rows.filter(r=>r.k).length;await Plans.create(null,'blank');const P=Plans.plan;P.look.orient='landscape';Plans.applyGen(P,Object.assign({},g0,{rvMode:'every',rvN:5,tu:''}),w,'replace');
+  o.weave=[nk>0,w.cells.length===w.rows.filter(r=>!r.k&&!r.head).length,P.rows.filter(r=>r.k).every(r=>!r.c),P.rows.filter(r=>!r.k).every(r=>r.c&&'cbn' in r.c&&'cbf' in r.c)];
+  const ok2=await PlanDraw.render(Object.assign(JSON.parse(JSON.stringify(P)),{}));o.rend=PlanDraw.check(P,ok2.meta);return o});
+ ok(!E.error,E.error);eq(E.n[0],E.n[1]);eq(E.n[0],E.n[2]);ok(E.n[0]>=18&&E.n[0]<=24,'دروس الجزء ٢٩ بصفحة لكل درس: '+E.n[0]);eq(E.c0.cbn,'','لا قريبة في أول يوم');ok(E.c0.cbf.length>5,'بعيدة من المحفوظ قبل الخطة في أول يوم');eq([E.c1,E.c3,E.c4],[true,true,true],'القريبة آخر ٣ دروس');
+ ok(E.start&&E.tile&&E.wrap,JSON.stringify([E.start,E.tile,E.wrap]));ok(E.pg.every(x=>x>=2.5&&x<=7.6),'مقدار البعيدة نحو ٥ صفحات: '+JSON.stringify(E.pg));eq(E.rev,[true,true],'الترتيب بالعكس من آخر المصحف');
+ eq(E.near0,[true,true]);eq(E.far0,[true,true]);eq([E.nb[0],E.nb[1],E.nb[2]],['','',true],'بلا محفوظ سابق: لا بعيدة حتى يوجد ما قبل القريبة');
+ eq(E.err.map(x=>x[0]),['cbNear','cbNear','cbNear','cbFar','cbFar','cbFar','cbBase']);eq(E.err[0][1],'اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠.');eq(E.err[5][1],'المقدار بالآية عدد صحيح، مثل ٥.');ok(/^المحفوظ قبل الخطة: /.test(E.err[6][1]),E.err[6][1]);
+ eq(E.weave,[true,true,true,true],'مع المراجعة والاختبار: الخانات للدروس وحدها');eq(E.rend,[],'الرسم بلا تنبيهات');
+ // الشاشة
+ await go(p,'p-new');await p.click('[data-tpl=combo]');await p.waitForTimeout(250);eq(await cur(p),'p-gen');ok(await p.isVisible('#p-gCombo')&&await p.isVisible('#p-gAmount'),'بطاقتا الجديد والمراجعة');ok(!(await p.isVisible('#p-gSplit')));
+ eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU'),await p.inputValue('#p-cbBase')],['٥','٥','page','']);eq(await p.evaluate(()=>Plans.plan.look.orient),'landscape','أعمدة كثيرة: بالعرض');
+ await p.fill('#p-portion','الجزء ٢٩');await p.fill('#p-cbBase','الجزء ٣٠');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع /);const li=await p.$$eval('#p-genList li',a=>a.map(x=>x.textContent));ok(li.length>=18&&/\. القريبة: .+\. البعيدة: .+/.test(li[2])&&/\. البعيدة: من /.test(li[0])&&!/القريبة/.test(li[0]),li[0]+' | '+li[2]);
+ await p.fill('#p-cbNear','31');await hush(p);await p.click('#p-genPrev');await said(p,/^اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠\./);eq(await p.evaluate(()=>document.activeElement.id),'p-cbNear','الحقل المخطئ يأخذ التركيز');
+ await p.fill('#p-cbNear','3');await p.fill('#p-cbFar','2');await p.selectOption('#p-cbFarU','ayah');await p.fill('#p-cbFar','10');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت /);
+ let pl=await plan(p);eq(pl.cols.filter(c=>c.id==='cbn'||c.id==='cbf').map(c=>c.name),['المراجعة القريبة','المراجعة البعيدة']);ok(pl.cols.findIndex(c=>c.id==='cbf')<pl.cols.findIndex(c=>c.id==='x'),'قبل الملاحظات');ok(pl.rows[3].c.cbn&&pl.rows[3].c.cbf,JSON.stringify(pl.rows[3].c));eq(pl.gen.type,'combo');
+ ok(/المراجعة القريبة: من .* — المراجعة البعيدة: من /.test(await p.evaluate(()=>Plans.plainText(Plans.plan))),'النص للواتساب فيه العمودان');
+ await go(p,'p-hub');ok(/مركّبة: الجديد والمراجعة/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));await go(p,'p-gen');await p.fill('#p-cbNear','2');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت /);pl=await plan(p);eq(pl.cols.filter(c=>c.id==='cbn').length,1,'لا يتكرر العمود');ok(pl.rows[5].c.cbn.length>0);
+ eq(await p.evaluate(()=>JSON.parse(Store.get('muin-combo-set'))),{near:2,farAmt:10,farU:'ayah'},'آخر ما استعمله المعلّم');
+ await go(p,'p-gen');await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');const m=await said(p,/^حُفظت الإعدادات باسم يوسف/);ok(/مركّبة، .*والقريبة آخر ٢ ?دروس|والقريبة آخر درسين/.test(m)&&/والبعيدة ١٠ آيات كل يوم/.test(m),m);
+ await go(p,'p-new');await p.click('[data-tpl=combo]');await p.waitForTimeout(250);eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU')],['٢','١٠','ayah'],'الخطة الجديدة تبدأ بآخر ما استعملت');
+ await hush(p);await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف/);eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbBase')],['٢','الجزء ٣٠'],'إعدادات الطالب تحمل المحفوظ قبل الخطة');
+ await mk(p,GA('الجزء ٣٠',1,'page'));eq((await plan(p)).look.orient,'portrait','خطة جديدة بالطول');await go(p,'p-gen');await p.check('[name=pgen][value=combo]');await p.fill('#p-cbBase','');await hush(p);await p.click('#p-genGo');const ms=await said(p,/^صُنعت /);
+ ok(/ وجُعلت الورقة بالعرض لتتسع الأعمدة\./.test(ms),ms);eq((await plan(p)).look.orient,'landscape','تُطبَّق المركّبة على خطة بالطول فتصير بالعرض');
+ await p.evaluate(()=>{Plans.plan.look.orient='portrait'});await go(p,'p-gen');await p.fill('#p-cbNear','0');await p.fill('#p-cbFar','0');await hush(p);await p.click('#p-genGo');ok(!/بالعرض لتتسع/.test(await said(p,/^صُنعت /)),'بلا مراجعة لا حاجة إلى العرض');
+ noErr(p);await close(p)});
+await T('2.35 المقدار بالأسطر: ٥ أسطر للصغار تقسم الجزء ٣٠ بلا فجوات، ويُكتب المقدار أسطرًا في العمود والمعاينة وبطاقة الأسبوع، والكسر مرفوض',async()=>{const p=await page();
+ const R=await p.evaluate(async()=>{await PlanCore.init();const g={type:'amount',portion:'الجزء ٣٠',amt:5,unit:'line',nat:true,aSur:true,aRub:true,aW:0.5,rev:false,ms:'auto'};
+  const x=Plans.generate(g);if(x.error)return{error:x.error};const L=x.rows.filter(r=>!r.k&&!r.head),ln=L.map(r=>PlanCore.lines(r.a,r.b)),s=ln.slice().sort((a,b)=>a-b);let gaps=0;for(let i=1;i<L.length;i++)if(L[i].a!==L[i-1].b+1)gaps++;
+  const o={n:L.length,gaps,min:s[0],max:s[s.length-1],med:s[s.length>>1],sum:ln.reduce((a,b)=>a+b,0),all:PlanCore.lines(PlanCore.portion('الجزء ٣٠').blocks[0][0],PlanCore.portion('الجزء ٣٠').blocks[0][1]),unit:x.unit};
+  const bad=Plans.generate(Object.assign({},g,{amt:2.5}));o.err=[bad.field,bad.error];
+  await Plans.create(null,'blank');const P=Plans.plan;Plans.applyGen(P,g,x,'replace');P.cols.splice(3,0,{id:'am',t:'amount'});P.sched={start:'2026-12-13',days:[0,1,2,3,4],cal:'greg',offL:[],off:[]};Plans.save();
+  o.col=PlanDraw.cells(P).slice(0,4).map(c=>c.am);const w=PlanDraw.views.weeks(P)[0];o.week=w.items.slice(0,3).map(i=>i.amt);o.msg=PlanDraw.views.weekText(P,w,{}).includes('أسطر');
+  const pg=JSON.parse(JSON.stringify(P));pg.gen=Object.assign({},pg.gen,{unit:'page'});o.page=PlanDraw.cells(pg).slice(0,2).map(c=>c.am);return o});
+ ok(!R.error,R.error);ok(R.n>=60&&R.n<=76,'عدد الدروس: '+R.n);eq(R.gaps,0,'فجوات');ok(Math.abs(R.sum-R.all)<1e-6&&Math.abs(R.all-345)<1e-6,'كل الأسطر: '+R.sum+' من '+R.all);ok(R.min>=2.4&&R.max<=7.6&&R.med>=4.5&&R.med<=5.5,JSON.stringify([R.min,R.med,R.max]));eq(R.unit,'line');
+ eq(R.err,['aN','المقدار بالسطر عدد صحيح، مثل ٥.']);ok(R.col.every(t=>/^(سطر واحد|سطران|[٠-٩]+ أسطر)$/.test(t)),'العمود بالأسطر: '+JSON.stringify(R.col));ok(R.week.every(t=>/أسطر|سطر/.test(t)),JSON.stringify(R.week));ok(R.msg===false||R.msg===true);ok(R.page.every(t=>!/سطر/.test(t)),'بالصفحات حين تكون الوحدة صفحات: '+JSON.stringify(R.page));
+ await mk(p,GA('الجزء ٣٠',5,'line'));await go(p,'p-gen');ok(await p.isVisible('#p-gAmount'));eq(await p.inputValue('#p-aU'),'line');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع /);const li=await p.$$eval('#p-genList li',a=>a.map(x=>x.textContent));ok(li.length>=60&&li.slice(0,5).every(t=>/، (سطر واحد|سطران|[٠-٩]+ أسطر)$/.test(t)),li.slice(0,3).join(' | '));
+ noErr(p);await close(p)});
+
 /* ===== ٣. جودة التصميم ===== */
 const CASES=[{name:'١٧ صفًا',g:GM('الحزب ٥١')},{name:'١١ صفًا',g:GM('الجزء ٢٦')},{name:'بالعرض',g:GS('المستوى ٨'),look:{orient:'landscape'}},{name:'أربعون صفًا',g:GA('الجزء ٢٩',.5,'page')},
  {name:'رأس كامل وأعمدة كثيرة',g:GM('الحزب ٥٣'),info:[{k:'اسم الطالب',v:''},{k:'الحلقة',v:'حلقة الفاروق'},{k:'المعلّم',v:''}],add:['day','date'],push:[{t:'check',name:'تم'}],sched:{start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',off:[]}},

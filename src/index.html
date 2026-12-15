@@ -326,6 +326,7 @@
  <ul class="list" aria-labelledby="p-tplH">
   <li><button type="button" class="item" data-tpl="madd"><span class="ic" aria-hidden="true">__I_wave__</span><span class="tx"><b>خطة تثبيت</b><small>بطريقة المد والجزر: مقاطع تُربط ذهابًا وإيابًا</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-tpl="split"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>خطة مراجعة</b><small>المقرر مقسوم على عدد الدروس بالتساوي</small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-tpl="combo"><span class="ic" aria-hidden="true">__I_table__</span><span class="tx"><b>خطة حفظ ومراجعة مركّبة</b><small>الجديد كل يوم، ومعه مراجعة قريبة وبعيدة في عمودين</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-tpl="sard"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>خطة استعداد للسرد</b><small>المقرر عدة مرات حتى موعد المجلس، وآخر يوم قراءة كاملة</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-tpl="amount"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>خطة حفظ بمقدار ثابت</b><small>صفحة أو آيات أو سورة لكل درس</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-tpl="blank"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>خطة فارغة</b><small>أعمدة الخطط المعتادة، وتكتب الصفوف بنفسك</small></span>__I_chev__</button></li>
@@ -396,6 +397,7 @@
   <label class="opt"><input type="radio" name="pgen" value="madd" checked> المد والجزر (للتثبيت)</label>
   <label class="opt"><input type="radio" name="pgen" value="split"> تقسيم المقرر بالتساوي على عدد الدروس</label>
   <label class="opt"><input type="radio" name="pgen" value="amount"> مقدار ثابت لكل درس</label>
+  <label class="opt"><input type="radio" name="pgen" value="combo"> مركّبة: الجديد كل يوم، ومعه مراجعة قريبة وبعيدة في عمودين</label>
   <label class="opt"><input type="radio" name="pgen" value="sard"> الاستعداد للسرد: المقرر عدة مرات حتى موعد المجلس</label>
   <label class="opt"><input type="radio" name="pgen" value="list"> مقاطع أكتبها بنفسي</label></fieldset></div>
  <div class="card" id="p-gProf"><label for="p-gProfSel">ابدأ من إعدادات طالب</label><select id="p-gProfSel" aria-describedby="p-gProfHint"></select>
@@ -468,6 +470,15 @@
   <h3 id="p-aDaysH">مقدار بعض الأيام</h3>
   <p class="hint" id="p-aDaysHint">مثل: نصف درس يوم الخميس.</p>
   <div id="p-aDays" class="grid2" role="group" aria-labelledby="p-aDaysH" aria-describedby="p-aDaysHint"></div></div>
+ <div class="card" id="p-gCombo" hidden><h2 id="p-cbH">المراجعة مع الجديد</h2>
+  <p class="hint" id="p-cbHint">يُحفظ الجديد بمقداره من الحقول التي فوق، ويُضاف لكل درس عمودان: المراجعة القريبة والمراجعة البعيدة. وخاناتهما نصوص تعدّلها كما تشاء. وإن غيّرت مقادير الدروس بعد ذلك فاضغط «طبّق» ليُعاد حسابهما.</p>
+  <label for="p-cbNear">المراجعة القريبة: آخر كم درس</label><input type="text" id="p-cbNear" inputmode="numeric" autocomplete="off" aria-describedby="p-cbNearHint">
+  <p class="hint" id="p-cbNearHint">يراجع الطالب كل يوم ما حفظه في آخر هذا العدد من الدروس. اكتب ٠ بلا مراجعة قريبة.</p>
+  <div class="grid2"><div><label for="p-cbFar">المراجعة البعيدة: المقدار كل يوم</label><input type="text" id="p-cbFar" inputmode="decimal" autocomplete="off" aria-describedby="p-cbFarHint"></div>
+  <div><label for="p-cbFarU">الوحدة</label><select id="p-cbFarU"><option value="page">صفحة</option><option value="line">سطر (تقديري)</option><option value="ayah">آية</option><option value="surah">سورة</option><option value="rub">ربع حزب</option></select></div></div>
+  <p class="hint" id="p-cbFarHint">يمشي هذا المقدار كل يوم على ما حفظه الطالب قبل الدروس القريبة، بترتيب المصحف، ومن آخره إن اخترت في «يبدأ الطالب» أن يبدأ من آخر المقرر، ثم يعود إلى أوله. واكتب ٠ بلا مراجعة بعيدة. والجزء ٢٠ صفحة.</p>
+  <label for="p-cbBase">المحفوظ قبل الخطة (اختياري)</label><input type="text" id="p-cbBase" autocomplete="off" aria-describedby="p-cbBaseHint">
+  <p class="hint" id="p-cbBaseHint">يدخل في المراجعة البعيدة من أول يوم. مثل: الجزء ٣٠، أو الأجزاء ٢٨ إلى ٣٠.</p></div>
  <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
  <div class="card" id="p-gWeave" hidden><h3 id="p-wH">المراجعة والاختبار</h3>
   <p class="hint">كل صف مراجعة أو اختبار يأخذ يومًا من أيام الدراسة، ولا يُحسب درسًا.</p>
