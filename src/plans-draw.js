@@ -1881,6 +1881,692 @@ const PlanDraw = (() => {
     if (meta.fs < 26 * meta.s) out.push('خط الجدول صغير.');
     return out;
   }
+  /* ---------- تصاميم من الخطة: تقويم الشهر، وخريطة الرحلة، وبطاقة الأسبوع ---------- */
+  const HMN7 = [
+      'محرم',
+      'صفر',
+      'ربيع الأول',
+      'ربيع الآخر',
+      'جمادى الأولى',
+      'جمادى الآخرة',
+      'رجب',
+      'شعبان',
+      'رمضان',
+      'شوال',
+      'ذو القعدة',
+      'ذو الحجة'
+    ],
+    GMN7 = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر'
+    ];
+  const isoD = d =>
+    d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const addD = (d, n) => {
+    const x = new Date(d);
+    x.setDate(x.getDate() + n);
+    return x;
+  };
+  const cntW = (n, one, two, few, many) =>
+    n === 1 ? one : n === 2 ? two : PlanCore.D(n) + ' ' + (n >= 3 && n <= 10 ? few : many);
+  const nPg = n => cntW(n, 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة'),
+    nDy = n => cntW(n, 'يوم واحد', 'يومان', 'أيام', 'يومًا');
+  /** التاريخ الهجري (أم القرى): {y, m, d} */
+  const hijriOf = d => {
+    const o = {};
+    new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' })
+      .formatToParts(d)
+      .forEach(x => (o[x.type] = x.value));
+    return { y: parseInt(o.year), m: +o.month, d: +o.day };
+  };
+  /** صفوف الخطة للتصميمات: لكل صف نوعه ورقمه ونصه وتاريخه. والعنوان الفاصل يبقى عنوانًا بين الصفوف */
+  function viewItems(plan) {
+    const all = plan.rows || [],
+      real = all.filter(r => !r.head),
+      dates = schedule(plan, real.length),
+      out = [];
+    let i = 0,
+      n = 0;
+    for (const r of all) {
+      if (r.head) {
+        out.push({ head: r.head });
+        continue;
+      }
+      const k = r.k === 'rev' || r.k === 'test' ? (r.full ? 'full' : r.k) : '',
+        o = { k, n: k ? 0 : ++n, date: dates[i] || null, txt: '', amt: '' };
+      i++;
+      if (r.a != null && r.b != null && r.b >= r.a) {
+        const [f, t] = PlanCore.rangeTxt(r.a, r.b, plan.look);
+        o.txt = f === t ? 'سورة ' + f : 'من ' + f + ' إلى ' + t;
+        o.amt = PlanCore.amountTxt(r.a, r.b);
+      } else if (r.c) o.txt = String(Object.values(r.c).find(v => v && String(v).trim()) || '');
+      o.lab = k
+        ? r.t || { rev: 'مراجعة', test: 'اختبار', full: 'قراءة كاملة' }[k]
+        : 'الدرس ' + PlanCore.D(o.n, plan.look);
+      out.push(o);
+    }
+    return out;
+  }
+  /** الأسابيع (من الأحد) التي فيها دروس: {from, to: أول يوم وآخر يوم فيه صف، items} */
+  function viewWeeks(plan) {
+    const W = [];
+    for (const it of viewItems(plan)) {
+      if (it.head || !it.date) continue;
+      const st = isoD(addD(it.date, -it.date.getDay()));
+      let w = W[W.length - 1];
+      if (!w || w.key !== st) W.push((w = { key: st, items: [] }));
+      w.items.push(it);
+    }
+    W.forEach(w => {
+      w.from = w.items[0].date;
+      w.to = w.items[w.items.length - 1].date;
+    });
+    return W;
+  }
+  const dayDate = (d, S) => DAYS[d.getDay()] + ' ' + dateTxt(d, S);
+  /** اسم الطالب من رأس الخطة */
+  const studentOf = plan => {
+    const x = (plan.info || []).find(i => i && /الطالب/.test(i.k || '') && (i.v || '').trim());
+    return x ? x.v.trim() : '';
+  };
+  /** رسالة ولي الأمر: ما في الأسبوع من دروس، بين بداية الرسالة ونهايتها */
+  function weekText(plan, w, o = {}) {
+    const S = plan.sched || {},
+      nm = studentOf(plan),
+      tn = typeof Ident !== 'undefined' && Ident.get('docs') !== false ? Ident.name() : '';
+    return [
+      o.open || '',
+      nm ? 'ولي أمر الطالب ' + nm : '',
+      'خطة الأسبوع، من ' + dayDate(w.from, S) + ' إلى ' + dayDate(w.to, S) + ':',
+      ...w.items.map(it => '• ' + dayDate(it.date, S) + ': ' + it.lab + (it.txt ? '، ' + it.txt : '')),
+      o.close || '',
+      tn ? 'المعلّم: ' + tn : ''
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  /** الورقة: الخلفية والإطار، وحدود المحتوى */
+  function viewSheet(plan, W, H) {
+    const T = look(plan),
+      s = Math.min(W, H) / 1654,
+      [cv0, c0] = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        return [cv, cv.getContext('2d')];
+      })(),
+      top = frame(c0, W, H, s, T).top,
+      st = plan.look || {},
+      showId = st.ident !== false && typeof Ident !== 'undefined' && Ident.get('docs') !== false,
+      bits = [plan.foot, showId && Ident.name() ? 'المعلّم: ' + Ident.name() : '', showId ? Ident.org() : ''].filter(
+        Boolean
+      );
+    void cv0;
+    return {
+      T,
+      s,
+      W,
+      H,
+      x0: 120 * s,
+      x1: W - 120 * s,
+      y0: 122 * s + top,
+      y1: H - 122 * s,
+      foot: bits.join('   ·   '),
+      page() {
+        const cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        const c = cv.getContext('2d');
+        c.direction = 'rtl';
+        c.fillStyle = T.paper;
+        c.fillRect(0, 0, W, H);
+        pattern(c, 0, 0, W, H, s, T);
+        frame(c, W, H, s, T);
+        return [cv, c];
+      }
+    };
+  }
+  /** العنوان وتحته سطر: يعيد y بعدهما */
+  function viewHead(c, P, title, sub) {
+    const { T, s, W } = P;
+    const ts = fitFont(c, title, { w: (P.x1 - P.x0) * 0.86, wt: tw(T.tf) }, T.tf, 84 * s, 40 * s);
+    c.font = font(tw(T.tf), ts, T.tf);
+    c.fillStyle = T.main;
+    c.textAlign = 'center';
+    c.fillText(title, W / 2, P.y0 + ts * 0.95);
+    let y = P.y0 + ts * 1.3;
+    if (sub) {
+      const ss = fitFont(c, sub, { w: (P.x1 - P.x0) * 0.9, wt: bw(T.bf) }, T.bf, 40 * s, 24 * s);
+      c.font = font(bw(T.bf), ss, T.bf);
+      c.fillStyle = T.ink;
+      c.fillText(sub, W / 2, y + ss * 0.8);
+      y += ss * 1.5;
+    }
+    return y + 10 * s;
+  }
+  function viewFoot(c, P, n, of) {
+    const { T, s, W } = P,
+      t = [P.foot, of > 1 ? 'صفحة ' + PlanCore.D(n) + ' من ' + PlanCore.D(of) : ''].filter(Boolean).join('   ·   ');
+    if (!t) return;
+    c.font = font('500', 30 * s, T.bf);
+    c.fillStyle = mix(T.ink, T.paper, 0.2);
+    c.textAlign = 'center';
+    c.fillText(t, W / 2, P.y1 - 14 * s);
+  }
+  /** نص يملأ مستطيلًا: يصغّر الخط ثم يختصر آخر سطر بـ… إن لم يتسع */
+  function fitLines(c, t, w, h, f, wt, max, min) {
+    let L = [];
+    for (let sz = max; sz >= min; sz -= 1) {
+      c.font = font(wt, sz, f);
+      L = wrap(c, t, w);
+      if (L.length * sz * 1.32 <= h) return { L, sz, cut: false };
+    }
+    c.font = font(wt, min, f);
+    L = wrap(c, t, w);
+    const k = Math.max(1, Math.floor(h / (min * 1.32)));
+    if (L.length <= k) return { L, sz: min, cut: false };
+    L = L.slice(0, k);
+    L[k - 1] += '…';
+    return { L, sz: min, cut: true };
+  }
+  const fillOf = (T, k) =>
+    k === 'test' ? mix(T.paper, T.main, 0.2) : k ? mix(T.paper, T.acc, 0.3) : mix(T.paper, T.main, 0.12);
+  /* ----- تقويم الشهر ----- */
+  async function viewCal(plan) {
+    const IT = viewItems(plan).filter(x => !x.head && x.date);
+    if (!IT.length) return { error: 'حدّد تاريخ أول درس في «التواريخ وأيام الدراسة» ليُرسم كل درس في يومه.' };
+    await PlanCore.init();
+    const S = plan.sched || {},
+      cal = S.cal === 'greg' ? 'greg' : 'hijri',
+      both = S.cal === 'both',
+      days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
+      off = new Set(S.off || []),
+      byDay = new Map(IT.map(x => [isoD(x.date), x])),
+      Dg = n => PlanCore.D(n, plan.look),
+      mo = d => (cal === 'greg' ? { y: d.getFullYear(), m: d.getMonth() + 1 } : hijriOf(d)),
+      months = [],
+      seen = new Set();
+    for (const x of IT) {
+      const q = mo(x.date),
+        k = q.y * 100 + q.m;
+      if (!seen.has(k)) {
+        seen.add(k);
+        months.push({ ...q, at: x.date });
+      }
+    }
+    const capped = months.length > 12;
+    months.length = Math.min(months.length, 12);
+    const T0 = look(plan);
+    await fonts(T0);
+    const [W, H] = sizeOf(plan),
+      P = viewSheet(plan, W, H),
+      { T, s, x0, x1 } = P,
+      pages = [],
+      warn = [],
+      names = [];
+    for (const q of months) {
+      let first = new Date(q.at);
+      while (mo(addD(first, -1)).m === q.m) first = addD(first, -1);
+      let n = 1;
+      while (mo(addD(first, n)).m === q.m && n < 40) n++;
+      const [cv, c] = P.page(),
+        title = 'تقويم ' + (cal === 'greg' ? GMN7 : HMN7)[q.m - 1] + ' ' + Dg(q.y);
+      names.push(title.replace('تقويم ', ''));
+      let sub = (plan.title || '').trim();
+      if (both) {
+        const a = cal === 'hijri' ? first : first,
+          b = addD(first, n - 1),
+          g = d => GMN7[d.getMonth()] + ' ' + Dg(d.getFullYear()),
+          h = d => HMN7[hijriOf(d).m - 1] + ' ' + Dg(hijriOf(d).y);
+        const span = cal === 'hijri' ? [g(a), g(b)] : [h(a), h(b)];
+        sub = span[0] === span[1] ? span[0] : span[0] + ' – ' + span[1];
+      }
+      let y = viewHead(c, P, title, sub);
+      const rows = Math.ceil((first.getDay() + n) / 7),
+        hh = 66 * s,
+        foot = P.foot || pages.length || months.length > 1 ? 56 * s : 0,
+        cw = (x1 - x0) / 7,
+        ch = Math.min((P.y1 - foot - y - hh - 8 * s) / rows, (cv.height > cv.width ? 320 : 210) * s);
+      c.fillStyle = T.main;
+      rr(c, x0, y, x1 - x0, hh, 16 * s);
+      c.fill();
+      c.font = font(bw(T.bf), 30 * s, T.bf);
+      c.fillStyle = T.head;
+      c.textAlign = 'center';
+      DAYS.forEach((nm, wd) => c.fillText(nm, x1 - (wd + 0.5) * cw, y + hh * 0.66));
+      y += hh + 8 * s;
+      for (let i = 0; i < n; i++) {
+        const d = addD(first, i),
+          iso = isoD(d),
+          it = byDay.get(iso),
+          study = days.includes(d.getDay()),
+          isOff = off.has(iso),
+          row = Math.floor((first.getDay() + i) / 7),
+          pad = 6 * s,
+          bx = x1 - (d.getDay() + 1) * cw + pad / 2,
+          by = y + row * ch + pad / 2,
+          w = cw - pad,
+          h = ch - pad;
+        c.fillStyle = it
+          ? fillOf(T, it.k)
+          : isOff
+            ? mix(T.paper, T.ink, 0.12)
+            : study
+              ? T.paper
+              : mix(T.paper, T.ink, 0.04);
+        rr(c, bx, by, w, h, 14 * s);
+        c.fill();
+        c.strokeStyle = it ? T.main : T.line;
+        c.lineWidth = (it ? 3 : 2) * s;
+        c.stroke();
+        c.font = font(bw(T.bf), 36 * s, T.bf);
+        c.fillStyle = it ? T.main : mix(T.ink, T.paper, 0.45);
+        c.textAlign = 'right';
+        c.fillText(Dg(cal === 'greg' ? d.getDate() : hijriOf(d).d), bx + w - 12 * s, by + 40 * s);
+        if (both) {
+          c.font = font('500', 24 * s, T.bf);
+          c.fillStyle = mix(T.ink, T.paper, 0.35);
+          c.textAlign = 'left';
+          c.fillText(Dg(cal === 'greg' ? hijriOf(d).d : d.getDate()), bx + 12 * s, by + 38 * s);
+        }
+        if (it) {
+          const lab = it.lab,
+            lf = fitFont(c, lab, { w: w * 0.86, wt: bw(T.bf) }, T.bf, 26 * s, 17 * s),
+            ly = by + 52 * s;
+          c.font = font(bw(T.bf), lf, T.bf);
+          const lw = Math.min(w * 0.92, c.measureText(lab).width + 26 * s),
+            pf = it.k === 'test' ? T.main : it.k ? T.pill : T.main;
+          c.fillStyle = pf;
+          rr(c, bx + w / 2 - lw / 2, ly, lw, lf * 1.6, lf * 0.8);
+          c.fill();
+          c.fillStyle = on(pf);
+          c.textAlign = 'center';
+          c.fillText(lab, bx + w / 2, ly + lf * 1.18);
+          const top = ly + lf * 1.6 + 8 * s,
+            r = fitLines(c, it.txt, w - 20 * s, by + h - 8 * s - top, T.bf, '600', 26 * s, 16 * s);
+          if (r.cut) warn.push('نص بعض الأيام اختُصر لضيق الخانة.');
+          c.font = font('600', r.sz, T.bf);
+          c.fillStyle = T.ink;
+          c.textAlign = 'center';
+          r.L.forEach((ln, j) => c.fillText(ln, bx + w / 2, top + r.sz * (1 + j * 1.32)));
+        } else if (isOff) {
+          c.font = font(bw(T.bf), 24 * s, T.bf);
+          c.fillStyle = mix(T.ink, T.paper, 0.4);
+          c.textAlign = 'center';
+          c.fillText('إجازة', bx + w / 2, by + h / 2 + 8 * s);
+        }
+      }
+      viewFoot(c, P, pages.length + 1, months.length);
+      pages.push(cv);
+    }
+    const first = IT[0],
+      land = W > H;
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc:
+        nPg(pages.length) +
+        ' بمقاس A4 ' +
+        (land ? 'بالعرض' : 'بالطول') +
+        '، لكل شهر صفحة: ' +
+        names.join('، ') +
+        (capped ? ' (أول ١٢ شهرًا فقط)' : '') +
+        '. في كل صفحة شبكة من ٧ أعمدة، من الأحد إلى السبت، وكل يوم دراسة فيه الدرس: عبارته ومداه، والمراجعة والاختبار بلون مختلف' +
+        (off.size ? '، وأيام الإجازة مظلّلة بكلمة «إجازة»' : '') +
+        '. الهوية: ' +
+        T.n +
+        '. أول يوم: ' +
+        dayDate(first.date, S) +
+        '، ' +
+        first.lab +
+        (first.txt ? ': ' + first.txt : '') +
+        '.'
+    };
+  }
+  /* ----- خريطة الرحلة ----- */
+  async function viewMap(plan) {
+    const IT = viewItems(plan);
+    if (!IT.some(x => !x.head)) return { error: 'لا صفوف في الخطة بعد.' };
+    await PlanCore.init();
+    const T0 = look(plan);
+    await fonts(T0);
+    const S = plan.sched || {},
+      Dg = n => PlanCore.D(n, plan.look),
+      [W, H] = sizeOf(plan),
+      land = W > H,
+      P = viewSheet(plan, W, H),
+      { T, s, x0, x1 } = P,
+      K = land ? 9 : 6,
+      m = 40 * s,
+      cw = (x1 - x0 - 2 * m) / K,
+      rh = (land ? 250 : 262) * s,
+      hh = 78 * s,
+      every = Math.max(0, +(plan.ms && plan.ms.every) || 0),
+      sard = plan.gen && plan.gen.type === 'sard';
+    /* السطور: عنوان فاصل، أو محطات حتى K، وتنتهي بنجمة الوصول */
+    const lines = [];
+    let cur = null;
+    const done = {
+      fin: true,
+      lab: sard ? 'موعد المجلس' : 'أتممتُ الخطة',
+      txt: S.end && sard ? dayDate(new Date(S.end + 'T12:00:00'), S) : ''
+    };
+    for (const it of [...IT, done]) {
+      if (it.head) {
+        lines.push({ head: it.head });
+        cur = null;
+        continue;
+      }
+      if (!cur || cur.st.length >= K) lines.push((cur = { st: [] }));
+      cur.st.push(it);
+    }
+    let li = 0;
+    lines.forEach(l => {
+      if (l.st) l.dir = li++ % 2 ? 1 : -1;
+    });
+    const warn = [],
+      pages = [],
+      groups = [];
+    let g = [],
+      used = 0;
+    const room = P.y1 - 56 * s - (P.y0 + 190 * s);
+    for (const l of lines) {
+      const h = l.head ? hh : rh;
+      if (g.length && used + h > room) {
+        groups.push(g);
+        g = [];
+        used = 0;
+      }
+      g.push(l);
+      used += h;
+    }
+    if (g.length) groups.push(g);
+    const R0 = Math.min(cw * 0.3, 52 * s);
+    for (let p = 0; p < groups.length; p++) {
+      const [cv, c] = P.page(),
+        y0 = viewHead(
+          c,
+          P,
+          p ? 'خريطة الرحلة (تابع)' : 'خريطة الرحلة',
+          p ? '' : (plan.title || '').trim() + (plan.label ? ' — ' + plan.label : '')
+        );
+      let y = Math.max(y0, P.y0 + 150 * s);
+      const sts = [];
+      for (const l of groups[p]) {
+        if (l.head) {
+          c.font = font(bw(T.bf), 38 * s, T.bf);
+          const tw2 = c.measureText(l.head).width + 70 * s;
+          c.fillStyle = mix(T.paper, T.acc, 0.3);
+          rr(c, (x0 + x1) / 2 - tw2 / 2, y + 8 * s, tw2, hh - 16 * s, 24 * s);
+          c.fill();
+          c.fillStyle = T.main;
+          c.textAlign = 'center';
+          c.fillText(l.head, (x0 + x1) / 2, y + hh / 2 + 13 * s);
+          y += hh;
+          continue;
+        }
+        l.st.forEach((it, j) => {
+          const x = l.dir < 0 ? x1 - m - (j + 0.5) * cw : x0 + m + (j + 0.5) * cw,
+            yc = y + R0 * 1.5 + 6 * s;
+          sts.push({ it, x, yc, ln: l });
+        });
+        y += rh;
+      }
+      /* الطريق */
+      c.save();
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.strokeStyle = mix(T.paper, T.main, 0.18);
+      c.lineWidth = 22 * s;
+      /* الطريق: يمشي بين محطات السطر، وينعطف عند حافة الصفحة إلى السطر الذي بعده */
+      const path = [];
+      sts.forEach((q, i) => {
+        const pv = sts[i - 1];
+        if (pv && pv.ln !== q.ln) {
+          const xe = pv.ln.dir < 0 ? x0 + m / 2 : x1 - m / 2;
+          path.push([xe, pv.yc], [xe, q.yc]);
+        }
+        path.push([q.x, q.yc]);
+      });
+      c.beginPath();
+      path.forEach(([x, yy], i) => (i ? c.lineTo(x, yy) : c.moveTo(x, yy)));
+      c.stroke();
+      c.strokeStyle = T.paper;
+      c.lineWidth = 4 * s;
+      c.setLineDash([14 * s, 16 * s]);
+      c.stroke();
+      c.restore();
+      /* المحطات */
+      for (const { it, x, yc } of sts) {
+        c.lineWidth = 6 * s;
+        c.fillStyle = mix(T.paper, '#ffffff', 0.7);
+        if (it.fin) {
+          c.strokeStyle = T.main;
+          c.fillStyle = T.acc;
+          starP(c, x, yc, R0 * 1.45, R0 * 0.62, 5);
+          c.fill();
+          c.stroke();
+        } else if (it.k === 'full') {
+          c.strokeStyle = T.main;
+          c.fillStyle = mix(T.paper, T.acc, 0.35);
+          starP(c, x, yc, R0 * 1.25, R0 * 0.56, 5);
+          c.fill();
+          c.stroke();
+        } else if (it.k === 'test') {
+          c.strokeStyle = T.main;
+          oct(c, x, yc, R0 * 1.12);
+          c.fill();
+          c.stroke();
+        } else if (it.k === 'rev') {
+          c.strokeStyle = T.acc;
+          rr(c, x - R0 * 0.9, yc - R0 * 0.9, R0 * 1.8, R0 * 1.8, R0 * 0.35);
+          c.fill();
+          c.stroke();
+        } else {
+          c.strokeStyle = T.main;
+          c.beginPath();
+          c.arc(x, yc, R0, 0, 7);
+          c.fill();
+          c.stroke();
+          c.font = font(bw(T.bf), R0 * 0.95, T.bf);
+          c.fillStyle = T.main;
+          c.textAlign = 'center';
+          c.fillText(Dg(it.n), x, yc + R0 * 0.33);
+          if (every && it.n % every === 0) {
+            c.fillStyle = T.acc;
+            c.strokeStyle = T.main;
+            c.lineWidth = 3 * s;
+            starP(c, x + R0 * 0.78, yc - R0 * 0.78, R0 * 0.42, R0 * 0.2, 5);
+            c.fill();
+            c.stroke();
+          }
+        }
+        /* ما تحت المحطة */
+        const top = yc + R0 * 1.35 + 8 * s,
+          lab = it.k || it.fin ? it.lab : '',
+          cap = (lab ? lab + (it.txt ? '، ' : '') : '') + (it.txt || ''),
+          r = fitLines(c, cap, cw - 14 * s, rh - (top - (yc - R0 * 1.5 - 6 * s)) - 24 * s, T.bf, '600', 22 * s, 15 * s);
+        if (r.cut) warn.push('نص بعض المحطات اختُصر لضيق الخانة.');
+        c.font = font('600', r.sz, T.bf);
+        c.fillStyle = T.ink;
+        c.textAlign = 'center';
+        r.L.forEach((ln, j) => c.fillText(ln, x, top + r.sz * (1 + j * 1.3)));
+        if (it.date && !it.fin) {
+          c.font = font('500', 20 * s, T.bf);
+          c.fillStyle = mix(T.ink, T.paper, 0.4);
+          c.fillText(dateTxt(it.date, S), x, top + r.sz * (1 + r.L.length * 1.3) + 4 * s);
+        }
+      }
+      viewFoot(c, P, p + 1, groups.length);
+      pages.push(cv);
+    }
+    const nSt = IT.filter(x => !x.head && !x.k).length,
+      kinds = IT.filter(x => x.k).length;
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc:
+        nPg(pages.length) +
+        ' بمقاس A4 ' +
+        (land ? 'بالعرض' : 'بالطول') +
+        '، فيها طريق متعرّج بين المحطات، ' +
+        Dg(K) +
+        ' في كل سطر. لكل درس دائرة بيضاء بداخلها رقمه، ليلوّنها الطالب بعد إتمامه، وتحتها مداه' +
+        (kinds ? '، والمراجعة مربع والاختبار شكل ثماني والقراءة الكاملة نجمة كبيرة' : '') +
+        (every ? '، وعند كل ' + Dg(every) + ' دروس نجمة صغيرة' : '') +
+        '. وتنتهي الرحلة بنجمة «' +
+        done.lab +
+        '». عدد الدروس ' +
+        Dg(nSt) +
+        '. الهوية: ' +
+        T.n +
+        '.'
+    };
+  }
+  /* ----- بطاقة الأسبوع ----- */
+  async function viewWeek(plan, o = {}) {
+    const WK = viewWeeks(plan);
+    if (!WK.length) return { error: 'حدّد تاريخ أول درس في «التواريخ وأيام الدراسة» ليُعرف يوم كل درس.' };
+    const w = WK[Math.max(0, Math.min(WK.length - 1, +o.week || 0))];
+    await PlanCore.init();
+    const T0 = look(plan);
+    await fonts(T0);
+    const S = plan.sched || {},
+      Dg = n => PlanCore.D(n, plan.look),
+      P = viewSheet(plan, 1654, 2339),
+      { T, s, x0, x1 } = P,
+      [cv, c] = P.page(),
+      nm = studentOf(plan),
+      warn = [];
+    let y = viewHead(
+      c,
+      P,
+      'خطة الأسبوع',
+      (nm ? nm + ' — ' : '') + 'من ' + dayDate(w.from, S) + ' إلى ' + dayDate(w.to, S)
+    );
+    const sign = 190 * s,
+      n = w.items.length,
+      rh = Math.min((P.y1 - 60 * s - sign - y) / n, 300 * s),
+      gap = 12 * s;
+    w.items.forEach((it, i) => {
+      const by = y + i * rh + gap / 2,
+        h = rh - gap,
+        dw = 250 * s,
+        k = it.k;
+      c.fillStyle = fillOf(T, k);
+      rr(c, x0, by, x1 - x0, h, 22 * s);
+      c.fill();
+      c.strokeStyle = T.main;
+      c.lineWidth = 3 * s;
+      c.stroke();
+      /* اليوم على اليمين */
+      c.fillStyle = T.main;
+      rr(c, x1 - dw, by, dw, h, 22 * s);
+      c.fill();
+      const dn = DAYS[it.date.getDay()],
+        df = fitFont(c, dn, { w: dw - 30 * s, wt: bw(T.bf) }, T.bf, 50 * s, 26 * s);
+      c.font = font(bw(T.bf), df, T.bf);
+      c.fillStyle = T.head;
+      c.textAlign = 'center';
+      c.fillText(dn, x1 - dw / 2, by + h / 2 - 4 * s);
+      c.font = font('500', 28 * s, T.bf);
+      c.fillText(dateTxt(it.date, S), x1 - dw / 2, by + h / 2 + 38 * s);
+      /* الدرس */
+      const tx1 = x1 - dw - 24 * s,
+        tx0 = x0 + 190 * s,
+        lf = fitFont(c, it.lab, { w: tx1 - tx0, wt: bw(T.bf) }, T.bf, 44 * s, 24 * s);
+      c.font = font(bw(T.bf), lf, T.bf);
+      c.fillStyle = T.main;
+      c.textAlign = 'right';
+      c.fillText(it.lab, tx1, by + 14 * s + lf);
+      const r = fitLines(
+        c,
+        it.txt + (it.amt && !k ? ' (' + it.amt + ')' : ''),
+        tx1 - tx0,
+        h - lf * 1.4 - 36 * s,
+        T.bf,
+        '600',
+        40 * s,
+        22 * s
+      );
+      if (r.cut) warn.push('نص بعض الأيام اختُصر لضيق البطاقة.');
+      c.font = font('600', r.sz, T.bf);
+      c.fillStyle = T.ink;
+      r.L.forEach((ln, j) => c.fillText(ln, tx1, by + 14 * s + lf * 1.5 + r.sz * (1 + j * 1.3)));
+      /* مربع «تمّ» على اليسار */
+      const q = Math.min(96 * s, h - 90 * s),
+        qx = x0 + 70 * s;
+      c.fillStyle = mix(T.paper, '#ffffff', 0.8);
+      rr(c, qx, by + h / 2 - q / 2 - 22 * s, q, q, 16 * s);
+      c.fill();
+      c.strokeStyle = T.main;
+      c.lineWidth = 4 * s;
+      c.stroke();
+      c.font = font(bw(T.bf), 26 * s, T.bf);
+      c.fillStyle = T.main;
+      c.textAlign = 'center';
+      c.fillText('تمّ', qx + q / 2, by + h / 2 + q / 2 + 24 * s);
+    });
+    /* التوقيع والملاحظات */
+    const ly = P.y1 - 110 * s - sign * 0.3;
+    c.font = font(bw(T.bf), 32 * s, T.bf);
+    c.fillStyle = T.main;
+    c.textAlign = 'right';
+    c.fillText('توقيع ولي الأمر:', x1, ly);
+    c.fillText('ملاحظات المعلّم:', x1, ly + 62 * s);
+    c.strokeStyle = mix(T.ink, T.paper, 0.45);
+    c.lineWidth = 2 * s;
+    c.setLineDash([3 * s, 9 * s]);
+    c.lineCap = 'round';
+    for (const [yy, lw] of [
+      [ly, 420 * s],
+      [ly + 62 * s, 900 * s]
+    ]) {
+      c.beginPath();
+      c.moveTo(x1 - 300 * s, yy + 4 * s);
+      c.lineTo(x1 - 300 * s - lw, yy + 4 * s);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    viewFoot(c, P, 1, 1);
+    return {
+      pages: [cv],
+      warn: [...new Set(warn)],
+      week: { i: WK.indexOf(w), n: WK.length },
+      desc:
+        'بطاقة الأسبوع ' +
+        Dg(WK.indexOf(w) + 1) +
+        ' من ' +
+        Dg(WK.length) +
+        '، صفحة A4 بالطول' +
+        (nm ? '، باسم الطالب ' + nm : '') +
+        '، من ' +
+        dayDate(w.from, S) +
+        ' إلى ' +
+        dayDate(w.to, S) +
+        '. فيها ' +
+        nDy(n) +
+        ': ' +
+        w.items.map(it => DAYS[it.date.getDay()] + ': ' + it.lab + (it.txt ? '، ' + it.txt : '')).join('؛ ') +
+        '. لكل يوم مربع «تمّ» يُعلَّم بعد إتمامه، وفي أسفل البطاقة سطران: توقيع ولي الأمر وملاحظات المعلّم. الهوية: ' +
+        T.n +
+        '.'
+    };
+  }
+  /** التصميم من الخطة: kind: cal | map | week. يعيد {pages، desc، warn} أو {error} */
+  async function renderView(plan, kind, o = {}) {
+    return kind === 'map' ? viewMap(plan) : kind === 'week' ? viewWeek(plan, o) : viewCal(plan);
+  }
   return {
     LOOKS,
     KEYS,
@@ -1910,6 +2596,8 @@ const PlanDraw = (() => {
     fonts,
     tw,
     bw,
-    on
+    on,
+    /* تصاميم من الخطة: التقويم وخريطة الرحلة وبطاقة الأسبوع */
+    views: { items: viewItems, weeks: viewWeeks, weekText, render: renderView }
   };
 })();

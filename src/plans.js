@@ -1565,6 +1565,204 @@
     const ok = await copyText(t);
     announce(ok ? 'المشاركة غير متاحة هنا، فنسختُ النص لتلصقه حيث تشاء.' : 'تعذّرت المشاركة والنسخ.');
   };
+  /* ---------- تصاميم من الخطة: تقويم الشهر، وخريطة الرحلة، وبطاقة الأسبوع ---------- */
+  const VMK = 'muin-week-msg',
+    VM0 = {
+      open: 'السلام عليكم ورحمة الله وبركاته',
+      close: 'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'
+    },
+    VKN = { cal: 'تقويم الشهر', map: 'خريطة الرحلة', week: 'بطاقة الأسبوع' },
+    VKH = {
+      cal: 'صفحة لكل شهر، وفي كل يوم دراسة درسه، وأيام الإجازة مظلّلة. والشهر هجري أو ميلادي أو بهما، بحسب اختيارك في «التواريخ وأيام الدراسة».',
+      map: 'طريق متعرّج لكل درس فيه محطة برقمه ومداه، وللمراجعة والاختبار أشكال أخرى. يلوّن الطالب المحطة بعد إتمامها.',
+      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها.'
+    };
+  let vk = { week: 0, res: null, n: 0, t: null };
+  const vkKind = () => (document.querySelector('input[name="pvk"]:checked') || {}).value || 'cal';
+  const vkMsgGet = () => Object.assign({}, VM0, jget(VMK) || {});
+  const vkWeekList = () => (plan && plan.sched && plan.sched.start ? PlanDraw.views.weeks(plan) : []);
+  const vkDay = d => WD[d.getDay()] + ' ' + PlanDraw.dateTxt(d, plan.sched);
+  /** الأسبوع الذي فيه اليوم، وإلا الأول */
+  function vkWeekNow(ws) {
+    const t = isoOf(new Date());
+    const i = ws.findIndex(w => w.key <= t && t <= addDays(w.key, 6));
+    return i < 0 ? 0 : i;
+  }
+  function vkWeekFill() {
+    const ws = vkWeekList(),
+      sel = $('vkWeek');
+    sel.textContent = '';
+    ws.forEach((w, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent =
+        'الأسبوع ' + A(i + 1) + ': من ' + vkDay(w.from) + ' إلى ' + vkDay(w.to) + '، ' + nLess(w.items.length);
+      sel.append(o);
+    });
+    vk.week = Math.max(0, Math.min(ws.length - 1, vk.week));
+    sel.value = String(vk.week);
+    sel.disabled = !ws.length;
+  }
+  function vkMsgFill() {
+    const ws = vkWeekList(),
+      w = ws[vk.week];
+    $('vkMsg').value = w
+      ? PlanDraw.views.weekText(plan, w, { open: $('vkOpen').value.trim(), close: $('vkClose').value.trim() })
+      : '';
+  }
+  function vkDraw(say) {
+    clearTimeout(vk.t);
+    delete document.body.dataset.viewReady;
+    vk.t = setTimeout(async () => {
+      if (!plan) return;
+      const my = ++vk.n,
+        kind = vkKind();
+      await PlanCore.init();
+      const r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (my !== vk.n) return;
+      vk.res = r;
+      vk.kind = kind;
+      const cv = $('vkCv'),
+        out = $('vkOut'),
+        btns = ['vkDesc', 'vkPdf', 'vkPng'];
+      $('vkName').textContent = VKN[kind] + ' — ' + (plan.name || autoName(plan));
+      $('vkDescOut').hidden = true;
+      if (r.error) {
+        cv.hidden = true;
+        out.textContent = r.error;
+        btns.forEach(b => ($(b).disabled = true));
+        document.body.dataset.viewReady = 'err';
+        if (say) announce(r.error);
+        return;
+      }
+      btns.forEach(b => ($(b).disabled = false));
+      cv.hidden = false;
+      const pg = r.pages[0];
+      cv.width = Math.round(pg.width / 2);
+      cv.height = Math.round(pg.height / 2);
+      cv.getContext('2d').drawImage(pg, 0, 0, cv.width, cv.height);
+      const n = r.pages.length,
+        t =
+          (n > 1 ? nPages(n) + '، تُعرض الأولى هنا.' : 'صفحة واحدة.') +
+          (r.warn.length ? ' تنبيهات: ' + r.warn.join(' ') : ' لا تنبيهات.');
+      out.textContent = t;
+      cv.setAttribute('aria-label', 'معاينة ' + VKN[kind] + ': ' + t + ' اضغط «صف التصميم وافحصه» لتسمع وصفه.');
+      document.body.dataset.viewReady = '1';
+      if (say) announce(say + ' ' + t);
+    }, 120);
+  }
+  async function vkUI() {
+    if (!current()) {
+      App.go('p-new', { replace: true });
+      return;
+    }
+    await PlanCore.init();
+    const m = vkMsgGet();
+    $('vkOpen').value = m.open;
+    $('vkClose').value = m.close;
+    vk.week = vkWeekNow(vkWeekList());
+    vkShow();
+  }
+  function vkShow(say) {
+    const kind = vkKind(),
+      week = kind === 'week';
+    $('vkHint').textContent = VKH[kind];
+    $('vkWeekBox').hidden = !week;
+    if (week) {
+      vkWeekFill();
+      vkMsgFill();
+    }
+    vkDraw(say);
+  }
+  App.on('p-views', vkUI);
+  document.querySelectorAll('input[name="pvk"]').forEach(r => {
+    r.onchange = () => vkShow(VKN[vkKind()] + '. ' + VKH[vkKind()]);
+  });
+  $('vkWeek').onchange = () => {
+    vk.week = +$('vkWeek').value || 0;
+    vkMsgFill();
+    vkDraw('تغيّر الأسبوع، وتجدّدت الرسالة.');
+  };
+  const vkMsgSave = () => {
+    LS.set(
+      VMK,
+      JSON.stringify({ open: $('vkOpen').value.trim(), close: $('vkClose').value.trim() }),
+      'رسالة ولي الأمر'
+    );
+    vkMsgFill();
+  };
+  $('vkOpen').oninput = vkMsgSave;
+  $('vkClose').oninput = vkMsgSave;
+  $('vkDesc').onclick = () => {
+    const r = vk.res;
+    if (!r || r.error) return;
+    const t = r.desc + ' ' + (r.warn.length ? 'تنبيهات: ' + r.warn.join(' ') : 'الفحص سليم: كل النصوص تتسع لخاناتها.');
+    $('vkDescOut').textContent = t;
+    $('vkDescOut').hidden = false;
+    announce(t);
+  };
+  const vkFile = kind => fname(plan.name) + ' - ' + (kind === 'week' ? VKN.week + ' ' + A(vk.week + 1) : VKN[kind]);
+  $('vkPdf').onclick = e =>
+    guard(e.currentTarget, async () => {
+      announce('جارٍ تجهيز ملف PDF…');
+      await PlanCore.init();
+      const kind = vkKind(),
+        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (r.error) return announce(r.error);
+      const name = vkFile(kind) + '.pdf',
+        res = await Files.save(name, await pdfOf(r.pages));
+      announce(
+        Files.say(res, name) +
+          (res === 'saved' || res === 'downloaded'
+            ? ' فيه ' + nPages(r.pages.length) + '.' + (r.warn.length ? ' تنبيهات: ' + r.warn.join(' ') : '')
+            : '')
+      );
+    });
+  $('vkPng').onclick = e =>
+    guard(e.currentTarget, async () => {
+      announce('جارٍ تجهيز الصورة…');
+      await PlanCore.init();
+      const kind = vkKind(),
+        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (r.error) return announce(r.error);
+      const base = vkFile(kind);
+      let blob, name;
+      if (r.pages.length === 1) {
+        blob = await new Promise(ok => r.pages[0].toBlob(ok, 'image/png'));
+        name = base + '.png';
+      } else {
+        const z = (await Libs.load('jszip'), new JSZip());
+        for (let i = 0; i < r.pages.length; i++)
+          z.file(base + ' - ' + (i + 1) + '.png', await new Promise(ok => r.pages[i].toBlob(ok, 'image/png')));
+        blob = await z.generateAsync({ type: 'blob' });
+        name = base + '.zip';
+      }
+      announce(
+        Files.say(await Files.save(name, blob), name) +
+          (r.pages.length > 1 ? ' التصميم ' + nPages(r.pages.length) + '، فجُمعت الصور في ملف مضغوط.' : '')
+      );
+    });
+  $('vkCopy').onclick = async () => {
+    const t = $('vkMsg').value.trim();
+    if (!t) return announce('لا رسالة لتنسخها بعد. حدّد تاريخ أول درس في «التواريخ وأيام الدراسة».');
+    announce((await copyText(t)) ? 'نُسخت الرسالة. الصقها في الواتساب.' : 'تعذّر النسخ. انسخ الرسالة من خانتها.');
+  };
+  $('vkShare').onclick = async () => {
+    const t = $('vkMsg').value.trim();
+    if (!t) return announce('لا رسالة لتشاركها بعد. حدّد تاريخ أول درس في «التواريخ وأيام الدراسة».');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'خطة الأسبوع', text: t });
+        announce('شاركت الرسالة.');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return announce('أُلغيت المشاركة.');
+      }
+    }
+    announce(
+      (await copyText(t)) ? 'المشاركة غير متاحة هنا، فنسختُ الرسالة لتلصقها حيث تشاء.' : 'تعذّرت المشاركة والنسخ.'
+    );
+  };
   /* خطط كثيرة دفعة واحدة */
   function bunits(t) {
     const x = QNAT(String(t || ''))

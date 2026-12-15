@@ -702,6 +702,70 @@ await T('2.29 من خطة السرد إلى بطاقة موعد السرد: ال
  await go(p,'p-hub');await p.evaluate(()=>{const P=Plans.plan;delete P.studs;P.info=[{k:'اسم الطالب',v:'يوسف'}];Plans.save()});await go(p,'p-hub');await hush(p);await p.click('#p-hubCard');m=await said(p,/^بُنيت بطاقة موعد السرد/);ok(/ولكل من الطالب «يوسف» بطاقته\./.test(m),m);
  noErr(p);await close(p)});
 
+const SCHED={start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',offL:[{f:'2026-12-31',t:'2027-01-02'}],off:['2026-12-31','2027-01-01','2027-01-02']};
+const vready=(p,v)=>p.waitForFunction(v=>document.body.dataset.viewReady===v,v||'1',{timeout:60000});
+const pickView=async(p,k)=>{await p.check('input[name=pvk][value='+k+']');await vready(p)};
+await T('2.30 تصاميم من الخطة: الشاشة من قائمة الخطة، وبلا تاريخ لا تقويم ولا أسبوع (والرسالة تقول ما يلزم) وتبقى الخريطة، وكل تصميم يُعاين ويوصف بلا تنبيهات',async()=>{const p=await page();
+ await mk(p,GS('المستوى ٨',20));await go(p,'p-hub');await p.click('[data-go=p-views]');await p.waitForTimeout(200);eq(await cur(p),'p-views');
+ await p.waitForFunction(()=>document.body.dataset.viewReady);ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')),'رسالة التاريخ');ok(await p.isDisabled('#p-vkPdf')&&await p.isDisabled('#p-vkDesc'),'الأزرار معطّلة');ok(!(await p.isVisible('#p-vkCv')),'لا معاينة');
+ await p.check('input[name=pvk][value=week]');await vready(p,'err');ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')));ok(await p.isVisible('#p-vkWeekBox'));ok(!(await p.inputValue('#p-vkMsg')),'لا رسالة بلا تواريخ');
+ await hush(p);await p.click('#p-vkCopy');await said(p,/^لا رسالة لتنسخها بعد/);await hush(p);await p.click('#p-vkShare');await said(p,/^لا رسالة لتشاركها بعد/);
+ await pickView(p,'map');ok(await p.isVisible('#p-vkCv'),'الخريطة بلا تواريخ');ok(!(await p.isDisabled('#p-vkPdf')));ok(!(await p.isVisible('#p-vkWeekBox')),'صندوق الأسبوع للأسبوع وحده');
+ await p.evaluate(s=>{Plans.plan.sched=s;Plans.save()},SCHED);await go(p,'p-hub');await go(p,'p-views');
+ const W={cal:{n:'تقويم الشهر',re:/^صفحتان بمقاس A4 بالطول، لكل شهر صفحة: رجب ١٤٤٨، شعبان ١٤٤٨\..*وأيام الإجازة مظلّلة بكلمة «إجازة»/},map:{n:'خريطة الرحلة',re:/^صفحة واحدة بمقاس A4 بالطول، فيها طريق متعرّج.*عدد الدروس ٢٠\./},week:{n:'بطاقة الأسبوع',re:/^بطاقة الأسبوع [٠-٩]+ من ٥، صفحة A4 بالطول، من .*لكل يوم مربع «تمّ»/}};
+ for(const k of['cal','map','week','cal']){await hush(p);await p.check('input[name=pvk][value='+k+']');const m=await said(p,new RegExp('^'+W[k].n));await vready(p);
+  ok((await p.textContent('#p-vkName')).startsWith(W[k].n),await p.textContent('#p-vkName'));ok((await p.textContent('#p-vkHint')).length>40);eq(await p.isVisible('#p-vkWeekBox'),k==='week',k);
+  ok(/لا تنبيهات\.$/.test(await p.textContent('#p-vkOut')),k+': '+await p.textContent('#p-vkOut'));ok(await p.evaluate(()=>document.getElementById('p-vkCv').toDataURL().length>30000),k+': المعاينة فارغة');ok(!(await p.isDisabled('#p-vkPdf')));
+  await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');ok(W[k].re.test(d),k+': '+d);ok(/الفحص سليم/.test(d));ok(await p.isVisible('#p-vkDescOut'));}
+ noErr(p);await close(p)});
+await T('2.31 بطاقة الأسبوع: الأسبوع الافتراضي هو الذي فيه اليوم، والرسالة بما في الأسبوع وتتجدد، وتُحفظ بدايتها ونهايتها، والنسخ والمشاركة',async()=>{const p=await page();
+ await mk(p,GS('المستوى ٨',20));
+ await p.evaluate(()=>{const t=new Date();t.setDate(t.getDate()-t.getDay()-14);const iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const P=Plans.plan;P.sched={start:iso,days:[0,1,2,3,4],cal:'greg',offL:[],off:[]};P.info=[{k:'الطالب',v:'أحمد سالم'}];Plans.save()});
+ await go(p,'p-views');await pickView(p,'week');eq(await p.inputValue('#p-vkWeek'),'2','الأسبوع الافتراضي هو الذي فيه اليوم');
+ const opts=await p.$$eval('#p-vkWeek option',o=>o.map(x=>x.textContent));eq(opts.length,4);ok(/^الأسبوع ١: من الأحد .* إلى الخميس .*، ٥ دروس$/.test(opts[0]),opts[0]);
+ let m=await p.inputValue('#p-vkMsg'),L=m.split('\n');eq(L[0],'السلام عليكم ورحمة الله وبركاته');eq(L[1],'ولي أمر الطالب أحمد سالم');ok(/^خطة الأسبوع، من الأحد .* إلى الخميس .*:$/.test(L[2]),L[2]);eq(L.filter(x=>x.startsWith('• ')).length,5);ok(/^• الأحد .*: الدرس ١١، من /.test(L[3]),L[3]);eq(L[L.length-1],'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.');
+ await hush(p);await p.selectOption('#p-vkWeek','0');await said(p,/^تغيّر الأسبوع، وتجدّدت الرسالة/);await vready(p);const m0=await p.inputValue('#p-vkMsg');ok(m0!==m&&/^• الأحد .*: الدرس ١، من /.test(m0.split('\n')[3]),m0);
+ await p.fill('#p-vkOpen','بسم الله الرحمن الرحيم');await p.fill('#p-vkClose','وفقكم الله');m=await p.inputValue('#p-vkMsg');ok(m.startsWith('بسم الله الرحمن الرحيم\nولي أمر الطالب أحمد سالم\n')&&m.endsWith('\nوفقكم الله'),m);
+ eq(await p.evaluate(()=>JSON.parse(Store.get('muin-week-msg'))),{open:'بسم الله الرحمن الرحيم',close:'وفقكم الله'});
+ await go(p,'p-hub');await go(p,'p-views');eq(await p.inputValue('#p-vkOpen'),'بسم الله الرحمن الرحيم');eq(await p.inputValue('#p-vkClose'),'وفقكم الله','الحفظ');eq(await p.inputValue('#p-vkWeek'),'2');
+ await p.fill('#p-vkOpen','');m=await p.inputValue('#p-vkMsg');ok(m.startsWith('ولي أمر الطالب أحمد سالم\n'),'يُحذف السطر الفارغ');
+ await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t}},configurable:true});Object.defineProperty(navigator,'share',{value:async o=>{window.__share=o},configurable:true})});
+ await hush(p);await p.click('#p-vkCopy');await said(p,/^نُسخت الرسالة/);eq(await p.evaluate(()=>window.__clip),m);
+ await hush(p);await p.click('#p-vkShare');await said(p,/^شاركت الرسالة/);eq(await p.evaluate(()=>window.__share),{title:'خطة الأسبوع',text:m});
+ await p.evaluate(()=>{const P=Plans.plan;P.info=[{k:'اسم الطالب',v:''}];Plans.save()});await go(p,'p-hub');await go(p,'p-views');m=await p.inputValue('#p-vkMsg');ok(!/ولي أمر الطالب/.test(m),'لا اسم فلا سطر الطالب: '+m);
+ noErr(p);await close(p)});
+await T('2.32 تنزيل التصاميم: PDF وصورة لكل تصميم بمقاس A4 وبالاتجاه المختار، وأسماء الملفات تدل على التصميم',async()=>{const p=await page();
+ await mk(p,GS('المستوى ٨',20));await p.evaluate(s=>{const P=Plans.plan;P.sched=s;P.info=[{k:'الطالب',v:'أحمد سالم'}];Plans.save()},SCHED);await go(p,'p-views');await vready(p);
+ let r=await download(p,'#p-vkPdf');ok(/ - تقويم الشهر\.pdf$/.test(r.name),r.name);eq(await pdfPages(r.f),[[595,842],[595,842]],'تقويم شهرين');
+ r=await download(p,'#p-vkPng');ok(/ - تقويم الشهر\.zip$/.test(r.name),r.name);let z=await JSZip.loadAsync(fs.readFileSync(r.f));eq(Object.keys(z.files).length,2);for(const n of Object.keys(z.files))eq(pngWH(await z.files[n].async('nodebuffer')),[1654,2339],n);
+ await pickView(p,'map');r=await download(p,'#p-vkPdf');ok(/ - خريطة الرحلة\.pdf$/.test(r.name),r.name);eq(await pdfPages(r.f),[[595,842]]);r=await download(p,'#p-vkPng');ok(/ - خريطة الرحلة\.png$/.test(r.name),r.name);eq(pngWH(fs.readFileSync(r.f)),[1654,2339]);
+ await pickView(p,'week');await p.selectOption('#p-vkWeek','1');await vready(p);r=await download(p,'#p-vkPdf');ok(/ - بطاقة الأسبوع ٢\.pdf$/.test(r.name),r.name);eq(await pdfPages(r.f),[[595,842]]);r=await download(p,'#p-vkPng');ok(/ - بطاقة الأسبوع ٢\.png$/.test(r.name),r.name);eq(pngWH(fs.readFileSync(r.f)),[1654,2339]);
+ await p.evaluate(()=>{Plans.plan.look.orient='landscape';Plans.save()});await go(p,'p-hub');await go(p,'p-views');await pickView(p,'cal');r=await download(p,'#p-vkPdf');eq(await pdfPages(r.f),[[842,595],[842,595]],'التقويم بالعرض');
+ await pickView(p,'map');r=await download(p,'#p-vkPdf');eq(await pdfPages(r.f),[[842,595]],'الخريطة بالعرض');await pickView(p,'week');r=await download(p,'#p-vkPdf');eq(await pdfPages(r.f),[[595,842]],'بطاقة الأسبوع تبقى بالطول');
+ noErr(p);await close(p)});
+await T('2.33 محرك التصاميم: التقويم بالميلادي والهجري، وحدّ الأشهر، وتقسيم الخريطة على صفحات، والنص الطويل يُنبَّه إليه، والجدول الحر، وصفوف السرد',async()=>{const p=await page();
+ const r=await p.evaluate(async S=>{await PlanCore.init();await Plans.create({type:'split',portion:'المستوى ٨',n:20,extra:'end',snap:false,rev:false,ms:'auto'});const base=JSON.parse(JSON.stringify(Plans.plan)),V=PlanDraw.views,o={};
+  const mk2=(f)=>{const x=JSON.parse(JSON.stringify(base));x.sched=Object.assign({},S);f(x);return x};
+  const g=await V.render(mk2(x=>x.sched.cal='greg'),'cal');o.greg=[g.pages.length,g.desc.match(/لكل شهر صفحة: ([^.]*)\./)[1],g.warn];
+  const h=await V.render(mk2(x=>x.sched.cal='hijri'),'cal');o.hijri=[h.pages.length,h.desc.match(/لكل شهر صفحة: ([^.]*)\./)[1]];
+  const b=await V.render(mk2(x=>x.sched.cal='both'),'cal');o.both=[b.pages.length,b.desc.match(/لكل شهر صفحة: ([^.]*)\./)[1],b.warn];
+  const wk=mk2(x=>{x.sched.days=[0];x.sched.cal='greg';x.sched.offL=[];x.sched.off=[];x.rows=Array.from({length:60},(_,i)=>({a:100*i,b:100*i+50}))});const c=await V.render(wk,'cal');o.cap=[c.pages.length,/أول ١٢ شهرًا فقط/.test(c.desc)];
+  const big=mk2(x=>{x.rows=Array.from({length:120},(_,i)=>({a:50*i,b:50*i+20}))});const m=await V.render(big,'map');o.map=[m.pages.length,m.desc.split(' بمقاس')[0]];o.mapW=m.warn;
+  const mn=await V.render(mk2(x=>{delete x.sched.start}),'map');o.mapNoDate=[mn.error||'',mn.pages.length];const cn=await V.render(mk2(x=>{delete x.sched.start}),'cal'),wn=await V.render(mk2(x=>{delete x.sched.start}),'week');o.noDate=[cn.error,wn.error];
+  const long=mk2(x=>{x.rows=Array.from({length:6},(_,i)=>({c:{a:'نص طويل جدًا في هذا الصف '.repeat(40)}}))});const lc=await V.render(long,'cal'),lw=await V.render(long,'week'),lm=await V.render(long,'map');o.long=[lc.warn,lw.warn,lm.warn];
+  const free=mk2(x=>{x.rows=[{c:{a:'سورة الملك'}},{c:{b:'سورة القلم'}},{c:{}}]});const it=V.items(free);o.free=it.map(z=>[z.k,z.n,z.txt,z.lab]);
+  const x0=mk2(x=>{x.info=[{k:'الطالب',v:' يوسف '}]});o.msg=V.weekText(x0,V.weeks(x0)[1],{open:'أ',close:'ب'}).split('\n').slice(0,3);o.msgNo=V.weekText(base,V.weeks(mk2(()=>{}))[0],{}).split('\n')[0];
+  Plans.plan.sched=Object.assign({},S,{cal:'both',inCal:'greg'});const gs={type:'sard',portion:'المستوى ٨',passes:3,taper:20,final:true,where:'smart',step:1,W:0.75,sur:true,rub:true,fall:'page',base:0,rev:false,ms:'auto',n:10,u:'auto',halves:'less',segs:'',list:''};
+  Plans.plan.sched.end='2027-01-22';const gx=Plans.generate(gs);if(gx.error)return{error:gx.error};Plans.applyGen(Plans.plan,gs,gx,'replace');const sp=JSON.parse(JSON.stringify(Plans.plan)),si=V.items(sp);
+  const ds=si.filter(z=>!z.head).map(z=>z.date&&z.date.getTime()),off=new Set(S.off);o.sard={heads:si.filter(z=>z.head).map(z=>z.head),kinds:si.filter(z=>z.k).map(z=>z.k),n:si.filter(z=>!z.head&&!z.k).map(z=>z.n).slice(-2),inc:ds.every((d,i)=>i===0||d>ds[i-1]),off:si.filter(z=>z.date).some(z=>off.has(z.date.getFullYear()+'-'+String(z.date.getMonth()+1).padStart(2,'0')+'-'+String(z.date.getDate()).padStart(2,'0')))};
+  const sm=await V.render(sp,'map');o.sardMap=[sm.pages.length,/«موعد المجلس»/.test(sm.desc),sm.warn];const sc=await V.render(sp,'cal');o.sardCal=[sc.pages.length,sc.warn];return o},SCHED);
+ ok(!r.error,r.error);eq(r.greg,[2,'ديسمبر ٢٠٢٦، يناير ٢٠٢٧',[]]);eq(r.hijri,[2,'رجب ١٤٤٨، شعبان ١٤٤٨']);eq(r.both,[2,'رجب ١٤٤٨، شعبان ١٤٤٨',[]]);eq(r.cap,[12,true],'حدّ الأشهر');
+ ok(r.map[0]>=2&&r.map[1]===(r.map[0]===2?'صفحتان':P.D(r.map[0])+' صفحات'),'خريطة ١٢٠ درسًا على صفحات: '+JSON.stringify(r.map));eq(r.mapW,[]);eq(r.mapNoDate,['',1],'الخريطة بلا تواريخ');eq(r.noDate.map(x=>/حدّد تاريخ أول درس/.test(x)),[true,true]);
+ ok(r.long[0].some(x=>/اختُصر/.test(x))&&r.long[1].some(x=>/اختُصر/.test(x))&&r.long[2].some(x=>/اختُصر/.test(x)),'النص الطويل يُنبَّه إليه: '+JSON.stringify(r.long));
+ eq(r.free,[['',1,'سورة الملك','الدرس ١'],['',2,'سورة القلم','الدرس ٢'],['',3,'','الدرس ٣']],'الجدول الحر');eq(r.msg.slice(0,2),['أ','ولي أمر الطالب يوسف']);ok(!/^ولي أمر الطالب/.test(r.msgNo),'بلا اسم: '+r.msgNo);
+ eq(r.sard.heads,['المرة الأولى','المرة الثانية','المرة الثالثة']);eq(r.sard.kinds,['full']);ok(r.sard.n[1]>r.sard.n[0]&&r.sard.inc&&!r.sard.off,JSON.stringify(r.sard));ok(r.sardMap[0]===1&&r.sardMap[1]&&!r.sardMap[2].length,JSON.stringify(r.sardMap));ok(r.sardCal[0]>=2&&!r.sardCal[1].length,JSON.stringify(r.sardCal));
+ noErr(p);await close(p)});
+
 /* ===== ٣. جودة التصميم ===== */
 const CASES=[{name:'١٧ صفًا',g:GM('الحزب ٥١')},{name:'١١ صفًا',g:GM('الجزء ٢٦')},{name:'بالعرض',g:GS('المستوى ٨'),look:{orient:'landscape'}},{name:'أربعون صفًا',g:GA('الجزء ٢٩',.5,'page')},
  {name:'رأس كامل وأعمدة كثيرة',g:GM('الحزب ٥٣'),info:[{k:'اسم الطالب',v:''},{k:'الحلقة',v:'حلقة الفاروق'},{k:'المعلّم',v:''}],add:['day','date'],push:[{t:'check',name:'تم'}],sched:{start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',off:[]}},
