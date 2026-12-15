@@ -110,7 +110,12 @@ const PlanCore = (() => {
     ];
   }
   /* مقدار مقروء: «صفحتان ونصف تقريبًا» */
-  function amountTxt(a, b) {
+  function amountTxt(a, b, unit) {
+    if (unit === 'line') {
+      /* الأسطر تقدير من طول الآيات في مصحف الخمسة عشر سطرًا */
+      const n = Math.max(1, Math.round(lines(a, b)));
+      return n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : n <= 10 ? QAR(n) + ' أسطر' : QAR(n) + ' سطرًا';
+    }
     const p = pages(a, b);
     if (p < 0.9) {
       const n = b - a + 1;
@@ -921,6 +926,193 @@ const PlanCore = (() => {
   }
   /* ---------- مقادير الدروس بعدّاد: حدّ الدرس، وأثره على ما بعده، والحدود الطبيعية القريبة ---------- */
   /** نهاية الدرس عند k: ٠ آخر سورة، ١ آخر ربع، ٢ آخر صفحة، ٣ داخل الصفحة */
+  /* ---------- الحفظ درسًا درسًا: مقدار كل درس يعطيه المنادي، ويقف الدرس عند آخر سورة أو ربع إن قرب ----------
+     الوحدة: page صفحات، line أسطر (تقديرًا من طول الآيات في صفحتها)، ayah آيات، surah سور، rub أرباع.
+     o: {unit, reverse, nat (نهايات طبيعية)، sur، rub، W (أكثر ما يزيد الدرس أو ينقص بالصفحات)، fall: page|ayah}.
+     next(want) يعطي الدرس التالي [a, b] بترتيب المصحف، أو null إذا انتهى المقرر. الدرس لا يتجاوز كتلته */
+  function walker(blocks, o = {}) {
+    const rv = !!o.reverse,
+      B = (rv ? blocks.slice().reverse() : blocks).map(x => x.slice()),
+      unit = o.unit || 'page',
+      nat = o.nat !== false,
+      pref = nat ? { sur: o.sur !== false, rub: o.rub !== false } : {};
+    let bi = 0,
+      cur = B.length ? (rv ? B[0][1] : B[0][0]) : 0;
+    /* آخر موضع يحتاجه الدرس: بعده بأكثر من ضعف المقدار وصفحتين لا يُنظر فيه */
+    const limF = (s, b, P) => {
+      let lo = s,
+        hi = b;
+      const t = LP[s] + P * 15;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (LP[m + 1] >= t) hi = m;
+        else lo = m + 1;
+      }
+      return lo;
+    };
+    const limB = (a, e, P) => {
+      let lo = a,
+        hi = e;
+      const t = LP[e + 1] - P * 15;
+      while (lo < hi) {
+        const m = (lo + hi + 1) >> 1;
+        if (LP[m] <= t) lo = m;
+        else hi = m - 1;
+      }
+      return lo;
+    };
+    function count(s, lim, n, R, of, back) {
+      let k = s;
+      for (let c = 0; c < n; c++) {
+        const r = R(of(k));
+        k = back ? r[0] - 1 : r[1] + 1;
+        if (back ? k < lim : k > lim) break;
+      }
+      return back ? [Math.max(lim, k + 1), s] : [s, Math.min(lim, k - 1)];
+    }
+    function fwd(s, b, want) {
+      if (unit === 'surah') return count(s, b, Math.max(1, Math.round(want)), surahR, surahOf, false);
+      if (unit === 'rub') return count(s, b, Math.max(1, Math.round(want)), rubR, rubOf, false);
+      if (unit === 'ayah') {
+        const n = Math.max(1, Math.round(want));
+        let e = Math.min(b, s + n - 1);
+        if (nat && pref.sur) {
+          const se = Math.min(b, surahR(surahOf(s))[1]);
+          if (e > se || se - e < n / 2) e = se;
+        }
+        if (b - e < n / 2) e = b;
+        return [s, e];
+      }
+      const P = unit === 'line' ? want / 15 : want;
+      if (pages(s, b) - P < P / 2 + 1e-9) return [s, b];
+      const ay = o.fall === 'ayah' || unit === 'line' || Math.abs(P - Math.round(P)) > 1e-9 || P < 1,
+        lim = limF(s, b, P * 2 + 2),
+        C = cands(s, lim, pref, ay),
+        X = C.X,
+        W = nat ? Math.min(+o.W >= 0 ? +o.W : 0.5, P / 2) : 0;
+      let best = -1,
+        bv = Infinity;
+      for (let j = 1; j < X.length; j++) {
+        if (X[j] === lim + 1 && lim < b) break;
+        const d = pages(s, X[j] - 1) - P,
+          v = (Math.abs(d) <= W + 1e-9 ? C.ty[j] * 1e3 : 1e6) + d * d;
+        if (v < bv) {
+          bv = v;
+          best = j;
+        }
+      }
+      const c = best > 0 ? X[best] : b + 1;
+      return c <= b && pages(c, b) < P / 2 ? [s, b] : [s, c - 1];
+    }
+    function back(a, e, want) {
+      if (unit === 'surah') return count(e, a, Math.max(1, Math.round(want)), surahR, surahOf, true);
+      if (unit === 'rub') return count(e, a, Math.max(1, Math.round(want)), rubR, rubOf, true);
+      if (unit === 'ayah') {
+        const n = Math.max(1, Math.round(want));
+        let s = Math.max(a, e - n + 1);
+        if (nat && pref.sur) {
+          const ss = Math.max(a, surahR(surahOf(e))[0]);
+          if (s < ss || s - ss < n / 2) s = ss;
+        }
+        if (s - a < n / 2) s = a;
+        return [s, e];
+      }
+      const P = unit === 'line' ? want / 15 : want;
+      if (pages(a, e) - P < P / 2 + 1e-9) return [a, e];
+      const ay = o.fall === 'ayah' || unit === 'line' || Math.abs(P - Math.round(P)) > 1e-9 || P < 1,
+        lim = limB(a, e, P * 2 + 2),
+        C = cands(lim, e, pref, ay),
+        X = C.X,
+        W = nat ? Math.min(+o.W >= 0 ? +o.W : 0.5, P / 2) : 0;
+      let best = -1,
+        bv = Infinity;
+      for (let j = X.length - 2; j >= 0; j--) {
+        if (j === 0 && lim > a) break;
+        const d = pages(X[j], e) - P,
+          v = (Math.abs(d) <= W + 1e-9 ? C.ty[j] * 1e3 : 1e6) + d * d;
+        if (v < bv) {
+          bv = v;
+          best = j;
+        }
+      }
+      const c = best >= 0 ? X[best] : a;
+      return c > a && pages(a, c - 1) < P / 2 ? [a, e] : [c, e];
+    }
+    return {
+      next(want) {
+        while (bi < B.length && (rv ? cur < B[bi][0] : cur > B[bi][1])) {
+          bi++;
+          if (bi < B.length) cur = rv ? B[bi][1] : B[bi][0];
+        }
+        if (bi >= B.length) return null;
+        const [a, b] = B[bi],
+          L = rv ? back(a, cur, want) : fwd(cur, b, want);
+        cur = rv ? L[0] - 1 : L[1] + 1;
+        return L;
+      }
+    };
+  }
+  /** الحفظ بالصفحات أو الأسطر بمقادير tOf(i) لكل درس بترتيب الطالب (بالصفحات): عدد دروس كل كتلة يُعرف من مقاديرها،
+      ثم تُقطع الكتلة كلها مرة واحدة كما في التقسيم بالتساوي، فتبدأ الدروس بأوائل السور والأرباع إن قربت (o.nat).
+      الدرس الأخير لا يقل عن نصف مقداره: ما يبقى أقل من ذلك يتوزع على دروس الكتلة. يعيد الدروس بترتيب الطالب */
+  function byTargets(blocks, tOf, o = {}) {
+    const rv = !!o.reverse,
+      nat = o.nat !== false,
+      out = [];
+    let i = 0;
+    for (const [a, b] of rv ? blocks.slice().reverse() : blocks) {
+      const T = pages(a, b),
+        t = [];
+      let sum = 0;
+      for (let x = tOf(i); t.length < 400 && (!t.length || T - sum > x / 2 + 1e-9); x = tOf(i + t.length)) {
+        t.push(Math.max(0.02, x));
+        sum += Math.max(0.02, x);
+      }
+      /* مجموع المقادير = الكتلة: الفرق الصغير يتوزع على الدروس بنسبها، فلا يبعد درس عن مقداره لأجل الأخير */
+      const k = T / sum,
+        tm = (rv ? t.slice().reverse() : t).map(x => x * k),
+        W = nat ? Math.min(+o.W >= 0 ? +o.W : 0.5, Math.min(...tm) / 2) : 0,
+        /* مقدار فيه كسر صفحة (نصفها، أو أسطر): الدرس ينتهي بآية لا بآخر صفحة */
+        fall = o.fall === 'ayah' || t.some(x => Math.abs(x - Math.round(x)) > 1e-6) ? 'ayah' : o.fall,
+        R =
+          cutAmounts(
+            a,
+            b,
+            tm,
+            tm.map(() => false),
+            nat ? { sur: o.sur !== false, rub: o.rub !== false, W, fall } : { W: 0, fall }
+          ) || null;
+      if (R && R.length === t.length) out.push(...(rv ? R.reverse() : R));
+      else {
+        const w = walker([[a, b]], { unit: 'page', reverse: rv, nat, sur: o.sur, rub: o.rub, W: o.W, fall });
+        for (let j = 0, L; (L = w.next(t[Math.min(j, t.length - 1)])); j++) out.push(L);
+      }
+      i += t.length;
+    }
+    return out;
+  }
+  /** الوحدة التي فيها الآية k: [أولها، آخرها] */
+  const unitR = (u, k) =>
+    u === 'hizb'
+      ? hizbR(hizbOf(k))
+      : u === 'juz'
+        ? juzR(juzOf(k))
+        : u === 'rub'
+          ? rubR(rubOf(k))
+          : u === 'page'
+            ? pageR(pageOf(k))
+            : surahR(surahOf(k));
+  const RUBN = ['الربع الأول', 'الربع الثاني', 'الربع الثالث', 'الربع الرابع'];
+  function unitName(u, k) {
+    if (u === 'hizb') return 'الحزب ' + QAR(hizbOf(k));
+    if (u === 'juz') return 'الجزء ' + QAR(juzOf(k));
+    if (u === 'page') return 'الصفحة ' + QAR(pageOf(k));
+    if (u === 'rub') {
+      const r = rubOf(k);
+      return RUBN[(r - 1) % 4] + ' من الحزب ' + QAR(Math.ceil(r / 4));
+    }
+    return 'سورة ' + sname(surahOf(k));
+  }
   const endKind = k =>
     k >= N - 1 || SS[bs(SS, k + 1)] === k + 1 ? 0 : RB[bs(RB, k + 1)] === k + 1 ? 1 : isPE(k) ? 2 : 3;
   /** رتبة الحدّ: side right نهاية الدرس عند k، وleft بدايته عند k (٠ سورة، ١ ربع، ٢ صفحة، ٣ آية) */
@@ -1119,7 +1311,8 @@ const PlanCore = (() => {
     const out = [];
     let prev = null;
     rows.forEach((r, i) => {
-      if (r.head) return;
+      /* المراجعة والاختبار يعيدان ما حُفظ قبلهما، فلا يُفحصان بترتيب الدروس */
+      if (r.head || r.k) return;
       const n = QAR(i + 1);
       if (r.a == null || r.b == null) {
         if (o.needPos) out.push('الصف ' + n + ': لم يُحدَّد من أين وإلى أين.');
@@ -1190,6 +1383,10 @@ const PlanCore = (() => {
     advice,
     unitsOf,
     byAmount,
+    walker,
+    byTargets,
+    unitR,
+    unitName,
     cutLen,
     validate,
     D

@@ -18,6 +18,7 @@ const api = {
   },
   open: (id: string) => S.open(id),
   create: (type: Kind) => S.create(type),
+  createSard: (type: 'remind' | 'pass', o: { vals?: Record<string, string>; rows?: string }) => S.createSard(type, o),
   /** التصميم الذي كان قبل هذا الإصدار (من نسخة احتياطية قديمة)، بصيغة «تصاميمي» */
   legacy: (v1: string | null, d1: string | null, at?: number) => {
     const r = M.fromLegacy(v1, d1, at);

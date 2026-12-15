@@ -74,6 +74,29 @@
       chosen: ''
     };
   }
+  /* المقدار الثابت: نهاية الدرس عند آخر سورة أو ربع إن قرب. آخر ما استعمله المعلّم يصير بداية الخطط الجديدة */
+  const AK = 'muin-amount-set',
+    A0 = { nat: true, sur: true, rub: true, W: 0.5 };
+  function amountDef() {
+    const o = jget(AK) || {};
+    return {
+      nat: typeof o.nat === 'boolean' ? o.nat : A0.nat,
+      sur: typeof o.sur === 'boolean' ? o.sur : A0.sur,
+      rub: typeof o.rub === 'boolean' ? o.rub : A0.rub,
+      W: typeof o.W === 'number' && o.W >= 0 ? o.W : A0.W
+    };
+  }
+  /* الخطة المركّبة: لكل درس جديد مراجعة قريبة (آخر كم درس) وبعيدة (مقدار يدور على ما قبلها). آخر ما استعمله المعلّم يصير بداية الخطط الجديدة */
+  const CK = 'muin-combo-set',
+    C00 = { near: 5, farAmt: 5, farU: 'page' };
+  function comboDef() {
+    const o = jget(CK) || {};
+    return {
+      near: Number.isInteger(o.near) && o.near >= 0 ? o.near : C00.near,
+      farAmt: typeof o.farAmt === 'number' && o.farAmt >= 0 ? o.farAmt : C00.farAmt,
+      farU: typeof o.farU === 'string' && ['page', 'line', 'ayah', 'surah', 'rub'].includes(o.farU) ? o.farU : C00.farU
+    };
+  }
   /** رقم بفاصلة عشرية عربية: ١٫٤ */
   const dec = x => QAR(String(Math.round(x * 10) / 10)).replace('.', '٫'),
     /* للخانات: حتى منزلتين («٠٫٧٥») */
@@ -110,8 +133,22 @@
   };
   const CHEV =
     '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const TITLES = { madd: 'خطة التثبيت', split: 'خطة المراجعة', amount: 'خطة الحفظ', list: 'خطة' };
-  const GENN = { madd: 'المد والجزر', split: 'التقسيم بالتساوي', amount: 'مقدار ثابت لكل درس', list: 'مقاطع مكتوبة' };
+  const TITLES = {
+    madd: 'خطة التثبيت',
+    split: 'خطة المراجعة',
+    amount: 'خطة الحفظ',
+    combo: 'خطة الحفظ والمراجعة',
+    sard: 'خطة الاستعداد للسرد',
+    list: 'خطة'
+  };
+  const GENN = {
+    madd: 'المد والجزر',
+    split: 'التقسيم بالتساوي',
+    amount: 'مقدار ثابت لكل درس',
+    combo: 'مركّبة: الجديد والمراجعة',
+    sard: 'الاستعداد للسرد',
+    list: 'مقاطع مكتوبة'
+  };
   const LOOK0 = { id: 'auto', digits: 'ar', pos: 'space', pct: 'dec2', orient: 'portrait', head: 'auto' };
   const STD = () => [
     { id: 'n', t: 'num' },
@@ -190,13 +227,14 @@
   };
   function save() {
     if (!plan || window.__restoring) return;
+    fixK(plan.rows);
     plan.upd = Date.now();
     if (plan.autoName) plan.name = autoName(plan);
     if (!LS.set(PK(plan.id), JSON.stringify(plan), 'الخطة')) return;
     const m = {
         id: plan.id,
         name: plan.name,
-        n: plan.rows.filter(r => !r.head).length,
+        n: plan.rows.filter(r => !r.head && !r.k).length,
         upd: plan.upd,
         look: PlanDraw.look(plan).n
       },
@@ -416,14 +454,354 @@
       }
     };
   }
+  /* ---------- صفوف المراجعة والاختبار: تأخذ يومًا من أيام الدراسة، ولا تُحسب درسًا ----------
+     {k:'rev', w:'since'|'all'}: يراجع ما حُفظ منذ آخر مراجعة أو اختبار، أو كل ما حُفظ.
+     {k:'test', u}: اختبار في الوحدة (سورة، ربع، حزب، جزء) التي اكتملت. مدى الصف يُحسب من الدروس قبله */
+  const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const TU = { surah: 'سورة', rub: 'ربع', hizb: 'حزب', juz: 'جزء' };
+  const weaveOf = g => ({
+    rv: g.rvMode === 'every' || g.rvMode === 'day' ? g.rvMode : '',
+    n: Math.max(1, Math.round(+g.rvN || 5)),
+    day: g.rvDay != null && +g.rvDay >= 0 && +g.rvDay <= 6 ? +g.rvDay : 4,
+    w: g.rvW === 'all' ? 'all' : 'since',
+    tu: TU[g.tu] ? g.tu : ''
+  });
+  const span = L => (L.length ? [Math.min(...L.map(x => x.a)), Math.max(...L.map(x => x.b))] : [null, null]);
+  /** مدى صف الاختبار ونصه: الوحدات التي اكتملت منذ الاختبار السابق، داخل ما حُفظ */
+  function testSpan(u, L, all) {
+    if (!L.length || !TU[u]) return { a: null, b: null, t: 'اختبار' };
+    const [lo, hi] = span(all),
+      first = L[0],
+      last = L[L.length - 1],
+      prev = all.length > 1 ? all[all.length - 2] : null,
+      rv = L.length > 1 ? last.a < first.a : !!prev && last.b < prev.a;
+    let a, b;
+    if (!rv) {
+      b = last.b;
+      const U = PlanCore.unitR(u, b);
+      if (U[1] > b && U[0] - 1 >= first.a) b = U[0] - 1;
+      a = PlanCore.unitR(u, first.a)[0];
+    } else {
+      a = last.a;
+      const U = PlanCore.unitR(u, a);
+      if (U[0] < a && U[1] + 1 <= first.b) a = U[1] + 1;
+      b = PlanCore.unitR(u, first.b)[1];
+    }
+    a = Math.max(a, lo);
+    b = Math.min(b, hi);
+    const U0 = PlanCore.unitR(u, a),
+      one = U0[1] >= b,
+      [f, e] = PlanCore.rangeTxt(a, b, {});
+    return {
+      a,
+      b,
+      t:
+        'اختبار ' +
+        (one
+          ? (a > U0[0] || b < U0[1] ? 'ما حُفظ من ' : '') + PlanCore.unitName(u, a)
+          : f === e
+            ? 'سورة ' + f
+            : 'من ' + f + ' إلى ' + e)
+    };
+  }
+  /** يحسب مدى صفوف المراجعة والاختبار من الدروس قبلها: بعد أي تعديل في الصفوف */
+  function fixK(rows) {
+    if (!rows || !rows.some(r => r.k) || !PlanCore.ready()) return;
+    let all = [],
+      since = [],
+      sinceT = [];
+    for (const r of rows) {
+      if (r.head) continue;
+      if (!r.k) {
+        if (r.a != null && r.b != null && r.b >= r.a) {
+          all.push(r);
+          since.push(r);
+          sinceT.push(r);
+        }
+        continue;
+      }
+      if (r.k === 'rev') {
+        [r.a, r.b] = span(r.w === 'all' ? all : since);
+        r.t = r.full ? 'قراءة كاملة' : r.w === 'all' ? 'مراجعة كل ما حُفظ' : 'مراجعة';
+        since = [];
+      } else {
+        const x = TU[r.u] ? testSpan(r.u, sinceT, all) : { a: span(sinceT)[0], b: span(sinceT)[1], t: 'اختبار' };
+        r.a = x.a;
+        r.b = x.b;
+        r.t = x.t;
+        since = [];
+        sinceT = [];
+      }
+    }
+  }
+  /** الأيام بالترتيب: درس جديد، أو مراجعة، أو اختبار. next(i, date) يعطي الدرس i [a, b] أو null.
+      dir: ١ من أول المقرر، و-١ من آخره. يعيد {rows، ld: تاريخ كل درس، n: عدد الدروس} */
+  function weave(next, o, dates, dir) {
+    const rows = [],
+      ld = [];
+    let n = 0,
+      since = 0,
+      sinceT = 0,
+      last = null,
+      held = null,
+      pend = false;
+    const adj = (x, L) => (dir < 0 ? L[1] === x[0] - 1 : L[0] === x[1] + 1),
+      done = L => (dir < 0 ? PlanCore.unitR(o.tu, L[1])[0] >= L[0] : PlanCore.unitR(o.tu, L[0])[1] <= L[1]);
+    for (let d = 0; d < 1500 && rows.length < 600; d++) {
+      const date = dates ? dates[d] || null : null;
+      if (pend) {
+        rows.push({ k: 'test', u: o.tu });
+        pend = false;
+        since = sinceT = 0;
+        continue;
+      }
+      if (o.rv && since > 0 && (o.rv === 'every' ? since >= o.n : !!date && date.getDay() === o.day)) {
+        rows.push({ k: 'rev', w: o.w });
+        since = 0;
+        continue;
+      }
+      const L = held || next(n, date);
+      held = null;
+      if (!L) break;
+      /* قبل أن ينتقل الطالب إلى موضع لا يتصل بما قبله يراجع ما حفظه */
+      if (o.rv && since > 0 && last && !adj(last, L)) {
+        rows.push({ k: 'rev', w: o.w });
+        since = 0;
+        held = L;
+        continue;
+      }
+      rows.push({ a: L[0], b: L[1] });
+      ld[n] = date;
+      n++;
+      since++;
+      sinceT++;
+      last = L;
+      if (o.tu && done(L)) pend = true;
+    }
+    if (o.tu && (pend || sinceT > 0)) rows.push({ k: 'test', u: o.tu });
+    else if (o.rv && since > 1) rows.push({ k: 'rev', w: o.w });
+    return { rows, ld, n };
+  }
+  const weaveOn = o => !!(o.rv || o.tu);
+  /** عدد أيام الدراسة من أول درس إلى آخر موعد (معه)، أو 0 إن لم يُحدَّدا */
+  function dueDays(before) {
+    const S = plan && plan.sched;
+    if (!S || !S.start || !S.end || S.end < S.start) return 0;
+    return PlanDraw.schedule(plan, 2000).filter(d => (before ? isoOf(d) < S.end : isoOf(d) <= S.end)).length;
+  }
+  /** متى تنتهي الخطة وأين هي من آخر موعد: {last: تاريخ آخر صف، D: أيام الدراسة حتى الموعد، n: الصفوف} */
+  function dueOf(n, dates, before) {
+    if (!dates || !n) return null;
+    const S = plan.sched;
+    return { last: dates[n - 1] || null, D: S && S.end ? dueDays(before) : 0, n };
+  }
+  /** توزيع دروس الخطة على مرات المرور: كل مرة درس على الأقل، وتقصر كل مرة عن التي قبلها بنسبة tp من مئة */
+  function passCounts(total, P, tp) {
+    const q = 1 - tp / 100,
+      w = Array.from({ length: P }, (_, i) => q ** i),
+      sw = w.reduce((a, b) => a + b, 0),
+      raw = w.map(x => (x / sw) * (total - P)),
+      c = raw.map(x => 1 + Math.floor(x + 1e-9)),
+      ord = raw.map((x, i) => [x - Math.floor(x + 1e-9), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    for (let k = 0, left = total - c.reduce((a, b) => a + b, 0); left > 0; k++, left--) c[ord[k % P][1]]++;
+    return c;
+  }
+  const REP = [
+    'الأولى',
+    'الثانية',
+    'الثالثة',
+    'الرابعة',
+    'الخامسة',
+    'السادسة',
+    'السابعة',
+    'الثامنة',
+    'التاسعة',
+    'العاشرة'
+  ];
+  const repName = i => 'المرة ' + (REP[i] || A(i + 1));
+  const isoOf = d =>
+    d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  /** تواريخ أيام الدراسة من «التواريخ وأيام الدراسة»، أو null إن لم يُحدَّد أول درس */
+  const planDates = max => (plan && plan.sched && plan.sched.start ? PlanDraw.schedule(plan, max) : null);
+  const UNITW = {
+    page: ['صفحة', 'صفحتان', 'صفحات', 'صفحة'],
+    line: ['سطر', 'سطران', 'أسطر', 'سطرًا'],
+    ayah: ['آية', 'آيتان', 'آيات', 'آية'],
+    surah: ['سورة', 'سورتان', 'سور', 'سورة'],
+    rub: ['ربع', 'ربعان', 'أرباع', 'ربعًا']
+  };
+  /** المقدار بوحدته: «صفحة ونصف»، «٧ أسطر»، «٠٫٧٥ صفحة» */
+  function amtTxt(v, unit) {
+    const W = UNITW[unit] || UNITW.page;
+    if (unit === 'page' && Math.abs(v - Math.round(v)) > 1e-6) {
+      const k = Math.round(v * 100) / 100,
+        F = { 0.25: 'ربع صفحة', 0.5: 'نصف صفحة', 0.75: 'ثلاثة أرباع صفحة', 1.5: 'صفحة ونصف', 2.5: 'صفحتان ونصف' };
+      return F[k] || decF(k) + ' صفحة';
+    }
+    const n = Math.round(v);
+    return n === 1 ? W[0] : n === 2 ? W[1] : A(n) + ' ' + (n <= 10 ? W[2] : W[3]);
+  }
+  /** قواعد تدرّج المقدار من الخانات: [[بعد كم درس، المقدار]] مرتبة، أو {error} */
+  function stepsCheck(L, unit) {
+    const out = [],
+      whole = unit !== 'page';
+    for (let i = 0; i < L.length; i++) {
+      const [n, v] = L[i],
+        q = 'في قاعدة التدرّج ' + A(i + 1) + ': ';
+      if (!(n >= 1) || Math.round(n) !== n) return { error: q + 'اكتب بعد كم درس يتغير المقدار، رقمًا من ١ فأكثر.', i };
+      if (!(v > 0)) return { error: q + 'اكتب المقدار رقمًا أكبر من صفر.', i };
+      if (whole && Math.round(v) !== v)
+        return { error: q + 'المقدار بال' + (UNITW[unit] || UNITW.page)[0] + ' عدد صحيح.', i };
+      if (out.some(x => x[0] === n)) return { error: q + 'بعد ' + nLess(n) + ' مكتوبة في قاعدة قبلها.', i };
+      out.push([n, v]);
+    }
+    return { list: out.sort((x, y) => x[0] - y[0]) };
+  }
+  const FAC = [
+    [1, 'درس كامل'],
+    [0.5, 'نصف درس'],
+    [1.5, 'درس ونصف'],
+    [2, 'درسان']
+  ];
+  /** خطة الحفظ: كل درس بمقداره (والتدرّج ومقدار اليوم)، ومعها المراجعة والاختبار في أيامها */
+  function amountRows(g, por, dates) {
+    const unit = UNITW[g.unit] ? g.unit : 'page',
+      st = g.steps || [],
+      F = g.dayF || {},
+      at = i => {
+        let v = +g.amt;
+        for (const [n, x] of st) if (i >= n) v = x;
+        return v;
+      },
+      fac = d => (d && +F[d.getDay()] > 0 ? +F[d.getDay()] : 1),
+      wo = weaveOf(g),
+      dir = g.rev ? -1 : 1,
+      o = {
+        reverse: !!g.rev,
+        nat: g.nat !== false,
+        sur: g.aSur !== false,
+        rub: g.aRub !== false,
+        W: +g.aW >= 0 ? +g.aW : A0.W
+      };
+    if (unit === 'page' || unit === 'line') {
+      const toP = x => (unit === 'line' ? x / 15 : x),
+        days = !!dates && Object.keys(F).some(k => +F[k] !== 1);
+      let ld = null,
+        key = '',
+        w = null;
+      for (let it = 0; it < 4; it++) {
+        const L = PlanCore.byTargets(por.blocks, i => toP(at(i) * fac(ld ? ld[i] : null)), o),
+          k2 = L.map(x => x[0]).join(',');
+        w = weave(i => L[i] || null, wo, dates, dir);
+        if (!days || k2 === key) break;
+        key = k2;
+        ld = w.ld;
+      }
+      return w;
+    }
+    const W = PlanCore.walker(por.blocks, Object.assign({ unit }, o));
+    return weave((i, d) => W.next(Math.max(1, Math.round(at(i) * fac(d)))), wo, dates, dir);
+  }
+  /** يدمج الكتل المتجاورة أو المتداخلة: [[1,5],[6,9]] → [[1,9]] */
+  const joinB = L => {
+    const out = [];
+    for (const x of L.map(y => y.slice()).sort((p, q) => p[0] - q[0])) {
+      const l = out[out.length - 1];
+      if (l && x[0] <= l[1] + 1) l[1] = Math.max(l[1], x[1]);
+      else out.push(x);
+    }
+    return out;
+  };
+  const rngSay = (a, b) => {
+    const [f, e] = PlanCore.rangeTxt(a, b, plan ? plan.look : {});
+    return f === e ? f : 'من ' + f + ' إلى ' + e;
+  };
+  /** المراجعة القريبة والبعيدة لكل درس جديد. القريبة: ما حُفظ في آخر N درسًا. والبعيدة: مقدار V يمشي كل يوم على ما قبلها
+      (المحفوظ قبل الخطة ثم الدروس الأقدم) بترتيب الحفظ، ثم يعود إلى أوله إذا انتهى */
+  function comboCells(L, o, base, trace) {
+    const N = Math.round(+o.near) || 0,
+      V = +o.farAmt || 0,
+      rv = !!o.rev,
+      txt = list =>
+        joinB(list)
+          .map(([a, b]) => rngSay(a, b))
+          .join('، و'),
+      out = [];
+    let cur = null;
+    for (let i = 0; i < L.length; i++) {
+      const c = {};
+      if (N) c.cbn = txt(L.slice(Math.max(0, i - N), i));
+      if (V) {
+        const old = joinB([...base, ...L.slice(0, Math.max(0, i - N))]);
+        let far = '';
+        if (old.length) {
+          const clip = k =>
+            old.map(([a, b]) => (rv ? [a, Math.min(b, k)] : [Math.max(a, k), b])).filter(([a, b]) => b >= a);
+          let B = cur == null ? old : clip(cur);
+          if (!B.length) B = old;
+          const w = PlanCore.walker(B, { unit: o.farU, reverse: rv, nat: false }).next(V);
+          if (w) {
+            far = rngSay(w[0], w[1]);
+            cur = rv ? w[0] - 1 : w[1] + 1;
+          }
+          if (trace) trace.push(w);
+        } else if (trace) trace.push(null);
+        c.cbf = far;
+      }
+      out.push(c);
+    }
+    return out;
+  }
+  function generateCombo(g) {
+    const near = g.near == null ? C00.near : +g.near,
+      farAmt = g.farAmt == null ? C00.farAmt : +g.farAmt,
+      fu = UNITW[g.farU] ? g.farU : 'page';
+    if (!(near >= 0) || near > 30 || Math.round(near) !== near)
+      return { error: 'اكتب عدد دروس المراجعة القريبة رقمًا صحيحًا من ٠ إلى ٣٠.', field: 'cbNear' };
+    if (!(farAmt >= 0))
+      return { error: 'اكتب مقدار المراجعة البعيدة رقمًا، مثل ٥، أو ٠ بلا مراجعة بعيدة.', field: 'cbFar' };
+    if (fu !== 'page' && Math.round(farAmt) !== farAmt)
+      return { error: 'المقدار بال' + UNITW[fu][0] + ' عدد صحيح، مثل ٥.', field: 'cbFar' };
+    let base = [];
+    if ((g.cbBase || '').trim()) {
+      const pb = PlanCore.portion(g.cbBase);
+      if (pb.error) return { error: 'المحفوظ قبل الخطة: ' + pb.error, field: 'cbBase' };
+      base = pb.blocks;
+    }
+    const x = generate(Object.assign({}, g, { type: 'amount' }));
+    if (x.error) return x;
+    const L = x.rows.filter(r => !r.k && !r.head).map(r => [r.a, r.b]);
+    x.far = [];
+    x.cells = comboCells(L, { near, farAmt, farU: fu, rev: g.rev }, base, x.far);
+    x.combo = { near, farAmt, farU: fu };
+    return x;
+  }
   function generate(g) {
+    if (g.type === 'combo') return generateCombo(g);
     const por = g.type === 'list' ? null : PlanCore.portion(g.portion);
     if (por && por.error) return { error: por.error, field: 'portion' };
     let rows = [],
       segs = null,
       xr = null,
-      dev = null;
-    const errs = [];
+      dev = null,
+      woven = false;
+    const errs = [],
+      wo = g.type === 'madd' || g.type === 'sard' ? weaveOf({}) : weaveOf(g),
+      dates = planDates(1500);
+    if (g.type !== 'madd' && g.type !== 'sard' && g.rvMode === 'every' && !(Math.round(+g.rvN) >= 1))
+      return { error: 'اكتب بعد كل كم درس تكون المراجعة، رقمًا من ١ فأكثر.', field: 'wN' };
+    if (g.type === 'amount' && g.dayF && Object.keys(g.dayF).length && !dates)
+      return {
+        error: 'مقدار بعض الأيام يحتاج تاريخ أول درس، ليُعرف يوم كل درس. حدّده في «التواريخ وأيام الدراسة».',
+        field: 'gDatesGo'
+      };
+    if (wo.rv === 'day' && !dates)
+      return { error: 'حدّد تاريخ أول درس في «التواريخ وأيام الدراسة» ليُعرف يوم المراجعة.', field: 'gDatesGo' };
+    if (wo.rv === 'day' && plan.sched && !(plan.sched.days || [0, 1, 2, 3, 4]).includes(wo.day))
+      return {
+        error: 'يوم ' + WD[wo.day] + ' ليس من أيام الدراسة. اختر يومًا للمراجعة من أيام الدراسة.',
+        field: 'wDay'
+      };
     if (g.type === 'madd') {
       if (por.blocks.length !== 1)
         return { error: 'المد والجزر يحتاج مقررًا متصلًا، مثل حزب أو جزء أو مدى واحد.', field: 'portion' };
@@ -443,7 +821,7 @@
         sz: segs.map(([x, y]) => PlanCore.pages(x, y))
       }).map(([i, j]) => ({ a: segs[i - 1][0], b: segs[j - 1][1] }));
     } else if (g.type === 'split') {
-      const n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
+      let n = Math.max(1, Math.min(300, Math.round(+g.n || 10)));
       if (g.where == null)
         /* خطة صُنعت قبل «مقدار الدرس»: تُصنع كما كانت */
         rows = PlanCore.split(por.blocks, n, { extra: g.extra, snap: g.snap, reverse: g.rev }).map(([a, b]) => ({
@@ -451,9 +829,30 @@
           b
         }));
       else {
-        const T = por.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
-          c = splitCheck(g, n, T);
+        const T = por.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0);
+        let c = splitCheck(g, n, T);
         if (c.error) return c;
+        /* عدد الدروس بحسب أيام الدراسة حتى آخر موعد: أيام المراجعة والاختبار تُطرح منها */
+        if (g.nBy === 'end') {
+          const D = dueDays();
+          if (!D)
+            return {
+              error: 'حدّد تاريخ أول درس وآخر موعد في «التواريخ وأيام الدراسة» ليُحسب عدد الدروس منهما.',
+              field: 'gDatesGo'
+            };
+          let m = D;
+          for (let it = 0; it < 8; it++) {
+            const c2 = splitCheck(Object.assign({}, g, { base: 0 }), Math.max(1, m), T);
+            if (c2.error) return c2;
+            const L = PlanCore.split(por.blocks, Math.max(1, m), c2.o),
+              k = weaveOn(wo) ? weave(i => L[i] || null, wo, dates, g.rev ? -1 : 1).rows.length : L.length;
+            if (k === D || (k < D && it)) break;
+            m = Math.max(1, m - (k - D));
+          }
+          n = Math.max(1, Math.min(300, m));
+          c = splitCheck(Object.assign({}, g, { base: 0 }), n, T);
+          if (c.error) return c;
+        }
         const sp = PlanCore.split(por.blocks, n, c.o);
         rows = sp.map(([a, b]) => ({ a, b }));
         xr = new Set(sp.recv || PlanCore.amounts(T, n, c.o).recv);
@@ -464,11 +863,71 @@
             why: c.o.fall === 'ayah' || T < n ? 'ayah' : 'page'
           };
       }
+    } else if (g.type === 'sard') {
+      const P = Math.round(+g.passes),
+        tp = +g.taper,
+        fin = g.final !== false ? 1 : 0;
+      if (!(P >= 1 && P <= 12)) return { error: 'اكتب عدد مرات المرور على المقرر رقمًا من ١ إلى ١٢.', field: 'rdN' };
+      if (!(tp >= 0 && tp <= 80)) return { error: 'اكتب نسبة تقصير كل مرة رقمًا من ٠ إلى ٨٠.', field: 'rdTaper' };
+      if (g.where === 'chosen')
+        return {
+          error: 'اختيار الدروس بأرقامها لا يصلح مع تعدد المرات. اختر موضعًا آخر للصفحات الزائدة.',
+          field: 'sWhere'
+        };
+      const S0 = (plan && plan.sched) || {};
+      if (!S0.start || !S0.end)
+        return {
+          error: 'حدّد تاريخ أول درس وموعد المجلس ليُوزَّع المقرر على أيام الدراسة بينهما.',
+          field: S0.start ? 'rdEndF-set' : 'rdStartF-set'
+        };
+      const D = dueDays(true);
+      if (D < P + fin)
+        return {
+          error:
+            'أيام الدراسة قبل موعد المجلس ' +
+            A(D) +
+            (fin ? '، وفيها يوم القراءة الكاملة' : '') +
+            '، ولا تكفي ' +
+            A(P) +
+            ' مرات. قلّل عدد المرات، أو بكّر تاريخ أول درس، أو أبعِد موعد المجلس.',
+          field: 'rdN'
+        };
+      const T = por.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
+        cnt = passCounts(D - fin, P, tp),
+        g2 = Object.assign({}, g, { base: 0 });
+      xr = new Set();
+      let off = 0;
+      for (let i = 0; i < P; i++) {
+        const c = splitCheck(g2, cnt[i], T);
+        if (c.error) return c;
+        const sp = PlanCore.split(por.blocks, cnt[i], c.o);
+        if (P > 1) rows.push({ head: repName(i) });
+        rows.push(...sp.map(([a, b]) => ({ a, b })));
+        (sp.recv || PlanCore.amounts(T, cnt[i], c.o).recv).forEach(j => xr.add(off + j));
+        off += cnt[i];
+        if (Math.round(sp.dev * 100) > Math.round(c.o.W * 100) && !dev)
+          dev = { v: sp.dev, why: c.o.fall === 'ayah' || T < cnt[i] ? 'ayah' : 'page' };
+      }
+      segs = cnt;
+      if (fin) rows.push({ k: 'rev', w: 'all', full: true });
     } else if (g.type === 'amount') {
       const v = +g.amt;
       if (!(v > 0)) return { error: 'اكتب المقدار لكل درس رقمًا أكبر من صفر.', field: 'aN' };
-      rows = PlanCore.byAmount(por.blocks, v, g.unit, { reverse: g.rev }).map(([a, b]) => ({ a, b }));
-      if (rows.length > 400)
+      if (g.aW != null && !(+g.aW >= 0))
+        return { error: 'اكتب ما يزيد الدرس أو ينقص عن مقداره رقمًا بالصفحات، مثل ٠٫٥، أو ٠.', field: 'aW' };
+      if (g.unit !== 'page' && Math.round(v) !== v)
+        return { error: 'المقدار بال' + (UNITW[g.unit] || UNITW.page)[0] + ' عدد صحيح، مثل ٥.', field: 'aN' };
+      if (g.nat == null && !weaveOn(wo) && !(g.steps && g.steps.length) && !g.dayF)
+        /* خطة صُنعت قبل نهايات الدروس والتدرّج: تُصنع كما كانت */
+        rows = PlanCore.byAmount(por.blocks, v, g.unit, { reverse: g.rev }).map(([a, b]) => ({ a, b }));
+      else {
+        const sc = stepsCheck(g.steps || [], g.unit);
+        if (sc.error) return { error: sc.error, field: 'as' + sc.i + 'n' };
+        const w = amountRows(Object.assign({}, g, { steps: sc.list }), por, dates);
+        rows = w.rows;
+        woven = true;
+      }
+      if (rows.filter(r => !r.k).length > 400)
         return { error: 'المقدار صغير جدًا على هذا المقرر: ستصير الخطة أكثر من ٤٠٠ درس.', field: 'aN' };
     } else {
       const L = parseLines(g.list, errs);
@@ -477,10 +936,33 @@
       rows = L.map(([a, b]) => ({ a, b }));
     }
     if (!rows.length) return { error: 'لم تخرج أي صفوف. راجع المقرر.', field: 'portion' };
-    return { rows, por, segs, xr, dev, smart: g.type === 'split' && g.where === 'smart' };
+    if (!woven && weaveOn(wo) && g.type !== 'madd' && g.type !== 'sard') {
+      const L = rows.map(x => [x.a, x.b]),
+        dir = g.type === 'list' ? (L.length > 1 && L[1][1] < L[0][0] ? -1 : 1) : g.rev ? -1 : 1;
+      rows = weave(i => L[i] || null, wo, dates, dir).rows;
+    }
+    fixK(rows);
+    return {
+      rows,
+      por,
+      segs,
+      xr,
+      dev,
+      dates,
+      unit: g.type === 'amount' && g.unit === 'line' ? 'line' : undefined,
+      smart: (g.type === 'split' || g.type === 'sard') && g.where === 'smart',
+      due: dueOf(rows.filter(x => !x.head).length, dates, g.type === 'sard')
+    };
   }
   function applyGen(p, g, r, mode) {
-    const rows = r.rows.map(x => ({ a: x.a, b: x.b }));
+    let li = 0;
+    const rows = r.rows.map(x => {
+      if (x.k || x.head) return Object.assign({}, x);
+      const o = { a: x.a, b: x.b },
+        c = r.cells && r.cells[li++];
+      if (c) o.c = Object.assign({}, c);
+      return o;
+    });
     if (mode === 'append') p.rows.push(...rows);
     else p.rows = rows;
     if (r.por) {
@@ -490,13 +972,37 @@
       if (r.por.level) p.level = r.por.level;
     }
     p.gen = Object.assign({}, g);
-    const tot = p.rows.filter(x => !x.head).length;
+    const tot = p.rows.filter(x => !x.head && !x.k).length;
     p.ms = p.ms || {};
     p.ms.every = g.ms === 'auto' || g.ms == null ? msAuto(g.type, tot) : +g.ms;
     const t0 = (p.title || '').trim();
     if (!t0 || Object.values(TITLES).includes(t0)) p.title = TITLES[g.type];
     if (!p.cols.some(c => c.t === 'from' || c.t === 'to' || c.t === 'range'))
       p.cols.splice(p.cols.findIndex(c => c.t === 'num') + 1, 0, { id: uid(), t: 'from' }, { id: uid(), t: 'to' });
+    if (r.combo) {
+      /* عمودان نصيان قبل الملاحظات: تُملأ خاناتهما، ويعدّلها المعلّم كما يشاء */
+      let at = p.cols.findIndex(c => c.id === 'x' && c.t === 'text');
+      if (at < 0) at = p.cols.length;
+      [
+        r.combo.near && { id: 'cbn', t: 'text', name: 'المراجعة القريبة' },
+        r.combo.farAmt && { id: 'cbf', t: 'text', name: 'المراجعة البعيدة' }
+      ]
+        .filter(Boolean)
+        .forEach(c => {
+          if (!p.cols.some(z => z.id === c.id)) p.cols.splice(at++, 0, c);
+        });
+    }
+  }
+  /** «، منها ٣ مراجعات واختباران» */
+  function kindsSay(rows) {
+    const f = rows.filter(x => x.full).length,
+      r = rows.filter(x => x.k === 'rev' && !x.full).length,
+      t = rows.filter(x => x.k === 'test').length;
+    if (!r && !t && !f) return '';
+    const R = C0(r, '', 'مراجعة واحدة', 'مراجعتان', 'مراجعات', 'مراجعة'),
+      X = C0(t, '', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا'),
+      F = C0(f, '', 'قراءة كاملة', 'قراءتان كاملتان', 'قراءات كاملة', 'قراءة كاملة');
+    return '، منها ' + [R, X, F].filter(Boolean).join(' و');
   }
   function sumRows(rows) {
     if (!rows.length) return '';
@@ -633,9 +1139,12 @@
         flush();
         const p = fresh(k === 'free' || k === 'blank' ? k : 'std');
         if (TITLES[k]) p.title = TITLES[k];
-        if (k === 'madd' || k === 'split' || k === 'amount')
+        if (k === 'madd' || k === 'split' || k === 'amount' || k === 'sard' || k === 'combo')
           p.gen = {
             type: k,
+            passes: 3,
+            taper: 0,
+            final: true,
             portion: '',
             u: 'auto',
             halves: 'less',
@@ -643,9 +1152,12 @@
             ...splitDef(),
             amt: 1,
             unit: 'page',
+            ...(k === 'combo' ? comboDef() : {}),
+            cbBase: '',
             rev: false,
             ms: 'auto'
           };
+        if (k === 'combo') p.look.orient = 'landscape';
         plan = p;
         undo = [];
         ri = 0;
@@ -663,7 +1175,105 @@
           );
       })
   );
+  /* ---------- «قوالبي»: خطة بعنوانها ورأسها وأعمدتها وهويتها وأيامها وطريقة ملئها، دون المقرر وتواريخه ---------- */
+  const TPK = 'muin-ptpls';
+  const tpls = () => (Array.isArray(jget(TPK)) ? jget(TPK) : []);
+  function tplOf(p0) {
+    const p = norm(J(JSON.stringify(p0)));
+    ['id', 'name', 'upd', 'label', 'units', 'blocks', 'level', 'studs'].forEach(k => delete p[k]);
+    p.autoName = true;
+    p.sub = null;
+    if (p.gen) {
+      if (p.gen.type !== 'list') p.rows = [];
+      Object.assign(p.gen, { portion: '', segs: '', chosen: '' });
+    }
+    if (p.sched) p.sched = { days: p.sched.days, cal: p.sched.cal, inCal: p.sched.inCal };
+    return p;
+  }
+  let tplDel = null,
+    tplDelT = 0;
+  function myTplUI() {
+    const L = tpls(),
+      ul = $('myTpl');
+    ul.innerHTML = '';
+    $('myTplH').hidden = ul.hidden = !L.length;
+    L.forEach((t, i) => {
+      const li = document.createElement('li'),
+        b = document.createElement('button'),
+        d = document.createElement('button');
+      b.type = d.type = 'button';
+      b.className = 'item';
+      b.id = 'p-tpl' + i;
+      b.innerHTML = '<span class="tx"><b></b><small></small></span>' + CHEV;
+      b.querySelector('b').textContent = t.name;
+      b.querySelector('small').textContent = t.p.gen ? 'طريقة الملء: ' + GENN[t.p.gen.type] : nRows(t.p.rows.length);
+      b.onclick = () => fromTpl(t);
+      d.className = 'alt';
+      d.id = 'p-tplDel' + i;
+      d.textContent = 'احذف القالب «' + t.name + '»';
+      d.onclick = () => {
+        if (tplDel !== t.id || Date.now() - tplDelT > 8000) {
+          tplDel = t.id;
+          tplDelT = Date.now();
+          announce('اضغط «احذف القالب» مرة أخرى ليُحذف «' + t.name + '». الخطط التي بدأت منه تبقى.');
+          return;
+        }
+        tplDel = null;
+        const R2 = tpls().filter(x => x.id !== t.id);
+        if (LS.set(TPK, JSON.stringify(R2), 'قوالبي')) {
+          myTplUI();
+          const f = $('tpl' + Math.min(i, R2.length - 1));
+          (f || $('quick')).focus();
+          announce('حُذف القالب «' + t.name + '».');
+        }
+      };
+      li.append(b, d);
+      ul.append(li);
+    });
+  }
+  async function fromTpl(t) {
+    await PlanCore.init();
+    flush();
+    const p = norm(J(JSON.stringify(t.p)));
+    p.id = uid();
+    p.name = '';
+    p.autoName = true;
+    p.upd = Date.now();
+    plan = p;
+    undo = [];
+    ri = 0;
+    save();
+    App.go('p-hub', { replace: true });
+    if (p.gen && p.gen.type !== 'list') {
+      App.go('p-gen', { focus: false });
+      $('portion').focus();
+      announce('بدأت خطة من القالب «' + t.name + '» بطريقة ' + GENN[p.gen.type] + '. اكتب المقرر، ثم اضغط «طبّق».');
+    } else announce('بدأت خطة من القالب «' + t.name + '»، فيها ' + nRows(p.rows.length) + '.');
+  }
+  $('tplSave').onclick = () => {
+    const n = $('tplName').value.trim();
+    if (!n) {
+      announce('اكتب اسمًا للقالب، مثل: تثبيت الصغار.');
+      $('tplName').focus();
+      return;
+    }
+    flush();
+    const L = tpls(),
+      i = L.findIndex(x => x.name === n),
+      t = { id: i >= 0 ? L[i].id : uid(), name: n, p: tplOf(plan), upd: Date.now() };
+    if (i >= 0) L[i] = t;
+    else L.push(t);
+    if (LS.set(TPK, JSON.stringify(L), 'قوالبي'))
+      announce(
+        (i >= 0 ? 'حُدّث القالب «' : 'حُفظ القالب «') +
+          n +
+          '». تجده في «خطة جديدة» تحت «قوالبي»' +
+          (t.p.gen ? '، وتكتب فيه المقرر' : '') +
+          '.'
+      );
+  };
   App.on('p-new', () => {
+    myTplUI();
     setTimeout(() => $('quick').focus({ preventScroll: true }), 30);
   });
 
@@ -707,7 +1317,7 @@
     }
     await PlanCore.init();
     const T = PlanDraw.look(plan),
-      n = plan.rows.filter(r => !r.head).length,
+      n = plan.rows.filter(r => !r.head && !r.k).length,
       vis = plan.cols.filter(c => !c.hide);
     $('name').textContent = plan.name || autoName(plan);
     $('info').textContent =
@@ -716,8 +1326,12 @@
       T.n +
       (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '') +
       (plan.gen ? ' · ' + GENN[plan.gen.type] : '');
+    $('hubCardLi').hidden = !(plan.gen && plan.gen.type === 'sard');
     $('rowsSub').textContent = n
-      ? nRows(plan.rows.length) + ': ' + sumRows(plan.rows.filter(r => !r.head && r.a != null && r.b != null))
+      ? nRows(plan.rows.filter(r => !r.head).length) +
+        kindsSay(plan.rows) +
+        ': ' +
+        sumRows(plan.rows.filter(r => !r.head && !r.k && r.a != null && r.b != null))
       : 'لا صفوف بعد';
     const pinN = plan.rows.filter(r => !r.head && r.pin).length;
     $('amtsSub').textContent =
@@ -741,6 +1355,41 @@
     $('descOut').hidden = true;
     drawPreview();
   }
+  /* من خطة السرد إلى بطاقة موعد السرد: المستوى وموعد المجلس وأسماء الطلاب تنتقل كما هي */
+  $('hubCard').onclick = () => {
+    const D = window.Designs;
+    if (!D || !D.createSard) {
+      announce('تبويب التصميم لم يجهز بعد. أعد المحاولة بعد لحظة.');
+      return;
+    }
+    flush();
+    const S = plan.sched || {},
+      lvl = plan.level
+        ? PlanCore.levelTitle(plan.level)
+        : plan.sub != null && plan.sub !== ''
+          ? plan.sub
+          : plan.label || '',
+      day = S.end ? DAYN[dOf(S.end).getDay()] + ' ' + PlanDraw.dateTxt(dOf(S.end), S) : '',
+      names = (plan.studs || []).map(x => (x.n || '').trim()).filter(Boolean);
+    if (!names.length) {
+      const x = (plan.info || []).find(i => /الطالب/.test(i.k) && (i.v || '').trim());
+      if (x) names.push(x.v.trim());
+    }
+    const vals = {};
+    if (lvl) vals['المستوى'] = lvl;
+    if (day) vals['اليوم'] = day;
+    D.createSard('remind', { vals, rows: names.length ? names.join('\n') : 'اسم الطالب' });
+    App.go('d-hub');
+    announce(
+      'بُنيت بطاقة موعد السرد من الخطة' +
+        (lvl ? ': المستوى ' + lvl : '') +
+        (day ? '، واليوم ' + day : '') +
+        (names.length
+          ? '، ولكل من ' + (names.length > 1 ? A(names.length) + ' طلاب' : 'الطالب «' + names[0] + '»') + ' بطاقته. '
+          : '. ولم تُكتب أسماء طلاب في الخطة، فكتبت «اسم الطالب» مكانه، غيّره من «المحتوى». ') +
+        'أكمل الوقت والمكان من «المحتوى».'
+    );
+  };
   R['p-hub'] = hubUI;
   App.on('p-hub', hubUI);
   function issues(meta) {
@@ -961,17 +1610,20 @@
         L.push('*' + c.head + '*');
         return;
       }
-      const bits = [];
-      let lead = num && c[num.id] ? c[num.id] + ') ' : '';
-      if (fr && to && (c[fr.id] || c[to.id]))
+      const bits = [],
+        /* اختبار الحزب أو السورة: مداه في اسمه */
+        named = c._k === 'test' && c._t !== 'اختبار';
+      let lead = c._k ? '• ' + c._t + ' ' : num && c[num.id] ? c[num.id] + ') ' : '';
+      if (fr && to && (c[fr.id] || c[to.id]) && !named)
         bits.push(c[fr.id] === c[to.id] ? c[fr.id] : 'من ' + (c[fr.id] || '…') + ' إلى ' + (c[to.id] || '…'));
       cols.forEach(col => {
         if (col === num || col === fr || col === to) return;
+        if (c._k && (col.t === 'pct' || (named && col.t === 'range'))) return;
         const v = c[col.id];
         if (!v) return;
         bits.push(col.t === 'range' ? v : col.t === 'pct' ? 'الإنجاز ' + v : colName(col) + ': ' + v);
       });
-      if (bits.length || lead) L.push(lead + bits.join(' — '));
+      if (bits.length || lead) L.push((lead + bits.join(' — ')).trim());
     });
     if (p.foot) L.push('', p.foot);
     return L.join('\n')
@@ -1024,6 +1676,204 @@
     }
     const ok = await copyText(t);
     announce(ok ? 'المشاركة غير متاحة هنا، فنسختُ النص لتلصقه حيث تشاء.' : 'تعذّرت المشاركة والنسخ.');
+  };
+  /* ---------- تصاميم من الخطة: تقويم الشهر، وخريطة الرحلة، وبطاقة الأسبوع ---------- */
+  const VMK = 'muin-week-msg',
+    VM0 = {
+      open: 'السلام عليكم ورحمة الله وبركاته',
+      close: 'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'
+    },
+    VKN = { cal: 'تقويم الشهر', map: 'خريطة الرحلة', week: 'بطاقة الأسبوع' },
+    VKH = {
+      cal: 'صفحة لكل شهر، وفي كل يوم دراسة درسه، وأيام الإجازة مظلّلة. والشهر هجري أو ميلادي أو بهما، بحسب اختيارك في «التواريخ وأيام الدراسة».',
+      map: 'طريق متعرّج لكل درس فيه محطة برقمه ومداه، وللمراجعة والاختبار أشكال أخرى. يلوّن الطالب المحطة بعد إتمامها.',
+      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها.'
+    };
+  let vk = { week: 0, res: null, n: 0, t: null };
+  const vkKind = () => (document.querySelector('input[name="pvk"]:checked') || {}).value || 'cal';
+  const vkMsgGet = () => Object.assign({}, VM0, jget(VMK) || {});
+  const vkWeekList = () => (plan && plan.sched && plan.sched.start ? PlanDraw.views.weeks(plan) : []);
+  const vkDay = d => WD[d.getDay()] + ' ' + PlanDraw.dateTxt(d, plan.sched);
+  /** الأسبوع الذي فيه اليوم، وإلا الأول */
+  function vkWeekNow(ws) {
+    const t = isoOf(new Date());
+    const i = ws.findIndex(w => w.key <= t && t <= addDays(w.key, 6));
+    return i < 0 ? 0 : i;
+  }
+  function vkWeekFill() {
+    const ws = vkWeekList(),
+      sel = $('vkWeek');
+    sel.textContent = '';
+    ws.forEach((w, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent =
+        'الأسبوع ' + A(i + 1) + ': من ' + vkDay(w.from) + ' إلى ' + vkDay(w.to) + '، ' + nLess(w.items.length);
+      sel.append(o);
+    });
+    vk.week = Math.max(0, Math.min(ws.length - 1, vk.week));
+    sel.value = String(vk.week);
+    sel.disabled = !ws.length;
+  }
+  function vkMsgFill() {
+    const ws = vkWeekList(),
+      w = ws[vk.week];
+    $('vkMsg').value = w
+      ? PlanDraw.views.weekText(plan, w, { open: $('vkOpen').value.trim(), close: $('vkClose').value.trim() })
+      : '';
+  }
+  function vkDraw(say) {
+    clearTimeout(vk.t);
+    delete document.body.dataset.viewReady;
+    vk.t = setTimeout(async () => {
+      if (!plan) return;
+      const my = ++vk.n,
+        kind = vkKind();
+      await PlanCore.init();
+      const r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (my !== vk.n) return;
+      vk.res = r;
+      vk.kind = kind;
+      const cv = $('vkCv'),
+        out = $('vkOut'),
+        btns = ['vkDesc', 'vkPdf', 'vkPng'];
+      $('vkName').textContent = VKN[kind] + ' — ' + (plan.name || autoName(plan));
+      $('vkDescOut').hidden = true;
+      if (r.error) {
+        cv.hidden = true;
+        out.textContent = r.error;
+        btns.forEach(b => ($(b).disabled = true));
+        document.body.dataset.viewReady = 'err';
+        if (say) announce(r.error);
+        return;
+      }
+      btns.forEach(b => ($(b).disabled = false));
+      cv.hidden = false;
+      const pg = r.pages[0];
+      cv.width = Math.round(pg.width / 2);
+      cv.height = Math.round(pg.height / 2);
+      cv.getContext('2d').drawImage(pg, 0, 0, cv.width, cv.height);
+      const n = r.pages.length,
+        t =
+          (n > 1 ? nPages(n) + '، تُعرض الأولى هنا.' : 'صفحة واحدة.') +
+          (r.warn.length ? ' تنبيهات: ' + r.warn.join(' ') : ' لا تنبيهات.');
+      out.textContent = t;
+      cv.setAttribute('aria-label', 'معاينة ' + VKN[kind] + ': ' + t + ' اضغط «صف التصميم وافحصه» لتسمع وصفه.');
+      document.body.dataset.viewReady = '1';
+      if (say) announce(say + ' ' + t);
+    }, 120);
+  }
+  async function vkUI() {
+    if (!current()) {
+      App.go('p-new', { replace: true });
+      return;
+    }
+    await PlanCore.init();
+    const m = vkMsgGet();
+    $('vkOpen').value = m.open;
+    $('vkClose').value = m.close;
+    vk.week = vkWeekNow(vkWeekList());
+    vkShow();
+  }
+  function vkShow(say) {
+    const kind = vkKind(),
+      week = kind === 'week';
+    $('vkHint').textContent = VKH[kind];
+    $('vkWeekBox').hidden = !week;
+    if (week) {
+      vkWeekFill();
+      vkMsgFill();
+    }
+    vkDraw(say);
+  }
+  App.on('p-views', vkUI);
+  document.querySelectorAll('input[name="pvk"]').forEach(r => {
+    r.onchange = () => vkShow(VKN[vkKind()] + '. ' + VKH[vkKind()]);
+  });
+  $('vkWeek').onchange = () => {
+    vk.week = +$('vkWeek').value || 0;
+    vkMsgFill();
+    vkDraw('تغيّر الأسبوع، وتجدّدت الرسالة.');
+  };
+  const vkMsgSave = () => {
+    LS.set(
+      VMK,
+      JSON.stringify({ open: $('vkOpen').value.trim(), close: $('vkClose').value.trim() }),
+      'رسالة ولي الأمر'
+    );
+    vkMsgFill();
+  };
+  $('vkOpen').oninput = vkMsgSave;
+  $('vkClose').oninput = vkMsgSave;
+  $('vkDesc').onclick = () => {
+    const r = vk.res;
+    if (!r || r.error) return;
+    const t = r.desc + ' ' + (r.warn.length ? 'تنبيهات: ' + r.warn.join(' ') : 'الفحص سليم: كل النصوص تتسع لخاناتها.');
+    $('vkDescOut').textContent = t;
+    $('vkDescOut').hidden = false;
+    announce(t);
+  };
+  const vkFile = kind => fname(plan.name) + ' - ' + (kind === 'week' ? VKN.week + ' ' + A(vk.week + 1) : VKN[kind]);
+  $('vkPdf').onclick = e =>
+    guard(e.currentTarget, async () => {
+      announce('جارٍ تجهيز ملف PDF…');
+      await PlanCore.init();
+      const kind = vkKind(),
+        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (r.error) return announce(r.error);
+      const name = vkFile(kind) + '.pdf',
+        res = await Files.save(name, await pdfOf(r.pages));
+      announce(
+        Files.say(res, name) +
+          (res === 'saved' || res === 'downloaded'
+            ? ' فيه ' + nPages(r.pages.length) + '.' + (r.warn.length ? ' تنبيهات: ' + r.warn.join(' ') : '')
+            : '')
+      );
+    });
+  $('vkPng').onclick = e =>
+    guard(e.currentTarget, async () => {
+      announce('جارٍ تجهيز الصورة…');
+      await PlanCore.init();
+      const kind = vkKind(),
+        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      if (r.error) return announce(r.error);
+      const base = vkFile(kind);
+      let blob, name;
+      if (r.pages.length === 1) {
+        blob = await new Promise(ok => r.pages[0].toBlob(ok, 'image/png'));
+        name = base + '.png';
+      } else {
+        const z = (await Libs.load('jszip'), new JSZip());
+        for (let i = 0; i < r.pages.length; i++)
+          z.file(base + ' - ' + (i + 1) + '.png', await new Promise(ok => r.pages[i].toBlob(ok, 'image/png')));
+        blob = await z.generateAsync({ type: 'blob' });
+        name = base + '.zip';
+      }
+      announce(
+        Files.say(await Files.save(name, blob), name) +
+          (r.pages.length > 1 ? ' التصميم ' + nPages(r.pages.length) + '، فجُمعت الصور في ملف مضغوط.' : '')
+      );
+    });
+  $('vkCopy').onclick = async () => {
+    const t = $('vkMsg').value.trim();
+    if (!t) return announce('لا رسالة لتنسخها بعد. حدّد تاريخ أول درس في «التواريخ وأيام الدراسة».');
+    announce((await copyText(t)) ? 'نُسخت الرسالة. الصقها في الواتساب.' : 'تعذّر النسخ. انسخ الرسالة من خانتها.');
+  };
+  $('vkShare').onclick = async () => {
+    const t = $('vkMsg').value.trim();
+    if (!t) return announce('لا رسالة لتشاركها بعد. حدّد تاريخ أول درس في «التواريخ وأيام الدراسة».');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'خطة الأسبوع', text: t });
+        announce('شاركت الرسالة.');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return announce('أُلغيت المشاركة.');
+      }
+    }
+    announce(
+      (await copyText(t)) ? 'المشاركة غير متاحة هنا، فنسختُ الرسالة لتلصقها حيث تشاء.' : 'تعذّرت المشاركة والنسخ.'
+    );
   };
   /* خطط كثيرة دفعة واحدة */
   function bunits(t) {
@@ -1135,11 +1985,129 @@
       );
     });
   };
+  /* ---------- خطة لكل طالب: اسمه ومقرره، وبقية الخطة كما هي ---------- */
+  function studUI(focus) {
+    const box = $('stList'),
+      L = plan.studs || (plan.studs = []);
+    box.innerHTML = '';
+    L.forEach((x, i) => {
+      const q = 'الطالب ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 stud-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-sn${i}">${q}: الاسم</label><input type="text" id="p-sn${i}" autocomplete="off"></div>` +
+        `<div><label for="p-sp${i}">المقرر</label><input type="text" id="p-sp${i}" autocomplete="off" placeholder="${(plan.gen && plan.gen.portion) || ''}"></div>` +
+        `<button type="button" class="alt" id="p-sd${i}">احذف ${q}</button>`;
+      box.append(row);
+      [
+        ['sn', 'n'],
+        ['sp', 'p']
+      ].forEach(([id, f]) => {
+        const e = $(id + i);
+        e.value = x[f] || '';
+        e.addEventListener('input', () => {
+          x[f] = e.value;
+          later();
+        });
+      });
+      $('sd' + i).onclick = () => {
+        L.splice(i, 1);
+        save();
+        studUI(L.length ? 'p-sn' + Math.min(i, L.length - 1) : 'p-stAdd');
+        announce('حُذف ' + q + ((x.n || '').trim() ? '، ' + x.n.trim() : '') + '.' + (L.length ? '' : ' لا طلاب بعد.'));
+      };
+    });
+    $('stNone').hidden = L.length > 0;
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
+  $('stAdd').onclick = () => {
+    plan.studs = plan.studs || [];
+    plan.studs.push({ n: '', p: '' });
+    save();
+    const i = plan.studs.length - 1;
+    studUI('p-sn' + i);
+    announce('أُضيف الطالب ' + A(i + 1) + '. اكتب اسمه، ثم مقرره إن كان غير مقرر هذه الخطة.');
+  };
+  /** خطة الطالب: الخطة نفسها بمقرره، واسمه في سطر «اسم الطالب» من الرأس */
+  function studPlan(x) {
+    const p2 = norm(J(JSON.stringify(plan))),
+      name = (x.n || '').trim();
+    delete p2.studs;
+    if (plan.gen && plan.gen.type !== 'list' && (x.p || '').trim()) {
+      const g = Object.assign({}, plan.gen, { portion: x.p.trim(), segs: '', chosen: '' }),
+        r = generate(g);
+      if (r.error) return { error: r.error };
+      p2.sub = null;
+      p2.level = null;
+      applyGen(p2, g, r, 'replace');
+    }
+    const k = p2.info.find(y => /الطالب/.test(y.k || ''));
+    if (k) k.v = name;
+    else p2.info.unshift({ k: 'اسم الطالب', v: name });
+    return { p: p2 };
+  }
+  $('stGo').onclick = e => {
+    flush();
+    const L = (plan.studs || []).filter(x => (x.n || '').trim());
+    if (!L.length) {
+      announce('اكتب اسم طالب واحد على الأقل.');
+      ($('sn0') || $('stAdd')).focus();
+      return;
+    }
+    guard(e.currentTarget, async () => {
+      await PlanCore.init();
+      const pages = [],
+        files = [],
+        bad = [];
+      for (let i = 0; i < L.length; i++) {
+        if (i % 4 === 0) announce('جارٍ الصنع: ' + A(i + 1) + ' من ' + A(L.length) + '…');
+        const r = studPlan(L[i]);
+        if (r.error) {
+          bad.push(L[i].n.trim() + ': ' + r.error);
+          continue;
+        }
+        const res = await PlanDraw.render(r.p);
+        pages.push(...res.pages);
+        files.push({ name: fname(L[i].n.trim() + ' - ' + autoName(r.p)), pages: res.pages });
+      }
+      if (!pages.length) {
+        announce('لم تُصنع أي خطة. ' + bad.join(' '));
+        return;
+      }
+      let blob, name;
+      if (chk('pstout') === 'zip') {
+        const z = (await Libs.load('jszip'), new JSZip());
+        for (const f of files)
+          for (let k = 0; k < f.pages.length; k++)
+            z.file(
+              f.name + (f.pages.length > 1 ? ' - ' + (k + 1) : '') + '.png',
+              await new Promise(ok => f.pages[k].toBlob(ok, 'image/png'))
+            );
+        blob = await z.generateAsync({ type: 'blob' });
+        name = fname((plan.title || 'خطط') + ' - الطلاب') + '.zip';
+      } else {
+        blob = await pdfOf(pages);
+        name = fname((plan.title || 'خطط') + ' - الطلاب') + '.pdf';
+      }
+      announce(
+        Files.say(await Files.save(name, blob), name) +
+          ' فيه ' +
+          nPlans(files.length) +
+          ' في ' +
+          pagesG(pages.length) +
+          '.' +
+          (bad.length ? ' تعذّر: ' + bad.join(' ') : '')
+      );
+    });
+  };
   App.on('p-export', () => {
     if (!current()) {
       App.go('p-new', { replace: true });
       return;
     }
+    studUI();
     $('bOut').textContent = '';
     if (plan && plan.gen && plan.units && plan.units.length && !$('bUnits').value) {
       const k = plan.units[0][0];
@@ -1171,7 +2139,11 @@
       if (!v) return;
       bits.push(col.t === 'pct' ? 'الإنجاز ' + v : col.t === 'range' ? v : colName(col) + ': ' + v);
     });
-    const lead = num && c[num.id] ? 'الدرس ' + c[num.id] : 'الصف ' + A(i + 1);
+    const lead = r.k
+      ? r.t || (r.k === 'rev' ? 'مراجعة' : 'اختبار')
+      : num && c[num.id]
+        ? 'الدرس ' + c[num.id]
+        : 'الصف ' + A(i + 1);
     return lead + ': ' + (bits.join('، ') || 'فارغ');
   }
   function rowsUI() {
@@ -1227,6 +2199,22 @@
     goRow('input,select');
     announce('أُضيف الصف ' + A(ri + 1) + '. اكتب خاناته.');
   };
+  const addK = k => {
+    snap(k === 'rev' ? 'إضافة صف مراجعة' : 'إضافة صف اختبار');
+    plan.rows.push(k === 'rev' ? { k, w: 'since', c: {} } : { k, u: (plan.gen && plan.gen.tu) || '', c: {} });
+    ri = plan.rows.length - 1;
+    save();
+    goRow('select');
+    announce(
+      'أُضيف ' +
+        (k === 'rev' ? 'صف مراجعة' : 'صف اختبار') +
+        ' في آخر الجدول: ' +
+        rowText(ri, PlanDraw.cells(plan)) +
+        '. انقله إلى موضعه بزري «انقله لأعلى» و«انقله لأسفل»، أو غيّر نوع أي صف من شاشته.'
+    );
+  };
+  $('addRev').onclick = () => addK('rev');
+  $('addTest').onclick = () => addK('test');
   $('addHead').onclick = () => {
     snap('إضافة عنوان فاصل');
     plan.rows.push({ head: 'عنوان' });
@@ -1308,9 +2296,12 @@
       return;
     }
     r.c = r.c || {};
+    kindUI(box, r);
     const C = PlanDraw.cells(plan)[ri],
       st = plan.look;
     plan.cols.forEach(col => {
+      /* مدى المراجعة والاختبار يُحسب من الدروس قبلهما */
+      if (r.k && (col.t === 'from' || col.t === 'to' || col.t === 'range')) return;
       const id = 'p-rf-' + col.id,
         nm = colName(col) + (col.hide ? ' (مخفي)' : ''),
         ov = r.c[col.id];
@@ -1408,6 +2399,112 @@
           }
         });
     });
+  }
+  /** نوع الصف: درس، أو مراجعة (وما تشمله)، أو اختبار (وفيمَ يكون) */
+  function kindUI(box, r) {
+    const sel = (id, label, opts, v, fn, hint) => {
+      const w = document.createElement('div'),
+        l = document.createElement('label'),
+        s = document.createElement('select');
+      s.id = id;
+      l.htmlFor = id;
+      l.textContent = label;
+      opts.forEach(([v2, t]) => {
+        const o = document.createElement('option');
+        o.value = v2;
+        o.textContent = t;
+        s.append(o);
+      });
+      s.value = v;
+      s.onchange = () => fn(s.value);
+      w.append(l, s);
+      if (hint) {
+        const h = document.createElement('p');
+        h.className = 'hint';
+        h.id = id + '-h';
+        h.textContent = hint;
+        s.setAttribute('aria-describedby', h.id);
+        w.append(h);
+      }
+      box.append(w);
+    };
+    const say = () => rowText(ri, PlanDraw.cells(plan));
+    sel(
+      'p-rf-kind',
+      'نوع الصف',
+      [
+        ['', 'درس'],
+        ['rev', 'مراجعة'],
+        ['test', 'اختبار']
+      ],
+      r.k || '',
+      v => {
+        snap('نوع الصف');
+        if (v && !r.k) {
+          r.la = r.a;
+          r.lb = r.b;
+        }
+        if (!v && r.k) {
+          r.a = r.la != null ? r.la : null;
+          r.b = r.lb != null ? r.lb : null;
+          ['la', 'lb', 'w', 'u', 't', 'full'].forEach(x => delete r[x]);
+        }
+        if (v) r.k = v;
+        else delete r.k;
+        if (v === 'rev' && !r.w) r.w = 'since';
+        if (v === 'test' && r.u == null) r.u = (plan.gen && plan.gen.tu) || '';
+        if (v === 'rev') delete r.u;
+        if (v === 'test') delete r.w;
+        delete r.full;
+        save();
+        rowUI();
+        $('rf-kind').focus();
+        announce(
+          (v
+            ? 'صار الصف ' + (v === 'rev' ? 'مراجعة' : 'اختبارًا') + '، ومداه يُحسب من الدروس قبله. '
+            : 'صار الصف درسًا. ') + say()
+        );
+      },
+      r.k ? '' : 'المراجعة والاختبار يأخذ كل منهما يومًا من أيام الدراسة، ولا يُحسب درسًا.'
+    );
+    if (r.k === 'rev')
+      sel(
+        'p-rf-w',
+        'تشمل المراجعة',
+        [
+          ['since', 'ما حُفظ منذ آخر مراجعة أو اختبار'],
+          ['all', 'كل ما حُفظ من أول الخطة']
+        ],
+        r.w || 'since',
+        v => {
+          snap('ما تشمله المراجعة');
+          r.w = v;
+          delete r.full;
+          save();
+          rowSum();
+          announce(say());
+        }
+      );
+    if (r.k === 'test')
+      sel(
+        'p-rf-u',
+        'الاختبار في',
+        [
+          ['', 'ما حُفظ منذ آخر اختبار'],
+          ['surah', 'السور التي اكتملت'],
+          ['rub', 'الأرباع التي اكتملت'],
+          ['hizb', 'الأحزاب التي اكتملت'],
+          ['juz', 'الأجزاء التي اكتملت']
+        ],
+        r.u || '',
+        v => {
+          snap('ما يشمله الاختبار');
+          r.u = v;
+          save();
+          rowSum();
+          announce(say());
+        }
+      );
   }
   function posTxt(k, role) {
     const x = PlanCore.rangeTxt(k, k, plan.look);
@@ -1608,8 +2705,15 @@
       out.textContent = '';
       return;
     }
-    const n = Math.max(1, Math.min(300, Math.round(+QNAT($('sN').value) || 10))),
-      T = p.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
+    let n = Math.max(1, Math.min(300, Math.round(+QNAT($('sN').value) || 10)));
+    if (chk('psnby') === 'end') {
+      n = endN();
+      if (!n) {
+        out.textContent = '';
+        return;
+      }
+    }
+    const T = p.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
       base = numIn($('sBase').value),
       step = numIn($('sStep').value),
       where = chk('pextra'),
@@ -1697,12 +2801,321 @@
   function genShow() {
     const t = chk('pgen');
     $('gMadd').hidden = t !== 'madd';
-    $('gSplit').hidden = t !== 'split';
-    $('gAmount').hidden = t !== 'amount';
+    $('gSplit').hidden = t !== 'split' && t !== 'sard';
+    $('gSard').hidden = t !== 'sard';
+    $('gAmount').hidden = t !== 'amount' && t !== 'combo';
+    $('gCombo').hidden = t !== 'combo';
     $('gList').hidden = t !== 'list';
     $('genPor').hidden = t === 'list';
     $('gOrder').hidden = t === 'madd' || t === 'list';
+    $('gWeave').hidden = t === 'madd' || t === 'sard';
     $('genList').hidden = true;
+    weaveShow();
+    unitShow();
+    nByShow();
+    sardShow(t === 'sard');
+    gDatesSay();
+  }
+  /* الاستعداد للسرد: عدد الدروس يأتي من أيام الدراسة وعدد المرات، فلا تُسأل عنه ولا عن مقدار الدرس ولا عن دروس الزيادة */
+  function sardShow(on) {
+    $('sNBy').hidden = on;
+    $('sBaseBox').hidden = on;
+    $('sChosenOpt').hidden = on;
+    if (!on) return;
+    $('sNBox').hidden = true;
+    $('sNEnd').hidden = true;
+    if (chk('pextra') === 'chosen') {
+      setR('pextra', 'spread');
+      whereShow();
+    }
+    sardUI();
+  }
+  /** حقلا التاريخ في بطاقة السرد: أول درس وموعد المجلس، وهما نفسا ما في «التواريخ وأيام الدراسة» */
+  function sardUI() {
+    const b1 = $('rdStartBox'),
+      b2 = $('rdEndBox'),
+      after = () => {
+        rdInfo();
+        gDatesSay();
+        return $('rdDays').textContent;
+      };
+    b1.innerHTML = '';
+    b2.innerHTML = '';
+    dateField(b1, {
+      id: 'p-rdStartF',
+      label: 'تاريخ أول درس',
+      empty: 'لم يُحدَّد، ولا يُوزَّع المقرر على الأيام قبل تحديده.',
+      get: () => schedOf().start || '',
+      init: () => isoOf(new Date()),
+      set: v => (schedSet(S => (S.start = v), 'تاريخ أول درس'), after())
+    });
+    dateField(b2, {
+      id: 'p-rdEndF',
+      label: 'موعد المجلس',
+      empty: 'لم يُحدَّد.',
+      get: () => schedOf().end || '',
+      init: () => addDays(schedOf().start || isoOf(new Date()), 40),
+      set: v => (schedSet(S => (S.end = v), 'موعد المجلس'), after())
+    });
+    rdInfo();
+  }
+  /** ما يقوله التطبيق عن الخطة: أيام الدراسة، وعدد دروس كل مرة ومقدارها */
+  function rdInfo() {
+    if (chk('pgen') !== 'sard') return;
+    const S = plan.sched || {},
+      D = S.start && S.end && S.end >= S.start ? dueDays(true) : 0,
+      P = Math.round(+QNAT($('rdN').value)) || 0,
+      tp = numIn($('rdTaper').value),
+      fin = $('rdFinal').checked ? 1 : 0;
+    $('rdDays').textContent =
+      !S.start || !S.end
+        ? 'حدّد تاريخ أول درس وموعد المجلس.'
+        : S.end < S.start
+          ? 'موعد المجلس قبل أول درس.'
+          : 'من أول درس إلى قبل موعد المجلس ' + dStudy(D) + (fin ? '، أحدها للقراءة الكاملة' : '') + '.';
+    const v = $('portion').value.trim(),
+      por = v ? PlanCore.portion(v) : null,
+      out = $('rdInfo');
+    out.textContent = '';
+    if (!por || por.error || !por.blocks || !(P >= 1 && P <= 12) || !(tp >= 0 && tp <= 80) || D < P + fin) return;
+    const T = por.blocks.reduce((t, [a, b]) => t + PlanCore.pages(a, b), 0),
+      cnt = passCounts(D - fin, P, tp);
+    out.textContent =
+      'المقرر نحو ' +
+      pagesG(Math.max(1, Math.round(T))) +
+      (P > 1 ? ' على ' + A(P) + ' مرات. ' : '. ') +
+      cnt
+        .map(
+          (c, i) =>
+            (P > 1 ? repName(i) + ' ' : '') + lessG(c) + '، والدرس نحو ' + pgTxt(T / c, true) + (i < P - 1 ? '. ' : '.')
+        )
+        .join('') +
+      (fin ? ' ثم قراءة كاملة في آخر يوم.' : '');
+  }
+  /* ---------- المقدار الثابت: بداية الدرس، والتدرّج، ومقدار بعض الأيام ---------- */
+  const unitShow = () => {
+    const u = $('aU').value;
+    $('aStartBox').hidden = !(u === 'page' || u === 'line');
+  };
+  $('aU').addEventListener('change', unitShow);
+  function stepsUI(L) {
+    const box = $('aSteps');
+    box.innerHTML = '';
+    L.forEach(([n, v], i) => {
+      const q = 'قاعدة التدرّج ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 step-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-as${i}n">${q}: بعد عدد من الدروس</label><input type="text" inputmode="numeric" id="p-as${i}n" autocomplete="off"></div>` +
+        `<div><label for="p-as${i}v">يصير المقدار</label><input type="text" inputmode="decimal" id="p-as${i}v" autocomplete="off"></div>` +
+        `<button type="button" class="alt" id="p-as${i}d">احذف ${q}</button>`;
+      box.append(row);
+      $('as' + i + 'n').value = n ? A(n) : '';
+      $('as' + i + 'v').value = v ? decF(v) : '';
+      $('as' + i + 'd').onclick = () => {
+        const R = readSteps();
+        R.splice(i, 1);
+        stepsUI(R);
+        prevRe();
+        announce(
+          'حُذفت ' + q + '. ' + (R.length ? 'بقي ' + A(R.length) + ' من القواعد.' : 'لا تدرّج: المقدار نفسه في كل درس.')
+        );
+        (R.length ? $('as' + Math.min(i, R.length - 1) + 'n') : $('aStepAdd')).focus();
+      };
+    });
+    $('aStepsNone').hidden = L.length > 0;
+  }
+  const readSteps = () =>
+    [...$('aSteps').querySelectorAll('.step-row')].map((_, i) => [
+      numIn($('as' + i + 'n').value) || 0,
+      numIn($('as' + i + 'v').value) || 0
+    ]);
+  $('aStepAdd').onclick = () => {
+    const R = readSteps(),
+      u = $('aU').value,
+      inc = u === 'page' ? 0.5 : u === 'line' || u === 'ayah' ? 2 : 1,
+      last = R[R.length - 1],
+      v0 = last ? last[1] : numIn($('aN').value) || 1;
+    R.push([last ? (last[0] || 0) + 10 : 10, v0 + inc]);
+    stepsUI(R);
+    prevRe();
+    const i = R.length - 1;
+    announce(
+      'أُضيفت قاعدة التدرّج ' +
+        A(i + 1) +
+        ': بعد ' +
+        lessG(R[i][0]) +
+        ' يصير المقدار ' +
+        amtTxt(R[i][1], u) +
+        '. عدّلها كما تشاء.'
+    );
+    $('as' + i + 'n').focus();
+  };
+  function daysUI(F) {
+    const box = $('aDays'),
+      S = plan.sched || {},
+      days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4];
+    box.innerHTML = '';
+    days.forEach(d => {
+      const w = document.createElement('div'),
+        l = document.createElement('label'),
+        sel = document.createElement('select');
+      sel.id = 'p-ad' + d;
+      l.htmlFor = sel.id;
+      l.textContent = WD[d];
+      FAC.forEach(([v, t]) => {
+        const o = document.createElement('option');
+        o.value = String(v);
+        o.textContent = t;
+        sel.append(o);
+      });
+      sel.value = String(+F[d] > 0 ? +F[d] : 1);
+      w.append(l, sel);
+      box.append(w);
+    });
+    $('aDaysHint').textContent = S.start
+      ? 'مثل: نصف درس يوم الخميس. يُضرب مقدار الدرس في ذلك اليوم بما تختاره.'
+      : 'مثل: نصف درس يوم الخميس. يحتاج تاريخ أول درس ليُعرف يوم كل درس، فحدّده من «التواريخ وأيام الدراسة» أدناه.';
+  }
+  const readDays = () => {
+    const F = {};
+    $('aDays')
+      .querySelectorAll('select')
+      .forEach(x => {
+        if (+x.value !== 1) F[x.id.slice(4)] = +x.value;
+      });
+    return Object.keys(F).length ? F : null;
+  };
+  /* ---------- المراجعة والاختبار ---------- */
+  function weaveShow() {
+    const v = $('wRv').value;
+    $('wNBox').hidden = v !== 'every';
+    $('wDayBox').hidden = v !== 'day';
+    $('wWBox').hidden = !v;
+    $('wRvHint').hidden = !v;
+  }
+  $('wRv').addEventListener('change', () => {
+    weaveShow();
+    const v = $('wRv').value;
+    announce(
+      v === 'every'
+        ? 'صف مراجعة بعد كل عدد من الدروس، تكتبه في الخانة التالية.'
+        : v === 'day'
+          ? 'صف مراجعة في يوم تختاره من أيام الدراسة.'
+          : 'بلا صفوف مراجعة.'
+    );
+  });
+  /* ---------- عدد الدروس من أيام الدراسة حتى آخر موعد ---------- */
+  function nByShow() {
+    const e = chk('psnby') === 'end',
+      D = e ? dueDays() : 0;
+    $('sNBox').hidden = e;
+    $('sNEnd').hidden = !e;
+    if (e)
+      $('sNEnd').textContent = D
+        ? 'من أول درس إلى آخر موعد ' + dStudy(D) + '، فيصير عدد الدروس ما يملؤها بعد أيام المراجعة والاختبار.'
+        : 'حدّد تاريخ أول درس وآخر موعد من «التواريخ وأيام الدراسة» أدناه.';
+  }
+  document.querySelectorAll('[name=psnby]').forEach(r =>
+    r.addEventListener('change', () => {
+      nByShow();
+      sInfo();
+      announce(chk('psnby') === 'end' ? $('sNEnd').textContent : 'اكتب عدد الدروس.');
+    })
+  );
+  const endN = () => {
+    const r = generate(genRead());
+    return r.error ? 0 : r.rows.filter(x => !x.k && !x.head).length;
+  };
+  /** سطر «موعد المجلس» في رأس الخطة، يُضاف أو يُحدَّث */
+  function sardInfo() {
+    const S = plan.sched || {};
+    if (!S.end) return;
+    const v = DAYN[dOf(S.end).getDay()] + ' ' + PlanDraw.dateTxt(dOf(S.end), S),
+      x = plan.info.find(i => i.k === 'موعد المجلس');
+    if (x) x.v = v;
+    else plan.info.push({ k: 'موعد المجلس', v });
+  }
+  /** عدد دروس كل مرة، وقراءة آخر يوم */
+  const sardSay = r =>
+    r.segs && r.segs.length
+      ? ' ' +
+        (r.segs.length > 1
+          ? A(r.segs.length) +
+            ' مرات: ' +
+            r.segs.map(lessG).join(' و') +
+            (r.rows.some(x => x.full) ? '، ثم قراءة كاملة.' : '.')
+          : lessG(r.segs[0]) + (r.rows.some(x => x.full) ? '، ثم قراءة كاملة.' : '.'))
+      : '';
+  /* ---------- التواريخ في شاشة الملء ---------- */
+  function gDatesSay() {
+    const S = plan.sched || {},
+      cal = calIn();
+    $('gDatesOut').textContent = !S.start
+      ? 'لم يُحدَّد تاريخ أول درس، فلا تواريخ في الخطة.' + (S.end ? ' آخر موعد: ' + dateSay(S.end, cal) + '.' : '')
+      : 'أول درس: ' +
+        dateSay(S.start, cal) +
+        '.' +
+        (S.end
+          ? ' آخر موعد: ' + dateSay(S.end, cal) + '، ومن أول درس إليه ' + dStudy(dueDays()) + '.'
+          : ' لم يُحدَّد آخر موعد.');
+  }
+  let genDraft = null;
+  $('gDatesGo').onclick = () => {
+    genDraft = { id: plan.id, g: genRead() };
+    App.go('p-sched');
+  };
+  /** متى تنتهي الخطة، وهل تكفي آخر موعد، وما يكفيه إن لم تكف */
+  function dueSay(r, g) {
+    const d = r.due;
+    if (!d || !d.last) return '';
+    let t = ' آخر صف ' + dateSay(isoOf(d.last), calIn()) + '.';
+    if (g.type === 'sard') return t.slice(0, -1) + '، وموعد المجلس ' + dateSay(plan.sched.end, calIn()) + '.';
+    if (d.D) {
+      t += ' ' + fitSay(d.n, d.D);
+      if (d.n > d.D && g.type === 'amount') t += fitAmt(g, d.D);
+      else if (d.n > d.D && g.type === 'split' && g.nBy !== 'end')
+        t += ' أو اختر في «كيف يُحدَّد عدد الدروس»: من أيام الدراسة حتى آخر موعد.';
+    }
+    return t;
+  }
+  /** أقل زيادة في المقدار (وفي قواعد التدرّج معه) تُنهي الخطة قبل آخر موعد */
+  function fitAmt(g, D) {
+    const u = UNITW[g.unit] ? g.unit : 'page',
+      st = u === 'page' ? 0.25 : 1,
+      at = k =>
+        generate(
+          Object.assign({}, g, {
+            amt: +g.amt + st * k,
+            steps: (g.steps || []).map(([n, x]) => [n, x + st * k])
+          })
+        );
+    let lo = 0,
+      hi = 0;
+    for (let k = 1; k <= 256; k *= 2) {
+      const r = at(k);
+      if (r.error) return '';
+      if (r.rows.length <= D) {
+        hi = k;
+        break;
+      }
+      lo = k;
+    }
+    if (!hi) return '';
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1,
+        r = at(m);
+      if (!r.error && r.rows.length <= D) hi = m;
+      else lo = m;
+    }
+    return (
+      ' وليكفي الموعد اجعل المقدار ' +
+      amtTxt(+g.amt + st * hi, u) +
+      ((g.steps || []).length ? '، وزد كل قاعدة تدرّج ' + amtTxt(st * hi, u) : '') +
+      '.'
+    );
   }
   /* «يبدأ الطالب» بأسماء المقرر نفسه: من أوله (الزلزلة) أو من آخره (الناس) */
   function ordNames(p) {
@@ -1835,9 +3248,9 @@
     $('mCap').value = A(gr.cap);
     $('mMin').value = A(gr.min);
   }
-  function profUI(sel) {
-    const s = $('mProf'),
-      P = profiles();
+  /** السرعات الجاهزة لقواعد الزيادة في المد والجزر */
+  function profUI() {
+    const s = $('mProf');
     s.innerHTML = '';
     const opt = (v, t) => {
       const o = document.createElement('option');
@@ -1846,69 +3259,140 @@
       return o;
     };
     s.append(opt('', 'اختر لتملأ القواعد منها'));
-    const g1 = document.createElement('optgroup');
-    g1.label = 'جاهزة';
-    Object.entries(GRN).forEach(([k, t]) => g1.append(opt('r:' + k, t)));
-    s.append(g1);
-    const names = Object.keys(P).sort((a, b) => a.localeCompare(b, 'ar'));
-    if (names.length) {
-      const g2 = document.createElement('optgroup');
-      g2.label = 'محفوظة بأسمائها';
-      names.forEach(n => g2.append(opt('n:' + n, n)));
-      s.append(g2);
-    }
-    s.value = sel || '';
-    $('mProfDel').disabled = !/^n:/.test(s.value);
+    Object.entries(GRN).forEach(([k, t]) => s.append(opt('r:' + k, t)));
+    s.value = '';
   }
   $('mProf').onchange = () => {
     const v = $('mProf').value;
-    $('mProfDel').disabled = !/^n:/.test(v);
-    if (!v) return;
-    if (v.startsWith('r:')) {
-      const k = v.slice(2);
-      putGrow({ ...growOf(genRead()), rules: PlanCore.GROW[k] });
-      announce('قواعد الزيادة ' + GRN[k] + ': ' + rulesSay(PlanCore.GROW[k]) + '.');
-    } else {
-      const n = v.slice(2),
-        o = profiles()[n];
-      if (!o) return;
-      putGrow(normG(o));
-      $('mProfName').value = n;
-      announce('إعدادات ' + n + ': ' + rulesSay(normG(o).rules) + '، والسقف ' + A(normG(o).cap) + ' صفحة.');
-    }
+    if (!v.startsWith('r:')) return;
+    const k = v.slice(2);
+    putGrow({ ...growOf(genRead()), rules: PlanCore.GROW[k] });
+    announce('قواعد الزيادة ' + GRN[k] + ': ' + rulesSay(PlanCore.GROW[k]) + '.');
     prevRe();
   };
-  $('mProfSave').onclick = () => {
-    const n = $('mProfName').value.trim(),
-      gr = growOf(genRead()),
-      chk1 = PlanCore.checkRules(gr.rules);
+  /* ---------- إعدادات الطلاب: كل إعدادات الملء إلا المقرر، محفوظة باسم الطالب ---------- */
+  const GPK = 'muin-gen-profiles',
+    PSKIP = ['portion', 'list', 'segs', 'chosen'];
+  function gprofs() {
+    const P = jget(GPK);
+    if (P) return P;
+    /* إعدادات المد والجزر المحفوظة قبل أن تشمل الإعدادات كل الطرق */
+    const old = profiles(),
+      out = {};
+    Object.keys(old).forEach(n => (out[n] = Object.assign({ type: 'madd' }, normG(old[n]))));
+    return out;
+  }
+  /** «المد والجزر، بعد ٨ مرات: ٤ مقاطع، والسقف ٤٠ صفحة، واختبار بعد كل حزب» */
+  function profSay(o) {
+    const t = o.type || 'madd',
+      gr = t === 'madd' ? growOf(o) : null,
+      rv = t !== 'madd' && t !== 'sard' && (o.rvMode === 'every' || o.rvMode === 'day');
+    return (
+      (t === 'madd'
+        ? 'المد والجزر، ' + rulesSay(gr.rules) + '، والسقف ' + A(gr.cap) + ' صفحة'
+        : t === 'split'
+          ? 'التقسيم بالتساوي ' + (o.nBy === 'end' ? 'حتى آخر موعد' : 'على ' + lessG(Math.round(+o.n || 10)))
+          : t === 'amount'
+            ? 'مقدار ثابت، ' +
+              amtTxt(+o.amt || 1, UNITW[o.unit] ? o.unit : 'page') +
+              ' لكل درس' +
+              (o.steps && o.steps.length ? ' مع التدرّج' : '')
+            : t === 'combo'
+              ? 'مركّبة، ' +
+                amtTxt(+o.amt || 1, UNITW[o.unit] ? o.unit : 'page') +
+                ' لكل درس' +
+                (o.steps && o.steps.length ? ' مع التدرّج' : '') +
+                (+o.near > 0 ? '، والقريبة آخر ' + lessG(Math.round(+o.near)) : '، بلا قريبة') +
+                (+o.farAmt > 0
+                  ? '، والبعيدة ' + amtTxt(+o.farAmt, UNITW[o.farU] ? o.farU : 'page') + ' كل يوم'
+                  : '، بلا بعيدة')
+              : t === 'sard'
+                ? 'الاستعداد للسرد، ' +
+                  A(Math.max(1, Math.round(+o.passes || 3))) +
+                  ' مرات' +
+                  (+o.taper > 0 ? '، تقصر كل مرة ' + A(+o.taper) + '٪' : '') +
+                  (o.final === false ? '' : '، وقراءة كاملة في آخر يوم')
+                : 'مقاطع مكتوبة') +
+      (rv
+        ? '، ومراجعة ' +
+          (o.rvMode === 'every' ? 'بعد كل ' + lessG(Math.max(1, Math.round(+o.rvN || 5))) : 'يوم ' + WD[+o.rvDay || 0])
+        : '') +
+      (t !== 'madd' && t !== 'sard' && TU[o.tu] ? '، واختبار بعد كل ' + TU[o.tu] : '')
+    );
+  }
+  function gprofUI(sel) {
+    const s = $('gProfSel'),
+      P = gprofs(),
+      names = Object.keys(P).sort((a, b) => a.localeCompare(b, 'ar'));
+    s.innerHTML = '';
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = names.length ? 'اختر لتملأ الحقول منها' : 'لا إعدادات محفوظة بعد';
+    s.append(o0);
+    names.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n;
+      o.textContent = n + '، ' + (GENN[P[n].type] || GENN.madd);
+      s.append(o);
+    });
+    s.value = sel && P[sel] ? sel : '';
+    $('gProfDel').disabled = !s.value;
+  }
+  $('gProfSel').onchange = () => {
+    const n = $('gProfSel').value,
+      o = gprofs()[n];
+    $('gProfDel').disabled = !n;
+    if (!o) return;
+    const c = genRead();
+    genFill(Object.assign({}, o, { portion: c.portion, list: c.list, segs: '', chosen: '' }));
+    $('gProfName').value = n;
+    announce('إعدادات ' + n + ': ' + profSay(o) + '. والمقرر كما كتبته.');
+    prevRe();
+  };
+  $('gProfSave').onclick = () => {
+    const n = $('gProfName').value.trim(),
+      g = genRead();
     if (!n) {
       announce('اكتب اسمًا للإعدادات، مثل اسم الطالب.');
-      $('mProfName').focus();
+      $('gProfName').focus();
       return;
     }
-    if (chk1.error) {
-      announce('في قواعد الزيادة: ' + chk1.error);
-      ($('rt0') || $('mRuleAdd')).focus();
-      return;
+    if (g.type === 'madd') {
+      const c = PlanCore.checkRules(growOf(g).rules);
+      if (c.error) {
+        announce('في قواعد الزيادة: ' + c.error);
+        ($('rt0') || $('mRuleAdd')).focus();
+        return;
+      }
+      g.rules = c.rules;
     }
-    const P = profiles(),
+    if (g.type === 'amount' || g.type === 'combo') {
+      const c = stepsCheck(g.steps || [], g.unit);
+      if (c.error) {
+        announce(c.error);
+        $('as' + c.i + 'n').focus();
+        return;
+      }
+      g.steps = c.list;
+    }
+    PSKIP.forEach(k => delete g[k]);
+    const P = gprofs(),
       had = n in P;
-    P[n] = { ...gr, rules: chk1.rules };
-    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
-      profUI('n:' + n);
-      announce((had ? 'حُدّثت إعدادات ' : 'حُفظت الإعدادات باسم ') + n + '.');
+    P[n] = g;
+    if (LS.set(GPK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      gprofUI(n);
+      announce((had ? 'حُدّثت إعدادات ' : 'حُفظت الإعدادات باسم ') + n + ': ' + profSay(g) + '.');
     }
   };
-  $('mProfDel').onclick = () => {
-    const v = $('mProf').value;
-    if (!v.startsWith('n:')) return;
-    const n = v.slice(2),
-      P = profiles();
+  $('gProfDel').onclick = () => {
+    const n = $('gProfSel').value;
+    if (!n) return;
+    const P = gprofs();
     delete P[n];
-    if (LS.set(PRK, JSON.stringify(P), 'إعدادات الطلاب')) {
-      profUI();
-      announce('حُذفت إعدادات ' + n + '. القواعد المكتوبة الآن في الخانة باقية.');
+    if (LS.set(GPK, JSON.stringify(P), 'إعدادات الطلاب')) {
+      gprofUI();
+      $('gProfSel').focus();
+      announce('حُذفت إعدادات ' + n + '. الحقول المكتوبة الآن باقية.');
     }
   };
   function genRead() {
@@ -1933,6 +3417,25 @@
       fall: chk('pfall'),
       amt: parseFloat(QNAT($('aN').value).replace(/[٫,]/, '.')) || 0,
       unit: $('aU').value,
+      nat: $('aSur').checked || $('aRub').checked,
+      aSur: $('aSur').checked,
+      aRub: $('aRub').checked,
+      aW: numIn($('aW').value),
+      steps: readSteps(),
+      dayF: readDays(),
+      near: numIn($('cbNear').value),
+      farAmt: numIn($('cbFar').value),
+      farU: $('cbFarU').value,
+      cbBase: $('cbBase').value.trim(),
+      rvMode: $('wRv').value,
+      rvN: numIn($('wN').value),
+      rvDay: +$('wDay').value,
+      rvW: chk('pww') === 'all' ? 'all' : 'since',
+      tu: $('wTest').value,
+      nBy: chk('psnby') === 'end' ? 'end' : 'n',
+      passes: Math.round(+QNAT($('rdN').value)) || 0,
+      taper: numIn($('rdTaper').value),
+      final: $('rdFinal').checked,
       rev: chk('pord') === 'rev',
       list: $('lText').value,
       ms: $('gMs').value
@@ -1944,7 +3447,16 @@
       return;
     }
     await PlanCore.init();
-    const g = plan.gen || { type: 'madd' };
+    const dr = genDraft && genDraft.id === plan.id ? genDraft.g : null;
+    genDraft = null;
+    genFill(dr || plan.gen || { type: 'madd' });
+    gprofUI();
+    $('gProfName').value = '';
+    setR('pmode', 'replace');
+    if (dr) setTimeout(() => $('gDatesGo').focus(), 60);
+  }
+  /** يملأ حقول الملء من إعدادات: من الخطة، أو من إعدادات طالب، أو بعد العودة من التواريخ */
+  function genFill(g) {
     setR('pgen', g.type || 'madd');
     $('portion').value = g.portion || '';
     $('mUnit').value = g.u || 'auto';
@@ -1952,7 +3464,7 @@
     putGrow(growOf(g));
     profUI();
     $('sN').value = g.n || 10;
-    const sp = g.type === 'split' && g.where != null ? g : splitDef();
+    const sp = (g.type === 'split' || g.type === 'sard') && g.where != null ? g : splitDef();
     $('sBase').value = +sp.base > 0 ? decF(+sp.base) : '';
     setR('pextra', WH.includes(sp.where) ? sp.where : 'spread');
     $('sStep').value = decF(+sp.step > 0 ? +sp.step : 1);
@@ -1962,12 +3474,34 @@
     $('sRub').checked = sp.rub !== false;
     setR('pfall', sp.fall === 'ayah' ? 'ayah' : 'page');
     whereShow();
-    $('aN').value = g.amt ? String(g.amt) : '1';
-    $('aU').value = g.unit || 'page';
+    $('aN').value = g.amt ? decF(g.amt) : '١';
+    $('aU').value = UNITW[g.unit] ? g.unit : 'page';
+    const am =
+      (g.type === 'amount' || g.type === 'combo') && g.nat != null
+        ? { sur: g.aSur !== false, rub: g.aRub !== false, W: +g.aW >= 0 ? +g.aW : A0.W }
+        : amountDef();
+    $('aSur').checked = am.sur;
+    $('aRub').checked = am.rub;
+    $('aW').value = decF(am.W);
+    stepsUI((g.type === 'amount' || g.type === 'combo') && g.steps ? g.steps : []);
+    daysUI((g.type === 'amount' || g.type === 'combo') && g.dayF ? g.dayF : {});
+    const cb = g.type === 'combo' && g.near != null ? g : comboDef();
+    $('cbNear').value = A(+cb.near >= 0 ? Math.round(cb.near) : C00.near);
+    $('cbFar').value = decF(+cb.farAmt >= 0 ? +cb.farAmt : C00.farAmt);
+    $('cbFarU').value = UNITW[cb.farU] ? cb.farU : 'page';
+    $('cbBase').value = g.cbBase || '';
+    $('wRv').value = g.rvMode === 'every' || g.rvMode === 'day' ? g.rvMode : '';
+    $('wN').value = A(+g.rvN >= 1 ? Math.round(+g.rvN) : 5);
+    $('wDay').value = String(g.rvDay != null && +g.rvDay >= 0 ? +g.rvDay : 4);
+    setR('pww', g.rvW === 'all' ? 'all' : 'since');
+    $('wTest').value = TU[g.tu] ? g.tu : '';
+    setR('psnby', g.nBy === 'end' ? 'end' : 'n');
+    $('rdN').value = A(+g.passes >= 1 ? Math.round(+g.passes) : 3);
+    $('rdTaper').value = decF(+g.taper >= 0 ? +g.taper : 0);
+    $('rdFinal').checked = g.final !== false;
     setR('pord', g.rev ? 'rev' : 'fwd');
     $('lText').value = g.list || '';
     fillMs($('gMs'), g.ms || 'auto');
-    setR('pmode', 'replace');
     segAuto = '';
     $('mSegs').value = g.segs || '';
     if (!g.segs) segAuto = '';
@@ -1990,7 +3524,11 @@
               ? 'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.'
               : t === 'amount'
                 ? 'مقدار ثابت: اكتب المقرر والمقدار لكل درس.'
-                : 'مقاطع تكتبها: كل درس في سطر.'
+                : t === 'combo'
+                  ? 'مركّبة: اكتب المقرر والمقدار لكل درس، ثم المراجعة القريبة والبعيدة.'
+                  : t === 'sard'
+                    ? 'الاستعداد للسرد: اكتب المقرر، وحدّد أول درس وموعد المجلس وعدد المرات.'
+                    : 'مقاطع تكتبها: كل درس في سطر.'
         );
       })
   );
@@ -2007,19 +3545,42 @@
     reseg(true);
   };
   $('mReseg').onclick = () => reseg(true);
+  const comboSay = c => (c ? (c.cbn ? '. القريبة: ' + c.cbn : '') + (c.cbf ? '. البعيدة: ' + c.cbf : '') : '');
   /* القائمة المعاينة: كل درس بمقداره، فيُعرف أين وقعت الصفحات الزائدة */
   function prevList(r) {
     const ol = $('genList');
     ol.innerHTML = '';
-    const mark = r.xr && r.xr.size && r.xr.size < r.rows.length;
-    r.rows.forEach((x, i) => {
+    const nL = r.rows.filter(x => !x.k && !x.head).length,
+      mark = r.xr && r.xr.size && r.xr.size < nL,
+      D = r.dates,
+      S = plan.sched || {};
+    let k = 0,
+      di = 0;
+    r.rows.forEach(x => {
       const li = document.createElement('li');
-      const [f, e] = PlanCore.rangeTxt(x.a, x.b, plan.look);
-      li.textContent =
-        (f === e ? 'سورة ' + f : 'من ' + f + ' إلى ' + e) +
-        '، ' +
-        PlanCore.amountTxt(x.a, x.b) +
-        (mark && r.xr.has(i) ? '، وفيه الزيادة' : '');
+      if (x.head) {
+        li.textContent = x.head;
+        ol.append(li);
+        return;
+      }
+      const i = di++,
+        day = D && D[i] ? DAYN[D[i].getDay()] + ' ' + PlanDraw.dateTxt(D[i], S) + ': ' : '';
+      let rng = '';
+      if (x.a != null && x.b != null) {
+        const [f, e] = PlanCore.rangeTxt(x.a, x.b, plan.look);
+        rng = f === e ? 'سورة ' + f : 'من ' + f + ' إلى ' + e;
+      }
+      if (x.k) li.textContent = day + (x.k === 'test' && TU[x.u] ? x.t : x.t + (rng ? ': ' + rng : ''));
+      else {
+        li.textContent =
+          day +
+          rng +
+          '، ' +
+          PlanCore.amountTxt(x.a, x.b, r.unit) +
+          (mark && r.xr.has(k) ? '، وفيه الزيادة' : '') +
+          comboSay(r.cells && r.cells[k]);
+        k++;
+      }
       ol.append(li);
     });
     ol.hidden = false;
@@ -2037,12 +3598,16 @@
       return;
     }
     prevList(r);
+    const L = r.rows.filter(x => !x.k && !x.head);
     announce(
       'ستُصنع ' +
-        nRows(r.rows.length) +
+        nRows(r.rows.filter(x => !x.head).length) +
+        kindsSay(r.rows) +
         '، ' +
-        sumRows(r.rows) +
-        (g.type === 'split' && g.where != null ? ' ' + splitSay(r) : '') +
+        sumRows(L) +
+        (g.type === 'sard' ? sardSay(r) : '') +
+        (g.type === 'split' && g.where != null ? ' ' + splitSay(Object.assign({}, r, { rows: L })) : '') +
+        dueSay(r, g) +
         ' القائمة كاملة بعد هذا الزر.'
     );
   };
@@ -2051,7 +3616,10 @@
   const prevRe = () => {
     clearTimeout(prevT);
     prevT = setTimeout(() => {
-      if (PlanCore.ready()) sInfo();
+      if (PlanCore.ready()) {
+        sInfo();
+        rdInfo();
+      }
       if ($('genList').hidden || !PlanCore.ready()) return;
       const r = generate(genRead());
       if (r.error) {
@@ -2077,7 +3645,15 @@
     if (g.type === 'madd') {
       LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
     }
-    if (g.type === 'split')
+    if (g.type === 'combo')
+      LS.set(CK, JSON.stringify({ near: g.near, farAmt: g.farAmt, farU: g.farU }), 'إعداد المراجعة المركّبة');
+    if (g.type === 'amount' || g.type === 'combo')
+      LS.set(
+        AK,
+        JSON.stringify({ nat: g.nat, sur: g.aSur, rub: g.aRub, W: +g.aW >= 0 ? +g.aW : A0.W }),
+        'إعداد المقدار'
+      );
+    if (g.type === 'split' || g.type === 'sard')
       LS.set(
         SK,
         JSON.stringify({ where: g.where, step: g.step, W: g.W, sur: g.sur, rub: g.rub, fall: g.fall }),
@@ -2085,16 +3661,24 @@
       );
     const mode = chk('pmode');
     applyGen(plan, g, r, mode);
+    /* عمودا المراجعة يحتاجان عرضًا: يبقى الاتجاه كما كان إن اختار المعلّم بالعرض، وإلا صار بالعرض ويُقال له */
+    const wide = g.type === 'combo' && (g.near > 0 || g.farAmt > 0) && plan.look.orient !== 'landscape';
+    if (wide) plan.look.orient = 'landscape';
+    if (g.type === 'sard') sardInfo();
     save();
     App.back();
     const t =
       'صُنعت ' +
-      nRows(r.rows.length) +
+      nRows(r.rows.filter(x => !x.head).length) +
       (mode === 'append' ? ' وأُضيفت بعد الصفوف السابقة' : '') +
+      kindsSay(r.rows) +
       ' بطريقة ' +
       GENN[g.type] +
       '، ' +
-      sumRows(r.rows);
+      sumRows(r.rows.filter(x => !x.k && !x.head)) +
+      (g.type === 'sard' ? sardSay(r) : '') +
+      dueSay(r, g) +
+      (wide ? ' وجُعلت الورقة بالعرض لتتسع الأعمدة.' : '');
     if (am && g.type !== 'madd') {
       App.go('p-amts');
       announce(t + ' وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد.');
@@ -2136,12 +3720,13 @@
     $('sChosen').value = numsTxt(L);
     sInfo();
     prevRe();
-    const c = r.rows.filter(x => PlanCore.startKind(x.a) === 2).length;
+    const LL = r.rows.filter(x => !x.k),
+      c = LL.filter(x => PlanCore.startKind(x.a) === 2).length;
     announce(
       'كتبت اقتراح التطبيق: ' +
         lessonsTxt(
           L.map(x => x - 1),
-          r.rows.length
+          LL.length
         ) +
         '، فيبدأ بأول سورة ' +
         nLess(c) +
@@ -2164,7 +3749,7 @@
     let cur = null,
       n = 0;
     plan.rows.forEach((r, ri) => {
-      if (r.head) return;
+      if (r.head || r.k) return;
       n++;
       if (r.a == null || r.b == null || r.b < r.a) {
         cur = null;
@@ -2651,7 +4236,7 @@
     $('sub').placeholder = plan.label ? 'تلقائي: ' + plan.label : '';
     $('lvl').value = plan.level ? plan.level.n : 0;
     $('lvlS').value = (plan.level && plan.level.sfx) || '';
-    $('infoT').value = (plan.info || []).map(x => (x.k || '') + ':' + (x.v ? ' ' + x.v : '')).join('\n');
+    infoUI();
     $('foot').value = plan.foot || '';
     $('bism').checked = plan.bism !== false;
     $('badge').checked = plan.look.badge !== false;
@@ -2695,20 +4280,65 @@
     },
     'تعديل سطر الأسفل'
   );
-  hIn(
-    'infoT',
-    e => {
-      plan.info = e.value
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean)
-        .map(l => {
-          const i = l.search(/[:：]/);
-          return i < 0 ? { k: l, v: '' } : { k: l.slice(0, i).trim(), v: l.slice(i + 1).trim() };
+  /** سطور الرأس: لكل سطر خانة لاسمه وخانة لقيمته */
+  function infoUI(focus) {
+    const box = $('infoList'),
+      L = plan.info || (plan.info = []);
+    box.innerHTML = '';
+    L.forEach((x, i) => {
+      const q = 'سطر الرأس ' + A(i + 1),
+        row = document.createElement('div');
+      row.className = 'grid2 info-row';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', q);
+      row.innerHTML =
+        `<div><label for="p-ik${i}">${q}: الاسم</label><input type="text" id="p-ik${i}" autocomplete="off"></div>` +
+        `<div><label for="p-iv${i}">القيمة</label><input type="text" id="p-iv${i}" autocomplete="off"></div>` +
+        `<button type="button" class="alt" id="p-id${i}">احذف ${q}</button>`;
+      box.append(row);
+      [
+        ['ik', 'k'],
+        ['iv', 'v']
+      ].forEach(([id, f]) => {
+        const e = $(id + i);
+        let sn = false;
+        e.value = x[f] || '';
+        e.addEventListener('focus', () => (sn = false));
+        e.addEventListener('input', () => {
+          if (!sn) {
+            snap('تعديل سطور الرأس');
+            sn = true;
+          }
+          x[f] = e.value;
+          later();
         });
-    },
-    'تعديل سطور الرأس'
-  );
+      });
+      $('id' + i).onclick = () => {
+        snap('حذف سطر من الرأس');
+        L.splice(i, 1);
+        save();
+        infoUI(L.length ? 'p-ik' + Math.min(i, L.length - 1) : 'p-infoAdd');
+        announce(
+          'حُذف ' +
+            q +
+            ((x.k || '').trim() ? '، «' + x.k.trim() + '»' : '') +
+            '. ' +
+            (L.length ? '' : 'لا سطور في الرأس.')
+        );
+      };
+    });
+    $('infoNone').hidden = L.length > 0;
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
+  $('infoAdd').onclick = () => {
+    snap('إضافة سطر إلى الرأس');
+    plan.info = plan.info || [];
+    plan.info.push({ k: '', v: '' });
+    save();
+    const i = plan.info.length - 1;
+    infoUI('p-ik' + i);
+    announce('أُضيف سطر الرأس ' + A(i + 1) + '. اكتب اسمه، مثل: الحلقة، ثم قيمته.');
+  };
   const lvlSet = () => {
     const n = Math.round(+QNAT($('lvl').value) || 0),
       sfx = $('lvlS').value.trim();
@@ -2791,7 +4421,7 @@
   $('ms').onchange = () => {
     snap('مواضع الإنجاز');
     const v = $('ms').value;
-    plan.ms.every = v === 'auto' ? msAuto((plan.gen || {}).type, plan.rows.filter(r => !r.head).length) : +v;
+    plan.ms.every = v === 'auto' ? msAuto((plan.gen || {}).type, plan.rows.filter(r => !r.head && !r.k).length) : +v;
     save();
     const C = PlanDraw.cells(plan),
       pc = plan.cols.find(c => c.t === 'pct'),
@@ -2916,74 +4546,449 @@
       fs.append(l);
     });
   })();
-  function offParse(t) {
+  /* التاريخ يُكتب في ثلاث قوائم (اليوم والشهر والسنة) بالهجري (أم القرى) أو الميلادي، ويُحفظ ميلاديًا: سنة-شهر-يوم */
+  const HMN = [
+      'محرم',
+      'صفر',
+      'ربيع الأول',
+      'ربيع الآخر',
+      'جمادى الأولى',
+      'جمادى الآخرة',
+      'رجب',
+      'شعبان',
+      'رمضان',
+      'شوال',
+      'ذو القعدة',
+      'ذو الحجة'
+    ],
+    GMN = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر'
+    ];
+  const dOf = iso => new Date(iso + 'T12:00:00');
+  let HFm = null;
+  /** التاريخ الهجري لتاريخ: {y, m, d}، أو null إن لم يعرفه المتصفح */
+  function hOf(dt) {
+    try {
+      HFm =
+        HFm ||
+        new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+          day: 'numeric',
+          month: 'numeric',
+          year: 'numeric'
+        });
+      const o = {};
+      HFm.formatToParts(dt).forEach(x => (o[x.type] = x.value));
+      const y = parseInt(o.year, 10),
+        m = +o.month,
+        d = +o.day;
+      return y && m && d ? { y, m, d } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  /** الميلادي لتاريخ هجري، أو '' إن لم يوجد، مثل ٣٠ في شهر من ٢٩ يومًا */
+  function fromH(y, m, d) {
+    const est = dOf('2025-06-26'); /* ١ محرم ١٤٤٧ */
+    est.setDate(est.getDate() + Math.round((y - 1447) * 354.367 + (m - 1) * 29.5306 + (d - 1)));
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
+      const x = new Date(est);
+      x.setDate(x.getDate() + k);
+      const h = hOf(x);
+      if (h && h.y === y && h.m === m && h.d === d) return isoOf(x);
+    }
+    return '';
+  }
+  /** تقويم خانات التواريخ: ما اختاره المعلّم، وإلا تقويم الصفحة */
+  const calIn = () => {
+    const S = (plan && plan.sched) || {};
+    return hOf(new Date()) ? S.inCal || (S.cal === 'greg' ? 'greg' : 'hijri') : 'greg';
+  };
+  const partsOf = (iso, cal) => {
+    const dt = dOf(iso);
+    return (cal === 'hijri' && hOf(dt)) || { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
+  };
+  const isoFrom = (y, m, d, cal) => {
+    if (cal === 'hijri') return fromH(y, m, d);
+    const dt = new Date(y, m - 1, d, 12);
+    return dt.getMonth() === m - 1 ? isoOf(dt) : '';
+  };
+  const monLen = (y, m, cal) =>
+    cal === 'hijri' ? (fromH(y, m, 30) ? 30 : fromH(y, m, 29) ? 29 : 30) : new Date(y, m, 0).getDate();
+  /** «الثلاثاء ٦ رجب ١٤٤٨، الموافق ١٥ ديسمبر ٢٠٢٦» */
+  function dateSay(iso, cal) {
+    const dt = dOf(iso),
+      h = hOf(dt),
+      H = h ? A(h.d) + ' ' + HMN[h.m - 1] + ' ' + A(h.y) : '',
+      G = A(dt.getDate()) + ' ' + GMN[dt.getMonth()] + ' ' + A(dt.getFullYear());
+    return DAYN[dt.getDay()] + ' ' + (cal === 'greg' || !H ? G + (H ? '، الموافق ' + H : '') : H + '، الموافق ' + G);
+  }
+  const addDays = (iso, n) => {
+    const d = dOf(iso);
+    d.setDate(d.getDate() + n);
+    return isoOf(d);
+  };
+  /** خانة تاريخ: مجموعة باسمها فيها قوائم اليوم والشهر والسنة، أو زر «حدّد» إن لم يُحدَّد.
+      o: {id, label, get(), set(iso) → نص يُقال بعده، init() → أول قيمة، opt: يُمسح، empty: نص حين لا تاريخ} */
+  function dateField(box, o) {
+    const fs = document.createElement('fieldset'),
+      lg = document.createElement('legend');
+    fs.className = 'datef';
+    fs.id = o.id;
+    lg.textContent = o.label;
+    fs.append(lg);
+    const opt = (sel, v, t) => {
+      const x = document.createElement('option');
+      x.value = String(v);
+      x.textContent = t;
+      sel.append(x);
+    };
+    const paint = focus => {
+      [...fs.children].forEach(c => c !== lg && c.remove());
+      const iso = o.get(),
+        cal = calIn(),
+        say = document.createElement('p');
+      say.className = 'hint';
+      say.id = o.id + '-say';
+      if (!iso) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'alt';
+        b.id = o.id + '-set';
+        b.textContent = 'حدّد ' + o.label;
+        say.textContent = o.empty || 'لم يُحدَّد.';
+        b.onclick = () => {
+          const v = o.init(),
+            more = o.set(v) || '';
+          paint('d');
+          announce(
+            o.label + ': ' + dateSay(v, calIn()) + '. غيّر اليوم والشهر والسنة من القوائم.' + (more ? ' ' + more : '')
+          );
+        };
+        fs.append(b, say);
+        if (focus) b.focus();
+        return;
+      }
+      const P = partsOf(iso, cal),
+        g = document.createElement('div'),
+        S = {};
+      g.className = 'grid3';
+      [
+        ['d', 'اليوم'],
+        ['m', 'الشهر'],
+        ['y', 'السنة']
+      ].forEach(([k, t]) => {
+        const w = document.createElement('div'),
+          l = document.createElement('label'),
+          sel = document.createElement('select');
+        sel.id = o.id + '-' + k;
+        l.htmlFor = sel.id;
+        l.textContent = t;
+        w.append(l, sel);
+        g.append(w);
+        S[k] = sel;
+      });
+      for (let d = 1, n = monLen(P.y, P.m, cal); d <= n; d++) opt(S.d, d, A(d));
+      (cal === 'hijri' ? HMN : GMN).forEach((t, i) => opt(S.m, i + 1, t));
+      const now = partsOf(isoOf(new Date()), cal).y;
+      for (let y = Math.min(P.y, now - 1); y <= Math.max(P.y, now + 4); y++) opt(S.y, y, A(y));
+      S.d.value = String(P.d);
+      S.m.value = String(P.m);
+      S.y.value = String(P.y);
+      say.textContent = dateSay(iso, cal);
+      fs.setAttribute('aria-describedby', say.id);
+      /* يتغير التاريخ في مكانه دون إعادة بناء القوائم، فيبقى قارئ الشاشة حيث هو */
+      const put = v => {
+        const Q = partsOf(v, cal),
+          n = monLen(Q.y, Q.m, cal);
+        if (S.d.options.length !== n) {
+          S.d.innerHTML = '';
+          for (let d = 1; d <= n; d++) opt(S.d, d, A(d));
+        }
+        S.d.value = String(Q.d);
+        S.m.value = String(Q.m);
+        S.y.value = String(Q.y);
+        say.textContent = dateSay(v, cal);
+      };
+      const ch = () => {
+        const y = +S.y.value,
+          m = +S.m.value,
+          n = monLen(y, m, cal);
+        let d = +S.d.value,
+          cut = '';
+        if (d > n) {
+          cut = 'شهر ' + (cal === 'hijri' ? HMN : GMN)[m - 1] + ' ' + A(n) + ' يومًا، فصار اليوم ' + A(n) + '. ';
+          d = n;
+        }
+        const v = isoFrom(y, m, d, cal);
+        if (!v) {
+          announce('لم يُعرف هذا التاريخ. اختر يومًا آخر.');
+          put(o.get() || isoOf(new Date()));
+          return;
+        }
+        const more = o.set(v) || '',
+          now = o.get();
+        if (!now) paint('set');
+        else put(now);
+        announce(cut + o.label + ': ' + (now ? dateSay(now, cal) : 'لم يُحدَّد') + '.' + (more ? ' ' + more : ''));
+      };
+      S.d.onchange = ch;
+      S.m.onchange = ch;
+      S.y.onchange = ch;
+      fs.append(g, say);
+      if (o.opt) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'alt';
+        b.id = o.id + '-clear';
+        b.textContent = 'امسح ' + o.label;
+        b.onclick = () => {
+          const more = o.set('') || '';
+          paint('set');
+          announce('مُسح ' + o.label + '.' + (more ? ' ' + more : ''));
+        };
+        fs.append(b);
+      }
+      if (focus && S[focus]) S[focus].focus();
+    };
+    paint();
+    box.append(fs);
+    return paint;
+  }
+  /* أيام الإجازات من قائمتها: كل إجازة {f: أولها، t: آخرها أو ''} */
+  function offOf(L) {
     const out = [];
+    (L || []).forEach(x => {
+      if (!x || !x.f) return;
+      const e = x.t && x.t >= x.f ? x.t : x.f;
+      for (const d = dOf(x.f); isoOf(d) <= e && out.length < 800; d.setDate(d.getDate() + 1))
+        out.push(d.toISOString().slice(0, 10));
+    });
+    return out;
+  }
+  /** الإجازات المكتوبة نصًا قبل خانات التواريخ: سطر لكل إجازة «٢٠٢٦-١٢-٢٠» أو «٢٠٢٦-١٢-٢٠ إلى ٢٠٢٦-١٢-٣١» */
+  function offFromT(t) {
+    const out = [],
+      fix = v => {
+        const [y, m, d] = v.split('-').map(Number),
+          dt = new Date(y, m - 1, d, 12);
+        return isNaN(dt) ? '' : isoOf(dt);
+      };
     String(t || '')
       .split('\n')
       .forEach(l => {
-        l = QNAT(l).trim();
-        if (!l) return;
-        const m = l.match(/^(\d{4}-\d{1,2}-\d{1,2})(?:\s*(?:إلى|الى|-|–)\s*(\d{4}-\d{1,2}-\d{1,2}))?$/);
+        const m = QNAT(l)
+          .trim()
+          .match(/^(\d{4}-\d{1,2}-\d{1,2})(?:\s*(?:إلى|الى|-|–)\s*(\d{4}-\d{1,2}-\d{1,2}))?$/);
         if (!m) return;
-        const d = new Date(m[1] + 'T12:00:00'),
-          e = m[2] ? new Date(m[2] + 'T12:00:00') : d;
-        if (isNaN(d) || isNaN(e)) return;
-        for (const x = new Date(d); x <= e && out.length < 400; x.setDate(x.getDate() + 1))
-          out.push(x.toISOString().slice(0, 10));
+        const f = fix(m[1]),
+          e = m[2] ? fix(m[2]) : '';
+        if (f) out.push({ f, t: e && e > f ? e : '' });
       });
     return out;
   }
+  const schedOf = () => {
+    const S = (plan.sched = plan.sched || {});
+    if (!S.offL) S.offL = offFromT(S.offT);
+    return S;
+  };
+  /** تعديل في التواريخ: يُحفظ ويُعاد حساب أيام الإجازة، ويعيد ملخص التواريخ ليُقال */
+  function schedSet(fn, label) {
+    snap(label || 'التواريخ');
+    const S = schedOf();
+    fn(S);
+    S.off = offOf(S.offL);
+    delete S.offT;
+    save();
+    schedOut();
+    return $('schedOut').textContent;
+  }
+  let datesPaint = [];
   function schedUI() {
     if (!current()) {
       App.go('p-new', { replace: true });
       return;
     }
-    const S = plan.sched || {};
-    $('start').value = S.start || '';
+    const S = schedOf();
+    setR('pincal', S.inCal || (S.cal === 'greg' ? 'greg' : 'hijri'));
     document.querySelectorAll('[name=pday]').forEach(c => (c.checked = (S.days || [0, 1, 2, 3, 4]).includes(+c.value)));
     setR('pcal', S.cal || 'hijri');
-    $('off').value = S.offT || '';
+    datesUI();
     schedOut();
   }
+  function datesUI() {
+    const S = schedOf(),
+      b1 = $('startBox'),
+      b2 = $('endBox');
+    b1.innerHTML = '';
+    b2.innerHTML = '';
+    datesPaint = [
+      dateField(b1, {
+        id: 'p-startF',
+        label: 'تاريخ أول درس',
+        opt: true,
+        empty: 'لم يُحدَّد، فلا تظهر التواريخ في الخطة.',
+        get: () => schedOf().start || '',
+        init: () => isoOf(new Date()),
+        set: v => schedSet(S => (S.start = v), 'تاريخ أول درس')
+      }),
+      dateField(b2, {
+        id: 'p-endF',
+        label: 'آخر موعد للخطة',
+        opt: true,
+        empty: 'لم يُحدَّد.',
+        get: () => schedOf().end || '',
+        init: () => addDays(schedOf().start || isoOf(new Date()), 60),
+        set: v => schedSet(S => (S.end = v), 'آخر موعد')
+      })
+    ];
+    offUI();
+  }
+  function offUI(focus) {
+    const box = $('offList'),
+      L = schedOf().offL;
+    box.innerHTML = '';
+    L.forEach((x, i) => {
+      const g = document.createElement('div'),
+        h = document.createElement('h3'),
+        q = 'الإجازة ' + A(i + 1);
+      g.className = 'unit';
+      g.setAttribute('role', 'group');
+      h.id = 'p-off' + i + 'h';
+      h.textContent = q;
+      g.setAttribute('aria-labelledby', h.id);
+      g.append(h);
+      dateField(g, {
+        id: 'p-off' + i + 'f',
+        label: 'أول يوم في ' + q,
+        get: () => x.f,
+        init: () => isoOf(new Date()),
+        set: v => {
+          const had = x.t,
+            t = schedSet(() => {
+              x.f = v;
+              if (x.t && x.t <= v) x.t = '';
+            }, 'الإجازة');
+          if (!had || x.t) return t;
+          /* صار آخر الإجازة قبل أولها: تصير يومًا واحدًا، وتُعاد خانتها */
+          setTimeout(() => {
+            const id = document.activeElement && document.activeElement.id;
+            offUI(id && id.startsWith('p-off' + i + 'f') ? id : 'p-off' + i + 'f-d');
+          }, 0);
+          return 'صارت الإجازة يومًا واحدًا، لأن آخرها كان قبل أولها. ' + t;
+        }
+      });
+      dateField(g, {
+        id: 'p-off' + i + 't',
+        label: 'آخر يوم في ' + q,
+        opt: true,
+        empty: 'لم يُحدَّد، فالإجازة يوم واحد.',
+        get: () => x.t || '',
+        init: () => addDays(x.f, 1),
+        set: v =>
+          schedSet(() => {
+            x.t = v && v > x.f ? v : '';
+          }, 'الإجازة') + (v && v < x.f ? ' آخر يوم قبل أوله، فصارت الإجازة يومًا واحدًا.' : '')
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'alt';
+      del.id = 'p-off' + i + 'del';
+      del.textContent = 'احذف ' + q;
+      del.onclick = () => {
+        const t = schedSet(() => L.splice(i, 1), 'حذف إجازة');
+        offUI(L.length ? 'p-off' + Math.min(i, L.length - 1) + 'del' : 'p-offAdd');
+        announce('حُذفت ' + q + '. ' + t);
+      };
+      g.append(del);
+      box.append(g);
+    });
+    $('offNone').hidden = L.length > 0;
+    if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+  }
+  $('offAdd').onclick = () => {
+    const L = schedOf().offL,
+      last = L[L.length - 1],
+      f = last ? addDays(last.t || last.f, 7) : schedOf().start || isoOf(new Date());
+    const t = schedSet(() => L.push({ f, t: '' }), 'إضافة إجازة');
+    const i = L.length - 1;
+    offUI('p-off' + i + 'f-d');
+    announce(
+      'أُضيفت الإجازة ' +
+        A(i + 1) +
+        ': ' +
+        dateSay(f, calIn()) +
+        '. غيّر أول يوم فيها، وحدّد آخر يوم إن كانت أكثر من يوم. ' +
+        t
+    );
+  };
+  /** «تحتاج ٣ أيام دراسة» */
+  const dStudy = n => C0(n, 'لا أيام دراسة', 'يوم دراسة واحد', 'يوما دراسة', 'أيام دراسة', 'يوم دراسة');
+  /** هل تنتهي الخطة قبل آخر موعد: n صفوف، وD أيام الدراسة حتى الموعد */
+  const fitSay = (n, D) =>
+    n <= D
+      ? n === D
+        ? 'تنتهي الخطة في آخر موعد تمامًا.'
+        : 'تنتهي الخطة قبل آخر موعد، ويبقى بعدها ' + dStudy(D - n) + '.'
+      : 'تتجاوز الخطة آخر موعد: تحتاج ' + dStudy(n - D) + ' بعده.';
   function schedOut() {
-    const S = plan.sched;
+    const S = plan.sched,
+      cal = calIn();
     if (!S || !S.start) {
-      $('schedOut').textContent = 'لم يُحدَّد تاريخ أول درس.';
+      $('schedOut').textContent =
+        'لم يُحدَّد تاريخ أول درس.' + (S && S.end ? ' آخر موعد: ' + dateSay(S.end, cal) + '.' : '');
       return;
     }
     const n = plan.rows.filter(r => !r.head).length,
-      D = PlanDraw.schedule(plan, n);
-    $('schedOut').textContent = D.length
-      ? 'أول درس: ' +
-        DAYN[D[0].getDay()] +
-        ' ' +
-        PlanDraw.dateTxt(D[0], S) +
-        '، وآخر درس: ' +
-        DAYN[D[D.length - 1].getDay()] +
-        ' ' +
-        PlanDraw.dateTxt(D[D.length - 1], S) +
-        '.'
-      : 'لا دروس بعد.';
+      D = PlanDraw.schedule(plan, n),
+      off = (S.off || []).length;
+    let t = D.length
+      ? 'أول صف: ' + dateSay(isoOf(D[0]), cal) + '، وآخر صف: ' + dateSay(isoOf(D[D.length - 1]), cal) + '.'
+      : 'أول درس: ' + dateSay(S.start, cal) + '. لا صفوف بعد.';
+    if (S.end)
+      t +=
+        S.end < S.start
+          ? ' آخر موعد قبل أول درس، فغيّر أحدهما.'
+          : ' آخر موعد: ' +
+            dateSay(S.end, cal) +
+            '، ومن أول درس إليه ' +
+            dStudy(dueDays()) +
+            '.' +
+            (n ? ' ' + fitSay(n, dueDays()) : '');
+    if (off) t += ' أيام الإجازة: ' + A(off) + '.';
+    $('schedOut').textContent = t;
   }
   R['p-sched'] = schedUI;
   App.on('p-sched', schedUI);
-  function schedSave() {
-    snap('التواريخ');
-    const days = [...document.querySelectorAll('[name=pday]:checked')].map(c => +c.value);
-    plan.sched = {
-      start: $('start').value || '',
-      days: days.length ? days : [0, 1, 2, 3, 4],
-      cal: chk('pcal'),
-      offT: $('off').value,
-      off: offParse($('off').value)
-    };
-    save();
-    schedOut();
-    announce($('schedOut').textContent);
-  }
-  $('start').addEventListener('change', schedSave);
-  document.querySelectorAll('[name=pday],[name=pcal]').forEach(c => c.addEventListener('change', schedSave));
-  $('off').addEventListener('change', schedSave);
+  document.querySelectorAll('[name=pday],[name=pcal]').forEach(c =>
+    c.addEventListener('change', () => {
+      const days = [...document.querySelectorAll('[name=pday]:checked')].map(c => +c.value);
+      announce(
+        schedSet(S => {
+          S.days = days.length ? days : [0, 1, 2, 3, 4];
+          S.cal = chk('pcal');
+        })
+      );
+    })
+  );
+  document.querySelectorAll('[name=pincal]').forEach(c =>
+    c.addEventListener('change', () => {
+      schedOf().inCal = chk('pincal');
+      save();
+      datesUI();
+      announce('صارت خانات التواريخ ' + (chk('pincal') === 'greg' ? 'بالميلادي.' : 'بالهجري.'));
+    })
+  );
   const addAuto = t => {
     if (plan.cols.some(c => c.t === t)) {
       announce('عمود «' + PlanDraw.COLN[t] + '» موجود.');
@@ -3014,6 +5019,19 @@
       .map(r => {
         if (r.head) return '## ' + r.head;
         const c = PlanDraw.cells(plan)[plan.rows.indexOf(r)];
+        if (r.k)
+          return [
+            r.k === 'rev'
+              ? r.full
+                ? 'قراءة كاملة'
+                : r.w === 'all'
+                  ? 'مراجعة كل ما حفظ'
+                  : 'مراجعة'
+              : 'اختبار' + (TU[r.u] ? ' ' + TU[r.u] : ''),
+            ...tc.filter(col => col !== fr && col !== to && col.t !== 'range').map(col => c[col.id] || '')
+          ]
+            .join(' | ')
+            .replace(/(\s\|\s)+$/, '');
         return tc
           .map(col => {
             if (col === to && fr) return null;
@@ -3046,7 +5064,7 @@
     $('textHint').textContent =
       'كل صف في سطر، والخانات بهذا الترتيب بينها خط عمودي |: ' +
       order.join(' | ') +
-      '. مثال: الفتح ١ - الفتح ١٧ | راجع جيدًا. والسطر الذي يبدأ بـ ## عنوان فاصل. الترقيم والإنجاز يُحسبان تلقائيًا.';
+      '. مثال: الفتح ١ - الفتح ١٧ | راجع جيدًا. والسطر الذي يبدأ بـ ## عنوان فاصل. وسطر «مراجعة» أو «مراجعة كل ما حفظ» أو «اختبار» أو «اختبار حزب» صف مراجعة أو اختبار. الترقيم والإنجاز يُحسبان تلقائيًا.';
     $('textArea').value = rowsToText();
     $('textErr').hidden = true;
   }
@@ -3067,6 +5085,32 @@
         if (!l.trim()) return;
         if (/^\s*##/.test(l)) {
           rows.push({ head: l.replace(/^\s*##\s*/, '').trim() || 'عنوان' });
+          return;
+        }
+        const p0 = l
+            .split('|')[0]
+            .replace(/[\u064B-\u0652]/g, '')
+            .trim(),
+          km = p0.match(
+            /^(?:(مراجع[ةه])(\s+كل\s+ما\s+حفظ)?|(قراءة\s+كاملة)|اختبار(?:\s+(?:ال)?(سور[ةه]|ربع|حزب|جزء))?)$/
+          );
+        if (km) {
+          const UK = { سورة: 'surah', سوره: 'surah', ربع: 'rub', حزب: 'hizb', جزء: 'juz' },
+            r = km[3]
+              ? { k: 'rev', w: 'all', full: true, c: {} }
+              : km[1]
+                ? { k: 'rev', w: km[2] ? 'all' : 'since', c: {} }
+                : { k: 'test', u: km[4] ? UK[km[4]] : '', c: {} },
+            parts = l
+              .split('|')
+              .slice(1)
+              .map(x => x.trim());
+          order
+            .filter(col => col !== fr && col !== rg && col !== to)
+            .forEach((col, i) => {
+              if (parts[i]) r.c[col.id] = parts[i];
+            });
+          rows.push(r);
           return;
         }
         const parts = l.split('|').map(x => x.trim()),
@@ -3224,6 +5268,7 @@
       return;
     }
     $('fname').value = plan.name || '';
+    $('tplName').value = '';
   });
   $('fname').addEventListener('input', () => {
     plan.name = $('fname').value;
