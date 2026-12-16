@@ -23,11 +23,11 @@
 <link rel="preload" as="script" href="./assets/tj-app-97999952.js">
 <link rel="preload" as="script" href="./assets/tj-more-1165ecdf.js">
 <link rel="preload" as="script" href="./assets/plans-core-b002ba7a.js">
-<link rel="preload" as="script" href="./assets/plans-draw-30d4676a.js">
-<link rel="preload" as="script" href="./assets/plans-6e9c3978.js">
+<link rel="preload" as="script" href="./assets/plans-draw-5acaddbe.js">
+<link rel="preload" as="script" href="./assets/plans-1b302050.js">
 <link rel="preload" as="script" href="./assets/exam-core-06dbe984.js">
 <link rel="preload" as="script" href="./assets/exam-7eb9e87b.js">
-<link rel="preload" as="script" href="./assets/release-c3ecffef.js">
+<link rel="preload" as="script" href="./assets/release-37ec4ffe.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -724,13 +724,15 @@
  <div class="card"><fieldset class="opts"><legend>التصميم</legend>
   <label class="opt"><input type="radio" name="pvk" value="cal" checked> تقويم الشهر: كل درس في يومه</label>
   <label class="opt"><input type="radio" name="pvk" value="map"> خريطة الرحلة: محطة لكل درس يلوّنها الطالب</label>
-  <label class="opt"><input type="radio" name="pvk" value="week"> بطاقة الأسبوع للطالب، ورسالة لولي الأمر</label></fieldset>
+  <label class="opt"><input type="radio" name="pvk" value="week"> بطاقة الأسبوع للطالب، ورسالة لولي الأمر</label>
+  <label class="opt"><input type="radio" name="pvk" value="month"> بطاقة الشهر للطالب: كل يوم درسه ومربع «تمّ»</label></fieldset>
   <p class="hint" id="p-vkHint"></p></div>
  <div class="card" id="p-vkWeekBox" hidden><h2 id="p-vkWeekH">الأسبوع ورسالة ولي الأمر</h2>
   <fieldset class="opts one" id="p-vkWith" hidden><legend>خطط أخرى تُضمّ في بطاقة هذا الطالب</legend></fieldset>
   <p class="hint" id="p-vkWithHint" hidden>إن كان للطالب أكثر من خطة في وقت واحد، مثل المد والجزر مع المراجعة الكبرى، فحدّد الخطط الأخرى: تظهر دروس الخطط كلها في أيامها في بطاقة واحدة وفي رسالة واحدة.</p>
   <button type="button" class="alt" id="p-vkWithAll" hidden>ضمّ كل خطط هذا الطالب</button>
   <div id="p-vkLabels"></div>
+  <div id="p-vkWeekOnly">
   <label for="p-vkWeek">الأسبوع</label><select id="p-vkWeek"></select>
   <fieldset class="opts one" id="p-vkMeth"><legend>خطوات الحفظ</legend>
    <label class="opt"><input type="checkbox" id="p-vkMethOn"> أضف خطوات الحفظ إلى البطاقة والرسالة</label></fieldset>
@@ -741,6 +743,10 @@
   <label for="p-vkMsg">الرسالة</label><textarea id="p-vkMsg" rows="9" aria-describedby="p-vkMsgHint"></textarea>
   <p class="hint" id="p-vkMsgHint">تتجدد الرسالة حين تغيّر الأسبوع أو بدايتها أو نهايتها، فعدّلها بعد ذلك كما تشاء. واسم الطالب من سطر «الطالب» في رأس الخطة.</p>
   <div class="grid2"><button type="button" class="tonal" id="p-vkCopy">انسخ الرسالة</button><button type="button" class="tonal" id="p-vkShare">شارك الرسالة</button></div></div>
+  <div id="p-vkMonthOnly" hidden>
+   <label for="p-vkMonth">الشهر</label><select id="p-vkMonth"></select>
+   <label for="p-vkMoCols">توزيع الأيام في الصفحة</label><select id="p-vkMoCols"></select>
+   <fieldset class="opts one"><legend>أسفل البطاقة</legend><label class="opt"><input type="checkbox" id="p-vkMoSign"> أضف سطرين لتوقيع ولي الأمر وملاحظات المعلّم</label></fieldset></div></div>
  <div class="card preview"><h2 id="p-vkName"></h2><p id="p-vkOut" role="status"></p>
   <canvas id="p-vkCv" width="827" height="1170" role="img" aria-label="معاينة التصميم"></canvas>
   <button type="button" class="alt" id="p-vkDesc">صف التصميم وافحصه</button>
@@ -1084,10 +1090,10 @@
 <script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-97999952.js"></script>
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-1165ecdf.js"></script>
 <script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-b002ba7a.js"></script>
-<script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-30d4676a.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-6e9c3978.js"></script>
+<script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-5acaddbe.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-1b302050.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-06dbe984.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-7eb9e87b.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-c3ecffef.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-37ec4ffe.js"></script>
 </body>
 </html>
