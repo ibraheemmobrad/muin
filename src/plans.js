@@ -1800,15 +1800,24 @@
       open: 'السلام عليكم ورحمة الله وبركاته',
       close: 'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'
     },
-    VKN = { cal: 'تقويم الشهر', map: 'خريطة الرحلة', week: 'بطاقة الأسبوع' },
+    VKN = { cal: 'تقويم الشهر', map: 'خريطة الرحلة', week: 'بطاقة الأسبوع', month: 'بطاقة الشهر' },
     VKH = {
       cal: 'صفحة لكل شهر، وفي كل يوم دراسة درسه، وأيام الإجازة مظلّلة. والشهر هجري أو ميلادي أو بهما، بحسب اختيارك في «التواريخ وأيام الدراسة».',
       map: 'طريق متعرّج لكل درس فيه محطة برقمه ومداه، وللمراجعة والاختبار أشكال أخرى. يلوّن الطالب المحطة بعد إتمامها.',
-      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها. وإن كان للطالب أكثر من خطة فاضمّها إلى بطاقة واحدة.'
+      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها. وإن كان للطالب أكثر من خطة فاضمّها إلى بطاقة واحدة.',
+      month:
+        'بطاقة للطالب لكل شهر: في كل يوم درسه ومربع «تمّ»، وفي آخرها سطران لتوقيع ولي الأمر وملاحظاتك إن شئت. والأصل عمودان فيكفي صفحة واحدة غالبًا، وتختار عمودًا واحدًا لخط أكبر. وإن كان للطالب أكثر من خطة فاضمّها إلى بطاقة واحدة.'
     };
-  let vk = { week: 0, res: null, n: 0, t: null };
+  let vk = { week: 0, month: 0, res: null, n: 0, t: null };
   const vkKind = () => (document.querySelector('input[name="pvk"]:checked') || {}).value || 'cal';
   const vkMsgGet = () => Object.assign({}, VM0, jget(VMK) || {});
+  /* إعدادات بطاقة الشهر: عمودان أو عمود، وسطرا التوقيع والملاحظات */
+  const MCK = 'muin-month-card';
+  const moSet = () => {
+    const o = jget(MCK) || {};
+    return { sign: o.sign !== false, cols: o.cols === 1 ? 1 : 2 };
+  };
+  const moSave = o => LS.set(MCK, JSON.stringify(o), 'إعدادات بطاقة الشهر');
   /* خطط أخرى تُضمّ في بطاقة الأسبوع: لكل خطة ما اختاره المعلّم لها، وأسماء الخطط في البطاقة */
   const WKK = 'muin-week-with';
   const vkWith = () => {
@@ -1842,9 +1851,10 @@
   const vkOwn = () => vkLabel(plan, vkWith().labels);
   const nTasks = n => C0(n, 'لا مهام', 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة');
   const vkOpts = () => {
-    const o = { week: vk.week, extra: vkExtra(), label: vkOwn() },
+    const o = { week: vk.week, month: vk.month, extra: vkExtra(), label: vkOwn() },
       m = vkMethod();
     if (m) o.method = m;
+    if (vkKind() === 'month') Object.assign(o, moSet());
     return o;
   };
   const vkWeekList = () =>
@@ -1877,6 +1887,47 @@
     vk.week = Math.max(0, Math.min(ws.length - 1, vk.week));
     sel.value = String(vk.week);
     sel.disabled = !ws.length;
+  }
+  const vkMonthList = () =>
+    plan && plan.sched && plan.sched.start ? PlanDraw.views.months(plan, vkExtra(), vkOwn()) : [];
+  /** الشهر الذي فيه اليوم، وإلا أول شهر بعده، وإلا الأخير */
+  function vkMonthNow(ms) {
+    const t = isoOf(new Date());
+    let i = ms.findIndex(w => isoOf(w.from) <= t && t <= isoOf(w.to));
+    if (i < 0) i = ms.findIndex(w => isoOf(w.from) > t);
+    return i < 0 ? Math.max(0, ms.length - 1) : i;
+  }
+  function vkMonthFill() {
+    const ms = vkMonthList(),
+      sel = $('vkMonth');
+    sel.textContent = '';
+    ms.forEach((w, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent =
+        PlanDraw.views.monthName(plan, w) + ': ' + (w.multi ? nTasks(w.items.length) : nLess(w.items.length));
+      sel.append(o);
+    });
+    vk.month = Math.max(0, Math.min(ms.length - 1, vk.month));
+    sel.value = String(vk.month);
+    sel.disabled = !ms.length;
+  }
+  function vkMonthUI() {
+    vkMonthFill();
+    const o = moSet(),
+      sel = $('vkMoCols');
+    if (!sel.options.length)
+      [
+        [2, 'عمودان: الشهر في صفحة واحدة غالبًا'],
+        [1, 'عمود واحد: خط أكبر وصفحات أكثر']
+      ].forEach(([v, t]) => {
+        const op = document.createElement('option');
+        op.value = String(v);
+        op.textContent = t;
+        sel.append(op);
+      });
+    sel.value = String(o.cols);
+    $('vkMoSign').checked = o.sign;
   }
   function vkMsgFill() {
     const ws = vkWeekList(),
@@ -1940,19 +1991,25 @@
     $('vkOpen').value = m.open;
     $('vkClose').value = m.close;
     vk.week = vkWeekNow(vkWeekList());
+    vk.month = vkMonthNow(vkMonthList());
     vkShow();
   }
   function vkShow(say) {
     const kind = vkKind(),
-      week = kind === 'week';
+      week = kind === 'week',
+      month = kind === 'month';
     $('vkHint').textContent = VKH[kind];
-    $('vkWeekBox').hidden = !week;
+    $('vkWeekBox').hidden = !(week || month);
+    $('vkWeekOnly').hidden = !week;
+    $('vkMonthOnly').hidden = !month;
+    $('vkWeekH').textContent = month ? 'الشهر وخطط الطالب' : 'الأسبوع ورسالة ولي الأمر';
+    if (week || month) vkWithUI();
     if (week) {
-      vkWithUI();
       vkWeekFill();
       vkMethUI();
       vkMsgFill();
     }
+    if (month) vkMonthUI();
     vkDraw(say);
   }
   /** قائمة الخطط التي تُضمّ، وأسماؤها في البطاقة */
@@ -1972,10 +2029,16 @@
     $('vkWithHint').hidden = !O.length;
     [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
     const changed = say => {
-      vk.week = vkWeekNow(vkWeekList());
-      vkWithUI();
-      vkWeekFill();
-      vkMsgFill();
+      if (vkKind() === 'month') {
+        vk.month = vkMonthNow(vkMonthList());
+        vkWithUI();
+        vkMonthFill();
+      } else {
+        vk.week = vkWeekNow(vkWeekList());
+        vkWithUI();
+        vkWeekFill();
+        vkMsgFill();
+      }
       vkDraw(say);
     };
     O.forEach(p => {
@@ -2020,8 +2083,11 @@
           if (v) w.labels[p.id] = v;
           else delete w.labels[p.id];
           vkWithSave(w);
-          vkWeekFill();
-          vkMsgFill();
+          if (vkKind() === 'month') vkMonthFill();
+          else {
+            vkWeekFill();
+            vkMsgFill();
+          }
           vkDraw();
         })
       );
@@ -2050,6 +2116,22 @@
     vkMsgFill();
     vkDraw('تغيّر الأسبوع، وتجدّدت الرسالة.');
   };
+  $('vkMonth').onchange = () => {
+    vk.month = +$('vkMonth').value || 0;
+    vkDraw('تغيّر الشهر.');
+  };
+  $('vkMoCols').onchange = () => {
+    const o = moSet();
+    o.cols = +$('vkMoCols').value === 1 ? 1 : 2;
+    moSave(o);
+    vkDraw(o.cols === 1 ? 'صار في الصفحة عمود واحد.' : 'صار في الصفحة عمودان.');
+  };
+  $('vkMoSign').onchange = () => {
+    const o = moSet();
+    o.sign = $('vkMoSign').checked;
+    moSave(o);
+    vkDraw(o.sign ? 'أُضيف سطرا التوقيع والملاحظات.' : 'أُزيل سطرا التوقيع والملاحظات.');
+  };
   const vkMsgSave = () => {
     LS.set(
       VMK,
@@ -2068,7 +2150,14 @@
     $('vkDescOut').hidden = false;
     announce(t);
   };
-  const vkFile = kind => fname(plan.name) + ' - ' + (kind === 'week' ? VKN.week + ' ' + A(vk.week + 1) : VKN[kind]);
+  const vkFile = (kind, r) =>
+    fname(plan.name) +
+    ' - ' +
+    (kind === 'week'
+      ? VKN.week + ' ' + A(vk.week + 1)
+      : kind === 'month' && r && r.month
+        ? VKN.month + ' ' + r.month.name
+        : VKN[kind]);
   $('vkPdf').onclick = e =>
     guard(e.currentTarget, async () => {
       announce('جارٍ تجهيز ملف PDF…');
@@ -2076,7 +2165,7 @@
       const kind = vkKind(),
         r = await PlanDraw.views.render(plan, kind, vkOpts());
       if (r.error) return announce(r.error);
-      const name = vkFile(kind) + '.pdf',
+      const name = vkFile(kind, r) + '.pdf',
         res = await Files.save(name, await pdfOf(r.pages));
       announce(
         Files.say(res, name) +
@@ -2092,7 +2181,7 @@
       const kind = vkKind(),
         r = await PlanDraw.views.render(plan, kind, vkOpts());
       if (r.error) return announce(r.error);
-      const base = vkFile(kind);
+      const base = vkFile(kind, r);
       let blob, name;
       if (r.pages.length === 1) {
         blob = await new Promise(ok => r.pages[0].toBlob(ok, 'image/png'));

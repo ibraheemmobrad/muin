@@ -1386,6 +1386,61 @@ await T('2.44 رسالة اليوم: رسالة لولي كل طالب بدرس 
  eq(await q.textContent('#p-dlSum'),'لا درس في هذا اليوم في أي خطة: هو إجازة أو ليس من أيام الدراسة. خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');ok(!(await q.isVisible('#p-dlGroupBox')));eq(await q.inputValue('#p-dlGroup'),'');
  noErr(q);await close(q)});
 
+/* ===== ٢-ج. بطاقة الشهر ===== */
+await T('2.45 بطاقة الشهر: شهر في صفحة بدروسه ومربع «تمّ»، والأعمدة وسطرا التوقيع تُحفظ، وضمّ خطط الطالب، والتنزيل والوصف، وشهر اليوم أولًا',async()=>{const p=await page(),all=[0,1,2,3,4,5,6];
+ const idA=await mkDated(p,GS('الجزء ٢٩',45),'أحمد','2026-03-20',all);await mkDated(p,GS('الجزء ٣٠',45),'أحمد','2026-03-20',all);
+ await p.evaluate(id=>Plans.open(id),idA);await go(p,'p-views');await vready(p);
+ eq(await p.$$eval('input[name=pvk]',r=>r.map(x=>x.value)),['cal','map','week','month'],'أنواع التصاميم');
+ /* الأسبوع كما كان، وضوابط الشهر مخفية عنه */
+ await pickView(p,'week');ok(await p.isVisible('#p-vkWeekOnly')&&!(await p.isVisible('#p-vkMonthOnly')),'ضوابط الأسبوع');eq(await p.textContent('#p-vkWeekH'),'الأسبوع ورسالة ولي الأمر');ok((await p.$$eval('#p-vkWeek option',o=>o.length))>3,'قائمة الأسابيع');
+ await pickView(p,'month');ok(await p.isVisible('#p-vkWeekBox')&&await p.isVisible('#p-vkMonthOnly')&&!(await p.isVisible('#p-vkWeekOnly')),'ضوابط الشهر وحدها');eq(await p.textContent('#p-vkWeekH'),'الشهر وخطط الطالب');
+ eq(await p.$$eval('#p-vkMonth option',o=>o.map(x=>x.textContent)),['مارس ٢٠٢٦: ١٢ درسًا','أبريل ٢٠٢٦: ٣٠ درسًا','مايو ٢٠٢٦: ٣ دروس'],'أشهر الخطة');
+ eq(await p.$$eval('#p-vkMoCols option',o=>o.map(x=>x.value+'|'+x.textContent)),['2|عمودان: الشهر في صفحة واحدة غالبًا','1|عمود واحد: خط أكبر وصفحات أكثر']);
+ eq([await p.inputValue('#p-vkMoCols'),await p.isChecked('#p-vkMoSign')],['2',true],'الأصل عمودان وسطرا التوقيع');
+ /* أبريل: ٣٠ يومًا في صفحة واحدة بعمودين، ويصفها الوصف */
+ await p.selectOption('#p-vkMonth','1');await vready(p);eq(await p.textContent('#p-vkOut'),'صفحة واحدة. لا تنبيهات.');
+ await p.click('#p-vkDesc');let d=await p.textContent('#p-vkDescOut');
+ ok(/^بطاقة شهر أبريل ٢٠٢٦، صفحة A4 بالطول، باسم الطالب أحمد، في كل صفحة عمودان\. فيها ٣٠ يومًا، من الأربعاء ١\u200f?\/٤ إلى الخميس ٣٠\u200f?\/٤\. /.test(d)&&/لكل يوم صف فيه اليوم وتاريخه والدرس ومربع «تمّ» يُعلَّم بعد إتمامه، وفي أسفل البطاقة سطران: توقيع ولي الأمر وملاحظات المعلّم/.test(d)&&/الفحص سليم/.test(d),d);
+ /* عمود واحد: خط أكبر في ٣ صفحات */
+ await hush(p);await p.selectOption('#p-vkMoCols','1');await said(p,/^صار في الصفحة عمود واحد\. ٣ صفحات/);await vready(p);eq(await p.textContent('#p-vkOut'),'٣ صفحات، تُعرض الأولى هنا. لا تنبيهات.');
+ await p.click('#p-vkDesc');d=await p.textContent('#p-vkDescOut');ok(/في كل صفحة عمود واحد/.test(d)&&/٣ صفحات A4 بالطول/.test(d)&&/في أسفل آخر صفحة/.test(d),d);
+ /* سطرا التوقيع والملاحظات */
+ await hush(p);await p.click('#p-vkMoSign');await said(p,/^أُزيل سطرا التوقيع والملاحظات\./);await vready(p);ok(!(await p.isChecked('#p-vkMoSign')));
+ await p.click('#p-vkDesc');d=await p.textContent('#p-vkDescOut');ok(!/توقيع ولي الأمر/.test(d)&&!/في أسفل آخر صفحة/.test(d),d);
+ eq(await p.evaluate(()=>JSON.parse(Store.get('muin-month-card'))),{sign:false,cols:1},'الاختيار محفوظ');ok((await p.evaluate(()=>REL.stats().ks)).includes('muin-month-card'),'يدخل في النسخة الاحتياطية');
+ /* يخرج المعلّم من الشاشة ويعود فيجد اختياره */
+ await go(p,'p-hub');await go(p,'p-views');await pickView(p,'month');eq([await p.inputValue('#p-vkMoCols'),await p.isChecked('#p-vkMoSign')],['1',false],'الاختيار باقٍ');
+ /* الملفات: PDF وصورة، باسم الشهر وبمقاس A4 */
+ await p.selectOption('#p-vkMoCols','2');await p.click('#p-vkMoSign');await vready(p);await p.selectOption('#p-vkMonth','1');await vready(p);
+ let r=await download(p,'#p-vkPdf');ok(/ - بطاقة الشهر أبريل ٢٠٢٦\.pdf$/.test(r.name),r.name);eq(await pdfPages(r.f),[[595,842]],'صفحة واحدة');
+ r=await download(p,'#p-vkPng');ok(/ - بطاقة الشهر أبريل ٢٠٢٦\.png$/.test(r.name),r.name);eq(pngWH(fs.readFileSync(r.f)),[1654,2339]);
+ await p.selectOption('#p-vkMoCols','1');await vready(p);r=await download(p,'#p-vkPdf');eq(await pdfPages(r.f),[[595,842],[595,842],[595,842]],'ثلاث صفحات');
+ r=await download(p,'#p-vkPng');ok(/ - بطاقة الشهر أبريل ٢٠٢٦\.zip$/.test(r.name),r.name);eq(Object.keys((await JSZip.loadAsync(fs.readFileSync(r.f))).files).length,3);
+ /* ضمّ خطط الطالب: ٦٠ مهمة في أبريل بصفحتين، والتركيز يبقى في القائمة */
+ await p.selectOption('#p-vkMoCols','2');await vready(p);await hush(p);await p.click('#p-vkWithAll');await said(p,/^ضُمّت خطة واحدة لهذا الطالب إلى البطاقة/);await vready(p);
+ ok(await p.evaluate(()=>{const a=document.activeElement;return!!a&&a.type==='checkbox'&&!!a.closest('#p-vkWith')}),'التركيز بعد الضمّ');
+ eq(await p.$$eval('#p-vkMonth option',o=>o[1].textContent),'أبريل ٢٠٢٦: ٦٠ مهمة');await p.selectOption('#p-vkMonth','1');await vready(p);eq(await p.textContent('#p-vkOut'),'صفحتان، تُعرض الأولى هنا. لا تنبيهات.');
+ await p.click('#p-vkDesc');d=await p.textContent('#p-vkDescOut');ok(/٦٠ مهمة/.test(d)&&/لكل مهمة/.test(d),d);
+ /* شهر اليوم أولًا: خطة تبدأ اليوم وتمتد أكثر من شهر */
+ await mkDated(p,GS('الجزء ٢٨',40),'سالم',todayISO(),all);await go(p,'p-hub');await go(p,'p-views');await pickView(p,'month');ok((await p.$$eval('#p-vkMonth option',o=>o.length))>=2,'خطة تمتد على شهرين');eq(await p.inputValue('#p-vkMonth'),'0','شهر اليوم أولًا');
+ /* تقويم الخطة هجري: أشهر هجرية، و«ذو القعدة» تُجرّ بعد «شهر» و«بطاقة» */
+ await p.evaluate(async g=>{await PlanCore.init();await Plans.create(g);const P=Plans.plan;P.info=[{k:'اسم الطالب',v:'أحمد'}];P.sched={start:'2026-03-20',days:[0,1,2,3,4,5,6],cal:'hijri',offL:[],off:[]};Plans.save()},GS('الجزء ٢٩',45));
+ await go(p,'p-hub');await go(p,'p-views');await pickView(p,'month');eq(await p.$$eval('#p-vkMonth option',o=>o.map(x=>x.textContent)),['شوال ١٤٤٧: ٢٩ درسًا','ذو القعدة ١٤٤٧: ١٦ درسًا'],'أشهر هجرية');
+ await p.selectOption('#p-vkMonth','1');await vready(p);await p.click('#p-vkDesc');d=await p.textContent('#p-vkDescOut');ok(/^بطاقة شهر ذي القعدة ١٤٤٧، /.test(d)&&/من السبت ١ ذو القعدة إلى الأحد ١٦ ذو القعدة\./.test(d),d);
+ r=await download(p,'#p-vkPdf');ok(/ - بطاقة الشهر ذو القعدة ١٤٤٧\.pdf$/.test(r.name),r.name);
+ /* خطة بلا تاريخ: رسالة الخطأ، والأزرار معطلة */
+ await mk(p,GS('الجزء ٢٩',10));await go(p,'p-hub');await go(p,'p-views');await p.check('input[name=pvk][value=month]');await vready(p,'err');
+ ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')),await p.textContent('#p-vkOut'));ok(await p.isDisabled('#p-vkPdf')&&await p.isDisabled('#p-vkPng')&&await p.isDisabled('#p-vkMonth'),'الأزرار والقائمة معطلة');
+ noErr(p);await close(p);
+ /* الجوال الصغير: بلا مشكلات إتاحة جسيمة ولا تمرير أفقي، في الفاتح والداكن */
+ const bad=[];
+ for(const dark of[false,true]){const ctx=await browser.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light'}),q=await ctx.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));await q.route(external,r=>r.abort());await q.goto(FILE);await ready(q);
+  await mkDated(q,GS('الجزء ٢٩',45),'أحمد','2026-03-20',all);await q.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});await go(q,'p-views');await pickView(q,'month');await q.selectOption('#p-vkMonth','1');await vready(q);
+  const tag=dark?'داكن ':'فاتح ',v=await q.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes[0].target));if(v.length)bad.push(tag+v.join(','));
+  const w=await q.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);if(w[0]>w[1])bad.push(tag+'تمرير أفقي '+w);
+  const small=await q.evaluate(()=>['p-vkMonth','p-vkMoCols'].filter(i=>document.getElementById(i).getBoundingClientRect().height<44));if(small.length)bad.push(tag+'أقل من ٤٤: '+small.join('،'));
+  noErr(q);await ctx.close()}
+ ok(!bad.length,bad.join(' | '))});
 await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
  const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));

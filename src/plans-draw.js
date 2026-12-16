@@ -2819,13 +2819,296 @@ const PlanDraw = (() => {
       ' من أيام الدراسة في هذا الأسبوع، وفي كل خانة مربعات بعدد مرات الخطوة ليعلّمها الطالب بعد كل مرة. وفي أسفل الصفحة سطران: توقيع ولي الأمر وملاحظات المعلّم.';
     return r;
   }
-  /** التصميم من الخطة: kind: cal | map | week. يعيد {pages، desc، warn} أو {error}.
-      بطاقة الأسبوع تأخذ o.method فتُضاف إليها صفحة خطوات الحفظ */
+  /* ----- بطاقة الشهر: لكل شهر بطاقة للطالب، في كل يوم درسه ومربع «تمّ» ----- */
+  /** اسم الشهر وسنته بتقويم الخطة: ميلادي إن اختير الميلادي، وإلا هجري */
+  const monthName = (plan, w) =>
+    ((plan.sched || {}).cal === 'greg' ? GMN7 : HMN7)[w.m - 1] + ' ' + PlanCore.D(w.y, plan.look);
+  /** الشهور التي فيها دروس: {key, y, m, from, to, items, multi}.
+      extra وlabel كما في viewWeeks: خطط أخرى للطالب نفسه تُضمّ بأيامها */
+  function viewMonths(plan, extra, label) {
+    const greg = (plan.sched || {}).cal === 'greg',
+      mo = d => (greg ? { y: d.getFullYear(), m: d.getMonth() + 1 } : hijriOf(d)),
+      more = (extra || []).filter(e => e && e.plan),
+      multi = more.length > 0,
+      all = [];
+    [[plan, label || plan.name || 'الخطة'], ...more.map(e => [e.plan, e.label || e.plan.name || 'خطة'])].forEach(
+      ([p, lb]) =>
+        viewItems(p).forEach(it => !it.head && it.date && all.push(multi ? Object.assign(it, { pl: lb }) : it))
+    );
+    /* الترتيب ثابت: في اليوم الواحد تبقى الخطة الأولى قبل غيرها */
+    if (multi) all.sort((x, y) => x.date - y.date);
+    const M = [];
+    for (const it of all) {
+      const q = mo(it.date),
+        key = q.y * 100 + q.m;
+      let w = M[M.length - 1];
+      if (!w || w.key !== key) M.push((w = { key, y: q.y, m: q.m, items: [], multi }));
+      w.items.push(it);
+    }
+    M.forEach(w => {
+      w.from = w.items[0].date;
+      w.to = w.items[w.items.length - 1].date;
+    });
+    return M;
+  }
+  /** بطاقة شهر الطالب: o.month رقم الشهر، o.cols عمودان (الأصل) أو عمود، o.sign سطرا التوقيع والملاحظات.
+      الأيام تُوزَّع على الصفحات بالتساوي، ولا يُفصل يوم عن خططه */
+  async function viewMonth(plan, o = {}) {
+    const MO = viewMonths(plan, o.extra, o.label);
+    if (!MO.length) return { error: 'حدّد تاريخ أول درس في «التواريخ وأيام الدراسة» ليُعرف يوم كل درس.' };
+    const mi = Math.max(0, Math.min(MO.length - 1, +o.month || 0)),
+      w = MO[mi];
+    await PlanCore.init();
+    await fonts(look(plan));
+    const S = plan.sched || {},
+      Dg = n => PlanCore.D(n, plan.look),
+      P = viewSheet(plan, 1654, 2339),
+      { T, s, x0, x1 } = P,
+      nm = studentOf(plan),
+      mname = monthName(plan, w),
+      /* بعد «بطاقة» و«شهر» يُجرّ: «ذو القعدة» تصير «ذي القعدة» */
+      mgen = mname.replace(/^ذو /, 'ذي '),
+      sign = o.sign !== false,
+      cols = o.cols === 1 ? 1 : 2,
+      warn = [],
+      pages = [],
+      labOf = it => (w.multi && it.pl ? it.pl + ' · ' : '') + it.lab,
+      rev = w.items.some(it => it.near || it.far),
+      /* أكثر صفوف العمود في الصفحة، فلا يصغر الصف عن مقدار مقروء */
+      rpc = rev ? 10 : cols === 2 ? 16 : 14,
+      np = Math.ceil(w.items.length / (rpc * cols)),
+      each = Math.ceil(w.items.length / np),
+      days = [],
+      chunks = [];
+    w.items.forEach(it => {
+      const d = days[days.length - 1];
+      if (d && isoD(d[0].date) === isoD(it.date)) d.push(it);
+      else days.push([it]);
+    });
+    let cur = [];
+    days.forEach(d => {
+      if (cur.length && cur.length + d.length > each) {
+        chunks.push(cur);
+        cur = [];
+      }
+      cur.push(...d);
+    });
+    if (cur.length) chunks.push(cur);
+    /* عمودان: الأيام الأولى في العمود الأيمن، ويُقطع عند حدّ يوم قرب المنتصف. والشهر القصير يبقى في عمود واحد */
+    const split = items => {
+      if (cols === 1 || items.length <= 6) return [items];
+      let at = Math.ceil(items.length / 2),
+        best = Infinity;
+      for (let i = 1; i < items.length; i++)
+        if (isoD(items[i].date) !== isoD(items[i - 1].date) && Math.abs(i - items.length / 2) < best) {
+          best = Math.abs(i - items.length / 2);
+          at = i;
+        }
+      return [items.slice(0, at), items.slice(at)];
+    };
+    chunks.forEach((items, pi) => {
+      const [cv, c] = P.page(),
+        last = pi === chunks.length - 1,
+        sub = [nm, w.multi ? '' : String(plan.title || '').trim()].filter(Boolean).join(' — ');
+      let y = viewHead(
+        c,
+        P,
+        'بطاقة ' + mgen + (chunks.length > 1 ? ' (' + Dg(pi + 1) + ' من ' + Dg(chunks.length) + ')' : ''),
+        sub
+      );
+      const parts = split(items),
+        two = parts.length === 2,
+        gapC = 24 * s,
+        cw = two ? (x1 - x0 - gapC) / 2 : x1 - x0,
+        dw = (two ? 150 : 230) * s,
+        bq = (two ? 84 : 150) * s,
+        hh = 52 * s,
+        signH = last && sign ? 190 * s : 0,
+        rows = Math.max(...parts.map(q => q.length)),
+        rh = Math.min((P.y1 - 64 * s - signH - (y + hh + 6 * s)) / rows, (rev ? 190 : 150) * s),
+        gap = 8 * s;
+      parts.forEach((list, ci) => {
+        const g1 = two ? (ci === 0 ? x1 : x0 + cw) : x1,
+          g0 = g1 - cw;
+        /* رأس الجدول */
+        c.fillStyle = T.main;
+        rr(c, g0, y, cw, hh, 14 * s);
+        c.fill();
+        c.font = font(bw(T.bf), 26 * s, T.bf);
+        c.fillStyle = T.head;
+        c.textAlign = 'center';
+        c.fillText('اليوم', g1 - dw / 2, y + hh * 0.68);
+        c.fillText('تمّ', g0 + bq / 2, y + hh * 0.68);
+        c.textAlign = 'right';
+        c.fillText('الدرس', g1 - dw - 18 * s, y + hh * 0.68);
+        list.forEach((it, i) => {
+          const by = y + hh + 6 * s + i * rh + gap / 2,
+            h = rh - gap,
+            k = it.k;
+          c.fillStyle = fillOf(T, k);
+          rr(c, g0, by, cw, h, 18 * s);
+          c.fill();
+          c.strokeStyle = T.main;
+          c.lineWidth = 2.5 * s;
+          c.stroke();
+          /* اليوم على اليمين */
+          c.fillStyle = T.main;
+          rr(c, g1 - dw, by, dw, h, 18 * s);
+          c.fill();
+          const dn = DAYS[it.date.getDay()],
+            df = fitFont(c, dn, { w: dw - 20 * s, wt: bw(T.bf) }, T.bf, (two ? 32 : 40) * s, 20 * s),
+            dx = dateTxt(it.date, S),
+            dt = fitFont(c, dx, { w: dw - 20 * s, wt: '500' }, T.bf, (two ? 24 : 28) * s, 17 * s);
+          c.font = font(bw(T.bf), df, T.bf);
+          c.fillStyle = T.head;
+          c.textAlign = 'center';
+          c.fillText(dn, g1 - dw / 2, by + h / 2 - 2 * s);
+          c.font = font('500', dt, T.bf);
+          c.fillText(dx, g1 - dw / 2, by + h / 2 + dt * 1.2);
+          /* الدرس */
+          const tx1 = g1 - dw - 18 * s,
+            tx0 = g0 + bq + 8 * s,
+            lab = labOf(it),
+            lf = fitFont(
+              c,
+              lab,
+              { w: tx1 - tx0, wt: bw(T.bf) },
+              T.bf,
+              (two ? (rev ? 26 : 30) : rev ? 30 : 34) * s,
+              18 * s
+            );
+          c.font = font(bw(T.bf), lf, T.bf);
+          c.fillStyle = T.main;
+          c.textAlign = 'right';
+          c.fillText(lab, tx1, by + 6 * s + lf);
+          if (lf < 21 * s) warn.push('خط بعض الأيام صغير لضيق الأعمدة. اختر «عمود واحد» لخط أكبر.');
+          const rvs = [it.near && 'المراجعة القريبة: ' + it.near, it.far && 'المراجعة البعيدة: ' + it.far].filter(
+              Boolean
+            ),
+            avail = h - lf * 1.45 - 16 * s,
+            r = fitLines(
+              c,
+              it.txt + (it.amt && !k ? ' (' + it.amt + ')' : ''),
+              tx1 - tx0,
+              rvs.length ? avail * 0.5 : avail,
+              T.bf,
+              '600',
+              (two ? (rev ? 24 : 28) : rev ? 28 : 32) * s,
+              18 * s
+            );
+          if (r.cut) warn.push('نص بعض الأيام اختُصر لضيق البطاقة.');
+          else if (r.sz < 21 * s) warn.push('خط بعض الأيام صغير لضيق الأعمدة. اختر «عمود واحد» لخط أكبر.');
+          c.font = font('600', r.sz, T.bf);
+          c.fillStyle = T.ink;
+          r.L.forEach((ln, j) => c.fillText(ln, tx1, by + 6 * s + lf * 1.5 + r.sz * (1 + j * 1.3)));
+          /* أخفض نقطة وصل إليها الكتابة في الصف: إن جاوزت حدّه نُبّه المعلّم بدل أن يلتصق النص بالإطار */
+          let top = by + 6 * s + lf * 1.5 + r.L.length * r.sz * 1.3 + 6 * s,
+            low = top - 6 * s + r.sz * 0.3;
+          /* المراجعة القريبة والبعيدة، كل واحدة في سطرها تحت الدرس */
+          rvs.forEach((t, j) => {
+            const q = fitLines(
+              c,
+              t,
+              tx1 - tx0,
+              (by + h - 8 * s - top) / (rvs.length - j),
+              T.bf,
+              '500',
+              (two ? 22 : 26) * s,
+              16 * s
+            );
+            if (q.cut) warn.push('نص بعض الأيام اختُصر لضيق البطاقة.');
+            c.font = font('500', q.sz, T.bf);
+            c.fillStyle = T.main;
+            q.L.forEach((ln, m) => c.fillText(ln, tx1, top + q.sz * (1 + m * 1.3)));
+            low = top + q.sz * (1 + (q.L.length - 1) * 1.3) + q.sz * 0.3;
+            top += q.L.length * q.sz * 1.3 + 4 * s;
+          });
+          if (low > by + h - 2 * s) warn.push('نص بعض الأيام ضاق به الصف. اختر «عمود واحد» لمساحة أكبر.');
+          /* مربع «تمّ» على اليسار */
+          const q = Math.min((two ? 56 : 70) * s, h - 22 * s);
+          c.fillStyle = mix(T.paper, '#ffffff', 0.8);
+          rr(c, g0 + bq / 2 - q / 2, by + (h - q) / 2, q, q, 12 * s);
+          c.fill();
+          c.strokeStyle = T.main;
+          c.lineWidth = 4 * s;
+          c.stroke();
+        });
+      });
+      /* التوقيع والملاحظات: في آخر صفحة */
+      if (last && sign) {
+        const ly = P.y1 - 110 * s - signH * 0.3;
+        c.font = font(bw(T.bf), 32 * s, T.bf);
+        c.fillStyle = T.main;
+        c.textAlign = 'right';
+        c.fillText('توقيع ولي الأمر:', x1, ly);
+        c.fillText('ملاحظات المعلّم:', x1, ly + 62 * s);
+        c.strokeStyle = mix(T.ink, T.paper, 0.45);
+        c.lineWidth = 2 * s;
+        c.setLineDash([3 * s, 9 * s]);
+        c.lineCap = 'round';
+        for (const [yy, lw] of [
+          [ly, 420 * s],
+          [ly + 62 * s, 900 * s]
+        ]) {
+          c.beginPath();
+          c.moveTo(x1 - 300 * s, yy + 4 * s);
+          c.lineTo(x1 - 300 * s - lw, yy + 4 * s);
+          c.stroke();
+        }
+        c.setLineDash([]);
+      }
+      viewFoot(c, P, pi + 1, chunks.length);
+      pages.push(cv);
+    });
+    const nd = new Set(w.items.map(it => isoD(it.date))).size,
+      nt = w.items.length,
+      f = w.items[0],
+      l = w.items[nt - 1],
+      say = it => labOf(it) + (it.txt ? '، ' + it.txt : '');
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      month: { i: mi, n: MO.length, name: mname },
+      desc:
+        'بطاقة شهر ' +
+        mgen +
+        '، ' +
+        (pages.length > 1 ? nPg(pages.length) : 'صفحة') +
+        ' A4 بالطول' +
+        (nm ? '، باسم الطالب ' + nm : '') +
+        '، ' +
+        (cols === 2 && nt > 6 ? 'في كل صفحة عمودان' : 'في كل صفحة عمود واحد') +
+        '. فيها ' +
+        nDy(nd) +
+        (w.multi ? ' و' + cntW(nt, 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة') : '') +
+        '، من ' +
+        dayDate(f.date, S) +
+        ' إلى ' +
+        dayDate(l.date, S) +
+        '. أولها: ' +
+        say(f) +
+        '. وآخرها: ' +
+        say(l) +
+        '. لكل ' +
+        (w.multi ? 'مهمة' : 'يوم') +
+        ' صف فيه اليوم وتاريخه والدرس ومربع «تمّ» يُعلَّم بعد إتمام' +
+        (w.multi ? 'ها' : 'ه') +
+        (sign
+          ? '، وفي أسفل ' + (pages.length > 1 ? 'آخر صفحة' : 'البطاقة') + ' سطران: توقيع ولي الأمر وملاحظات المعلّم'
+          : '') +
+        '. الهوية: ' +
+        T.n +
+        '.'
+    };
+  }
+  /** التصميم من الخطة: kind: cal | map | week | month. يعيد {pages، desc، warn} أو {error}.
+      بطاقة الأسبوع تأخذ o.method فتُضاف إليها صفحة خطوات الحفظ، وبطاقة الشهر تأخذ o.month وo.cols وo.sign */
   async function renderView(plan, kind, o = {}) {
     if (kind === 'week') {
       const r = await viewWeek(plan, o);
       return o.method && !r.error ? viewSteps(plan, o, r) : r;
     }
+    if (kind === 'month') return viewMonth(plan, o);
     return kind === 'map' ? viewMap(plan) : viewCal(plan);
   }
   return {
@@ -2859,6 +3142,6 @@ const PlanDraw = (() => {
     bw,
     on,
     /* تصاميم من الخطة: التقويم وخريطة الرحلة وبطاقة الأسبوع */
-    views: { items: viewItems, weeks: viewWeeks, weekText, render: renderView }
+    views: { items: viewItems, weeks: viewWeeks, weekText, months: viewMonths, monthName, render: renderView }
   };
 })();
