@@ -225,22 +225,28 @@
       u = p.sub != null && p.sub !== '' ? p.sub : p.label || '';
     return t + (l ? ' — ' + l : u ? ' — ' + u : '');
   };
-  function save() {
-    if (!plan || window.__restoring) return;
-    fixK(plan.rows);
-    plan.upd = Date.now();
-    if (plan.autoName) plan.name = autoName(plan);
-    if (!LS.set(PK(plan.id), JSON.stringify(plan), 'الخطة')) return;
+  /** يكتب الخطة p ويحدّث قائمة الخطط. false إن تعذّر الحفظ */
+  function store(p) {
+    /* الخطة المفتوحة تعرف مقرّرها من gen وblocks، وغيرها يُحسب له ذلك هنا */
+    fixK(p.rows, p === plan ? undefined : descCtx(p.gen, p.blocks));
+    p.upd = Date.now();
+    if (p.autoName) p.name = autoName(p);
+    if (!LS.set(PK(p.id), JSON.stringify(p), 'الخطة')) return false;
     const m = {
-        id: plan.id,
-        name: plan.name,
-        n: plan.rows.filter(r => !r.head && !r.k).length,
-        upd: plan.upd,
-        look: PlanDraw.look(plan).n
+        id: p.id,
+        name: p.name,
+        n: p.rows.filter(r => !r.head && !r.k).length,
+        upd: p.upd,
+        look: PlanDraw.look(p).n
       },
-      i = idx.list.findIndex(x => x.id === plan.id);
+      i = idx.list.findIndex(x => x.id === p.id);
     if (i < 0) idx.list.unshift(m);
     else idx.list[i] = m;
+    return true;
+  }
+  function save() {
+    if (!plan || window.__restoring) return;
+    if (!store(plan)) return;
     idx.cur = plan.id;
     saveIdx();
     homeInfo();
@@ -558,10 +564,17 @@
     if (D === undefined) D = plan && plan.gen && plan.blocks ? descCtx(plan.gen, plan.blocks) : null;
     let all = [],
       since = [],
-      sinceT = [];
+      sinceT = [],
+      last = null;
     for (const r of rows) {
       if (r.head) continue;
+      /* صف مراجعة أو اختبار أُعيد بعد تعثّر الطالب: مداه مدى الذي قبله، لا ما حُفظ منذه */
+      if (r.k && r.rp && last && last.k === r.k) {
+        [r.a, r.b, r.t] = [last.a, last.b, last.t];
+        continue;
+      }
       if (!r.k) {
+        last = null;
         if (r.a != null && r.b != null && r.b >= r.a) {
           all.push(r);
           since.push(r);
@@ -573,6 +586,7 @@
         [r.a, r.b] = span(r.w === 'all' ? all : since);
         r.t = r.full ? 'قراءة كاملة' : r.w === 'all' ? 'مراجعة كل ما حُفظ' : 'مراجعة';
         since = [];
+        last = r;
       } else {
         const x = TU[r.u]
           ? D
@@ -584,6 +598,7 @@
         r.t = x.t;
         since = [];
         sinceT = [];
+        last = r;
       }
     }
   }
@@ -1789,12 +1804,46 @@
     VKH = {
       cal: 'صفحة لكل شهر، وفي كل يوم دراسة درسه، وأيام الإجازة مظلّلة. والشهر هجري أو ميلادي أو بهما، بحسب اختيارك في «التواريخ وأيام الدراسة».',
       map: 'طريق متعرّج لكل درس فيه محطة برقمه ومداه، وللمراجعة والاختبار أشكال أخرى. يلوّن الطالب المحطة بعد إتمامها.',
-      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها.'
+      week: 'بطاقة من صفحة واحدة لأسبوع الطالب: لكل يوم درسه ومربع «تمّ»، وتوقيع ولي الأمر. وتحتها رسالة جاهزة تنسخها أو تشاركها. وإن كان للطالب أكثر من خطة فاضمّها إلى بطاقة واحدة.'
     };
   let vk = { week: 0, res: null, n: 0, t: null };
   const vkKind = () => (document.querySelector('input[name="pvk"]:checked') || {}).value || 'cal';
   const vkMsgGet = () => Object.assign({}, VM0, jget(VMK) || {});
-  const vkWeekList = () => (plan && plan.sched && plan.sched.start ? PlanDraw.views.weeks(plan) : []);
+  /* خطط أخرى تُضمّ في بطاقة الأسبوع: لكل خطة ما اختاره المعلّم لها، وأسماء الخطط في البطاقة */
+  const WKK = 'muin-week-with';
+  const vkWith = () => {
+    const o = (jget(WKK) || {})[plan.id];
+    return { ids: Array.isArray(o && o.ids) ? o.ids : [], labels: (o && o.labels) || {} };
+  };
+  const vkWithSave = w => {
+    const a = jget(WKK) || {};
+    a[plan.id] = w;
+    LS.set(WKK, JSON.stringify(a), 'خطط بطاقة الأسبوع');
+  };
+  /** الخطط الأخرى المؤرخة التي يمكن ضمّها */
+  const vkOthers = () => slipPlans().filter(p => p.id !== plan.id && p.sched && p.sched.start);
+  /** الخطط التي تُضمّ فعلًا: ما اختاره المعلّم ولا يزال موجودًا */
+  const vkPicked = () => {
+    const O = vkOthers();
+    return vkWith()
+      .ids.map(id => O.find(p => p.id === id))
+      .filter(Boolean);
+  };
+  /** اسم الخطة في البطاقة: ما كتبه المعلّم، وإلا عنوانها إن لم يتكرر بين الخطط المضمومة، وإلا اسمها كاملًا */
+  function vkLabel(p, labels) {
+    const c = String((labels || {})[p.id] || '').trim(),
+      t = String(p.title || '').trim();
+    if (c) return c;
+    return t && [plan, ...vkPicked()].filter(x => String(x.title || '').trim() === t).length === 1
+      ? t
+      : p.name || 'خطة';
+  }
+  const vkExtra = () => vkPicked().map(p => ({ plan: p, label: vkLabel(p, vkWith().labels) }));
+  const vkOwn = () => vkLabel(plan, vkWith().labels);
+  const nTasks = n => C0(n, 'لا مهام', 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة');
+  const vkOpts = () => ({ week: vk.week, extra: vkExtra(), label: vkOwn() });
+  const vkWeekList = () =>
+    plan && plan.sched && plan.sched.start ? PlanDraw.views.weeks(plan, vkExtra(), vkOwn()) : [];
   const vkDay = d => WD[d.getDay()] + ' ' + PlanDraw.dateTxt(d, plan.sched);
   /** الأسبوع الذي فيه اليوم، وإلا الأول */
   function vkWeekNow(ws) {
@@ -1810,7 +1859,14 @@
       const o = document.createElement('option');
       o.value = i;
       o.textContent =
-        'الأسبوع ' + A(i + 1) + ': من ' + vkDay(w.from) + ' إلى ' + vkDay(w.to) + '، ' + nLess(w.items.length);
+        'الأسبوع ' +
+        A(i + 1) +
+        ': من ' +
+        vkDay(w.from) +
+        ' إلى ' +
+        vkDay(w.to) +
+        '، ' +
+        (w.multi ? nTasks(w.items.length) : nLess(w.items.length));
       sel.append(o);
     });
     vk.week = Math.max(0, Math.min(ws.length - 1, vk.week));
@@ -1832,7 +1888,7 @@
       const my = ++vk.n,
         kind = vkKind();
       await PlanCore.init();
-      const r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+      const r = await PlanDraw.views.render(plan, kind, vkOpts());
       if (my !== vk.n) return;
       vk.res = r;
       vk.kind = kind;
@@ -1883,10 +1939,84 @@
     $('vkHint').textContent = VKH[kind];
     $('vkWeekBox').hidden = !week;
     if (week) {
+      vkWithUI();
       vkWeekFill();
       vkMsgFill();
     }
     vkDraw(say);
+  }
+  /** قائمة الخطط التي تُضمّ، وأسماؤها في البطاقة */
+  function vkWithUI() {
+    const O = vkOthers(),
+      box = $('vkWith'),
+      W = vkWith(),
+      st = slipStud(plan);
+    box.hidden = !O.length;
+    $('vkWithHint').hidden = !O.length;
+    [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
+    const changed = say => {
+      vk.week = vkWeekNow(vkWeekList());
+      vkWithUI();
+      vkWeekFill();
+      vkMsgFill();
+      vkDraw(say);
+    };
+    O.forEach(p => {
+      const lb = document.createElement('label'),
+        cb = document.createElement('input');
+      lb.className = 'opt';
+      cb.type = 'checkbox';
+      cb.value = p.id;
+      cb.checked = W.ids.includes(p.id);
+      cb.onchange = () => {
+        const w = vkWith();
+        w.ids = cb.checked ? [...new Set([...w.ids, p.id])] : w.ids.filter(x => x !== p.id);
+        vkWithSave(w);
+        changed(
+          cb.checked ? 'ضُمّت «' + (p.name || 'خطة') + '» إلى البطاقة.' : 'أُخرجت «' + (p.name || 'خطة') + '» من البطاقة.'
+        );
+      };
+      lb.append(cb, ' ' + slipWho(p) + (st && slipStud(p) === st ? ' (نفس الطالب)' : ''));
+      box.append(lb);
+    });
+    const same = O.filter(p => st && slipStud(p) === st && !W.ids.includes(p.id));
+    $('vkWithAll').hidden = !same.length;
+    $('vkWithAll').onclick = () => {
+      const w = vkWith();
+      w.ids = [...new Set([...w.ids, ...same.map(p => p.id)])];
+      vkWithSave(w);
+      changed('ضُمّت ' + nPlans(same.length) + ' لهذا الطالب إلى البطاقة.');
+    };
+    const L = $('vkLabels');
+    L.innerHTML = '';
+    const ex = vkExtra();
+    if (ex.length)
+      [plan, ...ex.map(e => e.plan)].forEach((p, i) =>
+        mkLabel(L, p, i, vkWith().labels[p.id] || '', v => {
+          const w = vkWith();
+          if (v) w.labels[p.id] = v;
+          else delete w.labels[p.id];
+          vkWithSave(w);
+          vkWeekFill();
+          vkMsgFill();
+          vkDraw();
+        })
+      );
+  }
+  function mkLabel(box, p, i, val, change) {
+    const w = document.createElement('div'),
+      l = document.createElement('label'),
+      e = document.createElement('input');
+    e.type = 'text';
+    e.id = 'p-vkLb' + i;
+    e.autocomplete = 'off';
+    e.value = val;
+    e.placeholder = vkLabel(p, {});
+    l.htmlFor = e.id;
+    l.textContent = 'اسم «' + (p.name || 'خطة') + '» في البطاقة';
+    e.oninput = () => change(e.value.trim());
+    w.append(l, e);
+    box.append(w);
   }
   App.on('p-views', vkUI);
   document.querySelectorAll('input[name="pvk"]').forEach(r => {
@@ -1921,7 +2051,7 @@
       announce('جارٍ تجهيز ملف PDF…');
       await PlanCore.init();
       const kind = vkKind(),
-        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+        r = await PlanDraw.views.render(plan, kind, vkOpts());
       if (r.error) return announce(r.error);
       const name = vkFile(kind) + '.pdf',
         res = await Files.save(name, await pdfOf(r.pages));
@@ -1937,7 +2067,7 @@
       announce('جارٍ تجهيز الصورة…');
       await PlanCore.init();
       const kind = vkKind(),
-        r = await PlanDraw.views.render(plan, kind, { week: vk.week });
+        r = await PlanDraw.views.render(plan, kind, vkOpts());
       if (r.error) return announce(r.error);
       const base = vkFile(kind);
       let blob, name;
@@ -2220,11 +2350,15 @@
 
   /* ---------- الصفوف ---------- */
   function rowText(i, C) {
-    const r = plan.rows[i],
+    return rowTextOf(plan, i, C);
+  }
+  /** نص الصف i من الخطة p، وC خاناتها: «الدرس ٥: من الناس إلى الفلق» */
+  function rowTextOf(p, i, C) {
+    const r = p.rows[i],
       c = C[i];
     if (!r) return '';
     if (r.head) return 'عنوان فاصل: ' + r.head;
-    const cols = plan.cols,
+    const cols = p.cols,
       num = cols.find(x => x.t === 'num' && !x.hide),
       fr = cols.find(x => x.t === 'from'),
       to = cols.find(x => x.t === 'to');
@@ -2727,7 +2861,9 @@
   };
   $('rowDup').onclick = () => {
     snap('تكرار الصف');
-    plan.rows.splice(ri + 1, 0, J(JSON.stringify(plan.rows[ri])));
+    const cp = J(JSON.stringify(plan.rows[ri]));
+    if (cp.k) cp.rp = 1;
+    plan.rows.splice(ri + 1, 0, cp);
     save();
     moveTo(ri + 1, 'كُرّر الصف، وأنت الآن في نسخته: الصف ' + A(ri + 2) + '.');
   };
@@ -5147,6 +5283,569 @@
       announce('صارت خانات التواريخ ' + (chk('pincal') === 'greg' ? 'بالميلادي.' : 'بالهجري.'));
     })
   );
+  /* ---------- تعثّر الطالب: تعديلات سريعة لخطة واحدة، أو لخطط كثيرة دفعة واحدة ----------
+     أعد الدرس: يُنسخ صفه بعده مباشرة. أجّل: تُضاف أيام الدراسة المؤجَّلة إجازةً إلى تواريخ الخطة.
+     قسّم: يصير الدرس درسين. وكل تعديل يقول ما تغيّر في آخر موعد، ويمكن التراجع عنه */
+  const SLK = 'muin-slip';
+  const slipSet = () => {
+    const o = jget(SLK) || {};
+    return { word: typeof o.word === 'string' ? o.word : 'إعادة' };
+  };
+  /* بعد حرف جر: «بمقدار يومي دراسة»، «في خطتين» */
+  const studyG = n => (n === 2 ? 'يومي دراسة' : dStudy(n)),
+    plansG = n => (n === 2 ? 'خطتين' : nPlans(n));
+  const slipN = p => p.rows.filter(r => !r.head).length;
+  /** تواريخ صفوف الخطة (دون العناوين الفاصلة) بصيغة سنة-شهر-يوم، أو [] إن لم يُحدَّد أول درس */
+  const slipDates = p => (p.sched && p.sched.start ? PlanDraw.schedule(p, slipN(p)).map(isoOf) : []);
+  /** ترتيب الصف بين الصفوف التي تأخذ يومًا، أو -1 للعنوان الفاصل */
+  const slipK = (p, i) => (p.rows[i] && !p.rows[i].head ? p.rows.slice(0, i).filter(r => !r.head).length : -1);
+  /** رقم الصف (من الصفر) الذي موعده التاريخ iso، أو -1 */
+  function slipRowAt(p, iso) {
+    const k = slipDates(p).indexOf(iso);
+    if (k < 0) return -1;
+    let n = -1;
+    for (let i = 0; i < p.rows.length; i++) if (!p.rows[i].head && ++n === k) return i;
+    return -1;
+  }
+  const slipLast = p => {
+    const D = slipDates(p);
+    return D.length ? D[D.length - 1] : '';
+  };
+  const slipDay = (p, iso) => WD[dOf(iso).getDay()] + ' ' + PlanDraw.dateTxt(dOf(iso), p.sched);
+  /** اسم الطالب من رأس الخطة إن كُتب */
+  const slipStud = p => {
+    const s = (p.info || []).find(x => x && x.k === 'اسم الطالب' && String(x.v || '').trim());
+    return s ? String(s.v).trim() : '';
+  };
+  /** اسم الخطة في القوائم: اسم الطالب ثم اسمها. وslipShort للإعلانات: اسم الطالب وحده إن كُتب */
+  function slipWho(p) {
+    const w = slipStud(p);
+    return w && !String(p.name || '').includes(w) ? w + ' — ' + (p.name || 'خطة') : p.name || 'خطة';
+  }
+  const slipShort = p => slipStud(p) || p.name || 'خطة';
+  /** يعيد الصف i بعده: ينسخه مباشرةً، فتنزل مواعيد ما بعده يومًا */
+  function slipRepeat(p, i) {
+    const r = p.rows[i];
+    if (!r) return { error: 'لا صف بهذا الرقم. الصفوف من ١ إلى ' + A(p.rows.length) + '.' };
+    if (r.head) return { error: 'الصف ' + A(i + 1) + ' عنوان فاصل، وليس درسًا يُعاد.' };
+    const c = J(JSON.stringify(r)),
+      w = slipSet().word.trim(),
+      nc = p.cols.find(x => x.id === 'x' && x.t === 'text');
+    c.rp = 1;
+    let noted = false;
+    if (w && nc && !(c.c && c.c.x)) {
+      c.c = Object.assign({}, c.c, { x: w });
+      noted = true;
+    }
+    p.rows.splice(i + 1, 0, c);
+    return { ok: true, at: i + 1, noted, word: w };
+  }
+  /** يؤجّل الصف i وما بعده n يوم دراسة: تُضاف أيامها إجازةً إلى تواريخ الخطة */
+  function slipPostpone(p, i, n) {
+    const S = p.sched;
+    if (!S || !S.start)
+      return {
+        error:
+          'لا تواريخ في هذه الخطة، فلا يُؤجَّل فيها يوم. حدّد تاريخ أول درس من «التواريخ وأيام الدراسة»، أو استعمل «أعد هذا الدرس».'
+      };
+    const k = slipK(p, i);
+    if (k < 0) return { error: 'الصف ' + A(i + 1) + ' عنوان فاصل، وليس له يوم.' };
+    if (!(n >= 1 && n <= 60 && n === Math.round(n)))
+      return { error: 'اكتب عدد أيام الدراسة التي تُؤجَّل رقمًا صحيحًا من ١ إلى ٦٠.' };
+    const days = PlanDraw.schedule(p, slipN(p) + n)
+      .map(isoOf)
+      .slice(k, k + n);
+    if (days.length < n) return { error: 'تعذّر حساب أيام التأجيل. تأكد من أيام الدراسة في «التواريخ وأيام الدراسة».' };
+    if (!S.offL) S.offL = offFromT(S.offT);
+    const L = S.offL,
+      f = days[0],
+      t = days[n - 1],
+      st = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
+      off = new Set(offOf(L)),
+      /* لا يوم دراسة بين التاريخين، فيُضمّان إجازةً واحدة بدل إجازتين متجاورتين */
+      free = (a, b) => {
+        const d = dOf(a);
+        for (d.setDate(d.getDate() + 1); isoOf(d) < b; d.setDate(d.getDate() + 1))
+          if (st.includes(d.getDay()) && !off.has(isoOf(d))) return false;
+        return true;
+      },
+      before = L.find(x => x.w && (x.t || x.f) < f && free(x.t || x.f, f)),
+      after = L.find(x => x.w && x.f > t && free(t, x.f));
+    if (before) {
+      before.t = after ? after.t || after.f : t;
+      if (after) L.splice(L.indexOf(after), 1);
+    } else if (after) after.f = f;
+    else L.push({ f, t: t > f ? t : '', w: 1 });
+    S.off = offOf(L);
+    delete S.offT;
+    return { ok: true, from: f, to: t, days: n };
+  }
+  /** يقسم الدرس i إلى درسين متتابعين */
+  function slipSplit(p, i) {
+    const r = p.rows[i],
+      g = p.gen || {};
+    if (!r) return { error: 'لا صف بهذا الرقم. الصفوف من ١ إلى ' + A(p.rows.length) + '.' };
+    if (r.head) return { error: 'الصف ' + A(i + 1) + ' عنوان فاصل، وليس درسًا يُقسم.' };
+    if (r.k) return { error: 'هذا صف مراجعة أو اختبار، فلا يُقسم. استعمل «أعد هذا الدرس» أو «أجّل».' };
+    if (g.type === 'madd' || g.type === 'combo')
+      return {
+        error:
+          'في هذا النوع من الخطط تتصل خانات المراجعة بكل درس، فلا يُقسم الدرس وحده. استعمل «أعد هذا الدرس» أو «أجّل».'
+      };
+    if (r.a == null || r.b == null || r.b < r.a) return { error: 'هذا الصف ليس له موضع في المصحف، فلا يُقسم.' };
+    if (r.b === r.a) return { error: 'الدرس آية واحدة، فلا يُقسم.' };
+    if (!PlanCore.ready()) return { error: 'بيانات المصحف لم تُحمَّل بعد. انتظر لحظة وأعد المحاولة.' };
+    const o = { W: 0.5, sur: true, rub: true, fall: 'page' },
+      parts = PlanCore.split(
+        [[r.a, r.b]],
+        2,
+        ordOf(g) === 'surah' ? Object.assign(o, { desc: true }) : Object.assign(o, { where: 'all' })
+      );
+    if (!parts || parts.length !== 2 || parts.some(x => x[1] < x[0])) return { error: 'الدرس صغير، فلا يُقسم جزأين.' };
+    const second = J(JSON.stringify(r));
+    [r.a, r.b] = parts[0];
+    [second.a, second.b] = parts[1];
+    if (r.m) delete r.m; /* علامة الإنجاز اليدوية تبقى على الجزء الأخير */
+    p.rows.splice(i + 1, 0, second);
+    return { ok: true, at: i + 1 };
+  }
+  /** يطبّق تعديلًا على خطة، مفتوحةً كانت أو غير مفتوحة، ويحفظها. fn(p) تعدّل وتعيد {ok} أو {error} */
+  function slipEdit(p, label, fn) {
+    const open = !!plan && plan.id === p.id,
+      t = open ? plan : p;
+    if (open) flush();
+    const was = { last: slipLast(t), n: slipN(t), json: JSON.stringify(t) };
+    if (open) snap(label);
+    const r = fn(t);
+    if (!r.ok) {
+      if (open) undo.pop();
+      return r;
+    }
+    if (open) save();
+    else if (window.__restoring || !store(t)) return { error: 'تعذّر حفظ الخطة «' + (t.name || 'خطة') + '».' };
+    else {
+      saveIdx();
+      homeInfo();
+      stale();
+    }
+    return Object.assign(r, { was, now: { last: slipLast(t), n: slipN(t), json: JSON.stringify(t) } });
+  }
+  /** ما تغيّر في آخر موعد للخطة */
+  function slipFx(t, was, now) {
+    if (was.last && now.last)
+      return was.last === now.last
+        ? 'وآخر درس بقي ' + slipDay(t, now.last) + '.'
+        : 'كان آخر درس ' + slipDay(t, was.last) + '، وصار ' + slipDay(t, now.last) + '.';
+    return was.n === now.n ? '' : 'صار عدد الصفوف ' + A(now.n) + ' بعد أن كان ' + A(was.n) + '.';
+  }
+  const slipInt = el => {
+    const n = Number(QNAT(String(el.value || '')).trim());
+    return Number.isInteger(n) ? n : NaN;
+  };
+
+  /* --- شاشة «تعثّر الطالب»: الصف الذي تختاره في الخطة المفتوحة --- */
+  let slipRi = null,
+    slipPid = '';
+  function slipRowSay(p, i) {
+    const r = p.rows[i];
+    if (!r) return 'لا صف بهذا الرقم. الصفوف من ١ إلى ' + A(p.rows.length) + '.';
+    const k = slipK(p, i),
+      D = slipDates(p),
+      day = k >= 0 && D[k] ? ' موعده ' + dateSay(D[k], calIn()) + '.' : '';
+    return (
+      'الصف ' +
+      A(i + 1) +
+      ' من ' +
+      A(p.rows.length) +
+      '. ' +
+      rowTextOf(p, i, PlanDraw.cells(p)) +
+      '.' +
+      day +
+      (!r.head && !D.length ? ' لا تواريخ في هذه الخطة.' : '')
+    );
+  }
+  function slipUI() {
+    if (!current()) {
+      App.go('p-new', { replace: true });
+      return;
+    }
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(slipUI);
+      return;
+    }
+    flush();
+    const t = slipRowAt(plan, isoOf(new Date()));
+    if (slipPid !== plan.id) {
+      slipPid = plan.id;
+      slipRi = null;
+    }
+    if (slipRi == null || slipRi >= plan.rows.length) slipRi = t >= 0 ? t : Math.min(ri, plan.rows.length - 1);
+    const L = slipLast(plan);
+    $('slipSub').textContent =
+      (plan.name || 'الخطة') +
+      '. ' +
+      nRows(slipN(plan)) +
+      (L ? '، وآخر صف ' + slipDay(plan, L) : '، ولا تواريخ فيها') +
+      '.';
+    $('slipN').value = String(slipRi + 1);
+    $('slipSay').textContent = slipRowSay(plan, slipRi);
+    $('slipWord').value = slipSet().word;
+  }
+  R['p-slip'] = slipUI;
+  App.on('p-slip', slipUI);
+  /** رقم الصف المكتوب، أو -1 مع تنبيه */
+  function slipPick() {
+    const n = slipInt($('slipN'));
+    if (!(n >= 1 && n <= plan.rows.length)) {
+      announce('رقم الصف غير صالح. اكتب رقمًا من ١ إلى ' + A(plan.rows.length) + '.');
+      $('slipN').focus();
+      return -1;
+    }
+    slipRi = n - 1;
+    return slipRi;
+  }
+  const slipOut = t => {
+    $('slipOut').textContent = t;
+    $('slipSay').textContent = slipRowSay(plan, Math.min(slipRi, plan.rows.length - 1));
+    announce(t);
+  };
+  $('slipN').onchange = () => {
+    const i = slipPick();
+    if (i < 0) return;
+    $('slipSay').textContent = slipRowSay(plan, i);
+    announce($('slipSay').textContent);
+  };
+  $('slipToday').onclick = () => {
+    const i = slipRowAt(plan, isoOf(new Date()));
+    if (i < 0) {
+      announce(
+        plan.sched && plan.sched.start
+          ? 'لا درس موعده اليوم في هذه الخطة: اليوم إجازة أو ليس من أيام الدراسة، أو الخطة لم تبدأ أو انتهت.'
+          : 'لا تواريخ في هذه الخطة. حدّد تاريخ أول درس من «التواريخ وأيام الدراسة».'
+      );
+      return;
+    }
+    slipRi = i;
+    $('slipN').value = String(i + 1);
+    slipOut(slipRowSay(plan, i));
+  };
+  $('slipRep').onclick = () => {
+    const i = slipPick();
+    if (i < 0) return;
+    const r = slipEdit(plan, 'إعادة درس', t => slipRepeat(t, i));
+    if (!r.ok) {
+      announce(r.error);
+      return;
+    }
+    const k = slipK(plan, i + 1),
+      D = slipDates(plan);
+    slipOut(
+      'أُعيد الصف ' +
+        A(i + 1) +
+        ': نُسخ في الصف ' +
+        A(i + 2) +
+        (k >= 0 && D[k] ? '، وموعده ' + dateSay(D[k], calIn()) : '') +
+        '.' +
+        (r.noted ? ' وكُتبت «' + r.word + '» في ملاحظاته.' : '') +
+        ' ' +
+        slipFx(plan, r.was, r.now)
+    );
+  };
+  $('slipPost').onclick = () => {
+    const i = slipPick();
+    if (i < 0) return;
+    const n = slipInt($('slipDays')),
+      k = slipK(plan, i),
+      was = slipDates(plan)[k],
+      r = slipEdit(plan, 'تأجيل', t => slipPostpone(t, i, n));
+    if (!r.ok) {
+      announce(r.error);
+      return;
+    }
+    const now = slipDates(plan)[k];
+    slipOut(
+      'أُجِّل الصف ' +
+        A(i + 1) +
+        ' وما بعده بمقدار ' +
+        studyG(n) +
+        ': صار موعده ' +
+        dateSay(now, calIn()) +
+        '، وكان ' +
+        dateSay(was, calIn()) +
+        '. وأُضيفت إلى «التواريخ وأيام الدراسة» إجازة ' +
+        (r.from === r.to
+          ? 'يوم ' + slipDay(plan, r.from)
+          : 'من ' + slipDay(plan, r.from) + ' إلى ' + slipDay(plan, r.to)) +
+        '. ' +
+        slipFx(plan, r.was, r.now)
+    );
+  };
+  $('slipSplit').onclick = () => {
+    const i = slipPick();
+    if (i < 0) return;
+    const r = slipEdit(plan, 'تقسيم درس', t => slipSplit(t, i));
+    if (!r.ok) {
+      announce(r.error);
+      return;
+    }
+    const C = PlanDraw.cells(plan);
+    slipOut(
+      'قُسّم الصف ' +
+        A(i + 1) +
+        ' إلى صفين. الأول: ' +
+        rowTextOf(plan, i, C) +
+        '. والثاني: ' +
+        rowTextOf(plan, i + 1, C) +
+        '. ' +
+        slipFx(plan, r.was, r.now)
+    );
+  };
+  $('slipUndo').onclick = () => doUndo();
+  $('slipWord').oninput = () =>
+    LS.set(SLK, JSON.stringify({ word: $('slipWord').value.trim() }), 'إعدادات تعثّر الطالب');
+
+  /* --- شاشة «تعثّر الطلاب»: خطط كثيرة في يوم واحد --- */
+  let slipDate = '',
+    slipStamp = '',
+    slipSel = new Set(),
+    slipDone = {},
+    slipLogs = [];
+  const slipToday = () => isoOf(new Date());
+  /** الخطط المحفوظة كلها كائنات؛ المفتوحة هي نفسها التي في الذاكرة */
+  function slipPlans() {
+    loadIdx();
+    return idx.list
+      .map(m => {
+        if (plan && plan.id === m.id) return plan;
+        const x = J(LS.get(PK(m.id)));
+        return x ? norm(x) : null;
+      })
+      .filter(Boolean);
+  }
+  const slipDated = () =>
+    slipPlans()
+      .filter(p => p.sched && p.sched.start)
+      .sort((a, b) => slipWho(a).localeCompare(slipWho(b), 'ar'));
+  function slipsSum() {
+    const P = slipDated(),
+      n = P.filter(p => slipRowAt(p, slipDate) >= 0).length;
+    return P.length
+      ? n
+        ? 'في هذا اليوم ' + nPlans(n) + ' فيها درس' + (n < P.length ? '، ولا درس في ' + plansG(P.length - n) : '') + '.'
+        : 'لا درس في هذا اليوم في أي خطة: هو إجازة أو ليس من أيام الدراسة.'
+      : 'لا خطط فيها تاريخ أول درس.';
+  }
+  function slipsList() {
+    const box = $('slipsPick'),
+      all = slipPlans(),
+      P = slipDated();
+    [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
+    P.forEach(p => {
+      const i = slipRowAt(p, slipDate),
+        lb = document.createElement('label'),
+        cb = document.createElement('input');
+      lb.className = 'opt';
+      cb.type = 'checkbox';
+      cb.value = p.id;
+      cb.disabled = i < 0;
+      cb.checked = i >= 0 && slipSel.has(p.id);
+      cb.onchange = () => {
+        if (cb.checked) slipSel.add(p.id);
+        else slipSel.delete(p.id);
+        slipsCount();
+      };
+      lb.append(
+        cb,
+        ' ' +
+          slipWho(p) +
+          ' — ' +
+          (i < 0 ? 'لا درس في هذا اليوم' : rowTextOf(p, i, PlanDraw.cells(p))) +
+          (slipDone[p.id] ? ' (' + slipDone[p.id] + ')' : '')
+      );
+      box.append(lb);
+    });
+    const none = all.length - P.length;
+    $('slipsNone2').hidden = !none;
+    $('slipsNone2').textContent = none
+      ? nPlans(none) +
+        ' بلا تاريخ لأول درس، فلا تظهر هنا، لأن «اليوم» يحتاج تاريخًا. حدّده من «التواريخ وأيام الدراسة» في الخطة، أو عدّلها من شاشة «تعثّر الطالب».'
+      : '';
+    slipsCount();
+  }
+  function slipsCount() {
+    const ids = slipPlans().map(p => p.id);
+    [...slipSel].forEach(id => !ids.includes(id) && slipSel.delete(id));
+    $('slipsPicked').textContent = slipSel.size ? 'المحدّد: ' + nPlans(slipSel.size) + '.' : 'لم تحدّد خطة بعد.';
+  }
+  function slipsUI() {
+    flush();
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(slipsUI);
+      return;
+    }
+    const t0 = slipToday();
+    if (slipStamp !== t0) {
+      slipStamp = t0;
+      slipDate = t0;
+      slipSel.clear();
+      slipDone = {};
+    }
+    $('slipsHint').textContent =
+      'اختر يوم الحلقة، ثم حدّد الخطط التي تعثّر طلابها أو غابوا فيه، واضغط ما حدث. تتحرك مواعيد كل خطة محدّدة وحدها، ويُقال لك ما تغيّر، ويمكنك التراجع.';
+    const box = $('slipsDate');
+    box.innerHTML = '';
+    dateField(box, {
+      id: 'p-slipsDateF',
+      label: 'يوم الحلقة',
+      get: () => slipDate,
+      init: () => slipToday(),
+      set: v => {
+        slipDate = v || slipToday();
+        slipSel.clear();
+        slipDone = {};
+        slipsList();
+        return slipsSum();
+      }
+    });
+    slipsList();
+    slipsLogPaint();
+  }
+  R['p-slips'] = slipsUI;
+  App.on('p-slips', slipsUI);
+  const slipsLines = [];
+  function slipsLogPaint() {
+    const ul = $('slipsLog');
+    ul.innerHTML = '';
+    if (!slipsLines.length) {
+      const li = document.createElement('li');
+      li.className = 'hint';
+      li.textContent = 'لم تعدّل شيئًا بعد في هذه الشاشة.';
+      ul.append(li);
+      return;
+    }
+    slipsLines.forEach(t => {
+      const li = document.createElement('li');
+      li.className = 'hint';
+      li.textContent = t;
+      ul.append(li);
+    });
+  }
+  /** يطبّق ما حدث على الخطط المحدّدة في يوم الحلقة، ويقول ما تغيّر في كل خطة */
+  function slipsRun(kind) {
+    const P = slipDated().filter(p => slipSel.has(p.id));
+    if (!P.length) {
+      announce('لم تحدّد خطة. حدّد الخطط التي تعثّر طلابها أولًا.');
+      const f = $('slipsPick').querySelector('input:not(:disabled)');
+      if (f) f.focus();
+      return;
+    }
+    let n = 1;
+    if (kind === 'post') {
+      n = slipInt($('slipsDays'));
+      if (!(n >= 1 && n <= 60)) {
+        announce('اكتب عدد أيام الدراسة التي تُؤجَّل رقمًا صحيحًا من ١ إلى ٦٠.');
+        $('slipsDays').focus();
+        return;
+      }
+    }
+    const label = kind === 'rep' ? 'إعادة درس' : 'تأجيل',
+      items = [],
+      lines = [],
+      bad = [];
+    P.forEach(p => {
+      const i = slipRowAt(p, slipDate);
+      if (i < 0) {
+        bad.push(slipShort(p) + ': لا درس في هذا اليوم');
+        return;
+      }
+      const lesson = rowTextOf(p, i, PlanDraw.cells(p)),
+        r = slipEdit(p, label, t => (kind === 'rep' ? slipRepeat(t, i) : slipPostpone(t, i, n)));
+      if (!r.ok) {
+        bad.push(slipShort(p) + ': ' + r.error);
+        return;
+      }
+      items.push({ id: p.id, name: slipShort(p), before: r.was.json, after: r.now.json });
+      slipDone[p.id] = kind === 'rep' ? 'أُعيد درسه الآن' : 'أُجِّل الآن';
+      lines.push(slipWho(p) + ' — ' + lesson + ': ' + slipFx(p, r.was, r.now));
+    });
+    slipSel.clear();
+    slipsLines.unshift(
+      (kind === 'rep' ? 'إعادة درس ' : 'تأجيل ' + studyG(n) + ' ') + 'في ' + slipDay(P[0], slipDate) + ':',
+      ...bad.map(t => 'لم يتغير: ' + t + '.'),
+      ...lines
+    );
+    slipsLines.splice(60);
+    if (items.length) slipLogs.push({ label, items });
+    if (slipLogs.length > 20) slipLogs.shift();
+    slipsList();
+    slipsLogPaint();
+    announce(
+      (items.length
+        ? (kind === 'rep' ? 'أُعيد درس هذا اليوم في ' : 'أُجِّل بمقدار ' + studyG(n) + ' في ') +
+          plansG(items.length) +
+          '. ' +
+          (items.length <= 4 ? items.map(x => x.name).join('، ') + '. ' : '')
+        : 'لم يتغير شيء. ') +
+        (bad.length ? 'تعذّر ' + A(bad.length) + ': ' + bad.join('. ') + '. ' : '') +
+        (items.length ? 'التفاصيل في «ما تغيّر» أسفل الشاشة، وللتراجع اضغط «تراجع عن آخر تعديل في هذه الشاشة».' : '')
+    );
+  }
+  function slipsUndo() {
+    const e = slipLogs.pop();
+    if (!e) {
+      announce('لا شيء للتراجع عنه في هذه الشاشة.');
+      return;
+    }
+    const back = [],
+      kept = [];
+    e.items.forEach(x => {
+      const open = !!plan && plan.id === x.id,
+        cur = open ? JSON.stringify(plan) : LS.get(PK(x.id));
+      if (cur !== x.after) {
+        kept.push(x.name);
+        return;
+      }
+      const p = norm(J(x.before));
+      if (open) {
+        plan = p;
+        save();
+      } else if (window.__restoring || !store(p)) {
+        kept.push(x.name);
+        return;
+      } else {
+        saveIdx();
+        homeInfo();
+        stale();
+      }
+      delete slipDone[x.id];
+      back.push(x.name);
+    });
+    slipsLines.unshift('تراجعت عن «' + e.label + '» في ' + plansG(back.length) + '.');
+    slipsList();
+    slipsLogPaint();
+    announce(
+      'تراجعت عن «' +
+        e.label +
+        '» في ' +
+        plansG(back.length) +
+        '.' +
+        (kept.length ? ' لم أتراجع في ' + kept.join('، ') + ' لأنها تغيّرت بعد ذلك.' : '')
+    );
+  }
+  $('slipsRep').onclick = () => slipsRun('rep');
+  $('slipsPost').onclick = () => slipsRun('post');
+  $('slipsUndo').onclick = slipsUndo;
+  $('slipsAll').onclick = () => {
+    slipDated().forEach(p => slipRowAt(p, slipDate) >= 0 && slipSel.add(p.id));
+    slipsList();
+    announce('حُدّدت ' + nPlans(slipSel.size) + '.');
+  };
+  $('slipsNone').onclick = () => {
+    slipSel.clear();
+    slipsList();
+    announce('أُلغي التحديد.');
+  };
+
   const addAuto = t => {
     if (plan.cols.some(c => c.t === t)) {
       announce('عمود «' + PlanDraw.COLN[t] + '» موجود.');
@@ -5519,6 +6218,16 @@
     docxOf,
     bunits,
     rowText: i => rowText(i, PlanDraw.cells(plan)),
+    slip: {
+      repeat: slipRepeat,
+      postpone: slipPostpone,
+      split: slipSplit,
+      rowAt: slipRowAt,
+      dates: slipDates,
+      last: slipLast,
+      who: slipWho,
+      edit: slipEdit
+    },
     save,
     flush,
     create: createFrom,

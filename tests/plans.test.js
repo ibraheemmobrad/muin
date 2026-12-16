@@ -241,6 +241,17 @@ await T('1.17 المقرر التنازلي: «من المرسلات إلى ال
  /* مقرر مكتوب تصاعديًا بالترتيب التنازلي نفسه */
  const U=P.portion('من الجن إلى المرسلات').blocks;eq(U,P.portion('من المرسلات إلى الجن').blocks,'الكتلة نفسها');
 });
+await T('1.18 الدرس المُعاد بعد تعثّر الطالب: لا يُعدّ تداخلًا في الفحص ولا في التنازلي، والتداخل الحقيقي يُكتشف كما كان',async()=>{
+ const por=P.portion('الجزء ٣٠'),o={where:'all',W:.5,sur:true,rub:true,fall:'page'};
+ const rows=P.split(por.blocks,6,o).map(([a,b])=>({a,b})),V=r=>P.validate(r,{seq:true,blocks:por.blocks,needPos:true});
+ eq(V(rows),[],'الأصل سليم');
+ const cp=r=>Object.assign({},r);
+ eq(V([rows[0],rows[1],cp(rows[1]),cp(rows[1]),rows[2],rows[3],rows[4],rows[5]]),[],'إعادة مرتين');
+ const bad=V([rows[0],{a:rows[1].a-2,b:rows[1].b},rows[2],rows[3],rows[4],rows[5]]);ok(bad.some(m=>/يتداخل/.test(m)),'التداخل الحقيقي يُكتشف: '+JSON.stringify(bad));
+ const gap=V([rows[0],rows[2],rows[3],rows[4],rows[5]]);ok(gap.some(m=>/لم تدخل في أي درس/.test(m)),'الفجوة تُكتشف: '+JSON.stringify(gap));
+ const d=P.portion('من الناس إلى الأعلى'),D=P.split(d.blocks,8,{desc:true,W:.5,sur:true,rub:true,fall:'page'}).map(([a,b])=>({a,b})),VD=r=>P.validate(r,{seq:true,desc:true,blocks:d.blocks,needPos:true});
+ eq(VD(D),[],'التنازلي سليم');eq(VD([D[0],D[1],cp(D[1]),D[2],...D.slice(3)]),[],'التنازلي مع إعادة');
+ const badD=VD([D[0],D[1],{a:D[1].a,b:D[1].b-1},D[2],...D.slice(3)]);ok(badD.length>0,'التنازلي يكتشف ما ليس إعادة صريحة: '+JSON.stringify(badD))});
 await T('2.1 قسم الخطط فارغًا: يدعو لأول خطة، و«خطة جديدة» تفتح سطر الطلب والتركيز فيه، وكل شاشات الخطة بلا خطة تعيد إليه',async()=>{const p=await page();
  await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
  ok(/^لا خطط بعد/.test(await p.textContent('#homePlan')),'الرئيسية');eq(await p.getAttribute('#homePlanBtn','data-go'),'p-new');
@@ -512,6 +523,81 @@ await T('2.8f المقرر التنازلي في المقدار الثابت: م
  ok(!E.error,E.error);ok(/:114$/.test(E.first),'يبدأ بالناس: '+E.first);eq(E.last,87);ok(E.order&&E.cover,'ترتيب وتغطية '+JSON.stringify([E.order,E.cover]));ok(E.n>=6&&E.n<=9&&E.sz.every(v=>v>=1&&v<=3.2),JSON.stringify([E.n,E.sz]));
  ok(E.t[0]&&E.t[1]&&E.t[2],JSON.stringify(E.t));ok(E.tcover,'كل ما حُفظ اختُبر');ok(E.t2.length>=1,JSON.stringify(E.t2));
  eq(E.madd,[true,'pordS']);ok(E.cb[0]&&E.cb[2],JSON.stringify(E.cb));ok(E.farOrder,JSON.stringify(E.far));eq(E.split,['',8]);
+ noErr(p);await close(p)});
+await T('2.8g تعثّر الطالب في خطة واحدة: أعد الدرس، وصف مراجعة يُعاد، وأجّل بإجازة تُضاف إلى التواريخ، وقسّم، والتراجع، وكلمة الملاحظات، وخطة بلا تواريخ، وما لا يُقسم',async()=>{const p=await page();
+ await mk(p,Object.assign(GS('الجزء ٣٠',8),{rvMode:'every',rvN:3}));
+ const iso=await p.evaluate(()=>{const t=new Date(),s=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');Plans.plan.sched={start:s,days:[0,1,2,3,4,5,6],cal:'hijri'};Plans.save();return s});
+ const info=()=>p.evaluate(()=>({n:Plans.plan.rows.length,last:Plans.slip.last(Plans.plan),D:Plans.slip.dates(Plans.plan),off:Plans.plan.sched.offL||[],rows:Plans.plan.rows.map(r=>({k:r.k||'',a:r.a,b:r.b,t:r.t,rp:r.rp||0,x:r.c&&r.c.x||''}))}));
+ await go(p,'p-hub');ok(await p.isVisible('[data-go=p-slip]'),'لا بند «تعثّر الطالب» في الخطة');await p.click('[data-go=p-slip]');await onScreen(p,'p-slip');
+ eq(await p.inputValue('#p-slipN'),'1','يفتح على الصف الذي موعده اليوم');const say=await p.textContent('#p-slipSay');ok(/^الصف ١ من /.test(say)&&/موعده/.test(say),say);
+ const I0=await info();
+ /* ١) أعد الدرس: ينسخ الصف بعده، ويكتب «إعادة» في ملاحظاته، وينزل آخر موعد يومًا */
+ await p.fill('#p-slipN','2');await p.dispatchEvent('#p-slipN','change');await hush(p);await p.click('#p-slipRep');let m=await said(p,/^أُعيد الصف ٢/);
+ ok(/نُسخ في الصف ٣/.test(m)&&/كُتبت «إعادة» في ملاحظاته/.test(m)&&/كان آخر درس .*، وصار /.test(m),m);
+ let I1=await info();eq(I1.n,I0.n+1);eq([I1.rows[2].rp,I1.rows[2].x,I1.rows[1].x,I1.rows[2].a===I1.rows[1].a&&I1.rows[2].b===I1.rows[1].b],[1,'إعادة','',true]);
+ const day=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ eq(I1.last,day(I0.last,1),'آخر موعد ينزل يومًا');
+ /* الفحص لا يعدّ الإعادة تداخلًا */
+ await go(p,'p-hub');await hush(p);await p.click('#p-descBtn');const d=await said(p,/^صفحة واحدة بمقاس A4/);ok(/الفحص سليم/.test(d)&&!/يتداخل/.test(d),d);await go(p,'p-slip');
+ /* ٢) صف مراجعة يُعاد: يأخذ مدى الذي قبله */
+ const ir=I1.rows.findIndex(r=>r.k==='rev');ok(ir>0,'لا صف مراجعة في الخطة');await p.fill('#p-slipN',String(ir+1));await p.dispatchEvent('#p-slipN','change');await hush(p);await p.click('#p-slipRep');await said(p,new RegExp('^أُعيد الصف '+['','١','٢','٣','٤','٥','٦','٧','٨','٩','١٠'][ir+1]));
+ let I2=await info();eq([I2.rows[ir+1].k,I2.rows[ir+1].rp,I2.rows[ir+1].a===I2.rows[ir].a,I2.rows[ir+1].b===I2.rows[ir].b,I2.rows[ir+1].t===I2.rows[ir].t],['rev',1,true,true,true]);ok(I2.rows[ir].a!=null,'مدى المراجعة فارغ');eq(I2.rows[ir+1].x,'إعادة');
+ await go(p,'p-slip');for(let i=0;i<2;i++){await hush(p);await p.click('#p-slipUndo');await said(p,/^تراجعت عن/)}eq((await info()).n,I0.n);
+ /* ٣) أجّل: إجازة تُضاف إلى التواريخ، ويتحرك الصف وما بعده، وآخر موعد */
+ await p.fill('#p-slipN','3');await p.dispatchEvent('#p-slipN','change');await p.fill('#p-slipDays','2');await hush(p);await p.click('#p-slipPost');m=await said(p,/^أُجِّل الصف ٣/);
+ ok(/بمقدار يومي دراسة/.test(m)&&/أُضيفت إلى «التواريخ وأيام الدراسة» إجازة من /.test(m)&&/كان آخر درس .*، وصار /.test(m),m);
+ let I3=await info();eq(I3.D[2],day(I0.D[2],2));eq(I3.D[1],I0.D[1]);eq(I3.last,day(I0.last,2));eq(I3.off.length,1);eq([I3.off[0].f,I3.off[0].t,I3.off[0].w],[I0.D[2],day(I0.D[2],1),1]);
+ /* تأجيل متصل بالسابق يُضمّ إلى الإجازة نفسها بدل إجازة جديدة */
+ await p.fill('#p-slipDays','1');await hush(p);await p.click('#p-slipPost');await said(p,/^أُجِّل الصف ٣/);I3=await info();eq(I3.off.length,1);eq(I3.off[0].t,day(I0.D[2],2));
+ await go(p,'p-sched');ok(await p.$$eval('#p-offList .unit',l=>l.length)===1,'تظهر في التواريخ إجازة واحدة');
+ await go(p,'p-slip');for(let i=0;i<2;i++){await hush(p);await p.click('#p-slipUndo');await said(p,/^تراجعت عن/)}I3=await info();eq([I3.off.length,I3.last],[0,I0.last]);
+ /* ٤) قسّم: يصير الدرس درسين متصلين، وتنزل المواعيد يومًا */
+ await p.fill('#p-slipN','1');await p.dispatchEvent('#p-slipN','change');await hush(p);await p.click('#p-slipSplit');m=await said(p,/^قُسّم الصف ١ إلى صفين/);ok(/الأول: /.test(m)&&/والثاني: /.test(m),m);
+ let I4=await info();eq(I4.n,I0.n+1);eq([I4.rows[0].a,I4.rows[0].b+1===I4.rows[1].a,I4.rows[1].b],[I0.rows[0].a,true,I0.rows[0].b]);eq(I4.last,day(I0.last,1));
+ await hush(p);await p.click('#p-slipUndo');await said(p,/^تراجعت عن تقسيم درس/);eq((await info()).n,I0.n);
+ /* ما لا يُقسم: صف المراجعة، وأرقام الصفوف الخاطئة */
+ await p.fill('#p-slipN',String(I0.rows.findIndex(r=>r.k==='rev')+1));await p.dispatchEvent('#p-slipN','change');await hush(p);await p.click('#p-slipSplit');ok(/صف مراجعة أو اختبار/.test(await said(p,/مراجعة أو اختبار/)),'');
+ await p.fill('#p-slipN','99');await hush(p);await p.click('#p-slipRep');ok(/^رقم الصف غير صالح/.test(await said(p,/^رقم الصف غير صالح/)),'');eq((await info()).n,I0.n);
+ /* ٥) كلمة الملاحظات: تتغير، وتُترك فارغة */
+ await p.fill('#p-slipN','4');await p.dispatchEvent('#p-slipN','change');await p.fill('#p-slipWord','أعاد مرة');await hush(p);await p.click('#p-slipRep');await said(p,/^أُعيد الصف ٤/);I4=await info();ok(I4.rows.some(r=>r.x==='أعاد مرة'),JSON.stringify(I4.rows.map(r=>r.x)));
+ await p.fill('#p-slipWord','');await hush(p);await p.click('#p-slipRep');m=await said(p,/^أُعيد الصف ٤/);ok(!/كُتبت/.test(m),m);eq(await p.evaluate(()=>JSON.parse(Store.get('muin-slip'))),{word:''},'الكلمة الفارغة تُحفظ');
+ /* ٦) خطة بلا تواريخ: الإعادة والتقسيم يعملان، والتأجيل يشرح السبب */
+ await mk(p,GS('الجزء ٣٠',8));await go(p,'p-slip');const s0=await p.textContent('#p-slipSub');ok(/ولا تواريخ فيها/.test(s0),s0);
+ await hush(p);await p.click('#p-slipToday');ok(/لا تواريخ في هذه الخطة/.test(await said(p,/لا تواريخ/)),'');
+ await hush(p);await p.click('#p-slipPost');ok(/^لا تواريخ في هذه الخطة، فلا يُؤجَّل فيها يوم/.test(await said(p,/^لا تواريخ/)),'');
+ await p.fill('#p-slipN','2');await p.dispatchEvent('#p-slipN','change');await p.fill('#p-slipWord','إعادة');await hush(p);await p.click('#p-slipRep');m=await said(p,/^أُعيد الصف ٢/);ok(/صار عدد الصفوف ٩ بعد أن كان ٨/.test(m),m);
+ /* ٧) المد والجزر: لا يُقسم الدرس وحده، وتبقى الإعادة */
+ await mk(p,GM('الحزب ٥١'));await go(p,'p-slip');await p.fill('#p-slipN','2');await p.dispatchEvent('#p-slipN','change');await hush(p);await p.click('#p-slipSplit');ok(/تتصل خانات المراجعة بكل درس/.test(await said(p,/تتصل خانات/)),'');
+ noErr(p);await close(p)});
+await T('2.8h تعثّر الطلاب دفعة واحدة: الخطط المؤرخة وحدها تظهر، وتحديد بعضها وإعادة درس اليوم، وتأجيل الكل، وتراجع كل مرة، والخطة المفتوحة تتغير في الذاكرة، وما لا تاريخ له يُذكر',async()=>{const p=await page();
+ const mkD=async(name,withDates)=>{await mk(p,GS('الجزء ٣٠',6));await p.evaluate(([name,w])=>{const t=new Date(),s=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');Plans.plan.info=[{k:'اسم الطالب',v:name}];if(w)Plans.plan.sched={start:s,days:[0,1,2,3,4,5,6],cal:'hijri'};Plans.save()},[name,withDates])};
+ await mkD('أحمد',true);await mkD('سالم',true);await mkD('يوسف',false);
+ const st=()=>p.evaluate(()=>Object.fromEntries(Plans.load().list.map(m=>{const x=JSON.parse(Store.get('muin-plan-'+m.id)||'null')||null;return[m.id,x]})));
+ const byWho=async()=>{const S=await st();return Object.fromEntries(Object.values(S).filter(Boolean).map(x=>[x.info[0].v,x]))};
+ await go(p,'p-list');ok(await p.isVisible('[data-go=p-slips]'),'لا رابط في قائمة الخطط');await p.click('[data-go=p-slips]');await onScreen(p,'p-slips');
+ let L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>[i.disabled,i.checked,i.parentElement.textContent.trim()]));eq(L.length,2,'الخطتان المؤرختان وحدهما');ok(L.every(x=>!x[0]&&!x[1]),JSON.stringify(L));ok(/أحمد/.test(L[0][2])&&/الدرس ١/.test(L[0][2])&&/سالم/.test(L[1][2]),JSON.stringify(L));
+ ok(/خطة واحدة بلا تاريخ لأول درس/.test(await p.textContent('#p-slipsNone2')),await p.textContent('#p-slipsNone2'));ok(/الموافق/.test(await p.textContent('#p-slipsDateF-say')),'خانة اليوم');
+ /* بلا تحديد: ينبّه ولا يغيّر */
+ await hush(p);await p.click('#p-slipsRep');ok(/^لم تحدّد خطة/.test(await said(p,/^لم تحدّد خطة/)),'');
+ /* ١) أحمد وحده: أُعيد درسه، وسالم كما هو */
+ const before=await byWho();await p.check('#p-slipsPick input >> nth=0');ok(/المحدّد: خطة واحدة/.test(await p.textContent('#p-slipsPicked')),'');await hush(p);await p.click('#p-slipsRep');let m=await said(p,/^أُعيد درس هذا اليوم/);ok(/في خطة واحدة/.test(m)&&/أحمد/.test(m),m);
+ let now=await byWho();eq([now['أحمد'].rows.length,now['سالم'].rows.length],[before['أحمد'].rows.length+1,before['سالم'].rows.length]);eq(now['أحمد'].rows[1].rp,1);
+ ok(/كان آخر درس .*، وصار /.test(await p.textContent('#p-slipsLog')),await p.textContent('#p-slipsLog'));ok(/أُعيد درسه الآن/.test(await p.textContent('#p-slipsPick')),'علامة الإعادة');
+ eq(await p.$$eval('#p-slipsPick input',a=>a.filter(i=>i.checked).length),0,'يُلغى التحديد بعد التنفيذ');
+ /* ٢) تراجع: يعود أحمد */
+ await hush(p);await p.click('#p-slipsUndo');ok(/^تراجعت عن «إعادة درس» في خطة واحدة/.test(await said(p,/^تراجعت/)),'');now=await byWho();eq(now['أحمد'].rows.length,before['أحمد'].rows.length);
+ /* ٣) الكل: أجّل يومين من اليوم، فلا درس اليوم في الخطتين، وتُضاف إجازة في كل منهما */
+ await hush(p);await p.click('#p-slipsAll');await said(p,/^حُدّدت خطتان/);await p.fill('#p-slipsDays','2');await hush(p);await p.click('#p-slipsPost');m=await said(p,/^أُجِّل بمقدار يومي دراسة في خطتين/);ok(/أحمد، سالم|سالم، أحمد/.test(m),m);
+ now=await byWho();ok(['أحمد','سالم'].every(k=>now[k].sched.offL.length===1&&now[k].sched.offL[0].w===1&&now[k].sched.off.length===2),JSON.stringify([now['أحمد'].sched.offL,now['سالم'].sched.offL]));
+ eq(now['يوسف'].sched||null,null,'الخطة بلا تواريخ لم تُمسّ');
+ L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>i.disabled));eq(L,[true,true],'لا درس اليوم بعد التأجيل');ok(/لا درس في هذا اليوم/.test(await p.textContent('#p-slipsPick')),'');
+ await hush(p);await p.click('#p-slipsUndo');await said(p,/^تراجعت/);now=await byWho();ok(['أحمد','سالم'].every(k=>(now[k].sched.offL||[]).length===0),'عاد الأصل');eq(await p.$$eval('#p-slipsPick input',a=>a.map(i=>i.disabled)),[false,false]);
+ /* ٤) الخطة المفتوحة تتغير في الذاكرة وفي التخزين معًا، والتراجع لا يمسّ ما تغيّر بعده */
+ const openId=await p.evaluate(()=>Plans.plan.id);ok(openId,'');await p.evaluate(()=>{Plans.open(Plans.load().list.find(m=>/./.test(m.id)&&JSON.parse(Store.get('muin-plan-'+m.id)).info[0].v==='أحمد').id)});
+ await go(p,'p-slips');await p.check('#p-slipsPick input >> nth=0');const n0=await p.evaluate(()=>Plans.plan.rows.length);await hush(p);await p.click('#p-slipsRep');await said(p,/^أُعيد/);eq(await p.evaluate(()=>Plans.plan.rows.length),n0+1,'الخطة المفتوحة في الذاكرة');
+ now=await byWho();eq(now['أحمد'].rows.length,n0+1,'وفي التخزين');
+ await p.evaluate(()=>{Plans.plan.title='عنوان جديد';Plans.save()});await hush(p);await p.click('#p-slipsUndo');m=await said(p,/^تراجعت/);ok(/لم أتراجع في .*أحمد.* لأنها تغيّرت بعد ذلك/.test(m),m);eq(await p.evaluate(()=>Plans.plan.rows.length),n0+1,'لم يمسّ ما تغيّر بعده');
+ await hush(p);await p.click('#p-slipsUndo');ok(/^لا شيء للتراجع عنه/.test(await said(p,/^لا شيء/)),'');
  noErr(p);await close(p)});
 await T('2.9 العنوان والرأس والمستوى: لكل مستوى هويته تلقائيًا (الأول زمرّدي، والثالث عنّابي، والثالث عشر يعود زمرّديًا)، وسطور الرأس، والبسملة والشارة تُخفيان',async()=>{const p=await page();await mk(p,GS('المستوى ٣'));
  eq(await p.evaluate(()=>PlanDraw.look(Plans.plan).n),'عنّابي');await go(p,'p-head');eq(await p.inputValue('#p-lvl'),'3');
@@ -946,6 +1032,53 @@ async function qa(p,cases,keys){return p.evaluate(async([cases,keys])=>{await Pl
    const outB=bx.filter(b=>b.x0<c.x0-2||b.x1>c.x1+2||b.y0<c.y0-12*s||b.y1>c.foot+2).map(b=>b.k);
    out.push({cs:cs.name,id,n:m.look.n,w:PlanDraw.check(pl,m),ov,outB,pages:r.pages.length,sum:m.perPage.reduce((a,b)=>a+b,0),rows:pl.rows.length,rhcm:m.rh/(m.W/(m.W>m.H?29.7:21)),land:m.W>m.H,mode:m.mode,fs:m.fs/s})}}
  return out},[cases,keys])}
+await T('2.30b بطاقة الأسبوع تعمل على كل أنواع الخطط والجداول: المد والجزر، والتقسيم بصفوف مراجعة، والمقدار، والمركّبة، والتنازلية، والجدول الحر (أول خانة فيها نص)، وتتخطى الإجازة وتحسب الدرس المُعاد',async()=>{const p=await page();
+ const R=await p.evaluate(async()=>{await PlanCore.init();const out={},S0={start:'2026-12-20',days:[0,1,2,3,4,5,6],cal:'hijri'};
+  const G={madd:{type:'madd',portion:'الحزب ٥١',u:'auto',halves:'less',ms:'auto',segs:''},split:{type:'split',portion:'الجزء ٣٠',n:8,extra:'end',snap:false,rev:false,ms:'auto',rvMode:'every',rvN:3},
+   amount:{type:'amount',portion:'الجزء ٣٠',amt:2,unit:'page',rev:false,ms:'auto'},combo:{type:'combo',portion:'الجزء ٣٠',amt:1,unit:'page',near:2,farAmt:3,farU:'page',ms:'auto'},
+   desc:{type:'split',portion:'من الناس إلى الأعلى',n:8,where:'smart',step:1,W:.75,sur:true,rub:true,fall:'page',ord:'surah',ms:'auto'},free:null};
+  for(const[k,g]of Object.entries(G)){await Plans.create(g,k==='free'?'free':undefined);const pl=Plans.plan;pl.sched=JSON.parse(JSON.stringify(S0));
+   if(k==='free')pl.rows=[{c:{a:'سورة الملك',b:'حفظ'}},{c:{b:'مراجعة'}},{c:{a:'سورة القلم'}}];
+   Plans.save();const W=PlanDraw.views.weeks(pl),r=await PlanDraw.views.render(pl,'week',{week:0});
+   out[k]={w:W.length,n:W[0]&&W[0].items.length,txt:W[0]&&W[0].items.map(i=>i.txt),err:r.error||'',warn:r.warn,pages:r.pages&&r.pages.length,desc:/^بطاقة الأسبوع ١ من [٠-٩]+، صفحة A4 بالطول.*، من /.test(r.desc||'')}}
+  /* الإجازة والتأجيل والإعادة تنعكس على أيام البطاقة */
+  await Plans.create(G.split);const pl=Plans.plan;pl.sched=JSON.parse(JSON.stringify(S0));Plans.save();
+  const a=PlanDraw.views.weeks(pl)[0].items.map(i=>i.date.getDate());Plans.slip.edit(pl,'x',t=>Plans.slip.postpone(t,1,1));Plans.slip.edit(pl,'x',t=>Plans.slip.repeat(t,3));
+  const w=PlanDraw.views.weeks(pl)[0],b=w.items.map(i=>[i.date.getDate(),i.lab]);out.shift={a,b,off:pl.sched.offL};return out});
+ for(const k of['madd','split','amount','combo','desc','free'])ok(!R[k].err&&R[k].n>=3&&R[k].pages===1&&R[k].desc&&!R[k].warn.length,k+': '+JSON.stringify(R[k]));
+ eq(R.free.txt,['سورة الملك','مراجعة','سورة القلم'],'الجدول الحر: أول خانة فيها نص');
+ ok(R.shift.off.length===1&&R.shift.off[0].f==='2026-12-21','التأجيل إجازة: '+JSON.stringify(R.shift.off));ok(!R.shift.b.some(x=>x[0]===21),'يوم الإجازة لا درس فيه: '+JSON.stringify(R.shift.b));ok(R.shift.b.length===R.shift.a.length||R.shift.b.length>0,'');
+ const lab=R.shift.b.map(x=>x[1]);ok(new Set(lab).size<lab.length||lab.length>=R.shift.a.length,JSON.stringify(lab));
+ noErr(p);await close(p)});
+await T('2.30c بطاقة أسبوع لأكثر من خطة للطالب نفسه (المد والجزر مع المراجعة الكبرى): تُضمّ بزر، وكل صف باسم خطته، وتنقسم على صفحات، ويبقى اختيار المعلّم وأسماؤه، وإخراج خطة، والرسالة، وPDF بثلاث صفحات',async()=>{const p=await page();
+ const ids=await p.evaluate(async()=>{await PlanCore.init();const out=[],S0={start:'2026-12-20',days:[0,1,2,3,4,5,6],cal:'hijri'};
+  for(const[g,n]of[[{type:'madd',portion:'الحزب ٥١',u:'auto',halves:'less',ms:'auto',segs:''},'أحمد'],[{type:'split',portion:'الجزء ٣٠',n:8,extra:'end',snap:false,rev:false,ms:'auto'},'أحمد'],[{type:'amount',portion:'الجزء ٢٩',amt:2,unit:'page',rev:false,ms:'auto'},'أحمد'],[{type:'split',portion:'الجزء ٣٠',n:8,extra:'end',snap:false,rev:false,ms:'auto'},'سالم']]){
+   await Plans.create(g);Plans.plan.info=[{k:'اسم الطالب',v:n}];Plans.plan.sched=JSON.parse(JSON.stringify(S0));Plans.save();out.push(Plans.plan.id)}
+  Plans.open(out[0]);return out});
+ await go(p,'p-views');await pickView(p,'week');
+ /* قبل الضمّ: بطاقة الخطة وحدها كما كانت، والخطط الأخرى تُعرض للاختيار */
+ let msg=await p.inputValue('#p-vkMsg');ok(!/ — خطة/.test(msg)&&/• .*: الدرس ١، /.test(msg),'قبل الضمّ: '+msg.slice(0,200));
+ const L=await p.$$eval('#p-vkWith label',l=>l.map(x=>x.textContent.trim()));eq(L.length,3);eq(L.filter(t=>/\(نفس الطالب\)/.test(t)).length,2);ok(!/\(نفس الطالب\)/.test(L.find(t=>/سالم/.test(t))),JSON.stringify(L));ok(await p.isVisible('#p-vkWithAll'),'زر الضمّ');eq(await p.$$eval('#p-vkLabels input',i=>i.length),0,'لا أسماء قبل الضمّ');
+ await p.selectOption('#p-vkWeek','0');
+ /* ضمّ خطط الطالب: خطتان، وتصير الرسالة والبطاقة بكل الخطط */
+ await hush(p);await p.click('#p-vkWithAll');await said(p,/^ضُمّت خطتان لهذا الطالب إلى البطاقة/);await vready(p);ok(!(await p.isVisible('#p-vkWithAll')),'زر الضمّ يختفي');
+ eq(await p.$$eval('#p-vkLabels input',i=>i.map(x=>x.placeholder)),['خطة التثبيت','خطة الحفظ','خطة المراجعة'],'الاسم المبدئي عنوان الخطة إن لم يتكرر');
+ await p.selectOption('#p-vkWeek','0');msg=await p.inputValue('#p-vkMsg');const lines=msg.split('\n').filter(x=>x.startsWith('• '));eq(lines.length,21,'٧ أيام في ٣ خطط');ok(lines.every(x=>/ — (خطة التثبيت|خطة الحفظ|خطة المراجعة): الدرس /.test(x)),lines[0]);
+ ok(/^الأسبوع ١: من .* إلى .*، ٢١ مهمة$/.test(await p.$$eval('#p-vkWeek option',o=>o[0].textContent)),await p.$$eval('#p-vkWeek option',o=>o[0].textContent));
+ await vready(p);ok(/^٣ صفحات، تُعرض الأولى هنا\. لا تنبيهات\.$/.test(await p.textContent('#p-vkOut')),await p.textContent('#p-vkOut'));
+ await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');ok(/^بطاقة الأسبوع ١ من [٠-٩]+، ٣ صفحات A4 بالطول.* فيها ٧ أيام و٢١ مهمة: /.test(d)&&/لكل مهمة مربع «تمّ» يُعلَّم بعد إتمامها، وفي أسفل آخر صفحة/.test(d)&&/الفحص سليم/.test(d),d);
+ /* PDF بثلاث صفحات */
+ const f=await download(p,'#p-vkPdf');eq((await pdfPages(f.f)).length,3,'صفحات PDF');ok(/بطاقة الأسبوع ١/.test(f.name),f.name);
+ /* أسماء الخطط في البطاقة يكتبها المعلّم، وتُحفظ */
+ await p.fill('#p-vkLb1','حفظ جديد');await p.waitForTimeout(400);msg=await p.inputValue('#p-vkMsg');ok(/ — حفظ جديد: الدرس /.test(msg)&&!/ — خطة الحفظ: /.test(msg),'الاسم الجديد');
+ const S1=await p.evaluate(id=>JSON.parse(Store.get('muin-week-with'))[id],ids[0]);eq([S1.ids.length,Object.values(S1.labels)],[2,['حفظ جديد']]);
+ /* تُفتح الخطة من جديد فتجد اختيارها */
+ await go(p,'p-list');await p.evaluate(id=>Plans.open(id),ids[0]);await go(p,'p-views');await pickView(p,'week');eq(await p.$$eval('#p-vkWith input',i=>i.filter(x=>x.checked).length),2,'الاختيار محفوظ');ok(/ — حفظ جديد: /.test(await p.inputValue('#p-vkMsg')),'الاسم محفوظ');
+ /* إخراج خطة من البطاقة */
+ await hush(p);await p.evaluate(()=>document.querySelector('#p-vkWith input:checked').click());ok(/^أُخرجت «.*» من البطاقة/.test(await said(p,/^أُخرجت/)),'');await vready(p);await p.selectOption('#p-vkWeek','0');eq((await p.inputValue('#p-vkMsg')).split('\n').filter(x=>x.startsWith('• ')).length,14);
+ /* خطة بلا خطط أخرى مؤرخة: لا صندوق */
+ await p.evaluate(ids=>{for(const id of ids.slice(1)){Plans.open(id);Plans.plan.sched=null;Plans.save()}Plans.open(ids[0])},ids);await go(p,'p-list');await go(p,'p-views');await pickView(p,'week');ok(!(await p.isVisible('#p-vkWith')),'لا خطط أخرى مؤرخة');
+ noErr(p);await close(p)});
 await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
  const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));

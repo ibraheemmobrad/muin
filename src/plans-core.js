@@ -1509,7 +1509,8 @@ const PlanCore = (() => {
       }
       if (r.b < r.a) out.push('الصف ' + n + ': النهاية قبل البداية.');
       if (o.blocks && !o.blocks.some(([a, b]) => r.a >= a && r.b <= b)) out.push('الصف ' + n + ': خارج المقرر.');
-      if (o.seq && prev && !o.desc) {
+      /* الدرس المُعاد (نفس مدى الذي قبله) ليس تداخلًا: أعاده الطالب بعد تعثّره */
+      if (o.seq && prev && !o.desc && !(r.a === prev.a && r.b === prev.b)) {
         if (r.a > prev.b + 1 && !(o.blocks && o.blocks.some(([a]) => a === r.a)))
           out.push('بين الصف ' + QAR(i) + ' والصف ' + n + ' آيات لم تدخل في أي درس.');
         if (r.a <= prev.b) out.push('الصف ' + n + ' يتداخل مع الذي قبله.');
@@ -1523,7 +1524,10 @@ const PlanCore = (() => {
   function validateDesc(rows, o) {
     const L = [];
     rows.forEach((r, i) => {
-      if (!r.head && !r.k && r.a != null && r.b != null && r.b >= r.a) L.push({ a: r.a, b: r.b, n: QAR(i + 1) });
+      if (r.head || r.k || r.a == null || r.b == null || r.b < r.a) return;
+      const q = L[L.length - 1];
+      if (q && q.a === r.a && q.b === r.b) return; /* درس مُعاد بعد تعثّر الطالب */
+      L.push({ a: r.a, b: r.b, n: QAR(i + 1) });
     });
     const out = [],
       S = L.slice().sort((x, y) => x.a - y.a);

@@ -312,6 +312,7 @@
 <!-- ================= الخطط ================= -->
 <section class="screen" id="p-list" data-title="الخطط" data-tab="plans" data-root hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-listHint"></p>
+ <ul class="list"><li><button type="button" class="item" data-go="p-slips"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطلاب</b><small>أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة</small></span>__I_chev__</button></li></ul>
  <ol class="list" id="p-planList" aria-label="خططي"></ol>
  <button type="button" class="fab" data-go="p-new">__I_plus__ خطة جديدة</button>
 </section>
@@ -350,6 +351,7 @@
   <li><button type="button" class="item" data-go="p-head"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="p-headSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-cols"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>الأعمدة</b><small id="p-colsSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-sched"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>التواريخ وأيام الدراسة</b><small id="p-schedSub"></small></span>__I_chev__</button></li>
+  <li><button type="button" class="item" data-go="p-slip"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطالب</b><small>أعد درسًا، أو أجّل ما بعده، أو قسّمه</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-text"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>كتابة الصفوف نصًا</b><small>كل صف في سطر</small></span>__I_chev__</button></li>
  </ul>
  <h2 class="sec-title">الشكل والإخراج</h2>
@@ -360,6 +362,49 @@
   <li><button type="button" class="item" data-go="p-export"><span class="ic" aria-hidden="true">__I_download__</span><span class="tx"><b>التنزيل والمشاركة</b><small>PDF، صورة، Word، نص للواتساب، خطط كثيرة دفعة واحدة</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-file"><span class="ic" aria-hidden="true">__I_folder__</span><span class="tx"><b>ملف الخطة</b><small>الاسم والنسخ والحذف والحفظ ملفًا</small></span>__I_chev__</button></li>
  </ul>
+</section>
+
+<section class="screen" id="p-slip" data-title="تعثّر الطالب" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-slipSub"></p>
+ <div class="card"><h2>الصف</h2>
+  <label for="p-slipN">رقم الصف</label>
+  <input type="text" id="p-slipN" inputmode="numeric" autocomplete="off" aria-describedby="p-slipSay">
+  <p class="hint" id="p-slipSay"></p>
+  <button type="button" class="tonal" id="p-slipToday">الصف الذي موعده اليوم</button></div>
+ <div class="card"><h2>ماذا حدث؟</h2>
+  <button type="button" class="tonal" id="p-slipRep">أعد هذا الدرس بعده</button>
+  <p class="hint">يُنسخ الصف بعده مباشرة، فيعيده الطالب في أول يوم دراسة بعده، وتنزل مواعيد ما بعده يومًا.</p>
+  <label for="p-slipDays">عدد أيام الدراسة التي تُؤجَّل</label>
+  <input type="text" id="p-slipDays" inputmode="numeric" autocomplete="off" value="1" aria-describedby="p-slipDaysH">
+  <button type="button" class="tonal" id="p-slipPost">أجّل من هذا الصف</button>
+  <p class="hint" id="p-slipDaysH">تُضاف أيام التأجيل إجازةً في «التواريخ وأيام الدراسة»، فيتحرك هذا الصف وما بعده. لا يعمل إلا إن حدّدت تاريخ أول درس.</p>
+  <button type="button" class="tonal" id="p-slipSplit">قسّم هذا الدرس إلى جزأين</button>
+  <p class="hint">يصير الدرس درسين متتابعين في يومين، وتنزل مواعيد ما بعده يومًا.</p></div>
+ <div class="card"><h2>ما يُكتب في الدرس المُعاد</h2>
+  <label for="p-slipWord">كلمة تُكتب في ملاحظات الدرس المُعاد</label>
+  <input type="text" id="p-slipWord" autocomplete="off" aria-describedby="p-slipWordH">
+  <p class="hint" id="p-slipWordH">اتركها فارغة إن لم تردّ كتابة شيء. تُكتب في عمود الملاحظات فقط إن كان فارغًا في هذا الصف.</p></div>
+ <button type="button" class="alt" id="p-slipUndo" style="margin:4px 4px 10px">تراجع عن آخر تعديل</button>
+ <p class="hint" id="p-slipOut" style="margin:0 8px 90px"></p>
+</section>
+
+<section class="screen" id="p-slips" data-title="تعثّر الطلاب" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-slipsHint"></p>
+ <div id="p-slipsDate"></div>
+ <fieldset class="opts one" id="p-slipsPick"><legend>خطط هذا اليوم</legend></fieldset>
+ <p class="hint" id="p-slipsPicked" style="margin:0 8px 8px"></p>
+ <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-slipsAll">حدّد الكل</button><button type="button" class="alt" id="p-slipsNone">ألغِ التحديد</button></div>
+ <div class="card"><h2>ماذا حدث للمحدّدين؟</h2>
+  <button type="button" class="tonal" id="p-slipsRep">أعد درس هذا اليوم</button>
+  <p class="hint">يُنسخ درس هذا اليوم بعده في كل خطة محدّدة، فيعيده الطالب في أول يوم دراسة بعده.</p>
+  <label for="p-slipsDays">عدد أيام الدراسة التي تُؤجَّل</label>
+  <input type="text" id="p-slipsDays" inputmode="numeric" autocomplete="off" value="1">
+  <button type="button" class="tonal" id="p-slipsPost">أجّل من هذا اليوم</button>
+  <p class="hint">يتحرك درس هذا اليوم وما بعده في كل خطة محدّدة. يصلح لغياب طالب، ولإجازة طارئة للحلقة كلها: حدّد الكل ثم أجّل.</p></div>
+ <button type="button" class="alt" id="p-slipsUndo" style="margin:4px 4px 10px">تراجع عن آخر تعديل في هذه الشاشة</button>
+ <h2 class="sec-title" id="p-slipsLogH">ما تغيّر</h2>
+ <ul class="list" id="p-slipsLog" aria-labelledby="p-slipsLogH" style="margin-bottom:90px"></ul>
+ <p class="hint" id="p-slipsNone2" style="margin:0 8px 90px" hidden></p>
 </section>
 
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
@@ -592,6 +637,10 @@
   <label class="opt"><input type="radio" name="pvk" value="week"> بطاقة الأسبوع للطالب، ورسالة لولي الأمر</label></fieldset>
   <p class="hint" id="p-vkHint"></p></div>
  <div class="card" id="p-vkWeekBox" hidden><h2 id="p-vkWeekH">الأسبوع ورسالة ولي الأمر</h2>
+  <fieldset class="opts one" id="p-vkWith" hidden><legend>خطط أخرى تُضمّ في بطاقة هذا الطالب</legend></fieldset>
+  <p class="hint" id="p-vkWithHint" hidden>إن كان للطالب أكثر من خطة في وقت واحد، مثل المد والجزر مع المراجعة الكبرى، فحدّد الخطط الأخرى: تظهر دروس الخطط كلها في أيامها في بطاقة واحدة وفي رسالة واحدة.</p>
+  <button type="button" class="alt" id="p-vkWithAll" hidden>ضمّ كل خطط هذا الطالب</button>
+  <div id="p-vkLabels"></div>
   <label for="p-vkWeek">الأسبوع</label><select id="p-vkWeek"></select>
   <label for="p-vkOpen">بداية الرسالة</label><input type="text" id="p-vkOpen" autocomplete="off">
   <label for="p-vkClose">نهاية الرسالة</label><input type="text" id="p-vkClose" autocomplete="off">

@@ -332,8 +332,13 @@ await T('3.3 النص الطويل لا يخرج عن خانته دون تنبي
 await T('3.4 مسابقة تجتمع فيها أسئلة طويلة مصادفةً: تُصنع ثانيةً ببذرة مشتقة فيبقى خط الجدول مقروءًا (٢٦ فأكثر) دون تنبيه، والبذرة نفسها تصنع الاختبار نفسه',async()=>{
  const run=async seed=>{const p=await page();const r=await p.evaluate(async seed=>{const L='مسابقة منوعة جزء عم ١٢ سؤالًا';const res=await Exams.create(L,{seed});if(res.error)return res.error;
   const x=Exams.exam,pl=Exams.toPlan(x,x.mi),rr=await PlanDraw.render(pl);return{used:x.gen.seed,fs:rr.meta.fs/rr.meta.s,pages:rr.pages.length,w:PlanDraw.check(pl,rr.meta),qs:JSON.stringify(x.models.map(m=>m.qs))}},seed);noErr(p);await close(p);return r};
- /* البذرة ٢ تصنع أول مرة ورقة خطها أصغر من ٢٦ بالهوية التلقائية (قيس قبل الإصلاح وبعده) */
- const a=await run(2);ok(typeof a==='object',a);eq(a.used,(2+0x9e3779b9)>>>0,'البذرة المشتقة الأولى');ok(a.fs>=26,'الخط '+a.fs.toFixed(1));eq(a.pages,1);ok(!a.w.some(t=>/خط الجدول صغير/.test(t)),a.w.join(' | '));
- const b=await run(2);eq(b.qs,a.qs,'البذرة نفسها تصنع الأسئلة نفسها');eq(b.used,a.used);
- const c=await run(1);eq(c.used,1,'ورقة مقروءة من أول مرة لا تُعاد');ok(c.fs>=26)});
+ /* أي البذور تحتاج إعادة؟ يتغير هذا بتغير جدول الأسطر وطول الأسئلة، فلا نكتب بذرة بعينها: نبحث عن أول بذرة لا تصنع أول مرة
+    ورقة مقروءة فتُصنع ثانيةً، وعن أول بذرة تصنعها مقروءة من أول مرة فلا تُعاد. في صفحة جديدة لكل بذرة، لأن ما حُفظ قبلها
+    من اختبارات يغيّر ما يُختار */
+ let re=0,first=0,a=null;
+ for(let s=1;s<=60&&!(re&&first);s++){const r=await run(s);ok(typeof r==='object',r);if(r.used===s){if(!first)first=s}else if(!re){re=s;a=r}}
+ ok(re&&first,'لا بذرة تحتاج إعادة، أو لا بذرة تصلح من أول مرة، بين ١ و٦٠: '+JSON.stringify({re,first}));
+ ok([1,2,3,4].some(i=>a.used===(re+i*0x9e3779b9)>>>0),'البذرة المشتقة: '+a.used+' من '+re);ok(a.fs>=26,'الخط '+a.fs.toFixed(1));eq(a.pages,1);ok(!a.w.some(t=>/خط الجدول صغير/.test(t)),a.w.join(' | '));
+ const b=await run(re);eq(b.qs,a.qs,'البذرة نفسها تصنع الأسئلة نفسها');eq(b.used,a.used);
+ const c=await run(first);eq(c.used,first,'ورقة مقروءة من أول مرة لا تُعاد');ok(c.fs>=26)});
 };
