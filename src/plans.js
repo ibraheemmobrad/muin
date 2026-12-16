@@ -6189,16 +6189,18 @@
     );
     PlanDraw.KEYS.forEach(k => {
       const L = PlanDraw.LOOKS[k];
-      if (k === PlanDraw.KIDS[0]) {
+      if (k === PlanDraw.GOALS[0]) {
         const h = document.createElement('p');
         h.className = 'hint';
-        h.textContent = 'هويات للأطفال: ألوان زاهية وأشكال مرحة، بلا رسوم لذوات الأرواح.';
+        h.textContent =
+          'هويات الهدف للأطفال: لكل هوية معنى، وفي أعلى الخطة سطر الهدف ورمز تقدم يلوّنه الطالب عند مواضع الإنجاز. بلا رسوم لذوات الأرواح.';
         fs.append(h);
       }
       add(
         k,
         L.n,
-        PlanDraw.FRAMES[L.frame] +
+        (L.goal ? PlanDraw.GOALD[k] + '. ' : '') +
+          PlanDraw.FRAMES[L.frame] +
           '، وخلفية ' +
           PlanDraw.BGS[L.bg] +
           '، وشارة ' +
@@ -6216,14 +6218,108 @@
           plan.look.id = r.value;
           save();
           const T = PlanDraw.look(plan);
-          announce('الهوية: ' + T.n + '. ' + PlanDraw.FRAMES[T.frame] + '.');
+          goalBox();
+          announce('الهوية: ' + T.n + '. ' + (T.goal ? PlanDraw.GOALD[T.key] + '.' : PlanDraw.FRAMES[T.frame] + '.'));
         })
     );
+    goalBox();
     setR('porient', plan.look.orient || 'portrait');
     setR('pdigits', plan.look.digits || 'ar');
     setR('ppos', plan.look.pos || 'space');
     setR('phead', plan.look.head || 'auto');
     $('lines').checked = plan.look.lines !== false;
+  }
+  /* إعدادات هويات الهدف: الألوان، وسطر الهدف، والعبارة التحفيزية */
+  function goalBox() {
+    let b = $('goalBox');
+    const T = PlanDraw.look(plan);
+    if (!T.goal) {
+      if (b) b.hidden = true;
+      return;
+    }
+    if (!b) {
+      b = document.createElement('fieldset');
+      b.id = 'p-goalBox';
+      const lg = document.createElement('legend');
+      lg.textContent = 'الهدف ورمز التقدم';
+      const fld = (id, lab, el) => {
+        const l = document.createElement('label');
+        l.htmlFor = 'p-' + id;
+        l.textContent = lab;
+        el.id = 'p-' + id;
+        const d = document.createElement('div');
+        d.className = 'fld';
+        d.append(l, el);
+        return d;
+      };
+      const pal = document.createElement('select');
+      const on = document.createElement('input');
+      on.type = 'checkbox';
+      const onL = document.createElement('label');
+      onL.className = 'opt';
+      onL.append(on, document.createTextNode(' اكتب سطر الهدف والعبارة في أعلى الخطة'));
+      on.id = 'p-gOn';
+      const txt = document.createElement('input'),
+        motto = document.createElement('input');
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.id = 'p-gHint';
+      txt.setAttribute('aria-describedby', 'p-gHint');
+      b.append(
+        lg,
+        fld('gPal', 'ألوان الهوية', pal),
+        onL,
+        fld('gTxt', 'سطر الهدف', txt),
+        hint,
+        fld('gMotto', 'عبارة تحفيزية بكلامك (اختيارية)', motto)
+      );
+      $('looks').after(b);
+      pal.onchange = () => {
+        snap('ألوان الهوية');
+        plan.look.pal = pal.value || undefined;
+        save();
+        announce('الألوان: ' + pal.options[pal.selectedIndex].text + '.');
+      };
+      on.onchange = () => {
+        snap('سطر الهدف');
+        plan.look.goalOff = !on.checked || undefined;
+        save();
+        announce(on.checked ? 'يُكتب سطر الهدف في أعلى الخطة.' : 'بلا سطر الهدف. يبقى رمز التقدم.');
+      };
+      txt.onchange = () => {
+        snap('سطر الهدف');
+        plan.look.goal = txt.value.trim() || undefined;
+        save();
+        announce(txt.value.trim() ? 'حُفظ سطر الهدف.' : 'سطر الهدف يُكتب من المقرر.');
+      };
+      motto.onchange = () => {
+        snap('العبارة');
+        plan.look.motto = motto.value.trim() || undefined;
+        save();
+        announce(motto.value.trim() ? 'حُفظت العبارة.' : 'بلا عبارة.');
+      };
+    }
+    b.hidden = false;
+    const pal = $('gPal');
+    pal.textContent = '';
+    const o0 = document.createElement('option');
+    o0.value = '';
+    o0.textContent = 'ألوانها الأصلية';
+    pal.append(o0);
+    PlanDraw.KIDS.forEach(k => {
+      const o = document.createElement('option');
+      o.value = k;
+      o.textContent = PlanDraw.PALN[k];
+      pal.append(o);
+    });
+    pal.value = plan.look.pal || '';
+    $('gOn').checked = !plan.look.goalOff;
+    $('gTxt').value = plan.look.goal || '';
+    $('gMotto').value = plan.look.motto || '';
+    const auto = PlanDraw.goalOf(
+      Object.assign({}, plan, { look: Object.assign({}, plan.look, { goal: '', goalOff: false }) })
+    );
+    $('gHint').textContent = 'اتركه فارغًا ليُكتب من الخطة: «' + (auto ? auto.text : '') + '».';
   }
   R['p-look'] = lookUI;
   App.on('p-look', lookUI);

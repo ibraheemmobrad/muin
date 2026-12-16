@@ -225,14 +225,52 @@ const PlanDraw = (() => {
       badge: 'medal',
       tf: 'Baloo Bhaijaan 2',
       bf: 'Readex Pro'
+    },
+    /* هويات الهدف للأطفال: لكل هوية معنى من معاني الحفظ، ورمز تقدم يلوّنه الطالب عند مواضع الإنجاز */
+    climb: {
+      n: 'ارتقِ',
+      goal: 'climb',
+      main: '#2f3fd0',
+      acc: '#f4a20b',
+      paper: '#f3f9ff',
+      ink: '#14304a',
+      frame: 'blocks',
+      bg: 'clouds',
+      badge: 'medal',
+      tf: 'Baloo Bhaijaan 2',
+      bf: 'Readex Pro'
+    },
+    citron: {
+      n: 'الأترجة',
+      goal: 'citron',
+      main: '#008600',
+      acc: '#f2b705',
+      paper: '#f6fff4',
+      ink: '#1b3320',
+      frame: 'crayon',
+      bg: 'dots',
+      badge: 'flower',
+      tf: 'Lalezar',
+      bf: 'Cairo'
     }
   };
-  const KEYS = Object.keys(LOOKS);
+  /* هويات الأطفال الست الأولى لم تعد تظهر في القوائم: بقيت ألوانها تُختار مع هويات الهدف، وتُرسم بها الخطط المحفوظة عليها */
+  const KEYS = Object.keys(LOOKS).filter(k => !LOOKS[k].kids);
   /* الاختيار التلقائي لكل مستوى يبقى بين الهويات الاثنتي عشرة الأولى، فلا يتغير ما صُنع قبل هويات الأطفال */
-  const AUTO = KEYS.filter(k => !LOOKS[k].kids),
-    KIDS = KEYS.filter(k => LOOKS[k].kids);
+  const AUTO = KEYS.filter(k => !LOOKS[k].goal),
+    KIDS = Object.keys(LOOKS).filter(k => LOOKS[k].kids),
+    GOALS = KEYS.filter(k => LOOKS[k].goal);
   /** الهويات التي تتناوب ألوانها مع هذه الهوية (في وحدات الكتاب): هويات الأطفال معًا، والبقية معًا */
-  const family = id => (LOOKS[id] && LOOKS[id].kids ? KIDS : AUTO);
+  const family = id => (LOOKS[id] && LOOKS[id].kids ? KIDS : LOOKS[id] && LOOKS[id].goal ? GOALS : AUTO);
+  /** ألوان تُختار مع هويات الهدف: ألوان هويات الأطفال الأولى */
+  const PALN = { morning: 'أزرق', candy: 'وردي', crayon: 'ذهبي', balloons: 'بنفسجي', blocks: 'أخضر', rainbow: 'أحمر' };
+  /** معنى كل هوية هدف ورمز تقدمها، للوصف المسموع */
+  const GOALD = {
+    climb:
+      'رمز التقدم درج يصعد عليه الطالب درجة عند كل موضع إنجاز، أو لكل درس في الخطة القصيرة، وفي أعلاه علم الختم. المعنى: كل درس يرفعه درجة',
+    citron:
+      'رمز التقدم شجرة أترجّة فيها ثمرة فارغة لكل موضع إنجاز، أو لكل درس في الخطة القصيرة، يلوّنها الطالب حين يبلغه. المعنى: الحفظ ينمو ويثمر'
+  };
   const FRAMES = {
     geo: 'إطار هندسي بنجوم ثمانية',
     arch: 'إطار على شكل محراب',
@@ -331,6 +369,10 @@ const PlanDraw = (() => {
       k = AUTO[(n - 1) % AUTO.length];
     }
     const o = Object.assign({ key: k }, LOOKS[k]);
+    if (o.goal && L.pal && LOOKS[L.pal] && LOOKS[L.pal].kids) {
+      const P = LOOKS[L.pal];
+      Object.assign(o, { main: P.main, acc: P.acc, paper: P.paper, ink: P.ink, pal: L.pal });
+    }
     o.soft = mix(o.paper, o.main, 0.075);
     o.line = mix(o.paper, o.main, 0.3);
     o.head = on(o.main);
@@ -1535,6 +1577,234 @@ const PlanDraw = (() => {
       return [{ hizb: 'الحزب', juz: 'الجزء', page: 'الصفحة' }[u[0][0]], PlanCore.D(u[0][1], plan.look)];
     return null;
   }
+  /* ---------- هويات الهدف: سطر الهدف ورمز التقدم ---------- */
+  /** هدف الخطة ومحطات رمز التقدم: مواضع الإنجاز إن كانت بين ٢ و١٢، وإلا محطات متساوية */
+  function goalOf(plan) {
+    const T = look(plan);
+    if (!T.goal || plan.noGoal) return null;
+    const st = plan.look || {},
+      rows = (plan.rows || []).filter(r => !r.head),
+      tot = rows.filter(r => !r.k).length;
+    if (!tot) return null;
+    const ev = (plan.ms && +plan.ms.every) || 0,
+      ms = [];
+    let lx = 0;
+    rows.forEach(r => {
+      if (r.k) return;
+      lx++;
+      const m = r.m != null ? r.m : ev > 0 && (lx % ev === 0 || lx === tot);
+      if (m) ms.push(lx);
+    });
+    let steps = ms.slice(),
+      by = 'ms';
+    if (steps.length && steps[steps.length - 1] !== tot) steps.push(tot);
+    if (tot <= 12) {
+      steps = Array.from({ length: tot }, (_, i) => i + 1);
+      by = 'each';
+    } else if (steps.length < 4 || steps.length > 12) {
+      const N = tot <= 40 ? 8 : 10;
+      steps = [];
+      for (let i = 1; i <= N; i++) steps.push(Math.round((tot * i) / N));
+      by = 'even';
+    }
+    let text = '';
+    if (!st.goalOff) {
+      text = (st.goal || '').trim();
+      if (!text) {
+        const what = (plan.label || '').trim();
+        text = 'هدفي: إتمام ' + (what || 'الخطة');
+        const dts = schedule(plan, rows.length);
+        const last = dts[dts.length - 1];
+        if (last) text += '، يوم ' + dayDate(last, plan.sched);
+      }
+    }
+    return { text, motto: st.goalOff ? '' : (st.motto || '').trim(), steps, tot, by };
+  }
+  /** وصف رمز التقدم بالكلام */
+  function goalDesc(T, G, bt, st) {
+    const A = n => PlanCore.D(n, st),
+      N = G.steps.length,
+      at = 'الدروس ' + G.steps.map(A).join(' و'),
+      per = G.by === 'each' ? 'لكل درس' : G.by === 'ms' ? 'عند كل موضع إنجاز' : 'على مسافات متساوية من الخطة';
+    const fin = bt ? '«الختم» و«' + bt.join(' ') + '»' : '«الختم»';
+    if (T.goal === 'climb')
+      return (
+        'درج من ' +
+        A(N) +
+        ' درجات يصعد من اليمين إلى اليسار، ' +
+        per +
+        '، على كل درجة دائرة فارغة فيها رقم الدرس يلوّنها الطالب حين يبلغه: ' +
+        at +
+        '. وفي أعلى الدرج علم مكتوب تحته ' +
+        fin
+      );
+    return (
+      'شجرة أترجّة فيها ' +
+      A(N) +
+      ' ثمرات فارغة، ' +
+      per +
+      '، في كل ثمرة رقم الدرس يلوّنها الطالب حين يبلغه: ' +
+      at +
+      '. وتحت الشجرة: حين تمتلئ الشجرة ' +
+      fin
+    );
+  }
+  /** رمز التقدم في شريط (x0..x1، y0..y1) */
+  function motif(c, T, s, x0, y0, x1, y1, G, bt, st) {
+    const w = x1 - x0,
+      h = y1 - y0,
+      N = G.steps.length,
+      A = n => PlanCore.D(n, st);
+    c.save();
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const num = (n, x, y, r) => {
+      c.fillStyle = T.ink;
+      c.font = font('700', Math.min(r * 0.95, 30 * s), T.bf);
+      c.fillText(A(n), x, y + r * 0.06);
+    };
+    const finTxt = bt ? 'الختم: ' + bt.join(' ') : 'الختم';
+    if (T.goal === 'climb') {
+      const flagW = Math.min(230 * s, w * 0.24),
+        stepW = (w - flagW) / N,
+        yb = y1 - 4 * s,
+        r = Math.max(12 * s, Math.min(stepW * 0.3, 27 * s, (h - 40 * s) / 3)),
+        rise = Math.max(2 * s, Math.min(70 * s, (h - 2 * r - 40 * s) / N));
+      c.textAlign = 'center';
+      c.font = font(bw(T.bf), 26 * s, T.bf);
+      c.fillStyle = T.ink;
+      c.fillText('البداية', x1 - stepW / 2, yb + 20 * s);
+      for (let i = 0; i <= N; i++) {
+        const last = i === N,
+          xr = x1 - i * stepW,
+          xl = last ? x0 : xr - stepW,
+          top = yb - (last ? N : i + 1) * rise;
+        c.fillStyle = last ? mix(T.paper, T.acc, 0.35) : mix(T.paper, T.main, 0.12 + (0.2 * i) / N);
+        c.fillRect(xl, top, xr - xl, yb - top);
+        c.strokeStyle = T.main;
+        c.lineWidth = 6 * s;
+        c.beginPath();
+        c.moveTo(xr, top + (last ? 0 : rise));
+        c.lineTo(xr, top);
+        c.lineTo(xl, top);
+        c.stroke();
+        if (last) continue;
+        const cx = (xl + xr) / 2,
+          cy = top - r - 8 * s;
+        c.beginPath();
+        c.arc(cx, cy, r, 0, 2 * Math.PI);
+        c.fillStyle = '#ffffff';
+        c.fill();
+        c.lineWidth = 4 * s;
+        c.strokeStyle = T.acc;
+        c.stroke();
+        num(G.steps[i], cx, cy, r);
+      }
+      c.strokeStyle = T.main;
+      c.lineWidth = 3 * s;
+      c.beginPath();
+      c.moveTo(x0, yb);
+      c.lineTo(x1, yb);
+      c.stroke();
+      /* العلم على القمة */
+      const top = yb - N * rise,
+        px = x0 + flagW * 0.5,
+        ph = Math.min(78 * s, top - y0 - 4 * s);
+      c.strokeStyle = T.ink;
+      c.lineWidth = 5 * s;
+      c.beginPath();
+      c.moveTo(px, top);
+      c.lineTo(px, top - ph);
+      c.stroke();
+      c.fillStyle = T.acc;
+      c.beginPath();
+      c.moveTo(px, top - ph);
+      c.lineTo(px - 70 * s, top - ph + 22 * s);
+      c.lineTo(px, top - ph + 44 * s);
+      c.closePath();
+      c.fill();
+      const fs = fitFont(c, finTxt, { w: flagW - 16 * s, wt: bw(T.bf) }, T.bf, 30 * s, 18 * s);
+      c.font = font(bw(T.bf), fs, T.bf);
+      c.fillStyle = T.ink;
+      c.fillText(finTxt, px, Math.min(yb - fs * 0.8, top + fs + 8 * s));
+    } else {
+      /* شجرة الأترجّة */
+      const cx = (x0 + x1) / 2,
+        yb = y1 - 30 * s,
+        cy = y0 + h * 0.38,
+        ry = h * 0.33,
+        cw = Math.min(w * 0.4, ry * 2.6);
+      c.fillStyle = mix(T.ink, T.main, 0.4);
+      c.beginPath();
+      c.moveTo(cx - 20 * s, yb);
+      c.quadraticCurveTo(cx - 8 * s, cy + ry * 0.3, cx - 30 * s, cy);
+      c.lineTo(cx + 30 * s, cy);
+      c.quadraticCurveTo(cx + 8 * s, cy + ry * 0.3, cx + 20 * s, yb);
+      c.closePath();
+      c.fill();
+      /* التاج: شكل بيضي بحافة متموّجة، يُخطّ أولًا بخط عريض ثم يُملأ فوقه فيبقى الإطار الخارجي وحده */
+      const shapes = [[cx, cy, cw, ry]];
+      for (let k = 0; k < 14; k++) {
+        const a = (2 * Math.PI * k) / 14;
+        shapes.push([cx + cw * 0.92 * Math.cos(a), cy + ry * 0.9 * Math.sin(a), ry * 0.3, ry * 0.3]);
+      }
+      const path = () => {
+        c.beginPath();
+        shapes.forEach(([x, y, a, b]) => {
+          c.moveTo(x + a, y);
+          c.ellipse(x, y, a, b, 0, 0, 2 * Math.PI);
+        });
+      };
+      c.strokeStyle = T.main;
+      c.lineWidth = 10 * s;
+      path();
+      c.stroke();
+      c.fillStyle = mix(T.paper, T.main, 0.2);
+      path();
+      c.fill();
+      /* الثمار من اليمين إلى اليسار: صف سفلي ثم صف علوي إن كثرت، فتمتلئ الشجرة صعودًا */
+      const two = N > 6,
+        nb = two ? Math.floor(N / 2) : 0,
+        nt = N - nb,
+        ax = cw * 0.78,
+        fr = Math.max(15 * s, Math.min(34 * s, (2 * ax) / (nt * 2.5)));
+      const pos = i => {
+        const top = i >= nb,
+          k = top ? i - nb : i,
+          n = top ? nt : nb,
+          dx = ax * (1 - (2 * (k + 0.5)) / n);
+        if (!top) return [cx + dx * 0.85, cy + ry * 0.45];
+        return [cx + dx, cy + (two ? -ry * 0.05 : ry * 0.15) - ry * 0.45 * Math.sqrt(Math.max(0, 1 - (dx / ax) ** 2))];
+      };
+      for (let i = 0; i < N; i++) {
+        const [fx, fy] = pos(i);
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = T.acc;
+        c.lineWidth = 4 * s;
+        c.beginPath();
+        c.ellipse(fx, fy, fr, fr * 1.15, 0, 0, 2 * Math.PI);
+        c.fill();
+        c.stroke();
+        c.fillStyle = T.main;
+        c.beginPath();
+        c.ellipse(fx + fr * 0.35, fy - fr * 1.2, fr * 0.45, fr * 0.2, -0.6, 0, 2 * Math.PI);
+        c.fill();
+        num(G.steps[i], fx, fy, fr);
+      }
+      c.strokeStyle = T.main;
+      c.lineWidth = 3 * s;
+      c.beginPath();
+      c.moveTo(x0, yb);
+      c.lineTo(x1, yb);
+      c.stroke();
+      const ft = 'حين تمتلئ الشجرة: ' + finTxt;
+      const fs = fitFont(c, ft, { w: w * 0.9, wt: bw(T.bf) }, T.bf, 28 * s, 18 * s);
+      c.font = font(bw(T.bf), fs, T.bf);
+      c.fillStyle = T.ink;
+      c.fillText(ft, cx, yb + 17 * s);
+    }
+    c.restore();
+  }
   /* يقيس الجدول ويقسمه على الصفحات: يملأ الصفحة إن قلّت الصفوف، ويصغّر الخط ثم يقسم إن كثرت */
   function layout(plan, c, W, H, s, T) {
     const cols = plan.cols.filter(x => !x.hide),
@@ -1581,6 +1851,7 @@ const PlanDraw = (() => {
       warn = [],
       info = (plan.info || []).filter(x => x && (x.k || x.v));
     const bt = st.badge === false ? null : badgeTxt(plan);
+    const G = goalOf(plan);
     const showId = st.ident !== false && typeof Ident !== 'undefined' && Ident.get('docs') !== false;
     const tname = showId ? Ident.name() : '',
       torg = showId ? Ident.org() : '',
@@ -1597,7 +1868,7 @@ const PlanDraw = (() => {
     /* الرأس: صفحة أولى كاملة، وما بعدها مختصر */
     function header(c, first, mode, measureOnly) {
       let y = y0;
-      const B = first && bt ? mode : 'none';
+      const B = first && bt && !G ? mode : 'none';
       const box = (k, a, b, cc, d) => {
         if (!measureOnly && first) boxes.push({ k, x0: a, y0: b, x1: cc, y1: d });
       };
@@ -1655,6 +1926,51 @@ const PlanDraw = (() => {
           );
         }
         y += ss * 1.55;
+      }
+      if (first && G) {
+        const gl = [
+          [G.text, bw(T.bf), 40 * s, T.main],
+          [G.motto, '500', 32 * s, T.ink]
+        ];
+        gl.forEach(([t, wt, mx, col]) => {
+          if (!t) return;
+          const gs = fitFont(c, t, { w: (x1 - x0) * (W > H ? 0.5 : 0.92), wt }, T.bf, mx, 22 * s);
+          if (gs <= 22 * s + 0.5 && !measureOnly) {
+            c.font = font(wt, gs, T.bf);
+            if (c.measureText(t).width > (x1 - x0) * (W > H ? 0.5 : 0.92))
+              warn.push('سطر «' + t.slice(0, 30) + '» في أعلى الخطة أطول من المساحة.');
+          }
+          if (!measureOnly) {
+            c.font = font(wt, gs, T.bf);
+            c.fillStyle = col;
+            c.textAlign = 'center';
+            c.fillText(t, W / 2, y + gs);
+            const m4 = c.measureText(t);
+            box(
+              col === T.main ? 'goal' : 'motto',
+              W / 2 - m4.width / 2,
+              y + gs - m4.actualBoundingBoxAscent,
+              W / 2 + m4.width / 2,
+              y + gs + m4.actualBoundingBoxDescent
+            );
+          }
+          y += gs * 1.5;
+        });
+        if (W > H) {
+          /* بالعرض: الرمز في يسار الرأس بجانب العنوان، فلا يأخذ من طول الجدول */
+          const mh = Math.max(y - yTop, 230 * s),
+            mx1 = x0 + (x1 - x0) * 0.27;
+          if (!measureOnly) motif(c, T, s, x0 + 10 * s, yTop, mx1, yTop + mh - 30 * s, G, bt, st);
+          box('motif', x0 + 10 * s, yTop, mx1, yTop + mh);
+          y = Math.max(y, yTop + mh + 10 * s);
+        } else {
+          const bh = (mode === 'side' ? 170 : 280) * s,
+            mx0 = x0 + (x1 - x0) * 0.06,
+            mx1 = x1 - (x1 - x0) * 0.06;
+          if (!measureOnly) motif(c, T, s, mx0, y + 6 * s, mx1, y + bh, G, bt, st);
+          box('motif', mx0, y + 6 * s, mx1, y + bh + 30 * s);
+          y += bh + 44 * s;
+        }
       }
       if (B === 'side') {
         const by = yTop + Math.max(R2 + 6 * s, (y - yTop) / 2);
@@ -1723,7 +2039,7 @@ const PlanDraw = (() => {
     if (mode === 'auto') {
       mode = 'tall';
       const hT = header(measC, true, 'tall', true);
-      if ((y1 - footH - hT - 90 * s) / Math.max(1, nRows) < 74 * s) mode = 'side';
+      if ((y1 - footH - hT - 90 * s) / Math.max(1, nRows) < (G ? 84 : 74) * s) mode = 'side';
     }
     const hTall = header(measC, true, mode, true);
     const tableH1 = y1 - footH - hTall,
@@ -2179,13 +2495,20 @@ const PlanDraw = (() => {
         (FONTN[T.bf] || T.bf) +
         '.'
     );
-    const bt = (plan.look || {}).badge === false ? null : badgeTxt(plan);
+    const bt0 = (plan.look || {}).badge === false ? null : badgeTxt(plan),
+      G = goalOf(plan),
+      bt = G ? null : bt0;
     const top = [];
     if (plan.bism !== false) top.push('البسملة');
     const sub = plan.sub != null ? plan.sub : plan.label,
       tt = 'العنوان «' + ((plan.title || '').trim() || 'خطة') + '»' + (sub ? ' وتحته «' + sub + '»' : '');
     if (bt && meta.mode === 'tall') top.push('شارة ' + BADGES[T.badge] + ' فيها «' + bt.join(' ') + '»');
     top.push(tt);
+    if (G) {
+      if (G.text) top.push('سطر الهدف «' + G.text + '»');
+      if (G.motto) top.push('عبارة «' + G.motto + '»');
+      top.push(goalDesc(T, G, bt0, plan.look || {}));
+    }
     parts.push(
       'في الأعلى: ' +
         top.join('، ثم ') +
@@ -4083,6 +4406,10 @@ const PlanDraw = (() => {
     LOOKS,
     AUTO,
     KIDS,
+    GOALS,
+    PALN,
+    GOALD,
+    goalOf,
     family,
     KEYS,
     FRAMES,

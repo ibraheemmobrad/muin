@@ -796,7 +796,8 @@
       look: Object.assign({}, x.look),
       cols: pcols,
       rows,
-      ms: { every: 0 }
+      ms: { every: 0 },
+      noGoal: true
     };
   }
   const PDRAW = async (x, mi, o) => {
@@ -2396,10 +2397,10 @@
     );
     PlanDraw.KEYS.forEach(k => {
       const L = PlanDraw.LOOKS[k];
-      if (k === PlanDraw.KIDS[0]) {
+      if (k === PlanDraw.GOALS[0]) {
         const h = document.createElement('p');
         h.className = 'hint';
-        h.textContent = 'هويات للأطفال: ألوان زاهية وأشكال مرحة، بلا رسوم لذوات الأرواح.';
+        h.textContent = 'هويات الهدف للأطفال: في الاختبار تظهر ألوانها وإطارها وشارتها، ورمز التقدم في الخطط وحدها.';
         fs.append(h);
       }
       add(

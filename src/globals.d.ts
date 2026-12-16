@@ -63,6 +63,10 @@ declare const PlanDraw: {
   KEYS: string[];
   AUTO: string[];
   KIDS: string[];
+  GOALS: string[];
+  PALN: Record<string, string>;
+  GOALD: Record<string, string>;
+  goalOf(plan: unknown): { text: string; motto: string; steps: number[]; tot: number; by: string } | null;
   family(id: string): string[];
   FONTN: Record<string, string>;
   look(plan: { look?: { id?: string } }): Record<string, string>;

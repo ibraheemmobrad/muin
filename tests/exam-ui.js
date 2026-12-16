@@ -220,8 +220,8 @@ await T('2.13 كتابة الأسئلة نصًا: النص يعود كما هو�
  eq(x.models[0].qs[9].a,'سبع');eq(x.models[0].qs[10].note,'قف عند رأس الصفحة');ok(await p.isVisible('#e-textErr'),'');
  eq(await p.inputValue('#e-textArea').then(()=>p.evaluate(()=>ExamCore.toText(Exams.exam.models[0].qs,Exams.exam.look).split('\n').length)),11);noErr(p);await close(p)});
 
-await T('2.14 الهوية والشكل: تسع عشرة هوية (التلقائية وثماني عشرة، منها هويات الأطفال) بوصف مقروء، والاتجاه بالعرض، والأرقام اللاتينية، وكتابة الموضع',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await go(p,'e-look');
- eq(await p.$$eval('[name=elook]',x=>x.length),19);ok(/^تلقائي حسب المقرر: /.test(await p.textContent('#e-looks label')),'');ok(await p.isChecked('[name=elook][value=auto]'),'');
+await T('2.14 الهوية والشكل: خمس عشرة هوية (التلقائية وأربع عشرة، منها هويات الهدف للأطفال) بوصف مقروء، والاتجاه بالعرض، والأرقام اللاتينية، وكتابة الموضع',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await go(p,'e-look');
+ eq(await p.$$eval('[name=elook]',x=>x.length),15);ok(/^تلقائي حسب المقرر: /.test(await p.textContent('#e-looks label')),'');ok(await p.isChecked('[name=elook][value=auto]'),'');
  const keys=await p.evaluate(()=>PlanDraw.KEYS);await hush(p);await p.check(`[name=elook][value=${keys[4]}]`);await said(p,/^الهوية: /);eq((await ex(p)).look.id,keys[4]);
  const dsc=await p.$eval(`[name=elook][value=${keys[4]}]`,r=>document.getElementById(r.getAttribute('aria-describedby')).textContent);ok(/وخلفية .+، وشارة .+، والعنوان بخط /.test(dsc),dsc);
  await p.check('[name=eorient][value=landscape]');await said(p,/^اتجاه الصفحة: /);let r=await p.evaluate(async()=>{const r=await Exams.render(0);return[r.pages[0].width,r.pages[0].height]});ok(r[0]>r[1],'ليست بالعرض');
@@ -309,8 +309,8 @@ async function qa(p,cases,keys){return p.evaluate(async([cases,keys,SEED])=>{con
    const outB=bx.filter(b=>b.x0<c.x0-2||b.x1>c.x1+2||b.y0<c.y0-12*s||b.y1>c.foot+2).map(b=>b.k);
    out.push({cs:cs.name,id,n:m.look.n,w:PlanDraw.check(pl,m),ov,outB,pages:r.pages.length,sum:m.perPage.reduce((a,b)=>a+b,0),rows:pl.rows.length,rhcm:m.rh/(m.W/(m.W>m.H?29.7:21)),land:m.W>m.H,fs:m.fs/s,qf:pl.rows.filter(r=>r.qf).length,cols:m.cols.length})}}
  return out},[cases,keys,SEED0])}
-await T('3.1 كل هوية من الثماني عشرة في سبع أوراق (خمسة أسئلة، وربط بآيات طويلة، ومسابقة منوعة، وخمسة عشر سؤالًا، وبالعرض، وأسئلة حرة بعناوين، ونماذج بسطور رأس): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا سؤال ضائع، وصفحة واحدة، وخط مقروء',async()=>{const p=await page();
- const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,18);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,18*CASES.length);const bad=[];
+await T('3.1 كل هوية من الأربع عشرة في سبع أوراق (خمسة أسئلة، وربط بآيات طويلة، ومسابقة منوعة، وخمسة عشر سؤالًا، وبالعرض، وأسئلة حرة بعناوين، ونماذج بسطور رأس): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا سؤال ضائع، وصفحة واحدة، وخط مقروء',async()=>{const p=await page();
+ const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,14);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,14*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
   if(x.sum!==x.rows)bad.push(tag+'أسئلة ضائعة '+x.sum+'/'+x.rows);if(x.pages!==1)bad.push(tag+x.pages+' صفحات');if(x.rhcm<(x.land?.85:.9))bad.push(tag+'الصف '+x.rhcm.toFixed(2)+' سم');if(x.fs<24)bad.push(tag+'خط '+x.fs.toFixed(0));
   if(x.cs==='بالعرض'&&!x.land)bad.push(tag+'ليست بالعرض')}
