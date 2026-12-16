@@ -3103,12 +3103,597 @@ const PlanDraw = (() => {
   }
   /** التصميم من الخطة: kind: cal | map | week | month. يعيد {pages، desc، warn} أو {error}.
       بطاقة الأسبوع تأخذ o.method فتُضاف إليها صفحة خطوات الحفظ، وبطاقة الشهر تأخذ o.month وo.cols وo.sign */
+  /* ----- أشكال الخطة بلا جدول: البطاقات، والطريق المتعرج، والخط الزمني، والدرج -----
+     كلها من الخطة نفسها: لكل درس رقمه ويومه (إن كانت الخطة مؤرخة) ومداه ومقداره ومراجعته، ومكان يلوّنه الطالب بعد إتمامه */
+  async function shapePrep(plan) {
+    const IT = viewItems(plan);
+    if (!IT.some(x => !x.head)) return { error: 'لا صفوف في الخطة بعد.' };
+    await PlanCore.init();
+    await fonts(look(plan));
+    const sard = plan.gen && plan.gen.type === 'sard';
+    let wk = -1,
+      last = '',
+      cnt = 0;
+    for (const it of IT) {
+      if (it.head) continue;
+      if (it.date) {
+        const sun = new Date(it.date);
+        sun.setDate(sun.getDate() - sun.getDay());
+        const key = sun.toDateString();
+        if (key !== last) wk++;
+        last = key;
+      } else if (cnt++ % 5 === 0) wk++;
+      it.wk = wk;
+    }
+    const nm = studentOf(plan),
+      t = (plan.title || '').trim() + (plan.label ? ' — ' + plan.label : '');
+    return {
+      IT,
+      S: plan.sched || {},
+      P: viewSheet(plan, 1654, 2339),
+      Dg: n => PlanCore.D(n, plan.look),
+      every: Math.max(0, +(plan.ms && plan.ms.every) || 0),
+      fin: { fin: true, lab: sard ? 'موعد المجلس' : 'أتممتُ الخطة', txt: '' },
+      sub: [nm, t].filter(Boolean).join(' — '),
+      nm,
+      t,
+      nLes: IT.filter(x => !x.head && !x.k).length,
+      kinds: IT.some(x => x.k),
+      dated: IT.some(x => x.date),
+      rev: IT.some(x => x.near || x.far)
+    };
+  }
+  /** لون الدرس: لكل أسبوع لون من أربعة بالتناوب، وللمراجعة والاختبار لونهما */
+  const shTint = (T, it) =>
+    it.k
+      ? fillOf(T, it.k)
+      : [mix(T.paper, T.main, 0.12), mix(T.paper, T.acc, 0.3), mix(T.paper, T.main, 0.2), mix(T.paper, T.acc, 0.18)][
+          (((it.wk || 0) % 4) + 4) % 4
+        ];
+  /** محتوى الدرس في مستطيل: اسمه، ثم يومه، ثم مداه ومقداره، ثم مراجعته. يعيد true إن اختُصر نص */
+  function shBody(c, T, it, x, y, w, h, S, al, big) {
+    const s = T.s || 1,
+      cx = al === 'center' ? x + w / 2 : x + w,
+      F = big ? 1.15 : 1;
+    let yy = y,
+      cut = false;
+    c.textAlign = al;
+    const lab = it.lab || '',
+      ls = fitFont(c, lab, { w, wt: tw(T.tf) }, T.tf, 34 * s * F, 20 * s);
+    c.font = font(tw(T.tf), ls, T.tf);
+    c.fillStyle = T.main;
+    c.fillText(lab, cx, yy + ls);
+    yy += ls * 1.3;
+    if (it.date) {
+      const d = dayDate(it.date, S),
+        ds = fitFont(c, d, { w, wt: '600' }, T.bf, 24 * s * F, 16 * s);
+      c.font = font('600', ds, T.bf);
+      c.fillStyle = mix(T.ink, T.paper, 0.3);
+      c.fillText(d, cx, yy + ds);
+      yy += ds * 1.35;
+    }
+    const txt = it.txt || '',
+      rv = [it.near ? 'القريبة: ' + it.near : '', it.far ? 'البعيدة: ' + it.far : ''].filter(Boolean).join('، '),
+      room = y + h - yy;
+    if (txt) {
+      const r = fitLines(c, txt, w, rv ? room * 0.58 : room, T.bf, '700', 32 * s * F, 17 * s);
+      cut = cut || r.cut;
+      c.font = font('700', r.sz, T.bf);
+      c.fillStyle = T.ink;
+      r.L.forEach((ln, j) => c.fillText(ln, cx, yy + r.sz * (1 + j * 1.3)));
+      yy += r.sz * (0.3 + r.L.length * 1.3);
+    }
+    if (it.amt && y + h - yy > 20 * s) {
+      const as = fitFont(c, it.amt, { w, wt: '600' }, T.bf, Math.min(26 * s * F, y + h - yy), 15 * s);
+      c.font = font('600', as, T.bf);
+      c.fillStyle = mix(T.ink, T.paper, 0.25);
+      c.fillText(it.amt, cx, yy + as);
+      yy += as * 1.4;
+    }
+    if (rv) {
+      const r = fitLines(c, rv, w, y + h - yy, T.bf, '600', 24 * s * F, 15 * s);
+      cut = cut || r.cut;
+      c.font = font('600', r.sz, T.bf);
+      c.fillStyle = mix(T.ink, T.paper, 0.15);
+      r.L.forEach((ln, j) => c.fillText(ln, cx, yy + r.sz * (1 + j * 1.3)));
+    }
+    return cut;
+  }
+  /** دائرة «تمّ» يلوّنها الطالب، وفيها رقم الدرس إن أُعطي */
+  function shDot(c, T, x, y, R, label) {
+    const s = T.s || 1;
+    c.fillStyle = mix(T.paper, '#ffffff', 0.75);
+    c.strokeStyle = T.main;
+    c.lineWidth = 5 * s;
+    c.beginPath();
+    c.arc(x, y, R, 0, 7);
+    c.fill();
+    c.stroke();
+    c.textAlign = 'center';
+    if (label) {
+      c.font = font(bw(T.bf), R * 0.9, T.bf);
+      c.fillStyle = T.main;
+      c.fillText(label, x, y + R * 0.32);
+    } else {
+      c.font = font('600', R * 0.62, T.bf);
+      c.fillStyle = mix(T.main, T.paper, 0.55);
+      c.fillText('تمّ', x, y + R * 0.22);
+    }
+  }
+  /** نجمة صغيرة عند مواضع الإنجاز (كل عدد من الدروس يحدده المعلّم) */
+  function shStar(c, T, x, y, R) {
+    c.fillStyle = T.acc;
+    c.strokeStyle = T.main;
+    c.lineWidth = 3 * (T.s || 1);
+    starP(c, x, y, R, R * 0.45, 5);
+    c.fill();
+    c.stroke();
+  }
+  /** عنوان فاصل في وسط الصفحة */
+  function shHead(c, T, text, cx, y, h) {
+    const s = T.s || 1;
+    c.font = font(bw(T.bf), 36 * s, T.bf);
+    const w = c.measureText(text).width + 70 * s;
+    c.fillStyle = T.main;
+    rr(c, cx - w / 2, y + 8 * s, w, h - 16 * s, (h - 16 * s) / 2);
+    c.fill();
+    c.fillStyle = T.paper;
+    c.textAlign = 'center';
+    c.fillText(text, cx, y + h / 2 + 12 * s);
+  }
+  /** نجمة الوصول في آخر الخطة */
+  function shFin(c, T, it, x, y, R) {
+    c.fillStyle = T.acc;
+    c.strokeStyle = T.main;
+    c.lineWidth = 6 * (T.s || 1);
+    starP(c, x, y, R, R * 0.45, 5);
+    c.fill();
+    c.stroke();
+    c.font = font(tw(T.tf), R * 0.42, T.tf);
+    c.fillStyle = T.main;
+    c.textAlign = 'center';
+    c.fillText(it.lab, x, y + R * 1.55);
+  }
+  const shPgTitle = (k, p) =>
+    ({ cards: 'بطاقات الدروس', path: 'الطريق إلى الختام', line: 'الخط الزمني', stairs: 'درج الحفظ' })[k] +
+    (p ? ' (تابع)' : '');
+  function shDesc(X, k, pages, extra) {
+    const { Dg, P } = X;
+    return (
+      nPg(pages) +
+      ' بمقاس A4 بالطول' +
+      (X.nm ? '، للطالب ' + X.nm : '') +
+      (X.t ? '، «' + X.t + '»' : '') +
+      '. ' +
+      extra +
+      ' لكل درس رقمه' +
+      (X.dated ? ' ويومه وتاريخه' : '') +
+      ' ومداه ومقداره' +
+      (X.rev ? '، ومراجعته القريبة والبعيدة' : '') +
+      '.' +
+      (X.kinds ? ' والمراجعة والاختبار بلون آخر.' : '') +
+      (X.every ? ' وعند كل ' + Dg(X.every) + ' دروس نجمة صغيرة.' : '') +
+      ' وتنتهي بنجمة «' +
+      X.fin.lab +
+      '». عدد الدروس ' +
+      Dg(X.nLes) +
+      '. الهوية: ' +
+      P.T.n +
+      '.'
+    );
+  }
+  /* البطاقات: ثلاث في كل سطر، ولكل أسبوع لون */
+  async function viewCards(plan) {
+    const X = await shapePrep(plan);
+    if (X.error) return X;
+    const { P, S } = X,
+      { s, x0, x1 } = P,
+      T = Object.assign({}, P.T, { s }),
+      gap = 26 * s,
+      K = 3,
+      cw = (x1 - x0 - gap * (K - 1)) / K,
+      ch = (X.rev ? 400 : X.dated ? 330 : 290) * s,
+      hh = 80 * s;
+    const lines = [];
+    let cur = null;
+    for (const it of [...X.IT, X.fin]) {
+      if (it.head) {
+        lines.push({ head: it.head });
+        cur = null;
+        continue;
+      }
+      if (!cur || cur.st.length >= K) lines.push((cur = { st: [] }));
+      cur.st.push(it);
+    }
+    const groups = [],
+      room = P.y1 - 60 * s - (P.y0 + 180 * s);
+    let g = [],
+      used = 0;
+    for (const l of lines) {
+      const h = l.head ? hh : ch + gap;
+      if (g.length && used + h > room) {
+        groups.push(g);
+        g = [];
+        used = 0;
+      }
+      g.push(l);
+      used += h;
+    }
+    if (g.length) groups.push(g);
+    const pages = [],
+      warn = [];
+    groups.forEach((gr, p) => {
+      const [cv, c] = P.page();
+      let y = Math.max(viewHead(c, P, shPgTitle('cards', p), p ? '' : X.sub), P.y0 + 150 * s);
+      for (const l of gr) {
+        if (l.head) {
+          shHead(c, T, l.head, (x0 + x1) / 2, y, hh);
+          y += hh;
+          continue;
+        }
+        l.st.forEach((it, j) => {
+          const x = x1 - (j + 1) * cw - j * gap;
+          if (it.fin) {
+            shFin(c, T, it, x + cw / 2, y + ch * 0.4, Math.min(cw, ch) * 0.3);
+            return;
+          }
+          c.fillStyle = shTint(T, it);
+          c.strokeStyle = it.k ? T.acc : T.main;
+          c.lineWidth = 4 * s;
+          rr(c, x, y, cw, ch, 28 * s);
+          c.fill();
+          c.stroke();
+          const R = 30 * s;
+          if (shBody(c, T, it, x + 22 * s, y + 18 * s, cw - 44 * s, ch - 2 * R - 44 * s, S, 'center'))
+            warn.push('نص بعض البطاقات اختُصر لضيق البطاقة.');
+          shDot(c, T, x + cw / 2, y + ch - R - 16 * s, R, '');
+          if (X.every && it.n && it.n % X.every === 0) shStar(c, T, x + 34 * s, y + 34 * s, 30 * s);
+        });
+        y += ch + gap;
+      }
+      viewFoot(c, P, p + 1, groups.length);
+      pages.push(cv);
+    });
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc: shDesc(
+        X,
+        'cards',
+        pages.length,
+        'فيها بطاقة لكل درس، ثلاث بطاقات في كل سطر من اليمين، ولكل أسبوع لون. وفي أسفل كل بطاقة دائرة «تمّ» يلوّنها الطالب بعد إتمامه.'
+      )
+    };
+  }
+  /* الطريق المتعرج: محطتان في كل سطر، والطريق ينعطف بانحناءة عند حافة الصفحة، وتحت كل محطة فقاعة فيها الدرس */
+  async function viewPath(plan) {
+    const X = await shapePrep(plan);
+    if (X.error) return X;
+    const { P, S, Dg } = X,
+      { s, x0, x1 } = P,
+      T = Object.assign({}, P.T, { s }),
+      rh = (X.rev ? 420 : X.dated ? 330 : 290) * s,
+      hh = 84 * s,
+      R = 44 * s,
+      xs = [x0 + (x1 - x0) * 0.73, x0 + (x1 - x0) * 0.27],
+      bw2 = (x1 - x0) * 0.4;
+    const lines = [];
+    let cur = null,
+      li = 0;
+    for (const it of [...X.IT, X.fin]) {
+      if (it.head) {
+        lines.push({ head: it.head });
+        cur = null;
+        continue;
+      }
+      if (!cur || cur.st.length >= 2) lines.push((cur = { st: [], dir: li++ % 2 }));
+      cur.st.push(it);
+    }
+    const groups = [],
+      room = P.y1 - 60 * s - (P.y0 + 180 * s);
+    let g = [],
+      used = 0;
+    for (const l of lines) {
+      const h = l.head ? hh : rh;
+      if (g.length && used + h > room) {
+        groups.push(g);
+        g = [];
+        used = 0;
+      }
+      g.push(l);
+      used += h;
+    }
+    if (g.length) groups.push(g);
+    const pages = [],
+      warn = [];
+    groups.forEach((gr, p) => {
+      const [cv, c] = P.page();
+      let y = Math.max(viewHead(c, P, shPgTitle('path', p), p ? '' : X.sub), P.y0 + 150 * s);
+      /* المواضع أولًا، ثم الطريق تحتها، ثم المحطات والفقاعات فوقه */
+      const segs = [[]],
+        sts = [],
+        heads = [];
+      for (const l of gr) {
+        if (l.head) {
+          heads.push([l.head, y]);
+          segs.push([]);
+          y += hh;
+          continue;
+        }
+        l.st.forEach((it, j) => {
+          const q = { it, x: l.dir ? xs[1 - j] : xs[j], yc: y + R + 14 * s, top: y };
+          segs[segs.length - 1].push(q);
+          sts.push(q);
+        });
+        y += rh;
+      }
+      c.save();
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      for (const sg of segs) {
+        if (!sg.length) continue;
+        c.beginPath();
+        const ed = q => (q.x > (x0 + x1) / 2 ? x1 - 24 * s : x0 + 24 * s);
+        c.moveTo(ed(sg[0]), sg[0].yc);
+        c.lineTo(sg[0].x, sg[0].yc);
+        for (let i = 1; i < sg.length; i++) {
+          const a = sg[i - 1],
+            b = sg[i];
+          if (Math.abs(a.yc - b.yc) < 1) c.lineTo(b.x, b.yc);
+          else {
+            const xe = ed(a);
+            c.bezierCurveTo(xe, a.yc, xe, b.yc, b.x, b.yc);
+          }
+        }
+        c.strokeStyle = mix(T.paper, T.main, 0.2);
+        c.lineWidth = 26 * s;
+        c.stroke();
+        c.strokeStyle = T.paper;
+        c.lineWidth = 5 * s;
+        c.setLineDash([16 * s, 18 * s]);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      c.restore();
+      for (const [t, hy] of heads) shHead(c, T, t, (x0 + x1) / 2, hy, hh);
+      for (const q of sts) {
+        const { it, x, yc, top } = q;
+        if (it.fin) {
+          shFin(c, T, it, x, yc + 30 * s, 80 * s);
+          continue;
+        }
+        const bx = x - bw2 / 2,
+          by = yc + R + 16 * s,
+          bh = top + rh - 22 * s - by;
+        c.fillStyle = shTint(T, it);
+        c.strokeStyle = it.k ? T.acc : T.main;
+        c.lineWidth = 4 * s;
+        rr(c, bx, by, bw2, bh, 30 * s);
+        c.fill();
+        c.stroke();
+        /* ذيل الفقاعة نحو المحطة */
+        c.beginPath();
+        c.moveTo(x - 16 * s, by + 2 * s);
+        c.lineTo(x, by - 14 * s);
+        c.lineTo(x + 16 * s, by + 2 * s);
+        c.fill();
+        if (shBody(c, T, it, bx + 22 * s, by + 12 * s, bw2 - 44 * s, bh - 24 * s, S, 'center', true))
+          warn.push('نص بعض المحطات اختُصر لضيق الفقاعة.');
+        shDot(c, T, x, yc, R, it.n ? Dg(it.n) : '');
+        if (X.every && it.n && it.n % X.every === 0) shStar(c, T, x + R * 0.85, yc - R * 0.85, 22 * s);
+      }
+      viewFoot(c, P, p + 1, groups.length);
+      pages.push(cv);
+    });
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc: shDesc(
+        X,
+        'path',
+        pages.length,
+        'فيها طريق عريض يتعرّج في الصفحة، عليه محطتان في كل سطر، والطريق ينعطف بانحناءة عند حافة الصفحة إلى السطر الذي بعده. كل محطة دائرة فيها رقم الدرس يلوّنها الطالب بعد إتمامه، وتحتها فقاعة فيها الدرس.'
+      )
+    };
+  }
+  /* الخط الزمني: خط في وسط الصفحة، والدروس على جانبيه بالتناوب، يمينًا ثم يسارًا */
+  async function viewLine(plan) {
+    const X = await shapePrep(plan);
+    if (X.error) return X;
+    const { P, S, Dg } = X,
+      { s, x0, x1 } = P,
+      T = Object.assign({}, P.T, { s }),
+      cx = (x0 + x1) / 2,
+      R = 36 * s,
+      cw = (x1 - x0) / 2 - R - 46 * s,
+      ch = (X.rev ? 310 : X.dated ? 215 : 180) * s,
+      gap = 24 * s,
+      step = (ch + gap) / 2,
+      hh = 84 * s,
+      bottom = P.y1 - 60 * s;
+    const pages = [],
+      warn = [];
+    let c = null,
+      cv = null,
+      y = 0,
+      side = 0,
+      lineTop = 0,
+      lowest = 0;
+    /* الخط من آخر دائرة إلى التي بعدها، فيبقى تحت الدوائر */
+    let topR = 0;
+    const seg = (yTo, endR) => {
+      if (yTo - endR > lineTop + topR) {
+        c.strokeStyle = mix(T.paper, T.main, 0.35);
+        c.lineWidth = 12 * s;
+        c.lineCap = 'butt';
+        c.beginPath();
+        c.moveTo(cx, lineTop + topR);
+        c.lineTo(cx, yTo - endR);
+        c.stroke();
+      }
+      lineTop = yTo;
+      topR = endR;
+    };
+    const newPage = () => {
+      if (c) pages.push(cv);
+      [cv, c] = P.page();
+      y = Math.max(viewHead(c, P, shPgTitle('line', pages.length), pages.length ? '' : X.sub), P.y0 + 150 * s);
+      lineTop = y;
+      topR = 0;
+      lowest = y;
+      side = 0;
+    };
+    newPage();
+    for (const it of [...X.IT, X.fin]) {
+      if (it.head) {
+        y = Math.max(y, lowest + 10 * s);
+        if (y + hh > bottom) newPage();
+        seg(y + 8 * s, 0);
+        shHead(c, T, it.head, cx, y, hh);
+        y += hh;
+        lowest = y;
+        lineTop = y - 8 * s;
+        topR = 0;
+        side = 0;
+        continue;
+      }
+      const h = it.fin ? 260 * s : ch;
+      if (y + h > bottom) newPage();
+      const right = side === 0;
+      if (it.fin) {
+        const fy = Math.max(y, lowest) + 90 * s;
+        seg(fy, 80 * s);
+        shFin(c, T, it, cx, fy, 80 * s);
+        lowest = fy;
+        y = fy + 150 * s;
+        continue;
+      }
+      const bx = right ? cx + R + 46 * s : cx - R - 46 * s - cw,
+        yc = y + 44 * s;
+      seg(yc, R);
+      c.strokeStyle = mix(T.paper, T.main, 0.45);
+      c.lineWidth = 5 * s;
+      c.beginPath();
+      c.moveTo(cx, yc);
+      c.lineTo(right ? bx : bx + cw, yc);
+      c.stroke();
+      c.fillStyle = shTint(T, it);
+      c.strokeStyle = it.k ? T.acc : T.main;
+      c.lineWidth = 4 * s;
+      rr(c, bx, y, cw, ch, 26 * s);
+      c.fill();
+      c.stroke();
+      if (shBody(c, T, it, bx + 22 * s, y + 14 * s, cw - 44 * s, ch - 28 * s, S, 'right', true))
+        warn.push('نص بعض الدروس اختُصر لضيق الخانة.');
+      shDot(c, T, cx, yc, R, it.n ? Dg(it.n) : '');
+      if (X.every && it.n && it.n % X.every === 0) shStar(c, T, cx + R * 0.85, yc - R * 0.85, 20 * s);
+      lowest = Math.max(lowest, y + ch);
+      y += step;
+      side = 1 - side;
+    }
+    pages.push(cv);
+    pages.forEach((pg, i) => viewFoot(pg.getContext('2d'), P, i + 1, pages.length));
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc: shDesc(
+        X,
+        'line',
+        pages.length,
+        'فيها خط في وسط الصفحة من أعلى إلى أسفل، والدروس على جانبيه بالتناوب، الأول يمينًا والثاني يسارًا. على الخط دائرة لكل درس فيها رقمه يلوّنها الطالب بعد إتمامه، وبجانبها بطاقة الدرس.'
+      )
+    };
+  }
+  /* الدرج: درجات تصعد من أسفل الصفحة يمينًا إلى أعلاها يسارًا، كل درجة درس */
+  async function viewStairs(plan) {
+    const X = await shapePrep(plan);
+    if (X.error) return X;
+    const { P, S, Dg } = X,
+      { s, x0, x1 } = P,
+      T = Object.assign({}, P.T, { s }),
+      N = X.rev ? 6 : 8,
+      d = 30 * s,
+      sw = (x1 - x0) * 0.66,
+      dx = (x1 - x0 - sw - d) / (N - 1),
+      R = 38 * s;
+    const items = [...X.IT, X.fin],
+      groups = [];
+    for (let i = 0; i < items.length; i += N) groups.push(items.slice(i, i + N));
+    const pages = [],
+      warn = [];
+    groups.forEach((gr, p) => {
+      const [cv, c] = P.page(),
+        yt = Math.max(viewHead(c, P, shPgTitle('stairs', p), p ? '' : X.sub), P.y0 + 150 * s) + d,
+        yb = P.y1 - 60 * s,
+        sh = (yb - yt) / N;
+      /* من الأعلى إلى الأسفل، فتغطي كل درجة ظلّ التي فوقها */
+      for (let j = gr.length - 1; j >= 0; j--) {
+        const it = gr[j],
+          xr = x1 - j * dx,
+          xl = xr - sw,
+          ybt = yb - j * sh,
+          ytp = ybt - sh + d;
+        const base = it.head ? T.main : it.fin ? mix(T.paper, T.acc, 0.45) : shTint(T, it);
+        /* سطح الدرجة */
+        c.fillStyle = mix(base, T.main, it.head ? 0 : 0.18);
+        c.beginPath();
+        c.moveTo(xl, ytp);
+        c.lineTo(xr, ytp);
+        c.lineTo(xr - d, ytp - d);
+        c.lineTo(xl - d, ytp - d);
+        c.closePath();
+        c.fill();
+        /* واجهة الدرجة */
+        c.fillStyle = base;
+        c.strokeStyle = T.main;
+        c.lineWidth = 4 * s;
+        c.beginPath();
+        c.rect(xl, ytp, sw, ybt - ytp);
+        c.fill();
+        c.stroke();
+        const fh = ybt - ytp;
+        if (it.head) {
+          c.font = font(bw(T.bf), Math.min(40 * s, fh * 0.3), T.bf);
+          c.fillStyle = T.paper;
+          c.textAlign = 'center';
+          c.fillText(it.head, xl + sw / 2, ytp + fh / 2 + 12 * s);
+          continue;
+        }
+        if (it.fin) {
+          shFin(c, T, it, xl + sw / 2, ytp + fh * 0.36, Math.min(70 * s, fh * 0.3));
+          continue;
+        }
+        shDot(c, T, xr - R - 22 * s, ytp + fh / 2, R, it.n ? Dg(it.n) : '');
+        if (shBody(c, T, it, xl + 24 * s, ytp + 12 * s, sw - 2 * R - 80 * s, fh - 24 * s, S, 'right'))
+          warn.push('نص بعض الدرجات اختُصر لضيق الدرجة.');
+        if (X.every && it.n && it.n % X.every === 0) shStar(c, T, xr - 22 * s, ytp + 22 * s, 20 * s);
+      }
+      viewFoot(c, P, p + 1, groups.length);
+      pages.push(cv);
+    });
+    return {
+      pages,
+      warn: [...new Set(warn)],
+      desc: shDesc(
+        X,
+        'stairs',
+        pages.length,
+        'فيها درج يصعد من أسفل الصفحة يمينًا إلى أعلاها يسارًا، ' +
+          Dg(N) +
+          ' درجات في كل صفحة، كل درجة درس، وأول الدروس أسفل الصفحة. في يمين كل درجة دائرة فيها رقم الدرس يلوّنها الطالب بعد إتمامه، وبجانبها الدرس.'
+      )
+    };
+  }
   async function renderView(plan, kind, o = {}) {
     if (kind === 'week') {
       const r = await viewWeek(plan, o);
       return o.method && !r.error ? viewSteps(plan, o, r) : r;
     }
     if (kind === 'month') return viewMonth(plan, o);
+    if (kind === 'cards') return viewCards(plan);
+    if (kind === 'path') return viewPath(plan);
+    if (kind === 'line') return viewLine(plan);
+    if (kind === 'stairs') return viewStairs(plan);
     return kind === 'map' ? viewMap(plan) : viewCal(plan);
   }
   return {
