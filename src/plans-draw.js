@@ -146,9 +146,93 @@ const PlanDraw = (() => {
       badge: 'medal',
       tf: 'Baloo Bhaijaan 2',
       bf: 'Readex Pro'
+    },
+    /* هويات الأطفال: ألوان زاهية وأشكال مرحة، بلا ذوات أرواح */
+    morning: {
+      n: 'غيوم',
+      kids: true,
+      main: '#2f3fd0',
+      acc: '#f4a20b',
+      paper: '#f3f9ff',
+      ink: '#14304a',
+      frame: 'clouds',
+      bg: 'clouds',
+      badge: 'sun',
+      tf: 'Baloo Bhaijaan 2',
+      bf: 'Readex Pro'
+    },
+    candy: {
+      n: 'حلوى',
+      kids: true,
+      main: '#d4105a',
+      acc: '#0e9a9a',
+      paper: '#ffeef5',
+      ink: '#3a1428',
+      frame: 'candy',
+      bg: 'polka',
+      badge: 'flower',
+      tf: 'Marhey',
+      bf: 'Readex Pro'
+    },
+    crayon: {
+      n: 'تلوين',
+      kids: true,
+      main: '#7a6a00',
+      acc: '#c2410c',
+      paper: '#fffaf0',
+      ink: '#3b2412',
+      frame: 'crayon',
+      bg: 'notebook',
+      badge: 'sun',
+      tf: 'Lalezar',
+      bf: 'Cairo'
+    },
+    balloons: {
+      n: 'بالونات',
+      kids: true,
+      main: '#8a2be2',
+      acc: '#f08c00',
+      paper: '#f8f5ff',
+      ink: '#2a1a4a',
+      frame: 'balloons',
+      bg: 'polka',
+      badge: 'star5',
+      tf: 'Baloo Bhaijaan 2',
+      bf: 'Readex Pro'
+    },
+    blocks: {
+      n: 'مكعبات',
+      kids: true,
+      main: '#008600',
+      acc: '#d6336c',
+      paper: '#f6fff4',
+      ink: '#1b3320',
+      frame: 'blocks',
+      bg: 'dots',
+      badge: 'flower',
+      tf: 'Lalezar',
+      bf: 'Cairo'
+    },
+    rainbow: {
+      n: 'أقواس',
+      kids: true,
+      main: '#d32f2f',
+      acc: '#1864ab',
+      paper: '#fffdf5',
+      ink: '#1f2a37',
+      frame: 'rainbow',
+      bg: 'clouds',
+      badge: 'medal',
+      tf: 'Baloo Bhaijaan 2',
+      bf: 'Readex Pro'
     }
   };
   const KEYS = Object.keys(LOOKS);
+  /* الاختيار التلقائي لكل مستوى يبقى بين الهويات الاثنتي عشرة الأولى، فلا يتغير ما صُنع قبل هويات الأطفال */
+  const AUTO = KEYS.filter(k => !LOOKS[k].kids),
+    KIDS = KEYS.filter(k => LOOKS[k].kids);
+  /** الهويات التي تتناوب ألوانها مع هذه الهوية (في وحدات الكتاب): هويات الأطفال معًا، والبقية معًا */
+  const family = id => (LOOKS[id] && LOOKS[id].kids ? KIDS : AUTO);
   const FRAMES = {
     geo: 'إطار هندسي بنجوم ثمانية',
     arch: 'إطار على شكل محراب',
@@ -161,7 +245,13 @@ const PlanDraw = (() => {
     tiles: 'فسيفساء من معيّنات صغيرة',
     rope: 'إطار مجدول كالحبل',
     minimal: 'خط رفيع وزوايا ذهبية',
-    bubbles: 'فقاعات ملوّنة على الحواف'
+    bubbles: 'فقاعات ملوّنة على الحواف',
+    clouds: 'غيوم بيضاء مستديرة على الحواف',
+    candy: 'شريط مخطط بخطوط مائلة كالحلوى',
+    crayon: 'خطان مرسومان باليد كالألوان الخشبية',
+    balloons: 'بالونات ملوّنة في الأعلى وشريط أعلام صغيرة',
+    blocks: 'مكعبات ملوّنة متراصّة على الحواف',
+    rainbow: 'أقواس المطر الملوّنة في الزوايا'
   };
   const BGS = {
     girih: 'نجوم ثمانية خفيفة',
@@ -172,6 +262,9 @@ const PlanDraw = (() => {
     leaves: 'أوراق صغيرة خفيفة',
     stars: 'نجوم صغيرة متناثرة',
     lines: 'خطوط مائلة خفيفة',
+    polka: 'دوائر ملوّنة خفيفة',
+    clouds: 'غيوم خفيفة',
+    notebook: 'أسطر كدفتر المدرسة',
     none: 'بلا نقش'
   };
   const BADGES = {
@@ -180,7 +273,9 @@ const PlanDraw = (() => {
     shield: 'درع',
     hex: 'شكل سداسي',
     star5: 'نجمة',
-    medal: 'وسام بشريطين'
+    medal: 'وسام بشريطين',
+    sun: 'شمس بأشعة',
+    flower: 'زهرة'
   };
   const FONTN = {
     'Aref Ruqaa': 'الرقعة',
@@ -233,7 +328,7 @@ const PlanDraw = (() => {
     let k = L.id && L.id !== 'auto' && LOOKS[L.id] ? L.id : null;
     if (!k) {
       const n = (plan.level && plan.level.n) || autoN(plan) || 1;
-      k = KEYS[(n - 1) % KEYS.length];
+      k = AUTO[(n - 1) % AUTO.length];
     }
     const o = Object.assign({ key: k }, LOOKS[k]);
     o.soft = mix(o.paper, o.main, 0.075);
@@ -748,6 +843,214 @@ const PlanDraw = (() => {
       c.rotate(Math.PI / 4);
       c.fillRect(-11 * s, -11 * s, 22 * s, 22 * s);
       c.restore();
+    } else if (k === 'clouds') {
+      const m = o + 22 * s;
+      seed = 11;
+      const cloud = (x0, y0, x1, y1) => {
+        const L = Math.hypot(x1 - x0, y1 - y0);
+        for (let t = 0; t <= L; t += 46 * s) {
+          const r = (22 + rnd() * 9) * s;
+          c.beginPath();
+          c.arc(x0 + ((x1 - x0) * t) / L, y0 + ((y1 - y0) * t) / L, r, 0, 7);
+          c.fill();
+          c.stroke();
+        }
+      };
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = mix(T.paper, T.main, 0.35);
+      c.lineWidth = 3 * s;
+      cloud(m, m, W - m, m);
+      cloud(m, H - m, W - m, H - m);
+      cloud(m, m, m, H - m);
+      cloud(W - m, m, W - m, H - m);
+      /* غطاء أبيض يخفي الخطوط داخل الغيوم */
+      c.fillStyle = '#ffffff';
+      [
+        [m, m, W - 2 * m, 18 * s],
+        [m, H - m - 18 * s, W - 2 * m, 18 * s],
+        [m, m, 18 * s, H - 2 * m],
+        [W - m - 18 * s, m, 18 * s, H - 2 * m]
+      ].forEach(([x, y, w, h]) => c.fillRect(x - 9 * s, y - 9 * s, w + 18 * s, h + 18 * s));
+      c.strokeStyle = T.main;
+      c.lineWidth = 6 * s;
+      rr(c, m + 44 * s, m + 44 * s, W - 2 * m - 88 * s, H - 2 * m - 88 * s, 46 * s);
+      c.stroke();
+    } else if (k === 'candy') {
+      const m = o + 6 * s,
+        b = 40 * s;
+      c.save();
+      c.beginPath();
+      c.rect(m, m, W - 2 * m, H - 2 * m);
+      c.rect(m + b, H - m - b, W - 2 * m - 2 * b, -(H - 2 * m - 2 * b));
+      c.clip('evenodd');
+      c.fillStyle = '#ffffff';
+      c.fillRect(m, m, W - 2 * m, H - 2 * m);
+      const cols = [T.main, T.acc];
+      let i = 0;
+      c.lineWidth = 15 * s;
+      for (let x = -H; x < W + H; x += 30 * s) {
+        c.strokeStyle = cols[i++ % 2];
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x + H, H);
+        c.stroke();
+      }
+      c.restore();
+      c.strokeStyle = T.main;
+      c.lineWidth = 4 * s;
+      R(m, m, W - 2 * m, H - 2 * m);
+      c.stroke();
+      R(m + b, m + b, W - 2 * m - 2 * b, H - 2 * m - 2 * b);
+      c.stroke();
+    } else if (k === 'crayon') {
+      seed = 5;
+      const wob = (m, col, lw) => {
+        c.strokeStyle = col;
+        c.lineWidth = lw;
+        c.beginPath();
+        const pts = [
+          [m, m],
+          [W - m, m],
+          [W - m, H - m],
+          [m, H - m],
+          [m, m]
+        ];
+        for (let j = 0; j < 4; j++) {
+          const [ax, ay] = pts[j],
+            [bx, by] = pts[j + 1],
+            L = Math.hypot(bx - ax, by - ay),
+            n = Math.max(2, Math.round(L / (60 * s)));
+          for (let q = 0; q <= n; q++) {
+            const t = q / n,
+              x = ax + (bx - ax) * t + (rnd() - 0.5) * 6 * s,
+              y = ay + (by - ay) * t + (rnd() - 0.5) * 6 * s;
+            if (!j && !q) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+        }
+        c.stroke();
+      };
+      wob(o + 20 * s, T.main, 9 * s);
+      wob(o + 42 * s, T.acc, 6 * s);
+      /* خطوط ملوّنة قصيرة في الزوايا كأثر الألوان */
+      const cols = ['#ef476f', '#ffb703', '#06d6a0', '#118ab2'];
+      [
+        [o + 70 * s, o + 70 * s, 1, 1],
+        [W - o - 70 * s, o + 70 * s, -1, 1],
+        [o + 70 * s, H - o - 70 * s, 1, -1],
+        [W - o - 70 * s, H - o - 70 * s, -1, -1]
+      ].forEach(([x, y, dx, dy]) => {
+        cols.forEach((col, j) => {
+          c.strokeStyle = col;
+          c.lineWidth = 7 * s;
+          c.beginPath();
+          c.moveTo(x + dx * j * 12 * s, y);
+          c.lineTo(x + dx * j * 12 * s, y + dy * 34 * s);
+          c.stroke();
+        });
+      });
+    } else if (k === 'balloons') {
+      const m = o + 16 * s;
+      c.strokeStyle = T.main;
+      c.lineWidth = 6 * s;
+      rr(c, m, m, W - 2 * m, H - 2 * m, 40 * s);
+      c.stroke();
+      /* شريط أعلام صغيرة على الحافة العليا */
+      const cols = ['#ef476f', '#ffb703', '#06d6a0', '#118ab2', T.main, T.acc];
+      const yb = m + 14 * s,
+        xa = m + 150 * s,
+        xb = W - m - 150 * s,
+        n = Math.round((xb - xa) / (54 * s));
+      c.strokeStyle = mix(T.ink, T.paper, 0.4);
+      c.lineWidth = 3 * s;
+      c.beginPath();
+      c.moveTo(xa, yb);
+      c.quadraticCurveTo(W / 2, yb + 40 * s, xb, yb);
+      c.stroke();
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n,
+          x = xa + (xb - xa) * t,
+          y = yb + 4 * (t - t * t) * 20 * s;
+        c.fillStyle = cols[j % cols.length];
+        c.beginPath();
+        c.moveTo(x - 20 * s, y);
+        c.lineTo(x + 20 * s, y);
+        c.lineTo(x, y + 36 * s);
+        c.closePath();
+        c.fill();
+      }
+      /* بالونات في الزاويتين العلويتين، وواحد في كل زاوية سفلية */
+      const bal = (x, y, r, col) => {
+        c.strokeStyle = mix(T.ink, T.paper, 0.45);
+        c.lineWidth = 2.5 * s;
+        c.beginPath();
+        c.moveTo(x, y + r * 1.2);
+        c.quadraticCurveTo(x + r * 0.5, y + r * 1.8, x, y + r * 2.4);
+        c.stroke();
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, y, r * 0.86, r * 1.1, 0, 0, 7);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.55)';
+        c.beginPath();
+        c.ellipse(x - r * 0.3, y - r * 0.4, r * 0.18, r * 0.3, -0.5, 0, 7);
+        c.fill();
+      };
+      bal(m + 50 * s, m + 46 * s, 30 * s, '#ef476f');
+      bal(m + 100 * s, m + 36 * s, 26 * s, '#ffb703');
+      bal(W - m - 50 * s, m + 46 * s, 30 * s, '#118ab2');
+      bal(W - m - 100 * s, m + 36 * s, 26 * s, '#06d6a0');
+      top = 30 * s;
+    } else if (k === 'blocks') {
+      const m = o + 4 * s,
+        z = 38 * s,
+        g = 7 * s,
+        cols = ['#ef476f', '#ffb703', '#06d6a0', '#118ab2', T.main, T.acc];
+      let i = 0;
+      const row = (x0, y0, x1, y1) => {
+        const L = Math.hypot(x1 - x0, y1 - y0),
+          n = Math.floor(L / (z + g));
+        for (let j = 0; j < n; j++) {
+          const t = (j + 0.5) / n,
+            x = x0 + (x1 - x0) * t,
+            y = y0 + (y1 - y0) * t;
+          c.fillStyle = cols[i++ % cols.length];
+          rr(c, x - z / 2, y - z / 2, z, z, 8 * s);
+          c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.35)';
+          rr(c, x - z / 2 + 5 * s, y - z / 2 + 5 * s, z * 0.4, z * 0.3, 4 * s);
+          c.fill();
+        }
+      };
+      row(m + z / 2, m + z / 2, W - m - z / 2, m + z / 2);
+      row(m + z / 2, H - m - z / 2, W - m - z / 2, H - m - z / 2);
+      row(m + z / 2, m + z * 1.7, m + z / 2, H - m - z * 1.7);
+      row(W - m - z / 2, m + z * 1.7, W - m - z / 2, H - m - z * 1.7);
+      c.strokeStyle = T.main;
+      c.lineWidth = 4 * s;
+      rr(c, m + z + 14 * s, m + z + 14 * s, W - 2 * (m + z + 14 * s), H - 2 * (m + z + 14 * s), 24 * s);
+      c.stroke();
+    } else if (k === 'rainbow') {
+      const m = o + 10 * s,
+        cols = ['#e03131', '#f76707', '#fab005', '#37b24d', '#1c7ed6', '#7048e8'];
+      c.strokeStyle = T.main;
+      c.lineWidth = 5 * s;
+      rr(c, m, m, W - 2 * m, H - 2 * m, 30 * s);
+      c.stroke();
+      [
+        [m, m, 0],
+        [W - m, m, Math.PI / 2],
+        [W - m, H - m, Math.PI],
+        [m, H - m, -Math.PI / 2]
+      ].forEach(([x, y, a]) => {
+        cols.forEach((col, j) => {
+          c.strokeStyle = col;
+          c.lineWidth = 11 * s;
+          c.beginPath();
+          c.arc(x, y, (96 - j * 11) * s, a, a + Math.PI / 2);
+          c.stroke();
+        });
+      });
     } else if (k === 'bubbles') {
       seed = 7;
       const m = o + 14 * s,
@@ -843,6 +1146,47 @@ const PlanDraw = (() => {
         c.lineTo(x0 + t + (y1 - y0), y0);
         c.stroke();
       }
+    } else if (k === 'polka') {
+      const d = 92 * s;
+      let r0 = 0;
+      for (let y = y0; y < y1 + d; y += d * 0.8, r0++)
+        for (let x = x0 + (r0 % 2 ? d / 2 : 0); x < x1 + d; x += d) {
+          c.globalAlpha = 0.08;
+          c.fillStyle = (Math.round(x / d) + r0) % 2 ? T.acc : T.main;
+          c.beginPath();
+          c.arc(x, y, 12 * s, 0, 7);
+          c.fill();
+        }
+    } else if (k === 'clouds') {
+      seed = 31;
+      const n = Math.round(((x1 - x0) * (y1 - y0)) / (160000 * s * s));
+      c.globalAlpha = 0.07;
+      for (let i = 0; i < n; i++) {
+        const x = x0 + rnd() * (x1 - x0),
+          y = y0 + rnd() * (y1 - y0),
+          r = (22 + rnd() * 16) * s;
+        c.beginPath();
+        c.arc(x, y, r, 0, 7);
+        c.arc(x + r * 1.1, y + r * 0.2, r * 0.8, 0, 7);
+        c.arc(x - r * 1.05, y + r * 0.25, r * 0.7, 0, 7);
+        c.fill();
+      }
+    } else if (k === 'notebook') {
+      c.globalAlpha = 0.09;
+      c.lineWidth = 2 * s;
+      for (let y = y0 + 60 * s; y < y1; y += 60 * s) {
+        c.beginPath();
+        c.moveTo(x0, y);
+        c.lineTo(x1, y);
+        c.stroke();
+      }
+      c.globalAlpha = 0.14;
+      c.strokeStyle = T.acc;
+      c.lineWidth = 3 * s;
+      c.beginPath();
+      c.moveTo(x1 - 150 * s, y0);
+      c.lineTo(x1 - 150 * s, y1);
+      c.stroke();
     } else if (k === 'confetti' || k === 'stars' || k === 'leaves') {
       seed = k.length * 97;
       const n = Math.round(((x1 - x0) * (y1 - y0)) / (26000 * s * s));
@@ -960,6 +1304,45 @@ const PlanDraw = (() => {
       c.fillStyle = T.paper;
       c.beginPath();
       c.arc(x, y, R * 0.7, 0, 7);
+      c.fill();
+    } else if (k === 'sun') {
+      c.fillStyle = T.acc;
+      for (let j = 0; j < 14; j++) {
+        const a = (j / 14) * Math.PI * 2;
+        c.beginPath();
+        c.moveTo(x + Math.cos(a - 0.13) * R * 0.92, y + Math.sin(a - 0.13) * R * 0.92);
+        c.lineTo(x + Math.cos(a) * R * 1.32, y + Math.sin(a) * R * 1.32);
+        c.lineTo(x + Math.cos(a + 0.13) * R * 0.92, y + Math.sin(a + 0.13) * R * 0.92);
+        c.closePath();
+        c.fill();
+      }
+      c.beginPath();
+      c.arc(x, y, R, 0, 7);
+      c.fill();
+      c.strokeStyle = T.main;
+      c.lineWidth = 5 * s;
+      c.beginPath();
+      c.arc(x, y, R * 0.84, 0, 7);
+      c.stroke();
+      c.fillStyle = T.paper;
+      c.beginPath();
+      c.arc(x, y, R * 0.72, 0, 7);
+      c.fill();
+    } else if (k === 'flower') {
+      c.fillStyle = T.acc;
+      for (let j = 0; j < 8; j++) {
+        const a = (j / 8) * Math.PI * 2;
+        c.beginPath();
+        c.arc(x + Math.cos(a) * R * 0.82, y + Math.sin(a) * R * 0.82, R * 0.42, 0, 7);
+        c.fill();
+      }
+      c.fillStyle = T.main;
+      c.beginPath();
+      c.arc(x, y, R * 0.86, 0, 7);
+      c.fill();
+      c.fillStyle = T.paper;
+      c.beginPath();
+      c.arc(x, y, R * 0.72, 0, 7);
       c.fill();
     } else if (k === 'star5') {
       c.fillStyle = T.acc;
@@ -3698,6 +4081,9 @@ const PlanDraw = (() => {
   }
   return {
     LOOKS,
+    AUTO,
+    KIDS,
+    family,
     KEYS,
     FRAMES,
     BGS,

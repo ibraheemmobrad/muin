@@ -2367,7 +2367,7 @@
   /* ---------- الهوية والشكل ---------- */
   function lookUI() {
     const fs = $('looks');
-    fs.querySelectorAll('label').forEach(e => e.remove());
+    fs.querySelectorAll('label,p').forEach(e => e.remove());
     const auto = PlanDraw.look(Object.assign(toPlan(ex, ex.mi), { look: Object.assign({}, ex.look, { id: 'auto' }) }));
     const add = (v, t, d) => {
       const l = document.createElement('label');
@@ -2396,6 +2396,12 @@
     );
     PlanDraw.KEYS.forEach(k => {
       const L = PlanDraw.LOOKS[k];
+      if (k === PlanDraw.KIDS[0]) {
+        const h = document.createElement('p');
+        h.className = 'hint';
+        h.textContent = 'هويات للأطفال: ألوان زاهية وأشكال مرحة، بلا رسوم لذوات الأرواح.';
+        fs.append(h);
+      }
       add(
         k,
         L.n,

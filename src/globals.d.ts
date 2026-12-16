@@ -61,6 +61,9 @@ interface Window {
 declare const PlanDraw: {
   LOOKS: Record<string, Record<string, string>>;
   KEYS: string[];
+  AUTO: string[];
+  KIDS: string[];
+  family(id: string): string[];
   FONTN: Record<string, string>;
   look(plan: { look?: { id?: string } }): Record<string, string>;
   frame(c: CanvasRenderingContext2D, W: number, H: number, s: number, T: object): { top: number };

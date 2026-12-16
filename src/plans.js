@@ -6189,6 +6189,12 @@
     );
     PlanDraw.KEYS.forEach(k => {
       const L = PlanDraw.LOOKS[k];
+      if (k === PlanDraw.KIDS[0]) {
+        const h = document.createElement('p');
+        h.className = 'hint';
+        h.textContent = 'هويات للأطفال: ألوان زاهية وأشكال مرحة، بلا رسوم لذوات الأرواح.';
+        fs.append(h);
+      }
       add(
         k,
         L.n,
