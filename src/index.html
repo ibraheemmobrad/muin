@@ -312,7 +312,11 @@
 <!-- ================= الخطط ================= -->
 <section class="screen" id="p-list" data-title="الخطط" data-tab="plans" data-root hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-listHint"></p>
- <ul class="list"><li><button type="button" class="item" data-go="p-slips"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطلاب</b><small>أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة</small></span>__I_chev__</button></li></ul>
+ <ul class="list"><li><button type="button" class="item" data-go="p-slips"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطلاب</b><small>أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة</small></span>__I_chev__</button></li>
+ <li><button type="button" class="item" data-go="p-daily"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>رسالة اليوم</b><small>رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه، بدل ورقة تُوقَّع</small></span>__I_chev__</button></li>
+<li><button type="button" class="item" data-go="p-ready"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>فحص الاستعداد</b><small>بدايات عشوائية من درس الطالب قبل التسميع</small></span>__I_chev__</button></li>
+ <li><button type="button" class="item" data-go="p-method"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>طريقة الحفظ</b><small>خطوات الحفظ لكل فئة عمرية: اسم وعدد</small></span>__I_chev__</button></li>
+ <li><button type="button" class="item" data-go="p-parent"><span class="ic" aria-hidden="true">__I_mail__</span><span class="tx"><b>رسالة الولي</b><small>خطوات الحفظ للأولياء، ومعها رسالة صوتية منك</small></span>__I_chev__</button></li></ul>
  <ol class="list" id="p-planList" aria-label="خططي"></ol>
  <button type="button" class="fab" data-go="p-new">__I_plus__ خطة جديدة</button>
 </section>
@@ -405,6 +409,71 @@
  <h2 class="sec-title" id="p-slipsLogH">ما تغيّر</h2>
  <ul class="list" id="p-slipsLog" aria-labelledby="p-slipsLogH" style="margin-bottom:90px"></ul>
  <p class="hint" id="p-slipsNone2" style="margin:0 8px 90px" hidden></p>
+</section>
+
+<section class="screen" id="p-method" data-title="طريقة الحفظ" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-mtHint">لكل فئة عمرية خطواتها، ولكل خطوة اسم وعدد مرات، مثل «القراءة نظرًا» ٥ مرات. تظهر الخطوات في صفحة أخيرة من بطاقة الأسبوع فيها مربعات لكل خطوة في كل يوم، وفي رسالة الأسبوع، وفي «رسالة الولي». ما فيها الآن اقتراح، فعدّله أو احذفه كما تشاء.</p>
+ <div id="p-mtGroups"></div>
+ <button type="button" class="alt" id="p-mtAddG" style="margin:4px 4px 90px">أضف فئة عمرية</button>
+</section>
+
+<section class="screen" id="p-parent" data-title="رسالة الولي" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px">رسالة لأولياء الأمور فيها خطوات الحفظ التي ينفذها الطالب كل يوم، ومعها رسالة صوتية قصيرة منك. تعدّل الخطوات من «طريقة الحفظ» في قائمة الخطط.</p>
+ <div class="card"><h2>الرسالة المكتوبة</h2>
+  <label for="p-prtG">فئة الطلاب</label><select id="p-prtG" aria-describedby="p-prtGH"></select>
+  <p class="hint" id="p-prtGH"></p>
+  <label for="p-prtOpen">بداية الرسالة</label><input type="text" id="p-prtOpen" autocomplete="off">
+  <label for="p-prtIntro">مقدمة الخطوات</label><input type="text" id="p-prtIntro" autocomplete="off">
+  <label for="p-prtClose">نهاية الرسالة</label><input type="text" id="p-prtClose" autocomplete="off">
+  <label for="p-prtMsg">الرسالة</label><textarea id="p-prtMsg" rows="9" aria-describedby="p-prtMsgH"></textarea>
+  <p class="hint" id="p-prtMsgH">تتجدد الرسالة حين تغيّر الفئة أو بدايتها أو نهايتها، فعدّلها بعد ذلك كما تشاء.</p>
+  <div class="grid2"><button type="button" class="tonal" id="p-prtCopy">انسخ الرسالة</button><button type="button" class="tonal" id="p-prtShare">شارك الرسالة</button></div></div>
+ <div class="card"><h2>الرسالة الصوتية</h2>
+  <p class="hint" id="p-prtVSay"></p>
+  <button type="button" class="tonal" id="p-prtRec">سجّل رسالة صوتية</button>
+  <label for="p-prtFile">أو اختر ملفًا صوتيًا مسجّلًا من هاتفك</label><input type="file" id="p-prtFile" accept="audio/*" aria-describedby="p-prtFileH">
+  <p class="hint" id="p-prtFileH">أكبر حجم لملف الصوت ٢ ميغابايت.</p>
+  <div class="grid2"><button type="button" class="alt" id="p-prtPlay">استمع إلى الرسالة</button><button type="button" class="alt" id="p-prtVShare">شارك الرسالة الصوتية</button></div>
+  <button type="button" class="alt" id="p-prtDel">احذف الرسالة الصوتية</button></div>
+ <div style="height:90px"></div>
+</section>
+
+<section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
+ <div id="p-rdyDate"></div>
+ <fieldset class="opts one" id="p-rdyPick"><legend>الطالب ودرسه في هذا اليوم</legend></fieldset>
+ <p class="hint" id="p-rdyNone" style="margin:0 8px 10px" hidden></p>
+ <div class="card"><h2>إعدادات الفحص</h2>
+  <label for="p-rdyN">عدد البدايات</label><input type="text" id="p-rdyN" inputmode="numeric" autocomplete="off">
+  <label for="p-rdyDiff">طول البداية التي تُقرأ للطالب</label><select id="p-rdyDiff"><option value="easy">سهل: خمس كلمات على الأقل</option><option value="medium">متوسط: ثلاث كلمات على الأقل</option><option value="hard">صعب: أقصر ما يميّز الموضع</option></select>
+  <label for="p-rdyAmt">كم يقرأ الطالب بعد البداية</label><input type="text" id="p-rdyAmt" inputmode="numeric" autocomplete="off">
+  <label for="p-rdyUnit">وحدة المقدار</label><select id="p-rdyUnit"><option value="line">أسطر</option><option value="ayah">آيات</option></select></div>
+ <button type="button" class="tonal" id="p-rdyGo" style="margin:4px 4px 10px">اقترح بدايات من الدرس</button>
+ <h2 class="sec-title" id="p-rdyOutH" tabindex="-1" hidden>البدايات المقترحة</h2>
+ <div id="p-rdyOut" aria-labelledby="p-rdyOutH"></div>
+ <button type="button" class="alt" id="p-rdySlip" style="margin:4px 4px 10px" hidden>الطالب غير مستعد: افتح «تعثّر الطالب»</button>
+ <div style="height:90px"></div>
+</section>
+
+<section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
+ <div id="p-dlDate"></div>
+ <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
+ <p class="hint" id="p-dlSum" style="margin:0 8px 10px"></p>
+ <div class="card"><h2>نص الرسائل</h2>
+  <label for="p-dlOpen">بداية الرسالة</label><input type="text" id="p-dlOpen" autocomplete="off">
+  <fieldset class="opts one"><legend>خطوات الحفظ</legend>
+   <label class="opt"><input type="checkbox" id="p-dlSteps"> أضف خطوات الحفظ إلى الرسائل</label></fieldset>
+  <label for="p-dlAsk">طلبك من ولي الأمر</label><input type="text" id="p-dlAsk" autocomplete="off" aria-describedby="p-dlAskH">
+  <p class="hint" id="p-dlAskH">مثل: رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات. اتركه فارغًا إن لم تطلب شيئًا.</p>
+  <label for="p-dlClose">نهاية الرسالة</label><input type="text" id="p-dlClose" autocomplete="off">
+  <p class="hint">البداية والنهاية هما نفسهما في رسالة بطاقة الأسبوع. وتتجدد الرسائل أدناه حين تغيّر شيئًا هنا، فعدّل كل رسالة بعد ذلك كما تشاء.</p></div>
+ <div id="p-dlList"></div>
+ <div class="card" id="p-dlGroupBox" hidden><h2>رسالة واحدة لمجموعة أولياء الأمور</h2>
+  <p class="hint" id="p-dlGroupH">فيها أسماء الطلاب ودروسهم، فاستعملها في مجموعة أولياء أمور حلقتك وحدها.</p>
+  <label for="p-dlGroup">الرسالة</label><textarea id="p-dlGroup" rows="10" aria-describedby="p-dlGroupH"></textarea>
+  <div class="grid2"><button type="button" class="tonal" id="p-dlGCopy">انسخ رسالة المجموعة</button><button type="button" class="tonal" id="p-dlGShare">شارك رسالة المجموعة</button></div></div>
+ <div style="height:90px"></div>
 </section>
 
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
@@ -642,6 +711,10 @@
   <button type="button" class="alt" id="p-vkWithAll" hidden>ضمّ كل خطط هذا الطالب</button>
   <div id="p-vkLabels"></div>
   <label for="p-vkWeek">الأسبوع</label><select id="p-vkWeek"></select>
+  <fieldset class="opts one" id="p-vkMeth"><legend>خطوات الحفظ</legend>
+   <label class="opt"><input type="checkbox" id="p-vkMethOn"> أضف خطوات الحفظ إلى البطاقة والرسالة</label></fieldset>
+  <div id="p-vkMethG" hidden><label for="p-vkMethSel">فئة هذا الطالب</label><select id="p-vkMethSel"></select></div>
+  <p class="hint" id="p-vkMethH"></p>
   <label for="p-vkOpen">بداية الرسالة</label><input type="text" id="p-vkOpen" autocomplete="off">
   <label for="p-vkClose">نهاية الرسالة</label><input type="text" id="p-vkClose" autocomplete="off">
   <label for="p-vkMsg">الرسالة</label><textarea id="p-vkMsg" rows="9" aria-describedby="p-vkMsgHint"></textarea>

@@ -2022,6 +2022,9 @@ const PlanDraw = (() => {
           (it.txt ? '، ' + it.txt : '') +
           revSay(it, '، ')
       ),
+      ...(o.steps && o.steps.length
+        ? ['تذكير بخطوات الحفظ كل يوم قبل التسميع:', ...o.steps.map((t, i) => PlanCore.D(i + 1) + '. ' + t)]
+        : []),
       o.close || '',
       tn ? 'المعلّم: ' + tn : ''
     ]
@@ -2660,9 +2663,170 @@ const PlanDraw = (() => {
         '.'
     };
   }
-  /** التصميم من الخطة: kind: cal | map | week. يعيد {pages، desc، warn} أو {error} */
+  /** صفحة خطوات الحفظ تُضاف آخر بطاقة الأسبوع: صف لكل خطوة، وعمود لكل يوم دراسة في الأسبوع،
+      وفي كل خانة مربعات بعدد مرات الخطوة (أو مربع واحد إن لم يكن لها عدد)، وتحتها توقيع ولي الأمر.
+      o.method: {name, steps: [{t, n}]}؛ r: ناتج viewWeek. لا تمسّ صفحاته، وتعيده كما هو إن لم تكن خطوات */
+  async function viewSteps(plan, o, r) {
+    const w = viewWeeks(plan, o.extra, o.label)[r.week.i],
+      steps = ((o.method && o.method.steps) || []).filter(x => x && String(x.t || '').trim()).slice(0, 12);
+    if (!w || !steps.length) return r;
+    await fonts(look(plan));
+    const S = plan.sched || {},
+      Dg = n => PlanCore.D(n, plan.look),
+      times = n => (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : n <= 10 ? Dg(n) + ' مرات' : Dg(n) + ' مرة'),
+      P = viewSheet(plan, 1654, 2339),
+      { T, s, x0, x1 } = P,
+      [cv, c] = P.page(),
+      nm = studentOf(plan),
+      days = [],
+      warn = [];
+    w.items.forEach(it => {
+      if (!days.some(d => isoD(d) === isoD(it.date))) days.push(it.date);
+    });
+    days.sort((a, b) => a - b);
+    const nd = days.length;
+    let y = viewHead(
+      c,
+      P,
+      'خطوات الحفظ اليومية',
+      (nm ? nm + ' — ' : '') + 'من ' + dayDate(w.from, S) + ' إلى ' + dayDate(w.to, S)
+    );
+    const per = 3,
+      gap = 8 * s,
+      labW = Math.min(440 * s, (x1 - x0) * 0.31),
+      dayW = Math.min(230 * s, (x1 - x0 - labW) / nd),
+      gw = labW + dayW * nd,
+      gr = x1 - (x1 - x0 - gw) / 2,
+      hh = 118 * s,
+      sign = 190 * s,
+      avail = P.y1 - 70 * s - sign - 60 * s - (y + hh),
+      boxN = n => (n >= 2 && n <= 12 ? Math.ceil(n / per) : 1),
+      base = Math.max(110 * s, Math.min(230 * s, avail / steps.length)),
+      want = steps.map(st => Math.max(base, boxN(+st.n || 0) * 46 * s + 44 * s)),
+      tot = want.reduce((a, b) => a + b, 0),
+      k = tot > avail ? avail / tot : 1;
+    /* رأس الجدول: «الخطوة» على اليمين، ثم أيام الدراسة بترتيبها نحو اليسار */
+    c.fillStyle = T.main;
+    rr(c, gr - gw, y, gw, hh, 18 * s);
+    c.fill();
+    c.fillStyle = T.head;
+    c.textAlign = 'center';
+    c.font = font(bw(T.bf), 34 * s, T.bf);
+    c.fillText('الخطوة', gr - labW / 2, y + hh / 2 + 12 * s);
+    days.forEach((d, i) => {
+      const cx = gr - labW - (i + 0.5) * dayW,
+        dn = DAYS[d.getDay()],
+        dt = dateTxt(d, S),
+        df = fitFont(c, dn, { w: dayW - 14 * s, wt: bw(T.bf) }, T.bf, 36 * s, 18 * s),
+        ds = fitFont(c, dt, { w: dayW - 10 * s, wt: '500' }, T.bf, 22 * s, 12 * s);
+      c.font = font(bw(T.bf), df, T.bf);
+      c.fillText(dn, cx, y + hh / 2 - 6 * s);
+      c.font = font('500', ds, T.bf);
+      c.fillText(dt, cx, y + hh / 2 + 30 * s);
+    });
+    y += hh;
+    const top0 = y;
+    steps.forEach((st, i) => {
+      const rh = want[i] * k,
+        top = y,
+        n = +st.n || 0,
+        name = String(st.t).trim();
+      y += rh;
+      c.fillStyle = i % 2 ? mix(T.paper, T.main, 0.14) : mix(T.paper, T.main, 0.06);
+      rr(c, gr - gw, top + 3 * s, gw, rh - 6 * s, 14 * s);
+      c.fill();
+      /* اسم الخطوة وعدد مراتها على اليمين */
+      const tx = gr - 22 * s,
+        f = fitLines(c, name, labW - 44 * s, rh * (n ? 0.5 : 0.8), T.bf, '700', 38 * s, 20 * s),
+        blockH = f.L.length * f.sz * 1.25 + (n ? 34 * s : 0),
+        sy = top + (rh - blockH) / 2;
+      if (f.cut) warn.push('اسم بعض الخطوات اختُصر لضيق البطاقة.');
+      c.font = font('700', f.sz, T.bf);
+      c.fillStyle = T.main;
+      c.textAlign = 'right';
+      f.L.forEach((ln, j) => c.fillText(ln, tx, sy + f.sz * (1 + j * 1.25)));
+      if (n) {
+        c.font = font('500', 26 * s, T.bf);
+        c.fillStyle = T.ink;
+        c.fillText(times(n), tx, sy + f.L.length * f.sz * 1.25 + 26 * s);
+      }
+      /* مربعات كل يوم: بعدد المرات إن اتسعت الخانة، وإلا مربع واحد */
+      const lines = boxN(n);
+      let bs = Math.min(44 * s, (dayW - 18 * s - (per - 1) * gap) / per, (rh - 24 * s - (lines - 1) * gap) / lines);
+      const multi = n >= 2 && n <= 12 && bs >= 14 * s,
+        cnt = multi ? n : 1,
+        rowsN = multi ? lines : 1;
+      if (!multi) bs = Math.min(54 * s, dayW - 30 * s, rh - 28 * s);
+      days.forEach((d, di) => {
+        const cx = gr - labW - (di + 0.5) * dayW;
+        for (let q = 0; q < cnt; q++) {
+          const row = Math.floor(q / per),
+            inRow = Math.min(per, cnt - row * per),
+            bx = cx - (inRow * bs + (inRow - 1) * gap) / 2 + (q % per) * (bs + gap),
+            by = top + rh / 2 - (rowsN * bs + (rowsN - 1) * gap) / 2 + row * (bs + gap);
+          c.fillStyle = mix(T.paper, '#ffffff', 0.8);
+          rr(c, bx, by, bs, bs, Math.max(4 * s, bs * 0.18));
+          c.fill();
+          c.strokeStyle = T.main;
+          c.lineWidth = 3 * s;
+          c.stroke();
+        }
+      });
+    });
+    /* خطوط رفيعة بين الأيام، فلا تلتصق مربعات يوم بمربعات الذي يليه */
+    c.strokeStyle = mix(T.main, T.paper, 0.55);
+    c.lineWidth = 2 * s;
+    for (let i = 0; i < nd; i++) {
+      const lx = gr - labW - i * dayW;
+      c.beginPath();
+      c.moveTo(lx, top0 + 8 * s);
+      c.lineTo(lx, y - 8 * s);
+      c.stroke();
+    }
+    /* التوقيع والملاحظات، كما في آخر صفحة من البطاقة */
+    const ly = P.y1 - 110 * s - sign * 0.3;
+    c.font = font(bw(T.bf), 32 * s, T.bf);
+    c.fillStyle = T.main;
+    c.textAlign = 'right';
+    c.fillText('توقيع ولي الأمر:', x1, ly);
+    c.fillText('ملاحظات المعلّم:', x1, ly + 62 * s);
+    c.strokeStyle = mix(T.ink, T.paper, 0.45);
+    c.lineWidth = 2 * s;
+    c.setLineDash([3 * s, 9 * s]);
+    c.lineCap = 'round';
+    for (const [yy, lw] of [
+      [ly, 420 * s],
+      [ly + 62 * s, 900 * s]
+    ]) {
+      c.beginPath();
+      c.moveTo(x1 - 300 * s, yy + 4 * s);
+      c.lineTo(x1 - 300 * s - lw, yy + 4 * s);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    viewFoot(c, P, 1, 1);
+    r.pages.push(cv);
+    r.warn = [...new Set([...(r.warn || []), ...warn])];
+    r.desc +=
+      ' وبعد ذلك صفحة خطوات الحفظ' +
+      (o.method.name ? ' لفئة «' + o.method.name + '»' : '') +
+      '، فيها ' +
+      cntW(steps.length, 'خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة') +
+      ': ' +
+      steps.map(st => String(st.t).trim() + (+st.n ? ' ' + times(+st.n) : '')).join('، ') +
+      '. لكل خطوة صف، وأعمدتها ' +
+      nDy(nd) +
+      ' من أيام الدراسة في هذا الأسبوع، وفي كل خانة مربعات بعدد مرات الخطوة ليعلّمها الطالب بعد كل مرة. وفي أسفل الصفحة سطران: توقيع ولي الأمر وملاحظات المعلّم.';
+    return r;
+  }
+  /** التصميم من الخطة: kind: cal | map | week. يعيد {pages، desc، warn} أو {error}.
+      بطاقة الأسبوع تأخذ o.method فتُضاف إليها صفحة خطوات الحفظ */
   async function renderView(plan, kind, o = {}) {
-    return kind === 'map' ? viewMap(plan) : kind === 'week' ? viewWeek(plan, o) : viewCal(plan);
+    if (kind === 'week') {
+      const r = await viewWeek(plan, o);
+      return o.method && !r.error ? viewSteps(plan, o, r) : r;
+    }
+    return kind === 'map' ? viewMap(plan) : viewCal(plan);
   }
   return {
     LOOKS,
