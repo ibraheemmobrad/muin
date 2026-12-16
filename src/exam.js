@@ -796,8 +796,7 @@
       look: Object.assign({}, x.look),
       cols: pcols,
       rows,
-      ms: { every: 0 },
-      noGoal: true
+      ms: { every: 0 }
     };
   }
   const PDRAW = async (x, mi, o) => {
@@ -2368,7 +2367,7 @@
   /* ---------- الهوية والشكل ---------- */
   function lookUI() {
     const fs = $('looks');
-    fs.querySelectorAll('label,p').forEach(e => e.remove());
+    fs.querySelectorAll('label').forEach(e => e.remove());
     const auto = PlanDraw.look(Object.assign(toPlan(ex, ex.mi), { look: Object.assign({}, ex.look, { id: 'auto' }) }));
     const add = (v, t, d) => {
       const l = document.createElement('label');
@@ -2397,12 +2396,6 @@
     );
     PlanDraw.KEYS.forEach(k => {
       const L = PlanDraw.LOOKS[k];
-      if (k === PlanDraw.GOALS[0]) {
-        const h = document.createElement('p');
-        h.className = 'hint';
-        h.textContent = 'هويات الهدف للأطفال: في الاختبار تظهر ألوانها وإطارها وشارتها، ورمز التقدم في الخطط وحدها.';
-        fs.append(h);
-      }
       add(
         k,
         L.n,

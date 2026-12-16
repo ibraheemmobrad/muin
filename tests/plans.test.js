@@ -644,8 +644,8 @@ await T('2.12 كتابة الصفوف نصًا: النص يعود كما هو د
  eq(m,'طُبّق النص: ٢٠ صفًا. تنبيهات: السطر ٢٠: لم أعرف «الفتخ ١ - الفتخ ٥» موضعًا، فكُتب نصًا.');ok(await p.isVisible('#p-textErr'),'التنبيه غير ظاهر');
  const pl=await plan(p);eq(pl.rows[0].head,'الأسبوع الأول');eq([pl.rows[18].c.f,pl.rows[18].c.x],['مراجعة عامة','مع التسميع']);const C=await cells(p);eq([C[1].n,C[5].p],['١','٢٦٫٣٢٪'],'الترقيم والإنجاز بعد العنوان');
  noErr(p);await close(p)});
-await T('2.13 الهوية والشكل: أربع عشرة هوية بأسمائها ووصفها المقروء، والاتجاه بالعرض، والأرقام اللاتينية، وكتابة الموضع، والخطوط المنقّطة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-look');
- eq((await p.$$eval('[name=plook]',r=>r.map(x=>x.value))).length,15);ok(await p.isChecked('[name=plook][value=auto]'),'');const d=await p.textContent('#p-lk-navy');ok(/، وخلفية .+، وشارة .+، والعنوان بخط .+\.$/.test(d),d);
+await T('2.13 الهوية والشكل: اثنتا عشرة هوية بأسمائها ووصفها المقروء، والاتجاه بالعرض، والأرقام اللاتينية، وكتابة الموضع، والخطوط المنقّطة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-look');
+ eq((await p.$$eval('[name=plook]',r=>r.map(x=>x.value))).length,13);ok(await p.isChecked('[name=plook][value=auto]'),'');const d=await p.textContent('#p-lk-navy');ok(/، وخلفية .+، وشارة .+، والعنوان بخط .+\.$/.test(d),d);
  await hush(p);await p.check('[name=plook][value=navy]');ok(/^الهوية: كحلي\./.test(await said(p,/^الهوية/)),'');
  await p.check('[name=porient][value=landscape]');await p.waitForTimeout(100);const s=await p.evaluate(()=>PlanDraw.sizeOf(Plans.plan));ok(s[0]>s[1],'ليست بالعرض');
  await p.check('[name=pdigits][value=en]');await p.waitForTimeout(100);let C=await cells(p);eq([C[0].n,C[4].p],['1','29.41%']);
@@ -1461,8 +1461,8 @@ await T('2.46 أشكال الخطة بلا جدول: البطاقات والطر
  await mkDated(p,{type:'combo',portion:'الجزء ٢٩',amt:1,unit:'page',near:3,farAmt:5,farU:'page',cbBase:'الجزء ٣٠',rev:false,ms:'auto'},'ليث','2026-03-20');await go(p,'p-hub');await go(p,'p-views');
  for(const k of Object.keys(K)){await pickView(p,k);ok(/لا تنبيهات\.$/.test(await p.textContent('#p-vkOut')),k+' مركّبة: '+await p.textContent('#p-vkOut'));await p.click('#p-vkDesc');ok(/ومراجعته القريبة والبعيدة/.test(await p.textContent('#p-vkDescOut')),k)}
  noErr(p);await close(p)});
-await T('3.1 كل هوية من الأربع عشرة (ومنها هويات الهدف للأطفال) في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
- const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,14);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,14*CASES.length);const bad=[];
+await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
+ const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
   if(x.sum!==x.rows)bad.push(tag+'صفوف ضائعة '+x.sum+'/'+x.rows);if(x.rows<=18&&x.pages!==1)bad.push(tag+x.pages+' صفحات');if(x.rows<=18&&x.rhcm<.9)bad.push(tag+'الصف '+x.rhcm.toFixed(2)+' سم');
   if(x.rows>18&&x.rhcm<.85)bad.push(tag+'الصف '+x.rhcm.toFixed(2)+' سم');if(x.cs==='بالعرض'&&!x.land)bad.push(tag+'ليست بالعرض');if(x.fs<26)bad.push(tag+'خط '+x.fs.toFixed(0))}
@@ -1470,7 +1470,7 @@ await T('3.1 كل هوية من الأربع عشرة (ومنها هويات ا�
 await T('3.2 التباين في الهويات كلها: عنوان الجدول، ونصه على الأبيض وعلى الصفوف الملوّنة، وشارة الإنجاز، والعنوان الرئيسي',async()=>{const p=await page();
  const r=await p.evaluate(()=>PlanDraw.KEYS.map(k=>{const T=PlanDraw.look({look:{id:k},rows:[],cols:[]}),c=PlanDraw.cr;return{n:T.n,head:c(T.head,T.main),ink:c(T.ink,T.paper),soft:c(T.ink,T.soft),pill:c(T.pillT,T.pill),title:c(T.main,T.paper)}}));
  const bad=r.filter(x=>x.head<4.5||x.ink<7||x.soft<7||x.pill<4.5||x.title<4.5).map(x=>x.n+' '+JSON.stringify(Object.fromEntries(Object.entries(x).map(([k,v])=>[k,typeof v==='number'?+v.toFixed(2):v]))));ok(!bad.length,bad.join(' | '));await close(p)});
-await T('3.3 الهويات متمايزة فعلًا: أربعة عشر اسمًا وإطارًا مختلفًا، وألوان رئيسية متباعدة، وصفحات تختلف للعين، والإطار مرسوم في الهامش، والخلفية ظاهرة في الفراغ',async()=>{const p=await page();
+await T('3.3 الهويات متمايزة فعلًا: اثنا عشر اسمًا وإطارًا مختلفًا، وألوان رئيسية متباعدة، وصفحات تختلف للعين، والإطار مرسوم في الهامش، والخلفية ظاهرة في الفراغ',async()=>{const p=await page();
  const r=await p.evaluate(async()=>{await PlanCore.init();const K=PlanDraw.KEYS,L=K.map(k=>PlanDraw.LOOKS[k]);const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
   await Plans.create(null,'free');const base=JSON.parse(JSON.stringify(Plans.plan));const thumbs=[],frame=[],bg=[];
   for(const k of K){const pl=JSON.parse(JSON.stringify(base));pl.look.id=k;const R=await PlanDraw.render(pl),m=R.meta,cv=R.pages[0],W=cv.width,H=cv.height,g=cv.getContext('2d'),T=m.look,pp=hex(T.paper);
@@ -1482,7 +1482,7 @@ await T('3.3 الهويات متمايزة فعلًا: أربعة عشر اسم�
   const lab=h=>{const[r,g,b]=hex(h).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});const X=(r*.4124+g*.3576+b*.1805)/.95047,Y=r*.2126+g*.7152+b*.0722,Z=(r*.0193+g*.1192+b*.9505)/1.08883;const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;return[116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))]};
   let minC=1e9,pairC='';for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const a=lab(L[i].main),b=lab(L[j].main),s=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(s<minC){minC=s;pairC=L[i].n+'/'+L[j].n}}
   return{names:L.map(x=>x.n),frames:L.map(x=>x.frame),minT,pairT,minC,pairC,frame:frame.map((v,i)=>[L[i].n,+v.toFixed(4)]),bg:bg.map((v,i)=>[L[i].n,+v.toFixed(4)])}});
- eq(new Set(r.names).size,14,'أسماء مكررة');ok(r.names.every(n=>/^[؀-ۿ]+$/.test(n)),r.names.join('،'));eq(new Set(r.frames).size,14,'إطارات مكررة');
+ eq(new Set(r.names).size,12,'أسماء مكررة');ok(r.names.every(n=>/^[؀-ۿ]+$/.test(n)),r.names.join('،'));eq(new Set(r.frames).size,12,'إطارات مكررة');
  ok(r.minC>=20,'لونان رئيسيان متقاربان (فرق اللون ΔE): '+r.pairC+' '+r.minC.toFixed(1));ok(r.minT>=6,'هويتان متشابهتان للعين: '+r.pairT+' '+r.minT.toFixed(1));
  const nf=r.frame.filter(([,v])=>v<.01);ok(!nf.length,'إطار غير ظاهر في الهامش: '+JSON.stringify(nf));const nb=r.bg.filter(([,v])=>v<.002);ok(!nb.length,'خلفية غير ظاهرة: '+JSON.stringify(nb));noErr(p);await close(p)});
 await T('3.4 النص الطويل لا يخرج عن خانته دون تنبيه: ملاحظة طويلة جدًا وعنوان طويل جدًا يُعلَن عنهما في الفحص، وصفحة عريضة بأعمدة كثيرة تقترح الاتجاه بالعرض',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));
@@ -1497,30 +1497,6 @@ await T('3.5 الوصف المسموع يصف الصفحة كما هي: الهو
  ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: البسملة، ثم شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
  ok(/ثم جدول من ١٧ صفًا، أعمدته من اليمين: .+\. ارتفاع الصف نحو [٠-٩]+٫?[٠-٩]* سم/.test(d),d);ok(/الإنجاز مكتوب في الصفوف ٥ و١٠ و١٥ و١٧\./.test(d),d);ok(/عمود «الملاحظات» عرضه نحو [٠-٩٫]+ سم، وفيه خطوط منقّطة للكتابة باليد/.test(d),d);
  noErr(p);await close(p)});
-await T('3.6 هويات الهدف للأطفال: سطر الهدف من الخطة، ورمز تقدم بمحطاته (درجة لكل درس في الخطة القصيرة، ومواضع الإنجاز في الطويلة)، والألوان والعبارة من الحقول، ووصف مسموع، وهويات الأطفال الأولى تُرسم كما هي ولا تظهر في القائمة',async()=>{const p=await page();
- await p.evaluate(async()=>{await Plans.create({type:'split',portion:'الجزء ٣٠',n:12,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.sched={start:'2026-03-20',days:[0,1,2,3,4],cal:'hijri',offL:[],off:[]};Plans.save()});
- await go(p,'p-look');const vals=await p.$$eval('[name=plook]',r=>r.map(x=>x.value));ok(vals.includes('climb')&&vals.includes('citron')&&!vals.includes('candy'),vals.join(','));
- ok(/^هويات الهدف للأطفال: /.test(await p.textContent('#p-looks p.hint')),'');ok(/^رمز التقدم درج /.test(await p.textContent('#p-lk-climb')),await p.textContent('#p-lk-climb'));
- ok(await p.isHidden('#p-goalBox').catch(()=>true),'صندوق الهدف ظاهر قبل اختيار هوية هدف');
- await hush(p);await p.check('[name=plook][value=climb]');ok(/^الهوية: ارتقِ\. رمز التقدم درج/.test(await said(p,/^الهوية/)),'');ok(await p.isVisible('#p-goalBox'),'');
- eq(await p.$$eval('#p-gPal option',o=>o.map(x=>x.textContent)),['ألوانها الأصلية','أزرق','وردي','ذهبي','بنفسجي','أخضر','أحمر']);
- const hint=await p.textContent('#p-gHint');ok(/^اتركه فارغًا ليُكتب من الخطة: «هدفي: إتمام الجزء \(٣٠\)، يوم .+»\.$/.test(hint),hint);
- let d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return{d:PlanDraw.describe(Plans.plan,r.meta),w:PlanDraw.check(Plans.plan,r.meta),b:r.meta.boxes.map(x=>x.k),n:r.pages.length}});
- ok(/سطر الهدف «هدفي: إتمام الجزء \(٣٠\)، يوم /.test(d.d),d.d);ok(/درج من ١٢ درجات يصعد من اليمين إلى اليسار، لكل درس، .+الدروس ١ و٢ و٣ .+ و١٢\. وفي أعلى الدرج علم مكتوب تحته «الختم» و«الجزء ٣٠»/.test(d.d),d.d);
- ok(!/شارة/.test(d.d.split('ثم جدول')[0]),'الشارة ما زالت موصوفة');ok(d.b.includes('goal')&&d.b.includes('motif')&&!d.b.includes('badge'),d.b.join(','));eq(d.w,[]);eq(d.n,1);
- await p.selectOption('#p-gPal','candy');await p.dispatchEvent('#p-gPal','change');await said(p,/^الألوان: وردي\.$/);
- eq(await p.evaluate(()=>[Plans.plan.look.pal,PlanDraw.look(Plans.plan).main===PlanDraw.LOOKS.candy.main,PlanDraw.look(Plans.plan).frame]),['candy',true,'blocks']);
- await p.fill('#p-gMotto','أحفظ لأرفع والديّ');await p.dispatchEvent('#p-gMotto','change');await said(p,/^حُفظت العبارة\.$/);
- await p.fill('#p-gTxt','هدفي: جزء عمّ قبل رمضان');await p.dispatchEvent('#p-gTxt','change');await said(p,/^حُفظ سطر الهدف\.$/);
- d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)});ok(/سطر الهدف «هدفي: جزء عمّ قبل رمضان»، ثم عبارة «أحفظ لأرفع والديّ»، ثم درج/.test(d),d);
- await p.uncheck('#p-gOn');await said(p,/^بلا سطر الهدف\./);eq(await p.evaluate(()=>{const g=PlanDraw.goalOf(Plans.plan);return[g.text,g.motto,g.steps.length]}),['','',12]);await p.check('#p-gOn');
- await p.check('[name=plook][value=citron]');await said(p,/^الهوية: الأترجة\./);
- d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)});ok(/شجرة أترجّة فيها ١٢ ثمرات فارغة، لكل درس/.test(d),d);
- await p.check('[name=plook][value=navy]');await p.waitForTimeout(150);ok(await p.isHidden('#p-goalBox'),'صندوق الهدف ظاهر مع هوية عادية');
- const o=await p.evaluate(async()=>{const pl=JSON.parse(JSON.stringify(Plans.plan));const long=Object.assign({},pl,{ms:{every:0},rows:Array.from({length:40},(_,i)=>({a:1,b:2,m:(i+1)%10===0?true:undefined})),look:Object.assign({},pl.look,{id:'climb'})});
-  const kid=Object.assign({},pl,{look:Object.assign({},pl.look,{id:'candy'})});const r=await PlanDraw.render(kid);
-  return{long:PlanDraw.goalOf(long),exam:PlanDraw.goalOf(Object.assign({},long,{noGoal:true})),kid:[r.meta.look.key,r.meta.look.n,PlanDraw.goalOf(kid)],auto:[1,5,12,13].map(n=>PlanDraw.look({level:{n},look:{id:'auto'}}).key)}});
- eq([o.long.steps,o.long.by],[[10,20,30,40],'ms']);eq(o.exam,null);eq(o.kid,['candy','حلوى',null]);eq(o.auto,['emerald','violet','mint','emerald']);noErr(p);await close(p)});
 
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);

@@ -46,7 +46,7 @@ function tk(id: string): Tk {
 /** هوية الكتاب، ولون الوحدة أو الدرس i: يتغير اللون، ويبقى شكل الإطار والخلفية والشارة والخطوط */
 export function lookOf(b: Book, i = 0): Tk {
   const base = tk(b.look.id),
-    keys = PlanDraw.family(b.look.id),
+    keys = PlanDraw.KEYS as string[],
     k = keys[(keys.indexOf(b.look.id) + i + keys.length) % keys.length];
   const v = i ? tk(k) : base;
   const t: Tk = {
