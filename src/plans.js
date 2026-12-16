@@ -1841,7 +1841,12 @@
   const vkExtra = () => vkPicked().map(p => ({ plan: p, label: vkLabel(p, vkWith().labels) }));
   const vkOwn = () => vkLabel(plan, vkWith().labels);
   const nTasks = n => C0(n, 'لا مهام', 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة');
-  const vkOpts = () => ({ week: vk.week, extra: vkExtra(), label: vkOwn() });
+  const vkOpts = () => {
+    const o = { week: vk.week, extra: vkExtra(), label: vkOwn() },
+      m = vkMethod();
+    if (m) o.method = m;
+    return o;
+  };
   const vkWeekList = () =>
     plan && plan.sched && plan.sched.start ? PlanDraw.views.weeks(plan, vkExtra(), vkOwn()) : [];
   const vkDay = d => WD[d.getDay()] + ' ' + PlanDraw.dateTxt(d, plan.sched);
@@ -1877,7 +1882,11 @@
     const ws = vkWeekList(),
       w = ws[vk.week];
     $('vkMsg').value = w
-      ? PlanDraw.views.weekText(plan, w, { open: $('vkOpen').value.trim(), close: $('vkClose').value.trim() })
+      ? PlanDraw.views.weekText(plan, w, {
+          open: $('vkOpen').value.trim(),
+          close: $('vkClose').value.trim(),
+          steps: (vkMethod() || { steps: [] }).steps.map(mthLine)
+        })
       : '';
   }
   function vkDraw(say) {
@@ -1941,6 +1950,7 @@
     if (week) {
       vkWithUI();
       vkWeekFill();
+      vkMethUI();
       vkMsgFill();
     }
     vkDraw(say);
@@ -1950,7 +1960,14 @@
     const O = vkOthers(),
       box = $('vkWith'),
       W = vkWith(),
-      st = slipStud(plan);
+      st = slipStud(plan),
+      was = document.activeElement,
+      keep =
+        was && was.type === 'checkbox' && box.contains(was)
+          ? 'cb:' + was.value
+          : was && was.id === 'p-vkWithAll'
+            ? 'all'
+            : '';
     box.hidden = !O.length;
     $('vkWithHint').hidden = !O.length;
     [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
@@ -1987,6 +2004,12 @@
       vkWithSave(w);
       changed('ضُمّت ' + nPlans(same.length) + ' لهذا الطالب إلى البطاقة.');
     };
+    /* القائمة أُعيد بناؤها: يرجع التركيز إلى الخانة نفسها، وإن اختفى زر «ضمّ كل خطط هذا الطالب» فإلى أول خانة */
+    if (keep) {
+      const boxes = [...box.querySelectorAll('input')],
+        f = keep === 'all' ? boxes[0] : boxes.find(x => 'cb:' + x.value === keep);
+      if (f) f.focus({ preventScroll: true });
+    }
     const L = $('vkLabels');
     L.innerHTML = '';
     const ex = vkExtra();
@@ -6205,6 +6228,1225 @@
     announce('حُذفت الخطة «' + nm + '».');
   };
 
+  /* ========== طريقة الحفظ: خطوات الحفظ لكل فئة عمرية ==========
+     لكل فئة خطواتها: لكل خطوة اسم وعدد مرات. تظهر في صفحة أخيرة من بطاقة الأسبوع (مربعات لكل خطوة في كل يوم)،
+     وفي رسالة الأسبوع، وفي «رسالة الولي». كلها في مفتاح واحد (muin-method) فتدخل في النسخ الاحتياطي. */
+  const MTK = 'muin-method',
+    MT_G = 8,
+    MT_S = 12;
+  const mthDef = () => ({
+    groups: [
+      {
+        id: 'g1',
+        name: 'الفئة الأولى',
+        steps: [
+          { t: 'الاستماع للدرس', n: 3 },
+          { t: 'القراءة نظرًا', n: 5 },
+          { t: 'الترديد غيبًا', n: 3 }
+        ]
+      }
+    ],
+    plans: {},
+    open: 'السلام عليكم ورحمة الله وبركاته',
+    intro: 'نرجو من ابنكم تنفيذ خطوات الحفظ هذه كل يوم قبل التسميع:',
+    close: 'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'
+  });
+  /** عدد صحيح من ١ إلى ٩٩ من نص قد يحمل أرقامًا عربية؛ وغيره صفر */
+  const mthInt = v => {
+    const n = Math.round(Number(QNAT(String(v == null ? '' : v)).trim()));
+    return n > 0 ? Math.min(99, n) : 0;
+  };
+  /** ما في المخزن مصحَّحًا، فلا يكسر الشاشات شيء تالف فيه */
+  function mthGet() {
+    const d = mthDef(),
+      o = jget(MTK);
+    if (!o) return d;
+    const groups = (Array.isArray(o.groups) ? o.groups : [])
+      .filter(g => g && typeof g === 'object')
+      .slice(0, MT_G)
+      .map((g, i) => ({
+        id: typeof g.id === 'string' && g.id ? g.id : 'g' + (i + 1),
+        name: String(g.name || '').trim() || 'الفئة ' + A(i + 1),
+        steps: (Array.isArray(g.steps) ? g.steps : [])
+          .filter(s => s && typeof s === 'object')
+          .slice(0, MT_S)
+          .map(s => ({ t: String(s.t || '').trim(), n: mthInt(s.n) }))
+      }));
+    const str = k => (typeof o[k] === 'string' ? o[k] : d[k]);
+    return {
+      groups: groups.length ? groups : d.groups,
+      plans: o.plans && typeof o.plans === 'object' && !Array.isArray(o.plans) ? o.plans : {},
+      open: str('open'),
+      intro: str('intro'),
+      close: str('close')
+    };
+  }
+  const mthSave = m => LS.set(MTK, JSON.stringify(m), 'طريقة الحفظ');
+  /** فئة الخطة، وهل أُضيفت خطواتها إلى بطاقتها ورسالتها */
+  function mthOf(id) {
+    const m = mthGet(),
+      o = (id && m.plans[id]) || {};
+    return { m, g: m.groups.find(x => x.id === o.g) || m.groups[0], on: !!o.on };
+  }
+  /** تغيير ما اختاره المعلّم لخطة */
+  function mthPlanSet(id, patch) {
+    const m = mthGet();
+    m.plans[id] = Object.assign({}, m.plans[id], patch);
+    mthSave(m);
+  }
+  const mthUse = g => g.steps.filter(s => s.t);
+  const mthTimes = n => (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتان' : n <= 10 ? A(n) + ' مرات' : A(n) + ' مرة');
+  const mthLine = s => s.t + (s.n ? ' — ' + mthTimes(s.n) : '');
+  const nSteps = n => C0(n, 'لا خطوات', 'خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة');
+
+  /* --- شاشة «طريقة الحفظ» --- */
+  let mtM = null,
+    mtArm = '',
+    mtArmT = null;
+  const mtId = (...a) => 'p-mt' + a.join('-');
+  function mtLabeled(parent, id, label, value, num) {
+    const l = document.createElement('label'),
+      e = document.createElement('input');
+    e.type = 'text';
+    e.id = id;
+    e.value = value;
+    e.autocomplete = 'off';
+    if (num) e.inputMode = 'numeric';
+    l.htmlFor = id;
+    l.textContent = label;
+    parent.append(l, e);
+    return e;
+  }
+  function mtButton(parent, id, text, fn, o = {}) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = id;
+    b.className = o.cls || 'alt';
+    b.textContent = text;
+    if (o.label) b.setAttribute('aria-label', o.label);
+    b.disabled = !!o.off;
+    b.onclick = fn;
+    parent.append(b);
+    return b;
+  }
+  /** حذف بضغطتين: الأولى تسأل، والثانية تحذف، وتُلغى بعد ست ثوانٍ أو بأي تغيير */
+  function mtConfirm(key, btn, ask, run) {
+    if (mtArm !== key) {
+      mtArm = key;
+      clearTimeout(mtArmT);
+      const was = btn.textContent;
+      btn.textContent = 'اضغط مرة أخرى للحذف';
+      announce(ask + ' اضغط الزر مرة أخرى للحذف، أو اتركه فيُلغى.');
+      mtArmT = setTimeout(() => {
+        if (mtArm === key) {
+          mtArm = '';
+          if (btn.isConnected) btn.textContent = was;
+        }
+      }, 6000);
+      return;
+    }
+    mtArm = '';
+    clearTimeout(mtArmT);
+    run();
+  }
+  function mtPaint(focusId) {
+    const box = $('mtGroups');
+    mtArm = '';
+    box.textContent = '';
+    const save = () => mthSave(mtM);
+    mtM.groups.forEach((g, gi) => {
+      const card = document.createElement('div'),
+        h = document.createElement('h2');
+      card.className = 'card';
+      card.setAttribute('role', 'group');
+      h.id = mtId('H', gi);
+      h.textContent = 'الفئة: ' + (g.name.trim() || 'بلا اسم');
+      card.setAttribute('aria-labelledby', h.id);
+      card.append(h);
+      mtLabeled(card, mtId('Gn', gi), 'اسم الفئة', g.name).oninput = ev => {
+        g.name = ev.target.value;
+        h.textContent = 'الفئة: ' + (g.name.trim() || 'بلا اسم');
+        save();
+      };
+      g.steps.forEach((s, si) => {
+        const fs = document.createElement('fieldset'),
+          lg = document.createElement('legend'),
+          who = 'الخطوة ' + A(si + 1) + ' من فئة «' + (g.name.trim() || 'بلا اسم') + '»';
+        lg.textContent = 'الخطوة ' + A(si + 1);
+        fs.append(lg);
+        mtLabeled(fs, mtId('T', gi, si), 'اسم الخطوة', s.t).oninput = ev => {
+          s.t = ev.target.value;
+          save();
+        };
+        mtLabeled(
+          fs,
+          mtId('N', gi, si),
+          'عدد المرات (اتركه فارغًا إن لم يكن لها عدد)',
+          s.n ? String(s.n) : '',
+          true
+        ).oninput = ev => {
+          s.n = mthInt(ev.target.value);
+          save();
+        };
+        const row = document.createElement('div');
+        row.className = 'grid3';
+        const move = d => () => {
+          const j = si + d,
+            t = g.steps.splice(si, 1)[0];
+          g.steps.splice(j, 0, t);
+          save();
+          /* إن بلغت الخطوة الطرف عُطّل الزر الذي ضغطه، فيذهب التركيز إلى الزر المقابل لئلا يضيع */
+          const dir = d < 0 ? (j === 0 ? 'Dn' : 'Up') : j === g.steps.length - 1 ? 'Up' : 'Dn';
+          mtPaint(mtId(dir, gi, j));
+          announce('نُقلت ' + who + ' إلى الموضع ' + A(j + 1) + '.');
+        };
+        mtButton(row, mtId('Up', gi, si), 'قدّمها', move(-1), { off: si === 0, label: 'قدّم ' + who });
+        mtButton(row, mtId('Dn', gi, si), 'أخّرها', move(1), { off: si === g.steps.length - 1, label: 'أخّر ' + who });
+        const del = mtButton(row, mtId('Rm', gi, si), 'احذفها', () =>
+          mtConfirm('s' + gi + '-' + si, del, 'ستُحذف ' + who + '.', () => {
+            g.steps.splice(si, 1);
+            save();
+            mtPaint(g.steps.length ? mtId('T', gi, Math.min(si, g.steps.length - 1)) : mtId('Add', gi));
+            announce('حُذفت ' + who + '. بقي في الفئة ' + nSteps(g.steps.length) + '.');
+          })
+        );
+        del.setAttribute('aria-label', 'احذف ' + who);
+        fs.append(row);
+        card.append(fs);
+      });
+      const acts = document.createElement('div');
+      acts.className = 'grid2';
+      mtButton(
+        acts,
+        mtId('Add', gi),
+        'أضف خطوة',
+        () => {
+          g.steps.push({ t: '', n: 0 });
+          save();
+          mtPaint(mtId('T', gi, g.steps.length - 1));
+          announce('أُضيفت الخطوة ' + A(g.steps.length) + '. اكتب اسمها وعدد مراتها.');
+        },
+        { off: g.steps.length >= MT_S }
+      );
+      mtButton(
+        acts,
+        mtId('Cp', gi),
+        'انسخ هذه الفئة',
+        () => {
+          const c = JSON.parse(JSON.stringify(g));
+          c.id = 'g' + Date.now().toString(36);
+          c.name = (g.name.trim() || 'فئة') + ' (نسخة)';
+          mtM.groups.splice(gi + 1, 0, c);
+          save();
+          mtPaint(mtId('Gn', gi + 1));
+          announce('نُسخت الفئة. هذه نسختها «' + c.name + '»، فغيّر اسمها وعدّل خطواتها.');
+        },
+        { off: mtM.groups.length >= MT_G }
+      );
+      card.append(acts);
+      const dg = mtButton(card, mtId('Del', gi), 'احذف هذه الفئة', () =>
+        mtConfirm('g' + gi, dg, 'ستُحذف الفئة «' + (g.name.trim() || 'بلا اسم') + '» بخطواتها.', () => {
+          mtM.groups.splice(gi, 1);
+          save();
+          mtPaint(mtId('Gn', Math.min(gi, mtM.groups.length - 1)));
+          announce('حُذفت الفئة. بقي ' + C0(mtM.groups.length, 'لا فئات', 'فئة واحدة', 'فئتان', 'فئات', 'فئة') + '.');
+        })
+      );
+      dg.disabled = mtM.groups.length < 2;
+      if (dg.disabled) dg.setAttribute('aria-label', 'احذف هذه الفئة (لا بد من فئة واحدة على الأقل)');
+      box.append(card);
+    });
+    $('mtAddG').disabled = mtM.groups.length >= MT_G;
+    if (focusId) {
+      const f = document.getElementById(focusId);
+      if (f && !f.disabled) f.focus({ preventScroll: false });
+    }
+  }
+  function mthUI() {
+    mtM = mthGet();
+    mtPaint();
+  }
+  R['p-method'] = mthUI;
+  App.on('p-method', mthUI);
+  $('mtAddG').onclick = () => {
+    if (!mtM || mtM.groups.length >= MT_G) return;
+    mtM.groups.push({ id: 'g' + Date.now().toString(36), name: 'الفئة ' + A(mtM.groups.length + 1), steps: [] });
+    mthSave(mtM);
+    mtPaint(mtId('Gn', mtM.groups.length - 1));
+    announce('أُضيفت فئة جديدة بلا خطوات. غيّر اسمها، ثم أضف خطواتها.');
+  };
+
+  /* --- في بطاقة الأسبوع: فئة الطالب، وإضافة الخطوات إلى بطاقته ورسالته --- */
+  function vkMethUI() {
+    const x = mthOf(plan.id),
+      sel = $('vkMethSel');
+    sel.textContent = '';
+    x.m.groups.forEach(g => {
+      const o = document.createElement('option');
+      o.value = g.id;
+      o.textContent = g.name + ': ' + nSteps(mthUse(g).length);
+      sel.append(o);
+    });
+    sel.value = x.g.id;
+    $('vkMethOn').checked = x.on;
+    $('vkMethG').hidden = !x.on;
+    $('vkMethH').textContent =
+      x.on && !mthUse(x.g).length
+        ? 'هذه الفئة بلا خطوات، فلن تُضاف صفحة ولا سطور. أضف خطوات من «طريقة الحفظ» في قائمة الخطط.'
+        : x.on
+          ? 'تُضاف صفحة أخيرة إلى البطاقة، وتذكير بالخطوات في آخر الرسالة. تعدّل الخطوات من «طريقة الحفظ» في قائمة الخطط.'
+          : '';
+  }
+  /** ما تطلبه البطاقة والرسالة: الخطوات إن اختارها المعلّم لهذه الخطة وكان فيها ما يُكتب */
+  function vkMethod() {
+    if (!plan) return null;
+    const x = mthOf(plan.id),
+      u = mthUse(x.g);
+    return x.on && u.length ? { name: x.g.name, steps: u.map(s => ({ t: s.t, n: s.n })) } : null;
+  }
+  $('vkMethOn').onchange = () => {
+    mthPlanSet(plan.id, { on: $('vkMethOn').checked });
+    vkMethUI();
+    vkMsgFill();
+    vkDraw(
+      $('vkMethOn').checked ? 'أُضيفت خطوات الحفظ إلى البطاقة والرسالة.' : 'أُخرجت خطوات الحفظ من البطاقة والرسالة.'
+    );
+  };
+  $('vkMethSel').onchange = () => {
+    mthPlanSet(plan.id, { g: $('vkMethSel').value });
+    vkMethUI();
+    vkMsgFill();
+    vkDraw('اخترت فئة «' + mthOf(plan.id).g.name + '».');
+  };
+
+  /* ========== رسالة الولي: خطوات الحفظ مكتوبة، ومعها رسالة صوتية من المعلّم ==========
+     الخطوات من «طريقة الحفظ». الرسالة الصوتية تُسجَّل هنا أو تُختار ملفًا من الهاتف، وتُحفظ في مفتاح واحد (muin-parent-voice)،
+     وتُرسَل بصيغة WAV إن كانت من تسجيل المتصفح، لأن الواتساب لا يفتح ملفات WebM. */
+  const VOK = 'muin-parent-voice',
+    PRT_SEC = 120,
+    PRT_BYTES = 2 * 1024 * 1024;
+  let prtG = '',
+    prtRec = null,
+    prtAud = null,
+    prtArm = null;
+  const prtSecs = n => C0(n, 'أقل من ثانية', 'ثانية واحدة', 'ثانيتان', 'ثوانٍ', 'ثانية');
+  const prtVoice = () => {
+    const o = jget(VOK);
+    return o && typeof o.data === 'string' && /^data:audio\//.test(o.data) ? o : null;
+  };
+  /** نص الرسالة المكتوبة لفئة: بدايتها، ومقدمة الخطوات، والخطوات مرقّمة بأعدادها، ونهايتها، واسم المعلّم */
+  function prtText() {
+    const m = mthGet(),
+      g = m.groups.find(x => x.id === prtG) || m.groups[0],
+      u = mthUse(g),
+      tn = typeof Ident !== 'undefined' && Ident.get('docs') !== false ? Ident.name() : '';
+    if (!u.length) return '';
+    return [m.open, m.intro, ...u.map((s, i) => A(i + 1) + '. ' + mthLine(s)), m.close, tn ? 'المعلّم: ' + tn : '']
+      .map(x => String(x || '').trim())
+      .filter(Boolean)
+      .join('\n');
+  }
+  function prtFill() {
+    const m = mthGet(),
+      g = m.groups.find(x => x.id === prtG) || m.groups[0],
+      u = mthUse(g);
+    $('prtMsg').value = prtText();
+    $('prtGH').textContent = u.length
+      ? nSteps(u.length) + ' في هذه الفئة.'
+      : 'هذه الفئة بلا خطوات، فلا رسالة لها. أضف خطوات من «طريقة الحفظ» في قائمة الخطط.';
+  }
+  function prtVSay() {
+    const v = prtVoice();
+    $('prtVSay').textContent = v
+      ? 'عندك رسالة صوتية' + (v.sec ? ': ' + prtSecs(v.sec) : '') + '. اضغط «استمع» لتسمعها، أو سجّل غيرها فتحلّ محلّها.'
+      : 'لا رسالة صوتية بعد. سجّلها هنا، أو اختر ملفًا مسجّلًا من هاتفك.';
+    $('prtPlay').disabled = !v;
+    $('prtVShare').disabled = !v;
+    $('prtDel').disabled = !v;
+    $('prtRec').textContent = prtRec ? 'أوقف التسجيل' : v ? 'سجّل رسالة جديدة' : 'سجّل رسالة صوتية';
+    $('prtPlay').textContent = prtAud ? 'أوقف الاستماع' : 'استمع إلى الرسالة';
+  }
+  function prtUI() {
+    const m = mthGet(),
+      sel = $('prtG');
+    if (prtArm != null) {
+      clearTimeout(prtArm);
+      prtArm = null;
+    }
+    $('prtDel').textContent = 'احذف الرسالة الصوتية';
+    if (!m.groups.some(x => x.id === prtG)) prtG = m.groups[0].id;
+    sel.textContent = '';
+    m.groups.forEach(g => {
+      const o = document.createElement('option');
+      o.value = g.id;
+      o.textContent = g.name;
+      sel.append(o);
+    });
+    sel.value = prtG;
+    $('prtOpen').value = m.open;
+    $('prtIntro').value = m.intro;
+    $('prtClose').value = m.close;
+    prtFill();
+    prtVSay();
+  }
+  R['p-parent'] = prtUI;
+  App.on('p-parent', () => {
+    prtStop();
+    prtUI();
+  });
+  $('prtG').onchange = () => {
+    prtG = $('prtG').value;
+    prtFill();
+    announce('اخترت الفئة «' + ($('prtG').selectedOptions[0] || {}).textContent + '». تجدّدت الرسالة.');
+  };
+  /* بداية الرسالة ومقدمتها ونهايتها تُحفظ مع ما يتغير فيها، دون إعادة بناء الحقول */
+  [
+    ['prtOpen', 'open'],
+    ['prtIntro', 'intro'],
+    ['prtClose', 'close']
+  ].forEach(([id, k]) => {
+    $(id).oninput = () => {
+      const m = mthGet();
+      m[k] = $(id).value;
+      mthSave(m);
+      prtFill();
+    };
+  });
+  $('prtCopy').onclick = async () => {
+    const t = $('prtMsg').value.trim();
+    if (!t) return announce('لا رسالة لتنسخها: هذه الفئة بلا خطوات. أضف خطوات من «طريقة الحفظ».');
+    announce((await copyText(t)) ? 'نُسخت الرسالة. الصقها في الواتساب.' : 'تعذّر النسخ. انسخ الرسالة من خانتها.');
+  };
+  $('prtShare').onclick = async () => {
+    const t = $('prtMsg').value.trim();
+    if (!t) return announce('لا رسالة لتشاركها: هذه الفئة بلا خطوات. أضف خطوات من «طريقة الحفظ».');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'خطوات الحفظ', text: t });
+        announce('شاركت الرسالة.');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return announce('أُلغيت المشاركة.');
+      }
+    }
+    announce(
+      (await copyText(t)) ? 'المشاركة غير متاحة هنا، فنسختُ الرسالة لتلصقها حيث تشاء.' : 'تعذّرت المشاركة والنسخ.'
+    );
+  };
+
+  /* --- الرسالة الصوتية --- */
+  const prtRead = blob =>
+    new Promise((ok, no) => {
+      const f = new FileReader();
+      f.onload = () => ok(f.result);
+      f.onerror = () => no(f.error);
+      f.readAsDataURL(blob);
+    });
+  function prtStop() {
+    if (prtAud) {
+      prtAud.pause();
+      prtAud = null;
+    }
+    if (prtRec) {
+      const r = prtRec;
+      prtRec = null;
+      try {
+        r.stop();
+      } catch {
+        /* توقف من قبل */
+      }
+    }
+  }
+  /** يحفظ الصوت: يقول ما تعذّر، ولا يقول «تم» إن لم يُحفظ */
+  function prtKeep(data, sec, what) {
+    if (!LS.set(VOK, JSON.stringify({ data, sec: sec || 0, at: Date.now() }), 'الرسالة الصوتية')) return false;
+    prtVSay();
+    announce(
+      what + (sec ? ': ' + prtSecs(sec) : '') + (App.current() === 'p-parent' ? '. اضغط «استمع» لتسمعها.' : '.')
+    );
+    return true;
+  }
+  let prtW = 0;
+  /** يوقف التسجيل والاستماع إن غادر المعلّم الشاشة، فلا يبقى الميكروفون مفتوحًا ولا الصوت يعمل */
+  function prtWatch() {
+    clearInterval(prtW);
+    prtW = setInterval(() => {
+      if (!prtRec && !prtAud) return clearInterval(prtW);
+      if (App.current() !== 'p-parent') {
+        prtStop();
+        clearInterval(prtW);
+      }
+    }, 500);
+  }
+  async function prtRecToggle() {
+    if (prtRec) {
+      prtRec.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined')
+      return announce('هذا المتصفح لا يسجّل الصوت. اختر ملفًا صوتيًا مسجّلًا من هاتفك بدلًا من ذلك.');
+    if (prtAud) {
+      prtAud.pause();
+      prtAud = null;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      return announce(
+        e && e.name === 'NotAllowedError'
+          ? 'لم يُسمح للتطبيق باستعمال الميكروفون. اسمح له من إعدادات المتصفح، أو اختر ملفًا صوتيًا.'
+          : 'تعذّر فتح الميكروفون. اختر ملفًا صوتيًا بدلًا من التسجيل.'
+      );
+    }
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'],
+      mt = MediaRecorder.isTypeSupported ? types.find(t => MediaRecorder.isTypeSupported(t)) : '';
+    let rec;
+    try {
+      rec = mt ? new MediaRecorder(stream, { mimeType: mt, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream);
+    } catch {
+      stream.getTracks().forEach(t => t.stop());
+      return announce('تعذّر بدء التسجيل في هذا المتصفح. اختر ملفًا صوتيًا بدلًا منه.');
+    }
+    const chunks = [],
+      t0 = Date.now();
+    let cap = 0;
+    rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      clearTimeout(cap);
+      stream.getTracks().forEach(t => t.stop());
+      prtRec = null;
+      const sec = Math.max(1, Math.round((Date.now() - t0) / 1000)),
+        type = String(rec.mimeType || mt || (chunks[0] && chunks[0].type) || 'audio/webm').replace(
+          /^video\//,
+          'audio/'
+        ),
+        blob = new Blob(chunks, { type });
+      if (!blob.size) {
+        prtVSay();
+        return announce('لم يُسجَّل شيء. حاول مرة أخرى.');
+      }
+      try {
+        prtKeep(await prtRead(blob), sec, App.current() === 'p-parent' ? 'تم التسجيل' : 'حُفظ التسجيل في رسالة الولي');
+      } catch {
+        prtVSay();
+        announce('تعذّر حفظ التسجيل.');
+      }
+    };
+    rec.start();
+    prtRec = rec;
+    cap = setTimeout(() => {
+      if (prtRec === rec) {
+        rec.stop();
+        announce('بلغ التسجيل أقصى مدته: ' + prtSecs(PRT_SEC) + '.');
+      }
+    }, PRT_SEC * 1000);
+    prtVSay();
+    prtWatch();
+    announce('بدأ التسجيل. تحدّث الآن، واضغط «أوقف التسجيل» حين تنتهي. أقصى مدة ' + prtSecs(PRT_SEC) + '.');
+  }
+  $('prtRec').onclick = prtRecToggle;
+  $('prtFile').onchange = async () => {
+    const f = $('prtFile').files[0];
+    $('prtFile').value = '';
+    if (!f) return;
+    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|webm|amr|3gp)$/i.test(f.name))
+      return announce('هذا ليس ملفًا صوتيًا. اختر تسجيلًا بصيغة مثل m4a أو mp3 أو wav.');
+    if (f.size > PRT_BYTES)
+      return announce(
+        'الملف كبير: ' + A(Math.ceil((f.size / 1048576) * 10) / 10) + ' ميغابايت. أكبر حجم مسموح ' + A(2) + ' ميغابايت.'
+      );
+    try {
+      const data = await prtRead(f.type ? f : new Blob([f], { type: 'audio/mpeg' }));
+      const sec = await new Promise(ok => {
+        const a = new Audio(data);
+        a.onloadedmetadata = () => ok(isFinite(a.duration) ? Math.max(1, Math.round(a.duration)) : 0);
+        a.onerror = () => ok(0);
+      });
+      prtKeep(data, sec, 'اخترت الملف');
+    } catch {
+      announce('تعذّرت قراءة الملف.');
+    }
+  };
+  /** من نص data: إلى ملف صوتي، دون طلب شبكة ولا fetch */
+  const prtBlob = d => {
+    const i = d.indexOf(','),
+      bin = atob(d.slice(i + 1)),
+      u = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+    return new Blob([u], { type: d.slice(5, i).split(';')[0] || 'audio/mp4' });
+  };
+  let prtUrl = '';
+  const prtDrop = () => {
+    if (prtUrl) URL.revokeObjectURL(prtUrl);
+    prtUrl = '';
+  };
+  $('prtPlay').onclick = () => {
+    if (prtAud) {
+      prtStop();
+      prtVSay();
+      return announce('أوقفت الاستماع.');
+    }
+    const v = prtVoice();
+    if (!v) return announce('لا رسالة صوتية بعد.');
+    prtDrop();
+    prtUrl = URL.createObjectURL(prtBlob(v.data));
+    const a = new Audio(prtUrl),
+      end = say => {
+        if (prtAud === a) {
+          prtAud = null;
+          prtDrop();
+          prtVSay();
+          announce(say);
+        }
+      };
+    prtAud = a;
+    a.onended = () => end('انتهت الرسالة.');
+    a.onerror = () => end('تعذّر تشغيل الرسالة الصوتية.');
+    a.play().then(
+      () => {
+        prtVSay();
+        prtWatch();
+        announce('تُشغَّل الرسالة الصوتية.');
+      },
+      () => end('تعذّر تشغيل الرسالة الصوتية.')
+    );
+  };
+  /** WAV أحادي ١٦ كيلوهرتز من أي صوت يفك المتصفح ترميزه */
+  async function prtWav(blob) {
+    const AC = window.AudioContext || window.webkitAudioContext,
+      ctx = new AC();
+    let dec;
+    try {
+      dec = await ctx.decodeAudioData(await blob.arrayBuffer());
+    } finally {
+      ctx.close();
+    }
+    const rate = 16000,
+      n = Math.max(1, Math.ceil(dec.duration * rate)),
+      off = new OfflineAudioContext(1, n, rate),
+      src = off.createBufferSource();
+    src.buffer = dec;
+    src.connect(off.destination);
+    src.start();
+    const x = (await off.startRendering()).getChannelData(0),
+      v = new DataView(new ArrayBuffer(44 + n * 2)),
+      w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+    w(0, 'RIFF');
+    v.setUint32(4, 36 + n * 2, true);
+    w(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true);
+    v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true);
+    w(36, 'data');
+    v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 0x7fff, true);
+    return new Blob([v], { type: 'audio/wav' });
+  }
+  /** ملف المشاركة: WAV إن كان من تسجيل المتصفح (WebM)، وإلا الملف كما اختاره المعلّم */
+  async function prtFileOf(v) {
+    const blob = prtBlob(v.data),
+      mime = String(blob.type).toLowerCase();
+    if (/webm/.test(mime)) {
+      try {
+        return new File([await prtWav(blob)], 'رسالة-المعلّم.wav', { type: 'audio/wav' });
+      } catch {
+        /* يبقى الأصل */
+      }
+    }
+    const ext = /mp4|m4a|aac/.test(mime)
+      ? 'm4a'
+      : /mpeg|mp3/.test(mime)
+        ? 'mp3'
+        : /wav/.test(mime)
+          ? 'wav'
+          : /ogg|opus/.test(mime)
+            ? 'ogg'
+            : /webm/.test(mime)
+              ? 'webm'
+              : 'm4a';
+    return new File([blob], 'رسالة-المعلّم.' + ext, { type: blob.type || 'audio/mp4' });
+  }
+  $('prtVShare').onclick = async () => {
+    const v = prtVoice();
+    if (!v) return announce('لا رسالة صوتية بعد. سجّل واحدة أو اختر ملفًا.');
+    announce('أجهّز الملف الصوتي…');
+    let f;
+    try {
+      f = await prtFileOf(v);
+    } catch {
+      return announce('تعذّر تجهيز الملف الصوتي.');
+    }
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try {
+        await navigator.share({ files: [f], title: 'رسالة صوتية من المعلّم' });
+        return announce('شاركت الرسالة الصوتية.');
+      } catch (e) {
+        if (e && e.name === 'AbortError') return announce('أُلغيت المشاركة.');
+      }
+    }
+    const a = document.createElement('a'),
+      u = URL.createObjectURL(f);
+    a.href = u;
+    a.download = f.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    announce('نزّلت الرسالة الصوتية: ' + f.name + '. أرسلها من الواتساب كملف صوتي.');
+  };
+  $('prtDel').onclick = () => {
+    const b = $('prtDel');
+    if (prtArm == null) {
+      prtArm = setTimeout(() => {
+        prtArm = null;
+        b.textContent = 'احذف الرسالة الصوتية';
+      }, 6000);
+      b.textContent = 'اضغط مرة أخرى للحذف';
+      return announce('ستُحذف الرسالة الصوتية. اضغط الزر مرة أخرى للحذف، أو اتركه فيُلغى.');
+    }
+    clearTimeout(prtArm);
+    prtArm = null;
+    b.textContent = 'احذف الرسالة الصوتية';
+    prtStop();
+    LS.del(VOK);
+    prtVSay();
+    $('prtRec').focus();
+    announce('حُذفت الرسالة الصوتية.');
+  };
+
+  /* ========== فحص الاستعداد قبل التسميع ==========
+     بدايات عشوائية من درس الطالب في يوم تختاره، فيعرف المعلّم هل حفظه. لا درجات، ولا يُحفظ شيء من نتيجة الفحص.
+     لا يُنشأ اختبار ولا يُمسّ اختبار محفوظ: الأسئلة تُبنى في الذاكرة بدوال محرك الأسئلة وحدها. */
+  const RDK = 'muin-ready',
+    RDLOOK = { id: 'auto', digits: 'ar', pos: 'space', orient: 'portrait', head: 'auto' };
+  let rdyDate = '',
+    rdyStamp = '',
+    rdyId = '';
+  const rdyUsed = {};
+  const rdyEng = () => (typeof ExamCore !== 'undefined' ? ExamCore : null);
+  const rdySet = () => {
+    const o = jget(RDK) || {};
+    return {
+      n: Math.max(1, Math.min(5, Math.round(+o.n) || 3)),
+      diff: ['easy', 'medium', 'hard'].includes(o.diff) ? o.diff : 'easy',
+      amt: Math.max(1, Math.min(30, Math.round(+o.amt) || 3)),
+      unit: o.unit === 'ayah' ? 'ayah' : 'line'
+    };
+  };
+  const nStarts = n => C0(n, 'لا بدايات', 'بداية واحدة', 'بدايتان', 'بدايات', 'بداية');
+  const rdyShuf = (arr, R) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(R() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  /** رقم صف الخطة في التاريخ iso إن كان له آيات، وإلا -1 */
+  function rdyRow(p, iso) {
+    const i = slipRowAt(p, iso),
+      r = i >= 0 ? p.rows[i] : null;
+    return r && r.a != null && r.b != null && r.b >= r.a ? i : -1;
+  }
+  /** بدايات الفحص لمدى درس [a، b]: كل بداية من قسم من أقسامه (بالأسطر)، وبدايتها تتميز في الدرس فلا تشتبه بغيرها.
+      o: {n، diff، amt، unit}؛ avoid: آيات استُعملت من قبل فتُفضَّل غيرها؛ يعيد {items: [{k، say، list}]} */
+  function rdyBuild(a, b, o, seed, avoid) {
+    const E = rdyEng();
+    if (!E || !E.ready()) return { error: 'محرك الأسئلة لم يُحمَّل بعد.', items: [] };
+    const R = E.rng(seed),
+      S = E.scope([[a, b]]),
+      segs = E.segs([[a, b]], Math.max(1, Math.min(o.n, b - a + 1))).filter(s => s.length),
+      min = E.DIFF[o.diff] || 5,
+      used = avoid || new Set(),
+      items = [];
+    let prevEnd = a - 1;
+    segs.forEach((seg, si) => {
+      const nextStart = si + 1 < segs.length ? segs[si + 1][0] : b + 1;
+      let best = null;
+      for (const k of rdyShuf(seg, R)) {
+        const m = E.minWords(k, S);
+        if (m === Infinity) continue;
+        const q = {
+            t: 'read',
+            k,
+            w: Math.min(E.nWords(k), Math.max(m, min)),
+            amt: { u: o.unit, n: o.amt },
+            lim: [a, b],
+            x: true,
+            d: o.diff
+          },
+          r = E.span(q),
+          fresh = k > prevEnd && !used.has(k),
+          tier = fresh && !r.clamped && r.b < nextStart ? 0 : fresh && !r.clamped ? 1 : fresh ? 2 : k > prevEnd ? 3 : 4;
+        if (!best || tier < best.tier) best = { q, r, tier };
+        if (tier === 0) break;
+      }
+      if (!best) return;
+      prevEnd = best.r.b;
+      used.add(best.q.k);
+      items.push({ k: best.q.k, end: best.r.b, say: E.say(best.q, RDLOOK), list: E.answerList(best.q, RDLOOK) });
+    });
+    return { items, asked: segs.length };
+  }
+  const rdySum = () => {
+    const P = slipDated(),
+      n = P.filter(p => rdyRow(p, rdyDate) >= 0).length;
+    return P.length
+      ? n
+        ? 'في هذا اليوم ' + nPlans(n) + ' فيها درس بآيات.'
+        : 'لا درس بآيات في هذا اليوم في أي خطة: هو إجازة أو ليس من أيام الدراسة.'
+      : 'لا خطط فيها تاريخ أول درس.';
+  };
+  function rdyClear() {
+    $('rdyOut').textContent = '';
+    $('rdyOutH').hidden = true;
+    $('rdySlip').hidden = true;
+  }
+  function rdyList() {
+    const box = $('rdyPick'),
+      all = slipPlans(),
+      P = slipDated();
+    [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
+    P.forEach(p => {
+      const i = slipRowAt(p, rdyDate),
+        ok = rdyRow(p, rdyDate) >= 0,
+        lb = document.createElement('label'),
+        rb = document.createElement('input');
+      lb.className = 'opt';
+      rb.type = 'radio';
+      rb.name = 'rdyp';
+      rb.value = p.id;
+      rb.disabled = !ok;
+      rb.checked = ok && rdyId === p.id;
+      rb.onchange = () => {
+        rdyId = p.id;
+        rdyClear();
+        announce('اخترت ' + slipShort(p) + '. اضغط «اقترح بدايات من الدرس».');
+      };
+      lb.append(
+        rb,
+        ' ' +
+          slipWho(p) +
+          ' — ' +
+          (i < 0 ? 'لا درس في هذا اليوم' : ok ? rowTextOf(p, i, PlanDraw.cells(p)) : 'هذا الصف لا يحدد آيات')
+      );
+      box.append(lb);
+    });
+    const none = all.length - P.length,
+      msg = !P.length
+        ? 'لا خطط فيها تاريخ أول درس، فلا أعرف درس اليوم. حدّد التاريخ من «التواريخ وأيام الدراسة» في الخطة.'
+        : none
+          ? nPlans(none) + ' بلا تاريخ لأول درس، فلا تظهر هنا.'
+          : '';
+    $('rdyNone').textContent = msg;
+    $('rdyNone').hidden = !msg;
+  }
+  function rdyUI() {
+    flush();
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(rdyUI);
+      return;
+    }
+    const E = rdyEng();
+    if (!E) {
+      $('rdyHint').textContent = 'محرك الأسئلة غير متاح في هذه النسخة، فلا يعمل الفحص.';
+      return;
+    }
+    if (!E.ready()) {
+      E.init().then(rdyUI, () => announce('تعذّر تحميل نص المصحف.'));
+      return;
+    }
+    const t0 = isoOf(new Date());
+    if (rdyStamp !== t0) {
+      rdyStamp = t0;
+      rdyDate = t0;
+      rdyId = '';
+      rdyClear();
+    }
+    const o = rdySet();
+    $('rdyN').value = String(o.n);
+    $('rdyDiff').value = o.diff;
+    $('rdyAmt').value = String(o.amt);
+    $('rdyUnit').value = o.unit;
+    const box = $('rdyDate');
+    box.innerHTML = '';
+    dateField(box, {
+      id: 'p-rdyDateF',
+      label: 'يوم الدرس',
+      get: () => rdyDate,
+      init: () => rdyStamp,
+      set: v => {
+        rdyDate = v || rdyStamp;
+        rdyId = '';
+        rdyClear();
+        rdyList();
+        return rdySum();
+      }
+    });
+    rdyList();
+  }
+  R['p-ready'] = rdyUI;
+  App.on('p-ready', rdyUI);
+  /** إعدادات الحقول، أو null مع بيان الخطأ */
+  function rdyRead() {
+    const n = slipInt($('rdyN')),
+      m = slipInt($('rdyAmt'));
+    if (!(n >= 1 && n <= 5)) {
+      announce('اكتب عدد البدايات رقمًا صحيحًا من ١ إلى ٥.');
+      $('rdyN').focus();
+      return null;
+    }
+    if (!(m >= 1 && m <= 30)) {
+      announce('اكتب مقدار القراءة بعد البداية رقمًا صحيحًا من ١ إلى ٣٠.');
+      $('rdyAmt').focus();
+      return null;
+    }
+    return { n, diff: $('rdyDiff').value, amt: m, unit: $('rdyUnit').value };
+  }
+  $('rdyGo').onclick = () => {
+    const p = slipDated().find(x => x.id === rdyId);
+    if (!p) {
+      announce('اختر الطالب أولًا من القائمة.');
+      const f = $('rdyPick').querySelector('input:not(:disabled)');
+      if (f) f.focus();
+      return;
+    }
+    const i = rdyRow(p, rdyDate);
+    if (i < 0) return announce('لا درس بآيات لهذه الخطة في هذا اليوم.');
+    const o = rdyRead();
+    if (!o) return;
+    LS.set(RDK, JSON.stringify(o), 'إعدادات فحص الاستعداد');
+    const key = p.id + ':' + i,
+      used = rdyUsed[key] || (rdyUsed[key] = new Set()),
+      row = p.rows[i],
+      seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    let res = rdyBuild(row.a, row.b, o, seed, used);
+    /* استُنفدت كل البدايات الصالحة: نبدأ من جديد بدل أن نكرر */
+    if (!res.items.length && used.size) {
+      used.clear();
+      res = rdyBuild(row.a, row.b, o, seed, used);
+    }
+    const out = $('rdyOut'),
+      who = slipShort(p);
+    out.textContent = '';
+    res.items.forEach((it, n) => {
+      const card = document.createElement('div'),
+        h = document.createElement('h2'),
+        say = document.createElement('p'),
+        hd = document.createElement('p'),
+        ol = document.createElement('ol');
+      card.className = 'card';
+      h.textContent = 'البداية ' + A(n + 1) + ' من ' + A(res.items.length);
+      say.textContent = it.say;
+      hd.textContent = it.list.head;
+      hd.className = 'hint';
+      it.list.items.forEach(t => {
+        const li = document.createElement('li');
+        li.textContent = t;
+        ol.append(li);
+      });
+      card.append(h, say, hd, ol);
+      out.append(card);
+    });
+    $('rdyOutH').textContent = res.items.length
+      ? 'البدايات المقترحة من درس ' + who + ': ' + nStarts(res.items.length)
+      : 'لا بدايات مقترحة';
+    $('rdyOutH').hidden = false;
+    $('rdySlip').hidden = !res.items.length;
+    $('rdyOutH').focus();
+    announce(
+      res.items.length
+        ? 'اقترحت ' +
+            (res.items.length === 2 ? 'بدايتين' : nStarts(res.items.length)) +
+            ' من درس ' +
+            who +
+            (res.items.length < o.n ? '، ولم أجد غيرها تميّز موضعها في هذا الدرس' : '') +
+            '. اقرأ كل بداية على الطالب، ثم تابع قراءته بالآيات التي تحتها.'
+        : 'لا أجد في هذا الدرس بداية تميّز موضعها، فآياته متشابهة أو متكررة. افحص الطالب بنفسك.'
+    );
+  };
+  $('rdySlip').onclick = () => {
+    if (openPlan(rdyId)) App.go('p-slip');
+  };
+
+  /* ========== رسالة اليوم: بدل ورقة تُوقَّع كل أسبوع ==========
+     رسالة واتساب قصيرة لولي كل طالب: درسه في يوم تختاره، وخطوات حفظه، وطلبك منه (مثل: رد بكلمة «تم»).
+     دروس خطط الطالب الواحد تُجمع في رسالته، ومعها رسالة واحدة لمجموعة أولياء الأمور.
+     لا أرقام هواتف ولا ردود تُحفظ: الرسالة تُنسخ أو تُشارك، ويصل ردّ الولي في الواتساب نفسه.
+     بداية الرسالة ونهايتها هما نفسهما في رسالة بطاقة الأسبوع (muin-week-msg)، والباقي في muin-daily. */
+  const DLK = 'muin-daily';
+  let dlDate = '',
+    dlStamp = '',
+    dlE = [];
+  const dlSet = () => {
+    const o = jget(DLK) || {};
+    return {
+      ask: typeof o.ask === 'string' ? o.ask : 'رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات.',
+      steps: o.steps !== false
+    };
+  };
+  const dlSave = o => LS.set(DLK, JSON.stringify(o), 'إعدادات رسالة اليوم');
+  const nMsgs = n => C0(n, 'لا رسائل', 'رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة');
+  /** طلاب اليوم iso: لكل طالب (باسمه في رأس الخطة) خططه التي لها درس فيه، ولكل خطة بلا اسم طالب مدخلها وحدها */
+  function dlEntries(iso) {
+    const E = [];
+    slipDated().forEach(p => {
+      const i = slipRowAt(p, iso);
+      if (i < 0) return;
+      const who = slipStud(p),
+        e = who ? E.find(x => x.who === who) : null;
+      if (e) e.items.push({ p, i });
+      else E.push({ who, items: [{ p, i }] });
+    });
+    return E;
+  }
+  /** فئة خطوات الحفظ لمدخل: ما اختاره المعلّم لأول خططه */
+  const dlGroup = e => mthOf(e.items[0].p.id).g;
+  const dlName = e => e.who || slipShort(e.items[0].p);
+  /** اسم الخطة في رسالة الطالب: عنوانها إن لم يتكرر بين خططه، وإلا اسمها */
+  const dlLabel = (e, p) => {
+    const t = String(p.title || '').trim();
+    return t && e.items.filter(x => String(x.p.title || '').trim() === t).length === 1 ? t : p.name || 'خطة';
+  };
+  const dlCells = () => {
+    const c = new Map();
+    return p => {
+      if (!c.has(p.id)) c.set(p.id, PlanDraw.cells(p));
+      return c.get(p.id);
+    };
+  };
+  const dlJoin = L =>
+    L.map(x => String(x == null ? '' : x).trim())
+      .filter(Boolean)
+      .join('\n');
+  const dlSteps = (u, head) => (u.length ? [head, ...u.map((s, k) => A(k + 1) + '. ' + mthLine(s))] : []);
+  /** رسالة طالب واحد */
+  function dlText(e, iso, o, m, cells) {
+    const u = o.steps ? mthUse(dlGroup(e)) : [],
+      L = [m.open];
+    if (e.who) L.push('ولي أمر الطالب ' + e.who);
+    L.push('للتسميع يوم ' + slipDay(e.items[0].p, iso) + ':');
+    if (e.items.length === 1) L.push(rowTextOf(e.items[0].p, e.items[0].i, cells(e.items[0].p)));
+    else e.items.forEach(({ p, i }) => L.push('• ' + dlLabel(e, p) + ': ' + rowTextOf(p, i, cells(p))));
+    L.push(...dlSteps(u, 'خطوات الحفظ قبل التسميع:'), o.ask, m.close);
+    return dlJoin(L);
+  }
+  /** رسالة واحدة لمجموعة أولياء الأمور: درس كل طالب، ثم الخطوات، ويُكتب اسم الفئة بجانب كل طالب إن تعددت الفئات */
+  function dlGroupText(E, iso, o, m, cells) {
+    const gs = [];
+    if (o.steps)
+      E.forEach(e => {
+        const g = dlGroup(e);
+        if (mthUse(g).length && !gs.some(x => x.id === g.id)) gs.push(g);
+      });
+    const many = gs.length > 1,
+      L = [m.open, 'للتسميع يوم ' + slipDay(E[0].items[0].p, iso) + ':'];
+    E.forEach(e => {
+      const g = dlGroup(e),
+        tag = many && mthUse(g).length ? ' (' + g.name + ')' : '';
+      e.items.forEach(({ p, i }) =>
+        L.push(
+          '• ' + dlName(e) + tag + (e.items.length > 1 ? ' — ' + dlLabel(e, p) : '') + ': ' + rowTextOf(p, i, cells(p))
+        )
+      );
+    });
+    gs.forEach(g =>
+      L.push(...dlSteps(mthUse(g), many ? 'خطوات «' + g.name + '» قبل التسميع:' : 'خطوات الحفظ قبل التسميع:'))
+    );
+    L.push(o.ask, m.close);
+    return dlJoin(L);
+  }
+  /** ما يُقال عن هذا اليوم: عدد الرسائل، وما لا درس فيه، وما بلا تاريخ */
+  function dlSum() {
+    const all = slipPlans(),
+      P = slipDated(),
+      none = all.length - P.length,
+      noDate = none ? ' ' + nPlans(none) + ' بلا تاريخ لأول درس، فلا تظهر هنا.' : '';
+    if (!P.length)
+      return 'لا خطط فيها تاريخ أول درس، فلا أعرف دروس الأيام. حدّد التاريخ من «التواريخ وأيام الدراسة» في الخطة.';
+    const n = dlE.reduce((s, e) => s + e.items.length, 0);
+    if (!dlE.length) return 'لا درس في هذا اليوم في أي خطة: هو إجازة أو ليس من أيام الدراسة.' + noDate;
+    return (
+      'يوم ' +
+      slipDay(P[0], dlDate) +
+      ': ' +
+      nMsgs(dlE.length) +
+      (n > dlE.length ? ' لدروس ' + nPlans(n) : '') +
+      (n < P.length ? '، ولا درس في ' + plansG(P.length - n) : '') +
+      '.' +
+      noDate
+    );
+  }
+  /** يجدّد نصوص الرسائل في مكانها دون إعادة بناء الحقول، فلا يضيع المعلّم */
+  function dlFill() {
+    const o = dlSet(),
+      m = vkMsgGet(),
+      cells = dlCells();
+    dlE.forEach((e, k) => {
+      $('dlMsg-' + k).value = dlText(e, dlDate, o, m, cells);
+    });
+    $('dlGroup').value = dlE.length ? dlGroupText(dlE, dlDate, o, m, cells) : '';
+  }
+  async function dlSend(kind, text, title, what) {
+    const t = String(text || '').trim();
+    if (!t) return announce('لا رسالة لتنسخها أو تشاركها.');
+    if (kind === 'share' && navigator.share) {
+      try {
+        await navigator.share({ title, text: t });
+        return announce('شاركت رسالة ' + what + '.');
+      } catch (e) {
+        if (e && e.name === 'AbortError') return announce('أُلغيت المشاركة.');
+      }
+    }
+    const ok = await copyText(t);
+    announce(
+      ok
+        ? kind === 'share'
+          ? 'المشاركة غير متاحة هنا، فنسختُ رسالة ' + what + ' لتلصقها حيث تشاء.'
+          : 'نُسخت رسالة ' + what + '. الصقها في الواتساب.'
+        : 'تعذّر النسخ. انسخ الرسالة من خانتها.'
+    );
+  }
+  function dlPaint() {
+    const box = $('dlList'),
+      groups = mthGet().groups;
+    box.textContent = '';
+    dlE = dlEntries(dlDate);
+    dlE.forEach((e, k) => {
+      const nm = dlName(e),
+        card = document.createElement('div'),
+        h = document.createElement('h2');
+      card.className = 'card';
+      card.setAttribute('role', 'group');
+      h.id = 'p-dlH-' + k;
+      h.textContent = nm + (e.items.length > 1 ? ': ' + nPlans(e.items.length) : '');
+      card.setAttribute('aria-labelledby', h.id);
+      card.append(h);
+      if (groups.length > 1) {
+        const l = document.createElement('label'),
+          s = document.createElement('select');
+        s.id = 'p-dlG-' + k;
+        l.htmlFor = s.id;
+        l.textContent = 'فئة ' + nm + ' في خطوات الحفظ';
+        groups.forEach(g => {
+          const op = document.createElement('option');
+          op.value = g.id;
+          op.textContent = g.name + ': ' + nSteps(mthUse(g).length);
+          s.append(op);
+        });
+        s.value = dlGroup(e).id;
+        s.onchange = () => {
+          e.items.forEach(({ p }) => mthPlanSet(p.id, { g: s.value }));
+          dlFill();
+          announce(
+            'اخترت فئة «' +
+              ((groups.find(g => g.id === s.value) || {}).name || '') +
+              '» لرسالة ' +
+              nm +
+              '. تجدّدت رسالته.'
+          );
+        };
+        card.append(l, s);
+      }
+      const l2 = document.createElement('label'),
+        ta = document.createElement('textarea'),
+        row = document.createElement('div');
+      ta.id = 'p-dlMsg-' + k;
+      ta.rows = 9;
+      l2.htmlFor = ta.id;
+      l2.textContent = 'رسالة ' + nm;
+      row.className = 'grid2';
+      [
+        ['Copy', 'انسخ رسالة ', 'copy'],
+        ['Share', 'شارك رسالة ', 'share']
+      ].forEach(([id, t, kind]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tonal';
+        b.id = 'p-dl' + id + '-' + k;
+        b.textContent = t + nm;
+        b.onclick = () => dlSend(kind, ta.value, 'رسالة اليوم — ' + nm, nm);
+        row.append(b);
+      });
+      card.append(l2, ta, row);
+      box.append(card);
+    });
+    $('dlGroupBox').hidden = !dlE.length;
+    $('dlSum').textContent = dlSum();
+    dlFill();
+  }
+  function dlUI() {
+    flush();
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(dlUI);
+      return;
+    }
+    const t0 = isoOf(new Date());
+    if (dlStamp !== t0) {
+      dlStamp = t0;
+      dlDate = t0;
+    }
+    const o = dlSet(),
+      m = vkMsgGet(),
+      box = $('dlDate');
+    $('dlOpen').value = m.open;
+    $('dlClose').value = m.close;
+    $('dlAsk').value = o.ask;
+    $('dlSteps').checked = o.steps;
+    box.innerHTML = '';
+    dateField(box, {
+      id: 'p-dlDateF',
+      label: 'يوم الدرس',
+      get: () => dlDate,
+      init: () => dlStamp,
+      set: v => {
+        dlDate = v || dlStamp;
+        dlPaint();
+        return $('dlSum').textContent;
+      }
+    });
+    dlPaint();
+  }
+  R['p-daily'] = dlUI;
+  App.on('p-daily', dlUI);
+  const dlDay = n => {
+    const t = new Date();
+    t.setDate(t.getDate() + n);
+    dlDate = isoOf(t);
+    dlUI();
+    announce('يوم الدرس: ' + dateSay(dlDate, calIn()) + '. ' + $('dlSum').textContent);
+  };
+  $('dlToday').onclick = () => dlDay(0);
+  $('dlTomorrow').onclick = () => dlDay(1);
+  $('dlOpen').oninput = $('dlClose').oninput = () => {
+    LS.set(
+      VMK,
+      JSON.stringify({ open: $('dlOpen').value.trim(), close: $('dlClose').value.trim() }),
+      'رسالة ولي الأمر'
+    );
+    dlFill();
+  };
+  $('dlAsk').oninput = () => {
+    const o = dlSet();
+    o.ask = $('dlAsk').value.trim();
+    dlSave(o);
+    dlFill();
+  };
+  $('dlSteps').onchange = () => {
+    const o = dlSet();
+    o.steps = $('dlSteps').checked;
+    dlSave(o);
+    dlFill();
+    announce(o.steps ? 'أُضيفت خطوات الحفظ إلى الرسائل.' : 'أُخرجت خطوات الحفظ من الرسائل.');
+  };
+  $('dlGCopy').onclick = () => dlSend('copy', $('dlGroup').value, 'رسالة اليوم', 'مجموعة أولياء الأمور');
+  $('dlGShare').onclick = () => dlSend('share', $('dlGroup').value, 'رسالة اليوم', 'مجموعة أولياء الأمور');
+
   /* للاختبارات والنسخ الاحتياطي */
   window.Plans = {
     get plan() {
@@ -6228,6 +7470,8 @@
       who: slipWho,
       edit: slipEdit
     },
+    ready: { build: rdyBuild, row: rdyRow },
+    method: { get: mthGet, of: mthOf, line: mthLine },
     save,
     flush,
     create: createFrom,

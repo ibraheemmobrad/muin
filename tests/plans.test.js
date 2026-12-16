@@ -122,7 +122,7 @@ await T('1.11 بيانات المصحف: ٦٢٣٦ آية في ٦٠٤ صفحات�
  eq([P.sname(34),P.sname(42),P.sname(78)],['سبأ','الشورى','النبأ']);eq([P.ordinal(8),P.ordinal(13),P.ordinal(21),P.levelTitle({n:3,sfx:'ب'})],['الثامن','الثالث عشر','الحادي والعشرون','المستوى الثالث ب'])});
 
 /* ===== ٢. الشاشات ===== */
-browser=await chromium.launch();
+browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
 await T('1.13 التقسيم بالتساوي بمقدار الدرس والصفحات الزائدة: كم هي وعلى أي الدروس تُزاد، والدرس الذي فيه الزيادة أكبر دائمًا، وأوائل السور في حدود ما كتبه المعلّم',async()=>{
  const B=P.portion('من غافر إلى الناس').blocks,[a,b]=B[0],T=P.pages(a,b),sz=R=>R.map(([x,y])=>P.pages(x,y)),K=R=>R.map(([x])=>P.startKind(x)),cnt=(R,k)=>K(R).filter(x=>x===k).length;
  const tail=R=>R.filter(([x])=>P.startKind(x)<2&&P.pages(x,P.surahR(P.sa(x).s)[1])<1).map(([x])=>P.sa(x));
@@ -1079,6 +1079,313 @@ await T('2.30c بطاقة أسبوع لأكثر من خطة للطالب نفس�
  /* خطة بلا خطط أخرى مؤرخة: لا صندوق */
  await p.evaluate(ids=>{for(const id of ids.slice(1)){Plans.open(id);Plans.plan.sched=null;Plans.save()}Plans.open(ids[0])},ids);await go(p,'p-list');await go(p,'p-views');await pickView(p,'week');ok(!(await p.isVisible('#p-vkWith')),'لا خطط أخرى مؤرخة');
  noErr(p);await close(p)});
+/* ===== ٢-ب. خطوات الحفظ: طريقة الحفظ، وبطاقة الأسبوع بخطواتها، ورسالة الولي، وفحص الاستعداد ===== */
+const focusId=p=>p.evaluate(()=>document.activeElement&&document.activeElement.id);
+const mthStore=p=>p.evaluate(()=>JSON.parse(Store.get('muin-method')||'null'));
+const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const sunISO=()=>{const t=new Date();t.setDate(t.getDate()-t.getDay());return isoOf(t)};
+const todayISO=()=>isoOf(new Date());
+const mkDated=(p,g,who,start,days)=>p.evaluate(async([g,who,start,days])=>{await PlanCore.init();await Plans.create(g);const P=Plans.plan;if(who)P.info=[{k:'اسم الطالب',v:who}];P.sched={start,days,cal:'greg',offL:[],off:[]};Plans.save();return P.id},[g,who||'',start,days||[0,1,2,3,4]]);
+const wavBuf=(sec,rate)=>{rate=rate||8000;const n=sec*rate,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(i/9)*9000),44+i*2);return b};
+
+await T('2.37 طريقة الحفظ: خطوات كل فئة حقول عادية تُحفظ فورًا، وتُضاف وتُنقل وتُحذف بضغطتين، والفئات تُنسخ وتُحذف، والتركيز لا يضيع',async()=>{const p=await page();
+ await go(p,'p-method');
+ /* ما تبدأ به: فئة واحدة بثلاث خطوات اقتراحية، ولا يُكتب شيء قبل أن يعدّل المعلّم */
+ eq(await p.$$eval('#p-mtGroups h2',h=>h.map(x=>x.textContent)),['الفئة: الفئة الأولى']);
+ eq(await p.$$eval('#p-mtGroups input[id^="p-mtT-0-"]',i=>i.map(x=>x.value)),['الاستماع للدرس','القراءة نظرًا','الترديد غيبًا']);
+ eq(await p.$$eval('#p-mtGroups input[id^="p-mtN-0-"]',i=>i.map(x=>x.value)),['3','5','3']);
+ ok(!(await p.evaluate(()=>Store.get('muin-method'))),'لا يُكتب شيء قبل التعديل');
+ /* تعديل الاسم والعدد: يُحفظ فورًا، والأرقام العربية تُقرأ، وما ليس رقمًا يصير بلا عدد */
+ await p.fill('#p-mtT-0-1','القراءة نظرًا بصوت منخفض');await p.fill('#p-mtN-0-1','٧');
+ let m=await mthStore(p);eq([m.groups[0].steps[1].t,m.groups[0].steps[1].n],['القراءة نظرًا بصوت منخفض',7],'الأرقام العربية');
+ await p.fill('#p-mtN-0-2','abc');eq((await mthStore(p)).groups[0].steps[2].n,0,'ما ليس رقمًا');await p.fill('#p-mtN-0-2','٣');
+ await p.fill('#p-mtGn-0','الصف الأول');eq(await p.textContent('#p-mtH-0'),'الفئة: الصف الأول','العنوان يتبع الاسم');
+ /* إضافة خطوة: تُفتح بحقلها والتركيز عليه */
+ await hush(p);await p.click('#p-mtAdd-0');await said(p,/^أُضيفت الخطوة ٤\./);eq(await focusId(p),'p-mtT-0-3');
+ await p.fill('#p-mtT-0-3','الكتابة');await p.fill('#p-mtN-0-3','٢');
+ eq((await mthStore(p)).groups[0].steps.map(s=>[s.t,s.n]),[['الاستماع للدرس',3],['القراءة نظرًا بصوت منخفض',7],['الترديد غيبًا',3],['الكتابة',2]]);
+ /* تقديم وتأخير: يتغير الترتيب، والتركيز يبقى على زر قريب حتى حين تبلغ الخطوة الطرف فيُعطَّل الزر الذي ضُغط */
+ await hush(p);await p.click('#p-mtUp-0-3');await said(p,/^نُقلت الخطوة ٤ من فئة «الصف الأول» إلى الموضع ٣\.$/);
+ eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الاستماع للدرس','القراءة نظرًا بصوت منخفض','الكتابة','الترديد غيبًا']);eq(await focusId(p),'p-mtUp-0-2');
+ await p.click('#p-mtUp-0-2');await p.click('#p-mtUp-0-1');
+ eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الكتابة','الاستماع للدرس','القراءة نظرًا بصوت منخفض','الترديد غيبًا']);eq(await focusId(p),'p-mtDn-0-0','في أول الخطوات');
+ ok(await p.isDisabled('#p-mtUp-0-0')&&await p.isDisabled('#p-mtDn-0-3'),'زرّا الطرفين معطّلان');
+ await p.click('#p-mtDn-0-2');eq(await focusId(p),'p-mtUp-0-3','في آخر الخطوات');
+ eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الكتابة','الاستماع للدرس','الترديد غيبًا','القراءة نظرًا بصوت منخفض']);
+ /* الحذف بضغطتين: الأولى تسأل ولا تحذف */
+ await hush(p);await p.click('#p-mtRm-0-0');eq(await p.textContent('#p-mtRm-0-0'),'اضغط مرة أخرى للحذف');eq((await mthStore(p)).groups[0].steps.length,4,'الضغطة الأولى لا تحذف');await said(p,/^ستُحذف الخطوة ١ من فئة «الصف الأول»\./);
+ await p.click('#p-mtRm-0-0');await said(p,/^حُذفت الخطوة ١ من فئة «الصف الأول»\. بقي في الفئة ٣ خطوات\.$/);
+ eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الاستماع للدرس','الترديد غيبًا','القراءة نظرًا بصوت منخفض']);eq(await focusId(p),'p-mtT-0-0');
+ for(let i=0;i<3;i++){await p.click('#p-mtRm-0-0');await p.click('#p-mtRm-0-0')}
+ eq((await mthStore(p)).groups[0].steps.length,0);eq(await focusId(p),'p-mtAdd-0','بعد حذف آخر خطوة يبقى التركيز على «أضف خطوة»');
+ /* الفئات: إضافة، ونسخ بخطواتها، وحذف بضغطتين، ولا حذف لآخر فئة */
+ ok(await p.isDisabled('#p-mtDel-0'),'لا حذف لآخر فئة');
+ await p.click('#p-mtAddG');eq(await focusId(p),'p-mtGn-1');eq((await mthStore(p)).groups.map(g=>g.name),['الصف الأول','الفئة ٢']);
+ await p.fill('#p-mtGn-1','الصف الثاني');await p.click('#p-mtAdd-1');await p.fill('#p-mtT-1-0','الاستماع');await p.fill('#p-mtN-1-0','٤');
+ await p.click('#p-mtCp-1');m=await mthStore(p);eq(m.groups.map(g=>g.name),['الصف الأول','الصف الثاني','الصف الثاني (نسخة)']);eq(m.groups[2].steps,[{t:'الاستماع',n:4}]);eq(new Set(m.groups.map(g=>g.id)).size,3,'معرّفات متمايزة');eq(await focusId(p),'p-mtGn-2');
+ await hush(p);await p.click('#p-mtDel-2');eq(await p.textContent('#p-mtDel-2'),'اضغط مرة أخرى للحذف');eq((await mthStore(p)).groups.length,3);await p.click('#p-mtDel-2');await said(p,/^حُذفت الفئة\. بقي فئتان\.$/);eq((await mthStore(p)).groups.map(g=>g.name),['الصف الأول','الصف الثاني']);
+ /* الحدود: ١٢ خطوة و٨ فئات، وكل شيء في مفتاح من مفاتيح مُعين فيدخل في النسخة الاحتياطية */
+ await p.evaluate(()=>{const m=JSON.parse(Store.get('muin-method'));m.groups[0].steps=Array.from({length:12},(_,i)=>({t:'خطوة '+i,n:1}));Store.set('muin-method',JSON.stringify(m))});
+ await go(p,'p-list');await go(p,'p-method');eq(await p.inputValue('#p-mtT-0-11'),'خطوة 11','ما حُفظ يظهر عند العودة');ok(await p.isDisabled('#p-mtAdd-0'),'لا زيادة على ١٢ خطوة');
+ for(let i=0;i<7;i++)if(!(await p.isDisabled('#p-mtAddG')))await p.click('#p-mtAddG');
+ eq((await mthStore(p)).groups.length,8);ok(await p.isDisabled('#p-mtAddG')&&await p.isDisabled('#p-mtCp-0'),'ثماني فئات كحد أقصى');
+ ok((await p.evaluate(()=>REL.stats().ks)).includes('muin-method'),'تدخل في النسخة الاحتياطية');
+ /* مخزن تالف لا يكسر الشاشة */
+ await p.evaluate(()=>Store.set('muin-method',JSON.stringify({groups:[null,{name:5,steps:[null,{t:'س',n:'٣'},{t:' '}]}],plans:[]})));await go(p,'p-list');await go(p,'p-method');
+ eq(await p.$$eval('#p-mtGroups h2',h=>h.map(x=>x.textContent)),['الفئة: 5']);eq(await p.$$eval('#p-mtGroups input[id^="p-mtN-0-"]',i=>i.map(x=>x.value)),['3','']);
+ noErr(p);await close(p)});
+
+await T('2.38 بطاقة الأسبوع بخطوات الحفظ: صفحة أخيرة بمربعات لكل خطوة في كل يوم، وتذكير في الرسالة، وفئة لكل خطة، ولا يتغير شيء حين تُطفأ',async()=>{const p=await page();
+ const id=await mkDated(p,GS('المستوى ٨',20),'أحمد سالم',sunISO());
+ await go(p,'p-views');await pickView(p,'week');await vready(p);
+ const base=await p.inputValue('#p-vkMsg');eq(await p.textContent('#p-vkOut'),'صفحة واحدة. لا تنبيهات.');
+ eq(base.split('\n').filter(x=>x.startsWith('• ')).length,5,'خمسة دروس في الأسبوع');ok(!/تذكير بخطوات الحفظ/.test(base),'قبل التشغيل');
+ ok(await p.isVisible('#p-vkMethOn')&&!(await p.isVisible('#p-vkMethSel')),'مربع التشغيل ظاهر والقائمة مخفية');
+ /* التشغيل: تذكير في الرسالة وصفحة أخيرة، وما قبل التذكير كما كان */
+ await hush(p);await p.check('#p-vkMethOn');await said(p,/^أُضيفت خطوات الحفظ إلى البطاقة والرسالة\./);await vready(p);
+ ok(await p.isVisible('#p-vkMethSel'),'قائمة الفئة تظهر');eq(await p.$$eval('#p-vkMethSel option',o=>o.map(x=>x.textContent)),['الفئة الأولى: ٣ خطوات']);
+ const on=await p.inputValue('#p-vkMsg'),L=on.split('\n'),i0=L.indexOf('تذكير بخطوات الحفظ كل يوم قبل التسميع:');ok(i0>0,on);
+ eq(L.slice(i0,i0+4),['تذكير بخطوات الحفظ كل يوم قبل التسميع:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات']);
+ eq(L[L.length-1],'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.');eq(L.slice(0,i0),base.split('\n').slice(0,i0),'ما قبل التذكير كما كان');
+ eq(await p.textContent('#p-vkOut'),'صفحتان، تُعرض الأولى هنا. لا تنبيهات.');
+ await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');
+ ok(/وبعد ذلك صفحة خطوات الحفظ لفئة «الفئة الأولى»، فيها ٣ خطوات: الاستماع للدرس ٣ مرات، القراءة نظرًا ٥ مرات، الترديد غيبًا ٣ مرات\. لكل خطوة صف، وأعمدتها .*أيام/.test(d),d);
+ const f=await download(p,'#p-vkPdf');eq(await pdfPages(f.f),[[595,842],[595,842]],'PDF بصفحتين A4 بالطول');
+ /* فئة لكل خطة، ولا تمس خطة أخرى */
+ await p.evaluate(()=>{const m=JSON.parse(Store.get('muin-method'));m.groups.push({id:'g2',name:'الصغار',steps:[{t:'الاستماع',n:4}]},{id:'g3',name:'بلا خطوات',steps:[{t:'',n:0}]});Store.set('muin-method',JSON.stringify(m))});
+ await go(p,'p-list');await p.evaluate(i=>Plans.open(i),id);await go(p,'p-views');await pickView(p,'week');await vready(p);
+ eq(await p.$$eval('#p-vkMethSel option',o=>o.map(x=>x.textContent)),['الفئة الأولى: ٣ خطوات','الصغار: خطوة واحدة','بلا خطوات: لا خطوات']);ok(await p.isChecked('#p-vkMethOn'),'اختيار الخطة محفوظ');
+ await hush(p);await p.selectOption('#p-vkMethSel','g2');await said(p,/^اخترت فئة «الصغار»\./);await vready(p);
+ const m2=await p.inputValue('#p-vkMsg');ok(m2.includes('١. الاستماع — ٤ مرات')&&!m2.includes('الاستماع للدرس'),m2);
+ let x=(await mthStore(p)).plans[id];eq([x.g,x.on],['g2',true]);
+ await hush(p);await p.selectOption('#p-vkMethSel','g3');await said(p,/^اخترت فئة «بلا خطوات»\./);await vready(p);
+ ok(/بلا خطوات، فلن تُضاف صفحة/.test(await p.textContent('#p-vkMethH')),'التلميح');ok(!/تذكير بخطوات الحفظ/.test(await p.inputValue('#p-vkMsg')),'لا تذكير');eq(await p.textContent('#p-vkOut'),'صفحة واحدة. لا تنبيهات.','لا صفحة إضافية بلا خطوات');
+ /* خطوات كثيرة واسم طويل: صفحتان مع تنبيه بالاختصار */
+ await p.evaluate(i=>{const m=JSON.parse(Store.get('muin-method'));m.groups[0].steps=Array.from({length:12},(_,k)=>({t:k?'خطوة '+(k+1):'الاستماع إلى الدرس من تسجيل القارئ مع متابعة الآيات في المصحف بصوت هادئ',n:k+1}));m.plans[i]={g:m.groups[0].id,on:true};Store.set('muin-method',JSON.stringify(m))},id);
+ await go(p,'p-list');await p.evaluate(i=>Plans.open(i),id);await go(p,'p-views');await pickView(p,'week');await vready(p);
+ ok(/^صفحتان، تُعرض الأولى هنا\. تنبيهات: .*اسم بعض الخطوات اختُصر لضيق البطاقة\.$/.test(await p.textContent('#p-vkOut')),await p.textContent('#p-vkOut'));
+ /* الإطفاء: الرسالة والصفحات كما كانت تمامًا، وخطة أخرى لا تتأثر */
+ await hush(p);await p.uncheck('#p-vkMethOn');await said(p,/^أُخرجت خطوات الحفظ من البطاقة والرسالة\./);await vready(p);
+ eq(await p.inputValue('#p-vkMsg'),base,'مطفأة: الرسالة كما كانت تمامًا');eq(await p.textContent('#p-vkOut'),'صفحة واحدة. لا تنبيهات.');ok(!(await p.isVisible('#p-vkMethSel')),'القائمة مخفية');
+ const id2=await mkDated(p,GS('الجزء ٣٠',6),'سالم',sunISO());eq(await p.evaluate(i=>Plans.method.of(i).on,id2),false,'خطة أخرى لم تُشغَّل');
+ noErr(p);await close(p)});
+
+await T('2.39 ضمّ خطط الطالب إلى بطاقة الأسبوع بلوحة المفاتيح: التركيز يبقى على الخانة نفسها بعد كل إعادة بناء للقائمة',async()=>{const p=await page();
+ const ids=[];for(const w of['أحمد','أحمد','سالم'])ids.push(await mkDated(p,GS('الجزء ٣٠',6),w,sunISO()));
+ await p.evaluate(i=>Plans.open(i),ids[0]);await go(p,'p-views');await pickView(p,'week');
+ eq((await p.$$eval('#p-vkWith input',i=>i.map(x=>x.value))).sort(),[ids[1],ids[2]].sort());
+ await hush(p);await p.focus('#p-vkWith input[value="'+ids[2]+'"]');await p.keyboard.press('Space');await said(p,/^ضُمّت «.+» إلى البطاقة\./);
+ eq(await p.evaluate(()=>document.activeElement.value),ids[2],'بعد الضمّ التركيز على الخانة نفسها');ok(await p.evaluate(()=>document.activeElement.checked),'وهي مُعلَّمة');
+ await hush(p);await p.keyboard.press('Space');await said(p,/^أُخرجت «.+» من البطاقة\./);eq(await p.evaluate(()=>document.activeElement.value),ids[2],'وبعد الإخراج كذلك');
+ /* زر «ضمّ كل خطط هذا الطالب» يختفي بعد استعماله: يذهب التركيز إلى أول خانة بدل أن يضيع */
+ await hush(p);await p.focus('#p-vkWithAll');await p.keyboard.press('Enter');await said(p,/^ضُمّت خطة واحدة لهذا الطالب إلى البطاقة\./);
+ ok(await p.evaluate(()=>{const a=document.activeElement;return a.type==='checkbox'&&document.getElementById('p-vkWith').contains(a)}),'التركيز على خانة في القائمة');ok(!(await p.isVisible('#p-vkWithAll')),'الزر اختفى');
+ noErr(p);await close(p)});
+
+await T('2.40 رسالة الولي المكتوبة: خطوات الفئة مرقّمة بأعدادها، وبدايتها ومقدمتها ونهايتها حقول تُحفظ، والفئة تُختار، والنسخ والمشاركة، واسم المعلّم',async()=>{const p=await page();
+ await go(p,'p-parent');
+ const T0=['السلام عليكم ورحمة الله وبركاته','نرجو من ابنكم تنفيذ خطوات الحفظ هذه كل يوم قبل التسميع:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات','جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'];
+ eq(await p.inputValue('#p-prtMsg'),T0.join('\n'));eq(await p.textContent('#p-prtGH'),'٣ خطوات في هذه الفئة.');
+ /* اسم المعلّم سطر أخير إن كُتب في الهوية ولم تُطفأ الهوية في المستندات */
+ await p.evaluate(()=>Ident.setText('signer','أبو عمر'));await go(p,'p-list');await go(p,'p-parent');eq((await p.inputValue('#p-prtMsg')).split('\n').pop(),'المعلّم: أبو عمر');
+ await p.evaluate(()=>Ident.set('docs',false));await go(p,'p-list');await go(p,'p-parent');ok(!/المعلّم:/.test(await p.inputValue('#p-prtMsg')),'الهوية مطفأة في المستندات');
+ await p.evaluate(()=>{Ident.set('docs',true);Ident.setText('signer','')});
+ /* بدايتها ومقدمتها ونهايتها حقول تُحفظ، والسطر الفارغ يُحذف */
+ await p.fill('#p-prtOpen','بسم الله');await p.fill('#p-prtIntro','الخطوات:');await p.fill('#p-prtClose','وفقكم الله');
+ eq((await p.inputValue('#p-prtMsg')).split('\n'),['بسم الله','الخطوات:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات','وفقكم الله']);
+ let m=await mthStore(p);eq([m.open,m.intro,m.close],['بسم الله','الخطوات:','وفقكم الله'],'تُحفظ');
+ await p.fill('#p-prtOpen','');ok((await p.inputValue('#p-prtMsg')).startsWith('الخطوات:'),'السطر الفارغ يُحذف');
+ /* فئة أخرى، وفئة بلا خطوات: لا رسالة، والنسخ والمشاركة يقولان السبب */
+ await p.evaluate(()=>{const m=JSON.parse(Store.get('muin-method'));m.groups.push({id:'g2',name:'الصغار',steps:[{t:'الاستماع',n:1},{t:'الترديد',n:2}]},{id:'g3',name:'فارغة',steps:[]});Store.set('muin-method',JSON.stringify(m))});
+ await go(p,'p-list');await go(p,'p-parent');eq(await p.$$eval('#p-prtG option',o=>o.map(x=>x.textContent)),['الفئة الأولى','الصغار','فارغة']);
+ await hush(p);await p.selectOption('#p-prtG','g2');await said(p,/^اخترت الفئة «الصغار»\. تجدّدت الرسالة\.$/);
+ eq((await p.inputValue('#p-prtMsg')).split('\n').slice(0,3),['الخطوات:','١. الاستماع — مرة واحدة','٢. الترديد — مرتان']);eq(await p.textContent('#p-prtGH'),'خطوتان في هذه الفئة.');
+ const msg=await p.inputValue('#p-prtMsg');
+ await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t}},configurable:true});Object.defineProperty(navigator,'share',{value:async o=>{window.__share=o},configurable:true})});
+ await hush(p);await p.click('#p-prtCopy');await said(p,/^نُسخت الرسالة\. الصقها في الواتساب\./);eq(await p.evaluate(()=>window.__clip),msg.trim());
+ await hush(p);await p.click('#p-prtShare');await said(p,/^شاركت الرسالة\./);eq(await p.evaluate(()=>window.__share),{title:'خطوات الحفظ',text:msg.trim()});
+ await p.selectOption('#p-prtG','g3');eq(await p.inputValue('#p-prtMsg'),'');ok(/بلا خطوات، فلا رسالة لها/.test(await p.textContent('#p-prtGH')));
+ await hush(p);await p.click('#p-prtCopy');await said(p,/^لا رسالة لتنسخها/);await hush(p);await p.click('#p-prtShare');await said(p,/^لا رسالة لتشاركها/);
+ noErr(p);await close(p)});
+
+await T('2.41 الرسالة الصوتية: تسجيل وحفظ واستماع، وملف WAV للمشاركة، واختيار ملف، وحذف بضغطتين، وتوقف حين يغادر المعلّم الشاشة، ورسائل واضحة إن لم يتوفر الميكروفون',async()=>{const p=await page();
+ await go(p,'p-parent');
+ ok(/^لا رسالة صوتية بعد/.test(await p.textContent('#p-prtVSay')));ok(await p.isDisabled('#p-prtPlay')&&await p.isDisabled('#p-prtVShare')&&await p.isDisabled('#p-prtDel'),'لا شيء يُشغَّل قبل التسجيل');
+ await hush(p);await p.click('#p-prtRec');await said(p,/^بدأ التسجيل\./);eq(await p.textContent('#p-prtRec'),'أوقف التسجيل');await p.waitForTimeout(1600);
+ await hush(p);await p.click('#p-prtRec');await said(p,/^تم التسجيل: .+\. اضغط «استمع» لتسمعها\.$/);
+ const v=await p.evaluate(()=>JSON.parse(Store.get('muin-parent-voice')));ok(/^data:audio\/(webm|mp4|ogg)/.test(v.data)&&v.sec>=1&&v.at>0,JSON.stringify(v).slice(0,120));
+ eq(await p.textContent('#p-prtRec'),'سجّل رسالة جديدة');ok(!(await p.isDisabled('#p-prtPlay')),'الاستماع متاح');ok(/^عندك رسالة صوتية/.test(await p.textContent('#p-prtVSay')));
+ ok((await p.evaluate(()=>REL.stats().ks)).includes('muin-parent-voice'),'تدخل في النسخة الاحتياطية');
+ await hush(p);await p.click('#p-prtPlay');await said(p,/^(تُشغَّل الرسالة الصوتية|انتهت الرسالة)\./);
+ /* المشاركة: تسجيل المتصفح يُحوَّل إلى WAV أحادي ١٦ كيلوهرتز لأن الواتساب لا يفتح WebM */
+ const f=await download(p,'#p-prtVShare');eq(f.name,'رسالة-المعلّم.wav');const b=fs.readFileSync(f.f);
+ eq([b.toString('latin1',0,4),b.toString('latin1',8,12),b.readUInt16LE(22),b.readUInt32LE(24),b.readUInt16LE(34)],['RIFF','WAVE',1,16000,16],'WAV أحادي ١٦ كيلوهرتز');ok(b.length>44+8000,'فيه صوت: '+b.length);
+ await p.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async o=>{window.__sh={t:o.title,n:o.files[0].name,y:o.files[0].type,s:o.files[0].size}}});
+ await hush(p);await p.click('#p-prtVShare');await said(p,/^شاركت الرسالة الصوتية\./);const sh=await p.evaluate(()=>window.__sh);eq([sh.n,sh.y],['رسالة-المعلّم.wav','audio/wav']);ok(sh.s>8000,'حجم الملف '+sh.s);
+ /* الحذف بضغطتين، ولا يبقى الزر مسلَّحًا إن غادر المعلّم الشاشة وعاد */
+ await hush(p);await p.click('#p-prtDel');eq(await p.textContent('#p-prtDel'),'اضغط مرة أخرى للحذف');ok(await p.evaluate(()=>!!Store.get('muin-parent-voice')),'الضغطة الأولى لا تحذف');
+ await go(p,'p-list');await go(p,'p-parent');eq(await p.textContent('#p-prtDel'),'احذف الرسالة الصوتية','لا يبقى مسلَّحًا');await p.click('#p-prtDel');ok(await p.evaluate(()=>!!Store.get('muin-parent-voice')),'ضغطة واحدة بعد العودة لا تحذف');
+ await hush(p);await p.click('#p-prtDel');await said(p,/^حُذفت الرسالة الصوتية\./);
+ ok(await p.evaluate(()=>!Store.get('muin-parent-voice')),'حُذفت');ok(await p.isDisabled('#p-prtPlay'));eq(await focusId(p),'p-prtRec');eq(await p.textContent('#p-prtDel'),'احذف الرسالة الصوتية');
+ /* من يغادر الشاشة أثناء التسجيل: يتوقف، ويُحفظ ما سُجّل، ويُغلق الميكروفون */
+ await p.evaluate(()=>{window.__streams=[];const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async c=>{const s=await g(c);window.__streams.push(s);return s}});
+ await hush(p);await p.click('#p-prtRec');await said(p,/^بدأ التسجيل\./);await p.waitForTimeout(700);await go(p,'p-list');
+ await said(p,/^حُفظ التسجيل في رسالة الولي: /,8000);ok(await p.evaluate(()=>window.__streams.length>0&&window.__streams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),'الميكروفون أُغلق');
+ await go(p,'p-parent');eq(await p.textContent('#p-prtRec'),'سجّل رسالة جديدة','لا تسجيل جارٍ');
+ noErr(p);await close(p);
+ /* ملف يختاره المعلّم: يُرفض غير الصوت وما زاد على ٢ ميغابايت، ويُرسَل المقبول كما هو */
+ const q=await page();await go(q,'p-parent');
+ await hush(q);await q.setInputFiles('#p-prtFile',{name:'a.txt',mimeType:'text/plain',buffer:Buffer.from('x')});await said(q,/^هذا ليس ملفًا صوتيًا/);
+ await hush(q);await q.setInputFiles('#p-prtFile',{name:'big.mp3',mimeType:'audio/mpeg',buffer:Buffer.alloc(2*1024*1024+10)});await said(q,/^الملف كبير: .+ ميغابايت\. أكبر حجم مسموح ٢ ميغابايت\.$/);
+ ok(await q.evaluate(()=>!Store.get('muin-parent-voice')),'لا يُحفظ ما رُفض');
+ await hush(q);await q.setInputFiles('#p-prtFile',{name:'t.wav',mimeType:'audio/wav',buffer:wavBuf(2)});await said(q,/^اخترت الملف: ثانيتان\. اضغط «استمع» لتسمعها\.$/);
+ const w=await q.evaluate(()=>JSON.parse(Store.get('muin-parent-voice')));ok(/^data:audio\/(wav|x-wav|wave)/.test(w.data)&&w.sec===2,JSON.stringify(w).slice(0,80));
+ const f2=await download(q,'#p-prtVShare');eq(f2.name,'رسالة-المعلّم.wav');eq(fs.readFileSync(f2.f).length,44+2*8000*2,'الملف المختار يُرسل كما هو');
+ /* ميكروفون ممنوع أو غائب أو متصفح بلا تسجيل: رسالة تدل على البديل، ولا شيء يُحفظ */
+ await q.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw Object.assign(new Error('d'),{name:'NotAllowedError'})}});await hush(q);await q.click('#p-prtRec');await said(q,/^لم يُسمح للتطبيق باستعمال الميكروفون/);
+ await q.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw Object.assign(new Error('n'),{name:'NotFoundError'})}});await hush(q);await q.click('#p-prtRec');await said(q,/^تعذّر فتح الميكروفون/);
+ await q.evaluate(()=>{window.MediaRecorder=undefined});await hush(q);await q.click('#p-prtRec');await said(q,/^هذا المتصفح لا يسجّل الصوت/);
+ eq(await q.textContent('#p-prtRec'),'سجّل رسالة جديدة','لا يبقى الزر في حال التسجيل');
+ noErr(q);await close(q)});
+
+await T('2.42 فحص الاستعداد: بدايات عشوائية من درس الطالب تتميز في الدرس ولا تتداخل، ولا يُحفظ غير إعداداته ولا يُمسّ اختبار، والإعدادات والأخطاء',async()=>{const p=await page();
+ /* المحرك وحده، بلا شاشة */
+ const E=await p.evaluate(async()=>{await PlanCore.init();await ExamCore.init();const[a,b]=PlanCore.surahR(78),S=ExamCore.scope([[a,b]]),o={n:3,diff:'easy',amt:3,unit:'line'};
+  const sum=r=>r.items.map(i=>({k:i.k,end:i.end,say:i.say,n:i.list.items.length,uniq:ExamCore.minWords(i.k,S)!==Infinity}));
+  const r1=Plans.ready.build(a,b,o,12345,new Set()),r2=Plans.ready.build(a,b,o,12345,new Set()),r3=Plans.ready.build(a,b,o,987,new Set());
+  const r4=Plans.ready.build(a,b,o,12345,new Set(r1.items.map(i=>i.k)));
+  return{a,b,r1:sum(r1),r2:sum(r2),r3:sum(r3),r4:sum(r4),first:r1.items.map(i=>i.k),one:Plans.ready.build(a,a,o,5,new Set()).items.length,hard:sum(Plans.ready.build(a,b,{n:5,diff:'hard',amt:2,unit:'ayah'},77,new Set()))}});
+ eq(E.r1.length,3);ok(E.r1.every(x=>x.k>=E.a&&x.k<=E.b&&x.uniq&&x.n>=1&&/^اقرأ/.test(x.say)),JSON.stringify(E.r1));
+ ok(E.r1.every((x,i)=>!i||x.k>E.r1[i-1].end),'كل بداية بعد نهاية ما قبلها');eq(E.r1,E.r2,'البذرة نفسها درس الفحص نفسه');ok(JSON.stringify(E.r1)!==JSON.stringify(E.r3),'بذرة أخرى بدايات أخرى');
+ ok(E.r4.every(x=>!E.first.includes(x.k)),'ما استُعمل من قبل يُترك: '+JSON.stringify(E.r4.map(x=>x.k)));eq(E.one,1,'درس من آية واحدة: بداية واحدة');
+ ok(E.hard.length>=1&&E.hard.length<=5&&E.hard.every(x=>x.uniq),'خيار «صعب»: '+E.hard.length);
+ /* الشاشة: لا خطة مؤرخة، ثم خطة مؤرخة وأخرى بلا تاريخ */
+ await p.evaluate(async()=>{await PlanCore.init();await Plans.create({type:'split',portion:'الجزء ٢٩',n:6,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:'سالم'}];Plans.save()});
+ await go(p,'p-list');await p.click('[data-go=p-ready]');await onScreen(p,'p-ready');ok(/^لا خطط فيها تاريخ أول درس/.test(await p.textContent('#p-rdyNone')),await p.textContent('#p-rdyNone'));eq(await p.$$eval('#p-rdyPick input',i=>i.length),0);
+ const id=await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);
+ await go(p,'p-list');await p.click('[data-go=p-ready]');await onScreen(p,'p-ready');
+ const R=await p.$$eval('#p-rdyPick input',i=>i.map(x=>({v:x.value,dis:x.disabled,t:x.parentElement.textContent.trim()})));eq(R.length,1,'المؤرخة وحدها');eq([R[0].v,R[0].dis],[id,false]);ok(/أحمد/.test(R[0].t),R[0].t);
+ eq(await p.textContent('#p-rdyNone'),'خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');
+ await hush(p);await p.click('#p-rdyGo');await said(p,/^اختر الطالب أولًا من القائمة\./);eq(await p.evaluate(()=>document.activeElement.name),'rdyp','التركيز على أول خيار');eq(await p.$$eval('#p-rdyOut .card',c=>c.length),0);
+ await hush(p);await p.check('#p-rdyPick input');await said(p,/^اخترت أحمد\./);
+ const kv=()=>p.evaluate(()=>Object.fromEntries(Store.keys().sort().map(k=>[k,Store.get(k)])));const K0=await kv();
+ await hush(p);await p.click('#p-rdyGo');await said(p,/^اقترحت ٣ بدايات من درس أحمد\. اقرأ كل بداية على الطالب/);
+ eq(await p.$$eval('#p-rdyOut .card h2',h=>h.map(x=>x.textContent)),['البداية ١ من ٣','البداية ٢ من ٣','البداية ٣ من ٣']);eq(await p.textContent('#p-rdyOutH'),'البدايات المقترحة من درس أحمد: ٣ بدايات');eq(await focusId(p),'p-rdyOutH');
+ ok(await p.$$eval('#p-rdyOut .card',c=>c.every(x=>x.querySelectorAll('ol li').length>=1&&/^اقرأ/.test(x.querySelector('p').textContent))),'كل بداية بجوابها آيةً آية');
+ const K1=await kv(),ch=Object.keys(K1).filter(k=>K1[k]!==K0[k]);eq(ch,['muin-ready'],'لا يُكتب غير إعدادات الفحص');ok(!Object.keys(K1).some(k=>/^muin-exam-/.test(k)),'لا اختبار أُنشئ');
+ const s1=await p.$$eval('#p-rdyOut .card p:first-of-type',x=>x.map(y=>y.textContent));await hush(p);await p.click('#p-rdyGo');await said(p,/^اقترحت ٣ بدايات/);
+ const s2=await p.$$eval('#p-rdyOut .card p:first-of-type',x=>x.map(y=>y.textContent));ok(JSON.stringify(s1)!==JSON.stringify(s2),'ضغطة ثانية بدايات أخرى');
+ /* الإعدادات تُحفظ وتعود */
+ await p.fill('#p-rdyN','٢');await p.selectOption('#p-rdyDiff','hard');await p.fill('#p-rdyAmt','٤');await p.selectOption('#p-rdyUnit','ayah');
+ await hush(p);await p.click('#p-rdyGo');await said(p,/^اقترحت بدايتين من درس أحمد/);eq(await p.textContent('#p-rdyOutH'),'البدايات المقترحة من درس أحمد: بدايتان');
+ ok(await p.$$eval('#p-rdyOut .card',c=>c.length===2&&c.every(x=>{const n=x.querySelectorAll('ol li').length;return n>=1&&n<=4})),'بدايتان وفي كل منهما حتى ٤ آيات');
+ eq(JSON.parse(await p.evaluate(()=>Store.get('muin-ready'))),{n:2,diff:'hard',amt:4,unit:'ayah'});
+ await go(p,'p-list');await go(p,'p-ready');eq([await p.inputValue('#p-rdyN'),await p.inputValue('#p-rdyDiff'),await p.inputValue('#p-rdyAmt'),await p.inputValue('#p-rdyUnit')],['2','hard','4','ayah']);
+ /* أخطاء الحقول: رسالة وتركيز، ولا يتغير المحفوظ */
+ await p.fill('#p-rdyN','9');await hush(p);await p.click('#p-rdyGo');await said(p,/^اكتب عدد البدايات رقمًا صحيحًا من ١ إلى ٥\./);eq(await focusId(p),'p-rdyN');
+ await p.fill('#p-rdyN','٢');await p.fill('#p-rdyAmt','٠');await hush(p);await p.click('#p-rdyGo');await said(p,/^اكتب مقدار القراءة بعد البداية رقمًا صحيحًا من ١ إلى ٣٠\./);eq(await focusId(p),'p-rdyAmt');
+ eq(JSON.parse(await p.evaluate(()=>Store.get('muin-ready'))),{n:2,diff:'hard',amt:4,unit:'ayah'},'الخطأ لا يغيّر المحفوظ');
+ /* من هنا إلى «تعثّر الطالب»، ودرس اليوم من تاريخ الخطة */
+ await p.fill('#p-rdyAmt','٣');await hush(p);await p.click('#p-rdyGo');await said(p,/^اقترحت/);await p.click('#p-rdySlip');await onScreen(p,'p-slip');eq(await p.evaluate(()=>Plans.plan.id),id);
+ eq(await p.evaluate(([i,t])=>{const P=Plans.plan;return[Plans.ready.row(P,t),Plans.ready.row(P,'2001-01-01'),Plans.ready.row(P,'2100-01-01')]},[id,todayISO()]),[0,-1,-1],'درس اليوم الأول، وقبل البدء وبعد الانتهاء لا درس');
+ noErr(p);await close(p)});
+
+await T('2.43 الشاشات الأربع الجديدة: روابطها في قائمة الخطط، ولا تمرير أفقي على الجوال، والأزرار والحقول بطول ٤٤ بكسل فأكثر، وفحص axe بالفاتح والداكن',async()=>{const bad=[];
+ const q=await page();await go(q,'p-list');for(const s of['p-ready','p-method','p-parent','p-daily']){await q.click('[data-go='+s+']');await onScreen(q,s);ok((await q.textContent('#scrTitle')).trim().length>0,'عنوان '+s);await q.evaluate(()=>App.back());await onScreen(q,'p-list')}
+ noErr(q);await close(q);
+ for(const dark of[false,true]){const ctx=await browser.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light',acceptDownloads:true}),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.route(external,r=>r.abort());await p.goto(FILE);await ready(p);
+  await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);await p.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});
+  const tag=dark?'داكن ':'فاتح ';
+  await go(p,'p-method');await p.click('#p-mtAddG');await p.click('#p-mtAdd-1');await p.fill('#p-mtT-1-0','الاستماع');
+  await go(p,'p-parent');await p.setInputFiles('#p-prtFile',{name:'t.wav',mimeType:'audio/wav',buffer:wavBuf(1)});await said(p,/^اخترت الملف/);
+  await go(p,'p-ready');await p.check('#p-rdyPick input');await p.click('#p-rdyGo');await said(p,/^اقترحت/);
+  for(const s of['p-method','p-parent','p-ready','p-daily']){await go(p,s);await p.waitForTimeout(150);
+   const r=await p.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes[0].target));if(r.length)bad.push(tag+s+' '+r.join(','));
+   const w=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);if(w[0]>w[1])bad.push(tag+s+' تمرير أفقي '+w);
+   const small=await p.evaluate(()=>[...document.querySelectorAll('.screen:not([hidden]) :is(button,select,input[type=text],textarea)')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<44).map(b=>(b.id||b.textContent.trim()).slice(0,20)));if(small.length)bad.push(tag+s+' أقل من ٤٤: '+small.join('،'))}
+  noErr(p);await ctx.close()}
+ ok(!bad.length,bad.join(' | '))});
+await T('2.44 رسالة اليوم: رسالة لولي كل طالب بدرس يومه وخطواته، ورسالة واحدة للمجموعة، وبدايتها ونهايتها وطلبك حقول تُحفظ، وفئة كل طالب، والنسخ والمشاركة، والحالات الفارغة',async()=>{
+ const t=todayISO(),all=[0,1,2,3,4,5,6],L=s=>s.split('\n'),HD='خطوات الحفظ قبل التسميع:';
+ const OP='السلام عليكم ورحمة الله وبركاته',CL='جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.',ASK='رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات.';
+ const ST=['١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات'];
+ const cards=p=>p.evaluate(()=>[...document.querySelectorAll('#p-dlList .card')].map((c,k)=>{const h=c.querySelector('h2');return{h:h.textContent,grp:c.getAttribute('role')==='group'&&c.getAttribute('aria-labelledby')===h.id,t:document.getElementById('p-dlMsg-'+k).value}}));
+ const stored=(p,k)=>p.evaluate(k=>JSON.parse(Store.get(k)||'null'),k);
+ const tail=l=>l.slice(l.indexOf(HD));
+ const mark=p=>p.evaluate(()=>document.querySelectorAll('#p-dlList textarea,#p-dlList select').forEach(x=>{x.__keep=1}));
+ const kept=p=>p.evaluate(()=>[...document.querySelectorAll('#p-dlList textarea,#p-dlList select')].every(x=>x.__keep===1));
+ const p=await page();
+ /* خطة بلا تاريخ لا تظهر، وخطة تبدأ بعد أربعين يومًا لا درس لها اليوم */
+ await p.evaluate(async g=>{await PlanCore.init();await Plans.create(g)},GS('الجزء ٢٦',6));
+ const fut=new Date();fut.setDate(fut.getDate()+40);await mkDated(p,GS('الجزء ٢٥',6),'أحمد',isoOf(fut),all);
+ const a1=await mkDated(p,GS('الجزء ٣٠',6),'أحمد',t,all),a2=await mkDated(p,GS('الجزء ٢٩',6),'أحمد',t,all),s1=await mkDated(p,GS('الجزء ٢٨',6),'سالم',t,all);await mkDated(p,GS('الجزء ٢٧',6),'',t,all);
+ await go(p,'p-daily');
+ ok(!(await p.evaluate(()=>Store.get('muin-daily'))),'الدخول إلى الشاشة لا يكتب شيئًا');
+ const sum=await p.textContent('#p-dlSum');ok(/^يوم .+: ٣ رسائل لدروس ٤ خطط، ولا درس في خطة واحدة\. خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا\.$/.test(sum),sum);
+ /* رسالة كل طالب */
+ let c=await cards(p);eq(c.length,3,c.map(x=>x.h).join('،'));ok(c.every(x=>x.grp),'كل بطاقة مجموعة باسم صاحبها');
+ const ah=c.find(x=>x.h==='أحمد: خطتان'),sa=c.find(x=>x.h==='سالم'),nn=c.find(x=>!/أحمد|سالم/.test(x.h));ok(ah&&sa&&nn,c.map(x=>x.h).join('،'));
+ let l=L(ah.t),bl=l.filter(x=>x.startsWith('• '));
+ eq(l.slice(0,2),[OP,'ولي أمر الطالب أحمد']);ok(/^للتسميع يوم .+:$/.test(l[2]),l[2]);
+ ok(bl.length===2&&bl.every(x=>/^• .+: الدرس ١: من .+ إلى /.test(x))&&bl[0].split(': ')[0]!==bl[1].split(': ')[0],bl.join(' | '));
+ eq(tail(l),[HD,...ST,ASK,CL],'خطواته وطلبك ونهايتها');
+ l=L(sa.t);eq(l.slice(0,2),[OP,'ولي أمر الطالب سالم']);ok(/^للتسميع يوم .+:$/.test(l[2])&&/^الدرس ١: من .+ إلى /.test(l[3]),l.slice(2,4).join(' | '));ok(!l.some(x=>x.startsWith('• ')),'خطة واحدة بلا نقاط');eq(l.slice(4),[HD,...ST,ASK,CL]);
+ l=L(nn.t);ok(!/ولي أمر/.test(nn.t),'خطة بلا اسم طالب: لا سطر لولي الأمر');ok(/^للتسميع يوم .+:$/.test(l[1]),l[1]);
+ /* رسالة المجموعة */
+ const G=L(await p.inputValue('#p-dlGroup'));bl=G.filter(x=>x.startsWith('• '));
+ eq(G[0],OP);ok(/^للتسميع يوم .+:$/.test(G[1]),G[1]);
+ ok(bl.length===4&&bl.filter(x=>x.startsWith('• أحمد — ')).length===2&&bl.some(x=>/^• سالم: الدرس ١: من /.test(x))&&bl.filter(x=>!/^• (أحمد — |سالم: )/.test(x)).length===1,bl.join(' | '));
+ eq(tail(G),[HD,...ST,ASK,CL]);ok(await p.isVisible('#p-dlGroupBox'));
+ /* الغد، ثم يوم بلا دروس من حقل التاريخ، ثم اليوم */
+ await hush(p);await p.click('#p-dlTomorrow');await said(p,/^يوم الدرس: .+\. يوم .+: ٣ رسائل/);eq(await focusId(p),'p-dlTomorrow','التركيز يبقى على الزر');
+ c=await cards(p);ok(c.length===3&&c.every(x=>/الدرس ٢: من /.test(x.t)&&!/الدرس ١: من /.test(x.t)),'دروس الغد');
+ const y0=+(await p.inputValue('#p-dlDateF-y'));await p.focus('#p-dlDateF-y');await hush(p);await p.selectOption('#p-dlDateF-y',String(y0+1));await said(p,/لا درس في هذا اليوم في أي خطة/);
+ eq(await focusId(p),'p-dlDateF-y','قائمة السنة تبقى مكانها');eq((await cards(p)).length,0);ok(!(await p.isVisible('#p-dlGroupBox')),'لا رسالة للمجموعة بلا دروس');eq(await p.inputValue('#p-dlGroup'),'');
+ await hush(p);await p.click('#p-dlToday');await said(p,/^يوم الدرس: /);c=await cards(p);ok(c.length===3&&c.every(x=>/الدرس ١: من /.test(x.t)),'عاد اليوم');
+ /* طلبك منه، وبداية الرسالة ونهايتها، والخطوات: تتجدد الرسائل في مكانها دون إعادة بناء الحقول */
+ await mark(p);
+ await p.fill('#p-dlAsk','أرسل لي تسجيل ابنك.');c=await cards(p);ok(c.every(x=>L(x.t).includes('أرسل لي تسجيل ابنك.')&&!x.t.includes(ASK)),'السؤال الجديد في كل رسالة');ok(L(await p.inputValue('#p-dlGroup')).includes('أرسل لي تسجيل ابنك.'));
+ eq(await stored(p,'muin-daily'),{ask:'أرسل لي تسجيل ابنك.',steps:true});
+ await p.fill('#p-dlAsk','');c=await cards(p);ok(c.every(x=>{const l=L(x.t);return l.at(-1)===CL&&l.at(-2)===ST[2]}),'بلا سطر فارغ');eq((await stored(p,'muin-daily')).ask,'');await p.fill('#p-dlAsk',ASK);
+ await p.fill('#p-dlOpen','بسم الله');await p.fill('#p-dlClose','وفقكم الله');c=await cards(p);ok(c.every(x=>L(x.t)[0]==='بسم الله'&&L(x.t).at(-1)==='وفقكم الله'),'بدايتها ونهايتها');
+ eq(await stored(p,'muin-week-msg'),{open:'بسم الله',close:'وفقكم الله'});
+ await hush(p);await p.click('#p-dlSteps');await said(p,/^أُخرجت خطوات الحفظ من الرسائل\.$/);c=await cards(p);ok(c.every(x=>!x.t.includes(HD)&&!ST.some(s=>x.t.includes(s))),'بلا خطوات');ok(!(await p.inputValue('#p-dlGroup')).includes(HD));eq((await stored(p,'muin-daily')).steps,false);
+ await hush(p);await p.click('#p-dlSteps');await said(p,/^أُضيفت خطوات الحفظ إلى الرسائل\.$/);c=await cards(p);ok(c.every(x=>x.t.includes(HD)));eq((await stored(p,'muin-daily')).steps,true);
+ ok(await kept(p),'الحقول لم تُعَد في أي من هذه التعديلات');
+ /* البداية والنهاية مشتركتان مع بطاقة الأسبوع في الاتجاهين */
+ await go(p,'p-views');await pickView(p,'week');eq([await p.inputValue('#p-vkOpen'),await p.inputValue('#p-vkClose')],['بسم الله','وفقكم الله'],'بطاقة الأسبوع تقرأ ما كُتب هنا');
+ await p.fill('#p-vkOpen','مرحبًا بكم');await go(p,'p-daily');eq(await p.inputValue('#p-dlOpen'),'مرحبًا بكم');eq(L((await cards(p))[0].t)[0],'مرحبًا بكم','رسالة اليوم تقرأ ما كُتب في البطاقة');
+ await p.fill('#p-dlOpen','');c=await cards(p);ok(c.every(x=>L(x.t)[0]!=='مرحبًا بكم'&&L(x.t)[0]!==''),'الفارغ يُحذف');await p.fill('#p-dlOpen',OP);await p.fill('#p-dlClose',CL);
+ /* فئة كل طالب: تظهر القائمة إذا تعدّدت الفئات، وتُحفظ لكل خطط الطالب */
+ ok(!(await p.locator('#p-dlList select').count()),'فئة واحدة: لا قائمة فئات');
+ await p.evaluate(()=>{const m=JSON.parse(Store.get('muin-method')||'null')||{groups:[{id:'g1',name:'الفئة الأولى',steps:[{t:'الاستماع للدرس',n:3},{t:'القراءة نظرًا',n:5},{t:'الترديد غيبًا',n:3}]}],plans:{}};m.groups.push({id:'g2',name:'الصغار',steps:[{t:'الاستماع',n:1},{t:'الترديد',n:2}]});Store.set('muin-method',JSON.stringify(m))});
+ await go(p,'p-list');await go(p,'p-daily');c=await cards(p);const k=c.findIndex(x=>x.h==='أحمد: خطتان'),ks=c.findIndex(x=>x.h==='سالم');ok(k>=0&&ks>=0);
+ eq(await p.$$eval('#p-dlG-'+k+' option',o=>o.map(x=>x.textContent)),['الفئة الأولى: ٣ خطوات','الصغار: خطوتان']);eq(await p.textContent('label[for=p-dlG-'+k+']'),'فئة أحمد في خطوات الحفظ');
+ await mark(p);await hush(p);await p.selectOption('#p-dlG-'+k,'g2');await said(p,/^اخترت فئة «الصغار» لرسالة أحمد\. تجدّدت رسالته\.$/);
+ const mm=await stored(p,'muin-method');eq([mm.plans[a1].g,mm.plans[a2].g],['g2','g2'],'الفئة لخطتي الطالب معًا');ok(!mm.plans[s1],'خطة سالم لم تُمسّ');
+ c=await cards(p);eq(tail(L(c[k].t)),[HD,'١. الاستماع — مرة واحدة','٢. الترديد — مرتان',ASK,CL]);eq(tail(L(c[ks].t)),[HD,...ST,ASK,CL],'سالم بفئته');
+ const G3=L(await p.inputValue('#p-dlGroup'));ok(G3.filter(x=>/^• أحمد \(الصغار\) — /.test(x)).length===2&&G3.some(x=>/^• سالم \(الفئة الأولى\): /.test(x)),G3.join(' | '));
+ eq(G3.filter(x=>/^خطوات «.+» قبل التسميع:$/.test(x)).sort(),['خطوات «الصغار» قبل التسميع:','خطوات «الفئة الأولى» قبل التسميع:'].sort());ok(await kept(p),'الحقول في مكانها');
+ /* النسخ والمشاركة */
+ await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t}},configurable:true});Object.defineProperty(navigator,'share',{value:async o=>{window.__share=o},configurable:true})});
+ const msg=await p.inputValue('#p-dlMsg-'+k),gm=await p.inputValue('#p-dlGroup');
+ await hush(p);await p.click('#p-dlCopy-'+k);await said(p,/^نُسخت رسالة أحمد\. الصقها في الواتساب\.$/);eq(await p.evaluate(()=>window.__clip),msg.trim());
+ await hush(p);await p.click('#p-dlShare-'+k);await said(p,/^شاركت رسالة أحمد\.$/);eq(await p.evaluate(()=>window.__share),{title:'رسالة اليوم — أحمد',text:msg.trim()});
+ await hush(p);await p.click('#p-dlGCopy');await said(p,/^نُسخت رسالة مجموعة أولياء الأمور\. الصقها في الواتساب\.$/);eq(await p.evaluate(()=>window.__clip),gm.trim());
+ await hush(p);await p.click('#p-dlGShare');await said(p,/^شاركت رسالة مجموعة أولياء الأمور\.$/);eq(await p.evaluate(()=>window.__share),{title:'رسالة اليوم',text:gm.trim()});
+ await p.evaluate(()=>{Object.defineProperty(navigator,'share',{value:async()=>{const e=new Error('x');e.name='AbortError';throw e},configurable:true})});
+ await hush(p);await p.click('#p-dlShare-'+k);await said(p,/^أُلغيت المشاركة\.$/);
+ await p.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true})});
+ await hush(p);await p.click('#p-dlShare-'+k);await said(p,/^المشاركة غير متاحة هنا، فنسختُ رسالة أحمد لتلصقها حيث تشاء\.$/);
+ ok((await p.evaluate(()=>REL.stats().ks)).includes('muin-daily'),'تدخل في النسخة الاحتياطية');
+ noErr(p);await close(p);
+ /* الحالات الفارغة: خطة بلا تاريخ وحدها، ثم خطة تبدأ بعد أيام */
+ const q=await page();await q.evaluate(async g=>{await PlanCore.init();await Plans.create(g)},GS('الجزء ٣٠',6));
+ await go(q,'p-daily');eq(await q.textContent('#p-dlSum'),'لا خطط فيها تاريخ أول درس، فلا أعرف دروس الأيام. حدّد التاريخ من «التواريخ وأيام الدراسة» في الخطة.');eq((await cards(q)).length,0);ok(!(await q.isVisible('#p-dlGroupBox')));
+ await mkDated(q,GS('الجزء ٢٩',6),'ليث',isoOf(fut),all);await go(q,'p-list');await go(q,'p-daily');
+ eq(await q.textContent('#p-dlSum'),'لا درس في هذا اليوم في أي خطة: هو إجازة أو ليس من أيام الدراسة. خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');ok(!(await q.isVisible('#p-dlGroupBox')));eq(await q.inputValue('#p-dlGroup'),'');
+ noErr(q);await close(q)});
+
 await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
  const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
