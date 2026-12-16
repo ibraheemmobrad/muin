@@ -1390,7 +1390,7 @@ await T('2.44 رسالة اليوم: رسالة لولي كل طالب بدرس 
 await T('2.45 بطاقة الشهر: شهر في صفحة بدروسه ومربع «تمّ»، والأعمدة وسطرا التوقيع تُحفظ، وضمّ خطط الطالب، والتنزيل والوصف، وشهر اليوم أولًا',async()=>{const p=await page(),all=[0,1,2,3,4,5,6];
  const idA=await mkDated(p,GS('الجزء ٢٩',45),'أحمد','2026-03-20',all);await mkDated(p,GS('الجزء ٣٠',45),'أحمد','2026-03-20',all);
  await p.evaluate(id=>Plans.open(id),idA);await go(p,'p-views');await vready(p);
- eq(await p.$$eval('input[name=pvk]',r=>r.map(x=>x.value)),['cal','map','week','month'],'أنواع التصاميم');
+ eq((await p.$$eval('input[name=pvk]',r=>r.map(x=>x.value))).slice(0,4),['cal','map','week','month'],'أنواع التصاميم');
  /* الأسبوع كما كان، وضوابط الشهر مخفية عنه */
  await pickView(p,'week');ok(await p.isVisible('#p-vkWeekOnly')&&!(await p.isVisible('#p-vkMonthOnly')),'ضوابط الأسبوع');eq(await p.textContent('#p-vkWeekH'),'الأسبوع ورسالة ولي الأمر');ok((await p.$$eval('#p-vkWeek option',o=>o.length))>3,'قائمة الأسابيع');
  await pickView(p,'month');ok(await p.isVisible('#p-vkWeekBox')&&await p.isVisible('#p-vkMonthOnly')&&!(await p.isVisible('#p-vkWeekOnly')),'ضوابط الشهر وحدها');eq(await p.textContent('#p-vkWeekH'),'الشهر وخطط الطالب');
@@ -1441,6 +1441,26 @@ await T('2.45 بطاقة الشهر: شهر في صفحة بدروسه ومرب�
   const small=await q.evaluate(()=>['p-vkMonth','p-vkMoCols'].filter(i=>document.getElementById(i).getBoundingClientRect().height<44));if(small.length)bad.push(tag+'أقل من ٤٤: '+small.join('،'));
   noErr(q);await ctx.close()}
  ok(!bad.length,bad.join(' | '))});
+/* ===== ٢-د. أشكال الخطة بلا جدول ===== */
+await T('2.46 أشكال الخطة بلا جدول: البطاقات والطريق المتعرج والخط الزمني والدرج، لكل درس رقمه ويومه ومداه، وتُنزَّل ملفات، وتعمل بلا تواريخ وفي الخطة المركّبة',async()=>{const p=await page();
+ const K={cards:['بطاقات الدروس',/ثلاث بطاقات في كل سطر/],path:['الطريق المتعرج',/محطتان في كل سطر/],line:['الخط الزمني',/الدروس على جانبيه بالتناوب/],stairs:['درج الحفظ',/درج يصعد من أسفل الصفحة/]};
+ await mkDated(p,GS('الجزء ٢٩',45),'أحمد','2026-03-20');await go(p,'p-views');await vready(p);
+ eq(await p.$$eval('input[name=pvk]',r=>r.map(x=>x.value)),['cal','map','week','month','cards','path','line','stairs'],'أنواع التصاميم');
+ for(const [k,[nm,re]] of Object.entries(K)){
+  await pickView(p,k);ok(!(await p.isVisible('#p-vkWeekBox')),k+': لا ضوابط أسبوع ولا شهر');ok(/^بديل عن الجدول: /.test(await p.textContent('#p-vkHint')),k);
+  const out=await p.textContent('#p-vkOut');ok(/^[٠-٩]+ صفحات، تُعرض الأولى هنا\. لا تنبيهات\.$/.test(out),k+': '+out);
+  await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');
+  ok(re.test(d)&&/للطالب أحمد/.test(d)&&/لكل درس رقمه ويومه وتاريخه ومداه ومقداره\./.test(d)&&/عدد الدروس ٤٥\./.test(d)&&/أتممتُ الخطة/.test(d)&&/الفحص سليم/.test(d),k+': '+d);
+  const r=await download(p,'#p-vkPdf');ok(new RegExp(' - '+nm+'\\.pdf$').test(r.name),r.name);const pg=await pdfPages(r.f);ok(pg.every(x=>x[0]===595&&x[1]===842),JSON.stringify(pg));
+  eq(pg.length,+out.match(/^[٠-٩]+/)[0].replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),k+': عدد الصفحات')}
+ let r=await download(p,'#p-vkPng');ok(/ - درج الحفظ\.zip$/.test(r.name),r.name);for(const f of Object.values((await JSZip.loadAsync(fs.readFileSync(r.f))).files))eq(pngWH(await f.async('nodebuffer')),[1654,2339],f.name);
+ /* بلا تواريخ: الأشكال كلها تعمل، ولا يوم في الوصف */
+ await mk(p,GS('الجزء ٣٠',6));await go(p,'p-hub');await go(p,'p-views');
+ for(const k of Object.keys(K)){await pickView(p,k);await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');ok(/لكل درس رقمه ومداه ومقداره\./.test(d)&&!/ويومه/.test(d)&&/عدد الدروس ٦\./.test(d),k+' بلا تواريخ: '+d);ok(!(await p.isDisabled('#p-vkPdf')),k)}
+ /* المركّبة: المراجعة القريبة والبعيدة مع كل درس */
+ await mkDated(p,{type:'combo',portion:'الجزء ٢٩',amt:1,unit:'page',near:3,farAmt:5,farU:'page',cbBase:'الجزء ٣٠',rev:false,ms:'auto'},'ليث','2026-03-20');await go(p,'p-hub');await go(p,'p-views');
+ for(const k of Object.keys(K)){await pickView(p,k);ok(/لا تنبيهات\.$/.test(await p.textContent('#p-vkOut')),k+' مركّبة: '+await p.textContent('#p-vkOut'));await p.click('#p-vkDesc');ok(/ومراجعته القريبة والبعيدة/.test(await p.textContent('#p-vkDescOut')),k)}
+ noErr(p);await close(p)});
 await T('3.1 كل هوية من الاثنتي عشرة في سبع خطط (١١ و١٧ صفًا، وبالعرض، وأربعون صفًا، ورأس كامل بأعمدة كثيرة، وملاحظات وعنوان فاصل، وجدول حر): لا تنبيه، ولا تداخل، ولا خروج عن الصفحة، ولا صف ضائع، وصفوف مريحة',async()=>{const p=await page();
  const keys=await p.evaluate(()=>PlanDraw.KEYS);eq(keys.length,12);const R=await qa(p,CASES,keys);ok(Array.isArray(R),R);eq(R.length,12*CASES.length);const bad=[];
  for(const x of R){const tag=x.cs+' / '+x.n+': ';if(x.w.length)bad.push(tag+x.w.join(' '));if(x.ov.length)bad.push(tag+'تداخل '+x.ov.join('،'));if(x.outB.length)bad.push(tag+'خارج الصفحة '+x.outB.join('،'));
