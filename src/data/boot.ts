@@ -11,6 +11,7 @@ import { MIRROR } from './kinds';
 import { say, sayWhenReady } from './say';
 import { mountDesign, designNote } from '../design/mount';
 import { mountBooks } from '../book/mount';
+import { mountSard } from '../sard/mount';
 
 declare global {
   interface Window {
@@ -86,6 +87,7 @@ export async function boot() {
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(mountDesign());
   ready.push(mountBooks());
+  ready.push(mountSard());
   /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
   const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {

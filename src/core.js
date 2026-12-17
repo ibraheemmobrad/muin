@@ -8,6 +8,7 @@ const App = (() => {
     tajweed: 't-lessons',
     plans: 'p-list',
     exams: 'e-list',
+    sard: 'r-list',
     more: 's-more'
   };
   let stack = ['s-home'];

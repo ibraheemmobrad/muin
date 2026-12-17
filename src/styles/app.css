@@ -698,7 +698,7 @@ body[data-screen='e-exam'] .status {
   transform: translateX(-50%);
   width: min(680px, 100%);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   height: calc(var(--tabh) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
@@ -716,10 +716,10 @@ body[data-screen='e-exam'] .status {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: clamp(11px, 3.3vw, 13px);
+  font-size: clamp(10px, 2.95vw, 13px);
   font-weight: 600;
-  padding: 4px 1px;
-  letter-spacing: -0.2px;
+  padding: 4px 0;
+  letter-spacing: -0.3px;
 }
 .tabbar button span {
   white-space: nowrap;
@@ -727,7 +727,7 @@ body[data-screen='e-exam'] .status {
 .tabbar button svg {
   width: 26px;
   height: 26px;
-  padding: 2px clamp(4px, 2vw, 10px);
+  padding: 2px clamp(3px, 1.6vw, 10px);
   box-sizing: content-box;
   border-radius: 14px;
 }
@@ -978,4 +978,13 @@ details.card button {
   font-size: 14px;
   line-height: 1.6;
   margin: 8px 0 0;
+}
+/* مجالس السرد: عنوان المجموعة داخل البطاقة، لا على حافتها */
+[data-tab='sard'] fieldset.card > legend {
+  float: right;
+  width: 100%;
+  margin: 0 0 2px;
+}
+[data-tab='sard'] fieldset.card > legend ~ * {
+  clear: both;
 }
