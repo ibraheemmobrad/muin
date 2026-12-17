@@ -253,6 +253,76 @@ export function laterText(d: Sard, s: Student) {
   ]);
 }
 
+/** الأوقات المتاحة في اليوم: أوقاته ناقص ما اتُّفق عليه مع غير هذا الطالب */
+export function freeSlots(d: Sard, day: string, except = '') {
+  const taken = new Set(d.students.filter(s => s.id !== except && s.date === day && s.time).map(s => s.time));
+  return (d.slots[day] || []).filter(t => !taken.has(t));
+}
+/** «تأكيد موعد مجلس السرد — أحمد، المستوى الثامن» */
+const headOf = (d: Sard, s: Student, pre: string) => {
+  const lv = M.levelTitle(s.level);
+  return pre + (d.look.title.trim() || 'مجلس السرد') + ' — ' + s.name.trim() + (lv ? '، ' + lv : '');
+};
+/** رسالة الاتفاق: اليوم المقترح وأوقاته المتاحة، أو أيام المجالس القادمة لمن يحتاج موعدًا جديدًا */
+export function agreeText(d: Sard, s: Student, day: string) {
+  const free = day ? freeSlots(d, day, s.id) : [],
+    next =
+      day || !d.days.length
+        ? []
+        : M.upcoming(d.days, '', 3)
+            .filter(x => M.daysTo(x) > 0)
+            .slice(0, 4);
+  return join([
+    d.texts.open.trim() || null,
+    '',
+    headOf(d, s, day ? '' : 'موعد جديد: '),
+    day ? 'اليوم المقترح: ' + M.dayLine(day) : null,
+    free.length ? 'الأوقات المتاحة: ' + free.map(M.timeText).join('، أو ') : null,
+    next.length ? 'أيام المجالس القادمة: ' + next.map(x => M.dayText(x)).join('، و') : null,
+    '',
+    d.texts.agree.trim() || null,
+    '',
+    teacher() || null
+  ]);
+}
+const timeOf = (s: Student) => (s.date && s.time ? '، الساعة ' + M.timeText(s.time) : '');
+/** تأكيد الموعد بعد الاتفاق. وقبل الاتفاق: الموعد التقديري، والساعة تُتفق قبله بيوم */
+export function confirmText(d: Sard, s: Student) {
+  const day = M.when(s);
+  return join([
+    d.texts.open.trim() || null,
+    '',
+    headOf(d, s, s.date ? 'تأكيد موعد ' : 'موعد '),
+    !day
+      ? null
+      : s.date
+        ? 'الموعد: ' + M.dayLine(day) + timeOf(s)
+        : 'الموعد التقديري: ' + M.dayLine(day) + '، ونتفق معكم على الساعة قبله بيوم',
+    s.cur.trim() ? 'المقرر: ' + s.cur.trim() : null,
+    '',
+    s.date ? d.texts.confirm.trim() || null : null,
+    '',
+    teacher() || null
+  ]);
+}
+/** التذكير يوم المجلس أو قبله */
+export function remindText(d: Sard, s: Student) {
+  const day = M.when(s);
+  return join([
+    d.texts.open.trim() || null,
+    '',
+    headOf(d, s, 'تذكير بموعد '),
+    day ? (s.date ? 'الموعد: ' : 'الموعد التقديري: ') + M.dayLine(day) + timeOf(s) : null,
+    s.cur.trim() ? 'المقرر: ' + s.cur.trim() : null,
+    '',
+    d.texts.remind.trim() || null,
+    '',
+    teacher() || null
+  ]);
+}
+/** نص رسالة بطاقة الموعد أو التذكير */
+export const apptText = (d: Sard, s: Student) => (d.alook.kind === 'remind' ? remindText(d, s) : confirmText(d, s));
+
 /* ---------- أدوات الرسم ---------- */
 type C2 = CanvasRenderingContext2D;
 const FB = 'Lalezar, "Readex Pro", Cairo, sans-serif',
@@ -417,6 +487,86 @@ function text(c: C2, t: string, x: number, y: number, col: string, align: Canvas
   c.fillStyle = col;
   c.textAlign = align;
   c.fillText(t, x, y);
+}
+
+/** التذكرة: جسم أبيض رأسه متدرج باللون، وفتحتان نصف دائريتين عند خط القطع، وظل */
+function ticket(
+  c: C2,
+  W: number,
+  H: number,
+  x0: number,
+  y0: number,
+  w: number,
+  y1: number,
+  head: number,
+  yp: number,
+  col: Col
+) {
+  /* في طبقة مستقلة: يُقص منها نصفا الدائرتين عند خط القطع */
+  const tk = document.createElement('canvas');
+  tk.width = W;
+  tk.height = H;
+  const t = tk.getContext('2d')!;
+  t.fillStyle = '#ffffff';
+  rr(t, x0, y0, w, y1 - y0, 40);
+  t.fill();
+  t.save();
+  rr(t, x0, y0, w, y1 - y0, 40);
+  t.clip();
+  const g = t.createLinearGradient(x0, 0, x0 + w, 0);
+  g.addColorStop(0, col.c2);
+  g.addColorStop(1, col.c);
+  t.fillStyle = g;
+  t.fillRect(x0, y0, w, head);
+  t.restore();
+  t.globalCompositeOperation = 'destination-out';
+  for (const x of [x0, x0 + w]) {
+    t.beginPath();
+    t.arc(x, yp, 30, 0, Math.PI * 2);
+    t.fill();
+  }
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.25)';
+  c.shadowBlur = 40;
+  c.shadowOffsetY = 14;
+  c.drawImage(tk, 0, 0);
+  c.restore();
+}
+function cutLine(c: C2, x0: number, w: number, yp: number) {
+  c.save();
+  c.strokeStyle = '#c9ccd6';
+  c.lineWidth = 4;
+  c.setLineDash([14, 14]);
+  c.beginPath();
+  c.moveTo(x0 + 44, yp);
+  c.lineTo(x0 + w - 44, yp);
+  c.stroke();
+  c.restore();
+}
+/** ختم مستدير مائل: حلقتان ونقاط، وفي وسطه كلمة */
+function stamp(c: C2, sx: number, sy: number, sr: number, word: string, acc: string, max: number) {
+  c.save();
+  c.translate(sx, sy);
+  c.rotate(-0.24);
+  c.strokeStyle = acc;
+  c.fillStyle = acc;
+  c.lineWidth = 9;
+  c.beginPath();
+  c.arc(0, 0, sr, 0, Math.PI * 2);
+  c.stroke();
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(0, 0, sr - 20, 0, Math.PI * 2);
+  c.stroke();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    c.beginPath();
+    c.arc(Math.cos(a) * (sr - 10), Math.sin(a) * (sr - 10), 2.6, 0, Math.PI * 2);
+    c.fill();
+  }
+  fit(c, 400, word, FB, max, 30, sr * 1.45);
+  text(c, word, 0, 4, acc);
+  c.restore();
 }
 
 /* ---------- بطاقة النتيجة ---------- */
@@ -623,35 +773,7 @@ function trip(c: C2, W: number, H: number, D: CardData, col: Col): Report {
     fit(c, 700, D.org, FT, 38, 26, w);
     text(c, D.org, W / 2, y0 - (tall ? 76 : 52), L.bg === 'light' ? dark : ink);
   }
-  /* التذكرة في طبقة مستقلة: يُقص منها نصفا الدائرتين عند خط القطع */
-  const tk = document.createElement('canvas');
-  tk.width = W;
-  tk.height = H;
-  const t = tk.getContext('2d')!;
-  t.fillStyle = '#ffffff';
-  rr(t, x0, y0, w, y1 - y0, 40);
-  t.fill();
-  t.save();
-  rr(t, x0, y0, w, y1 - y0, 40);
-  t.clip();
-  const g = t.createLinearGradient(x0, 0, x0 + w, 0);
-  g.addColorStop(0, col.c2);
-  g.addColorStop(1, col.c);
-  t.fillStyle = g;
-  t.fillRect(x0, y0, w, head);
-  t.restore();
-  t.globalCompositeOperation = 'destination-out';
-  for (const x of [x0, x0 + w]) {
-    t.beginPath();
-    t.arc(x, yp, 30, 0, Math.PI * 2);
-    t.fill();
-  }
-  c.save();
-  c.shadowColor = 'rgba(0,0,0,0.25)';
-  c.shadowBlur = 40;
-  c.shadowOffsetY = 14;
-  c.drawImage(tk, 0, 0);
-  c.restore();
+  ticket(c, W, H, x0, y0, w, y1, head, yp, col);
   /* رأس التذكرة: العنوان والطائرة */
   const hi = inkOn(col.c2, col.c);
   fit(c, 700, L.title || 'مجلس السرد', FH, 56 * k, 36, iw - 150);
@@ -759,44 +881,13 @@ function trip(c: C2, W: number, H: number, D: CardData, col: Col): Report {
     r.draw(top);
     top += r.h + gap;
   }
-  /* خط القطع */
-  c.save();
-  c.strokeStyle = '#c9ccd6';
-  c.lineWidth = 4;
-  c.setLineDash([14, 14]);
-  c.beginPath();
-  c.moveTo(x0 + 44, yp);
-  c.lineTo(x0 + w - 44, yp);
-  c.stroke();
-  c.restore();
+  cutLine(c, x0, w, yp);
   /* الجزء المقطوع: الختم يسارًا، والنتيجة والعبارة يمينًا، في وسطه */
   const sr = 120 * k,
     sx = x0 + p + sr + 6,
     sy = yp + stub / 2,
     pass = !D.row || D.row.pass;
-  c.save();
-  c.translate(sx, sy);
-  c.rotate(-0.24);
-  c.strokeStyle = acc;
-  c.fillStyle = acc;
-  c.lineWidth = 9;
-  c.beginPath();
-  c.arc(0, 0, sr, 0, Math.PI * 2);
-  c.stroke();
-  c.lineWidth = 4;
-  c.beginPath();
-  c.arc(0, 0, sr - 20, 0, Math.PI * 2);
-  c.stroke();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    c.beginPath();
-    c.arc(Math.cos(a) * (sr - 10), Math.sin(a) * (sr - 10), 2.6, 0, Math.PI * 2);
-    c.fill();
-  }
-  const sw = pass ? 'وصلت' : 'لم تكتمل';
-  fit(c, 400, sw, FB, 66 * k, 34, sr * 1.45);
-  text(c, sw, 0, 4, acc);
-  c.restore();
+  stamp(c, sx, sy, sr, pass ? 'وصلت' : 'لم تكتمل', acc, 66 * k);
   const rw = iw - sr * 2 - 40,
     word = D.row ? D.row.word.trim() || col.l : 'بلا نتيجة',
     wpx = fit(c, 400, word, FB, 84 * k, 44, rw),
@@ -827,6 +918,13 @@ function trip(c: C2, W: number, H: number, D: CardData, col: Col): Report {
   }
   return { warns, ink, bg: base };
 }
+const bgText = (bg: M.Bg, l: string) =>
+  bg === 'color'
+    ? 'خلفية ب' + l + ' متدرجة إلى درجة أفتح، وقصاصات هندسية في حوافها'
+    : bg === 'dark'
+      ? 'خلفية داكنة يتوهج وسطها ب' + l + '، وقصاصات هندسية ملوّنة في حوافها'
+      : 'خلفية فاتحة بإطار عريض ب' + l + '، وقصاصات هندسية في حوافها';
+const sizeText = (s: M.Size) => (s === 'status' ? 'صورة طولية للحالة' : 'صورة للمحادثة');
 /** نقطة في آخر الجملة إلا إن انتهت بعلامة */
 const stop = (t: string) => (/[.!?؟…»)]$/.test(t.trim()) ? t.trim() : t.trim() + '.');
 /** وصف البطاقة بالكلمات، بالترتيب الذي يراه المبصر */
@@ -834,13 +932,8 @@ export function describeCard(D: CardData) {
   const L = D.look,
     col = colOf(D.row ? D.row.color : 'silver'),
     word = D.row ? D.row.word.trim() || col.l : 'بلا نتيجة',
-    bg =
-      L.bg === 'color'
-        ? 'خلفية ب' + col.l + ' متدرجة إلى درجة أفتح، وقصاصات هندسية في حوافها'
-        : L.bg === 'dark'
-          ? 'خلفية داكنة يتوهج وسطها ب' + col.l + '، وقصاصات هندسية ملوّنة في حوافها'
-          : 'خلفية فاتحة بإطار عريض ب' + col.l + '، وقصاصات هندسية في حوافها',
-    size = L.size === 'status' ? 'صورة طولية للحالة' : 'صورة للمحادثة';
+    bg = bgText(L.bg, col.l),
+    size = sizeText(L.size);
   const parts: string[] = [];
   if (L.dir === 'trip') {
     parts.push(
@@ -885,6 +978,466 @@ export function describeCard(D: CardData) {
   if (bl) parts.push('وفي الأسفل: ' + bl + '.');
   if (L.showTeacher && D.teacher) parts.push('واسمك: ' + D.teacher + '.');
   return parts.join(' ');
+}
+
+/* ---------- بطاقة الموعد وبطاقة التذكير ---------- */
+export interface ApptData {
+  kind: M.Kind;
+  name: string;
+  level: string;
+  cur: string;
+  /** المتفق عليه إن كان، وإلا التقديري */
+  date: string;
+  est: boolean;
+  time: string;
+  /** «غدًا» أو «اليوم» أو «بعد ٣ أيام»، وما مضى '' */
+  soon: string;
+  title: string;
+  col: Col;
+  look: Look;
+  seed: string;
+  org: string;
+  teacher: string;
+}
+export function apptData(d: Sard, s: Student): ApptData {
+  const date = M.when(s);
+  return {
+    kind: d.alook.kind,
+    name: s.name.trim() || 'الطالب',
+    level: M.levelTitle(s.level),
+    cur: s.cur.trim(),
+    date,
+    est: !s.date && !!s.est,
+    time: s.date ? s.time : '',
+    soon: date ? M.soonWord(date) : '',
+    title: d.alook.title.trim() || 'موعد مجلس السرد',
+    col: colOf(d.alook.color),
+    look: d.look,
+    seed: s.id + d.alook.kind,
+    org: org(),
+    teacher: teacher()
+  };
+}
+/** سطر الساعة: «الساعة ٤:٣٠ عصرًا»، أو حال الموعد إن لم تُحدَّد */
+const timeLine = (D: ApptData) =>
+  D.time ? 'الساعة ' + M.timeText(D.time) : D.est ? 'موعد تقديري' : D.date ? 'الساعة بالاتفاق' : 'بلا موعد';
+const stateWord = (D: ApptData) => (!D.date ? 'بلا موعد' : D.est ? 'تقديرية' : 'مؤكدة');
+const tripSub = (D: ApptData) =>
+  D.kind === 'remind' ? (D.soon ? 'تذكير: رحلتك ' + D.soon : 'تذكير برحلة السرد') : 'بطاقة صعود: رحلة السرد';
+export function drawAppt(cv: HTMLCanvasElement, D: ApptData): Report {
+  const { W, H } = sizeOf(D.look.size);
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  c.direction = 'rtl';
+  c.textBaseline = 'middle';
+  const r = D.look.dir === 'big' ? apptBig(c, W, H, D) : apptTrip(c, W, H, D);
+  if (!D.date) r.warns.unshift('لا موعد لهذا الطالب بعد. اختر موعده من ملفه أو من «مجالس الغد».');
+  else if (D.est) r.warns.unshift('الموعد تقديري ولم يُتفق عليه بعد، فكتبت «تقديري» في البطاقة.');
+  else if (!D.time) r.warns.unshift('لم تُحدَّد الساعة بعد، فكتبت «الساعة بالاتفاق».');
+  if (D.kind === 'remind' && D.date && !D.soon) r.warns.unshift('موعد هذا التذكير مضى.');
+  return r;
+}
+/** ورقة تقويم: شريط علوي باللون فيه الشهر، ورقم اليوم كبيرًا، واسم اليوم تحته */
+function calTile(c: C2, cx: number, top: number, w: number, h: number, date: string, col: Col) {
+  const x = cx - w / 2,
+    band = h * 0.27,
+    d = M.dateOf(date),
+    dark = '#141a33',
+    gray = '#5f6677';
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.24)';
+  c.shadowBlur = 28;
+  c.shadowOffsetY = 10;
+  c.fillStyle = '#ffffff';
+  rr(c, x, top, w, h, 30);
+  c.fill();
+  c.restore();
+  c.save();
+  rr(c, x, top, w, h, 30);
+  c.clip();
+  const g = c.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, col.c2);
+  g.addColorStop(1, col.c);
+  c.fillStyle = g;
+  c.fillRect(x, top, w, band);
+  c.restore();
+  /* حلقتا التعليق */
+  c.fillStyle = '#ffffff';
+  for (const k of [-1, 1]) {
+    c.beginPath();
+    c.arc(cx + k * w * 0.28, top + band * 0.22, 8, 0, Math.PI * 2);
+    c.fill();
+  }
+  const hi = inkOn(col.c2, col.c),
+    body = h - band;
+  if (!d) {
+    fit(c, 700, 'بلا موعد', FH, body * 0.2, 20, w - 40);
+    text(c, 'بلا موعد', cx, top + band + body / 2, gray);
+    return;
+  }
+  const mon = M.MONTHS[d.getMonth()],
+    day = AR(d.getDate()),
+    wd = M.DAYS[d.getDay()];
+  fit(c, 700, mon, FH, band * 0.46, 20, w - 60);
+  text(c, mon, cx, top + band * 0.6, hi);
+  fit(c, 400, day, FB, body * 0.56, 40, w - 40);
+  text(c, day, cx, top + band + body * 0.43, dark);
+  fit(c, 700, wd, FT, body * 0.16, 18, w - 30);
+  text(c, wd, cx, top + band + body * 0.83, gray);
+}
+/** شريط مستدير فيه كلمة */
+function pill(
+  c: C2,
+  cx: number,
+  py: number,
+  word: string,
+  max: number,
+  min: number,
+  maxW: number,
+  ph: number,
+  bg: string,
+  ink: string
+) {
+  fit(c, 400, word, FB, max, min, maxW - 120);
+  const pw = Math.min(maxW, c.measureText(word).width + 140);
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.18)';
+  c.shadowBlur = 24;
+  c.shadowOffsetY = 8;
+  c.fillStyle = bg;
+  rr(c, cx - pw / 2, py - ph / 2, pw, ph, ph / 2);
+  c.fill();
+  c.restore();
+  text(c, word, cx, py + 5, ink);
+}
+/** الاسم كبيرًا في سطر واحد ما أمكن، وإلا سطران بخط أصغر */
+function bigName(
+  c: C2,
+  name: string,
+  cx: number,
+  ny: number,
+  max: number,
+  min: number,
+  width: number,
+  ink: string,
+  warns: string[]
+) {
+  const px = fit(c, 400, name, FB, max, min, width);
+  if (px <= min && c.measureText(name).width > width) {
+    const ls = clamp(c, wrap(c, name, width), 2, width),
+      lh = min * 1.15;
+    ls.lines.forEach((t, i) => text(c, t, cx, ny + (i - (ls.lines.length - 1) / 2) * lh, ink));
+    warns.push('الاسم طويل، فكتبته في سطرين بخط أصغر' + (ls.cut ? '، وقصصت آخره' : '') + '.');
+  } else {
+    text(c, name, cx, ny, ink);
+    if (px <= min) warns.push('الاسم طويل، فصغّرت خطه.');
+  }
+}
+function apptBig(c: C2, W: number, H: number, D: ApptData): Report {
+  const warns: string[] = [],
+    L = D.look,
+    col = D.col,
+    { ink, base } = paintBg(c, W, H, L.bg, col, D.seed),
+    tall = H > 1500,
+    pad = 96,
+    width = W - pad * 2,
+    soft = ink === '#ffffff' ? 'rgba(255,255,255,0.88)' : 'rgba(18,19,28,0.8)',
+    onBg = L.bg === 'color' ? ink : col.c,
+    onInk = L.bg === 'color' ? readable(col.c, ink, 3) : inkOn(col.c);
+  if (L.showOrg && D.org) {
+    fit(c, 600, D.org, FT, 36, 26, width);
+    text(c, D.org, W / 2, H * (tall ? 0.1 : 0.095), soft);
+  }
+  const ty = H * (tall ? 0.15 : 0.16);
+  fit(c, 700, D.title, FH, tall ? 70 : 62, 40, width);
+  text(c, D.title, W / 2, ty, ink);
+  diamonds(c, W / 2, ty + (tall ? 70 : 60), onBg);
+  bigName(c, D.name, W / 2, H * (tall ? 0.3 : 0.33), tall ? 210 : 180, 96, width, ink, warns);
+  let ly = H * (tall ? 0.4 : 0.44);
+  if (D.level) {
+    fit(c, 700, D.level, FH, tall ? 62 : 56, 34, width);
+    text(c, D.level, W / 2, ly, ink);
+    ly += tall ? 76 : 66;
+  }
+  if (D.cur) {
+    font(c, 600, tall ? 42 : 38, FT);
+    const ls = clamp(c, wrap(c, D.cur, width), 1, width);
+    text(c, ls.lines[0], W / 2, ly, soft);
+    if (ls.cut) warns.push('المقرر طويل، فقصصت آخره في البطاقة. هو كاملًا في الرسالة.');
+  }
+  /* الوسط: ورقة التقويم للموعد، ودائرة «غدًا» للتذكير، وتحتها الساعة */
+  const top = H * (tall ? 0.49 : 0.53),
+    th = tall ? 400 : 300;
+  if (D.kind === 'remind') {
+    const r = th / 2,
+      cy = top + r,
+      word = D.soon || 'تذكير';
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.2)';
+    c.shadowBlur = 28;
+    c.shadowOffsetY = 10;
+    c.fillStyle = onBg;
+    c.beginPath();
+    c.arc(W / 2, cy, r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    c.strokeStyle = onInk;
+    c.lineWidth = 5;
+    c.setLineDash([3, 11]);
+    c.beginPath();
+    c.arc(W / 2, cy, r - 22, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
+    fit(c, 400, word, FB, tall ? 132 : 104, 48, r * 1.5);
+    text(c, word, W / 2, cy - (D.date ? r * 0.12 : 0), onInk);
+    if (D.date) {
+      const wd = M.DAYS[M.dateOf(D.date)!.getDay()];
+      fit(c, 700, wd, FT, tall ? 44 : 36, 22, r * 1.3);
+      text(c, wd, W / 2, cy + r * 0.42, onInk);
+    }
+  } else calTile(c, W / 2, top, tall ? 380 : 330, th, D.date, col);
+  const ph = tall ? 130 : 108;
+  pill(c, W / 2, top + th + (tall ? 100 : 76), timeLine(D), tall ? 64 : 56, 34, width, ph, onBg, onInk);
+  const bl = [
+    D.kind === 'remind' && D.date ? M.dayText(D.date, true) : '',
+    L.showHijri && D.date ? M.hijri(D.date) : ''
+  ]
+    .filter(Boolean)
+    .join('، ');
+  if (bl) {
+    fit(c, 600, bl, FT, 36, 24, width);
+    text(c, bl, W / 2, H * (tall ? 0.9 : 0.895), soft);
+  }
+  if (L.showTeacher && D.teacher) {
+    const t = 'المعلّم: ' + D.teacher;
+    fit(c, 700, t, FT, 36, 24, width);
+    text(c, t, W / 2, H * (tall ? 0.935 : 0.94), soft);
+  }
+  return { warns, ink, bg: base };
+}
+function apptTrip(c: C2, W: number, H: number, D: ApptData): Report {
+  const warns: string[] = [],
+    L = D.look,
+    col = D.col,
+    { ink, base } = paintBg(c, W, H, L.bg, col, D.seed),
+    tall = H > 1500,
+    k = tall ? 1.14 : 1,
+    x0 = 70,
+    w = W - 140,
+    y0 = H * (tall ? 0.13 : 0.115),
+    y1 = H * (tall ? 0.9 : 0.905),
+    head = tall ? 210 : 172,
+    stub = tall ? 420 : 350,
+    yp = y1 - stub,
+    p = 56,
+    iw = w - p * 2,
+    R = x0 + w - p,
+    dark = '#141a33',
+    gray = '#5f6677',
+    acc = readable(col.c, '#ffffff', 3.2),
+    labH = 30 * k;
+  if (L.showOrg && D.org) {
+    fit(c, 700, D.org, FT, 38, 26, w);
+    text(c, D.org, W / 2, y0 - (tall ? 76 : 52), L.bg === 'light' ? dark : ink);
+  }
+  ticket(c, W, H, x0, y0, w, y1, head, yp, col);
+  const hi = inkOn(col.c2, col.c);
+  fit(c, 700, D.title, FH, 56 * k, 36, iw - 150);
+  text(c, D.title, R, y0 + head * 0.4, hi, 'right');
+  fit(c, 600, tripSub(D), FT, 30 * k, 22, iw - 150);
+  text(c, tripSub(D), R, y0 + head * 0.74, hi, 'right');
+  plane(c, x0 + p + 52, y0 + head / 2, 96 * k, hi);
+  const lab = (s: string, x: number, y: number, a: CanvasTextAlign = 'right') => {
+    font(c, 700, 27 * k, FT);
+    text(c, s, x, y, gray, a);
+  };
+  /* جسم التذكرة: المسافر، ثم الرحلة والحالة، ثم من وإلى أو المقرر */
+  const rows: Array<{ h: number; draw: (top: number) => void }> = [];
+  {
+    let px = fit(c, 400, D.name, FB, 120 * k, 70, iw),
+      lines = [D.name];
+    if (px <= 70 && c.measureText(D.name).width > iw) {
+      const ls = clamp(c, wrap(c, D.name, iw), 2, iw);
+      lines = ls.lines;
+      warns.push('الاسم طويل، فكتبته في سطرين بخط أصغر' + (ls.cut ? '، وقصصت آخره' : '') + '.');
+    } else if (px <= 70) warns.push('الاسم طويل، فصغّرت خطه.');
+    px = Math.max(px, 70);
+    const lh = px * 1.08;
+    rows.push({
+      h: labH + 10 + lines.length * lh,
+      draw: top => {
+        lab('المسافر', R, top + labH / 2);
+        font(c, 400, px, FB);
+        lines.forEach((s, i) => text(c, s, R, top + labH + 10 + lh * (i + 0.5), dark, 'right'));
+      }
+    });
+  }
+  const half = iw / 2 - 20,
+    Lx = x0 + p + half,
+    vH = 50 * k;
+  rows.push({
+    h: labH + 12 + vH,
+    draw: top => {
+      lab('الرحلة', R, top + labH / 2);
+      lab('الحالة', Lx, top + labH / 2);
+      const y = top + labH + 12 + vH / 2;
+      const lv = D.level || '—';
+      fit(c, 700, lv, FH, 44 * k, 28, half);
+      text(c, lv, R, y, dark, 'right');
+      fit(c, 700, stateWord(D), FH, 42 * k, 26, half);
+      text(c, stateWord(D), Lx, y, D.est || !D.date ? gray : acc, 'right');
+    }
+  });
+  const rt = M.route(D.cur);
+  if (rt) {
+    const rH = 58 * k;
+    rows.push({
+      h: labH + 12 + rH,
+      draw: top => {
+        lab('من', R, top + labH / 2);
+        lab('إلى', x0 + p, top + labH / 2, 'left');
+        const y = top + labH + 12 + rH / 2,
+          each = iw / 2 - 90;
+        fit(c, 700, rt.from, FH, 50 * k, 28, each);
+        text(c, rt.from, R, y, dark, 'right');
+        fit(c, 700, rt.to, FH, 50 * k, 28, each);
+        text(c, rt.to, x0 + p, y, dark, 'left');
+        c.save();
+        c.strokeStyle = acc;
+        c.lineWidth = 4;
+        c.setLineDash([10, 12]);
+        c.beginPath();
+        c.moveTo(W / 2 + 70, y);
+        c.lineTo(W / 2 - 70, y);
+        c.stroke();
+        c.restore();
+        plane(c, W / 2, y, 56 * k, acc);
+      }
+    });
+  } else if (D.cur) {
+    font(c, 700, 38 * k, FH);
+    const ls = clamp(c, wrap(c, D.cur, iw), 2, iw),
+      lh = 50 * k;
+    if (ls.cut) warns.push('المقرر طويل، فقصصت آخره في البطاقة. هو كاملًا في الرسالة.');
+    rows.push({
+      h: labH + 12 + ls.lines.length * lh,
+      draw: top => {
+        lab('المقرر', R, top + labH / 2);
+        font(c, 700, 38 * k, FH);
+        ls.lines.forEach((s, i) => text(c, s, R, top + labH + 12 + lh * (i + 0.5), dark, 'right'));
+      }
+    });
+  }
+  const room = yp - (y0 + head) - 40,
+    used = rows.reduce((a, r) => a + r.h, 0),
+    gap = Math.max(14, Math.min(70 * k, (room - used) / (rows.length + 1)));
+  if (used + gap * (rows.length + 1) > room + 2) warns.push('بيانات التذكرة كثيرة، فقد تقترب من خط القطع.');
+  let top = y0 + head + 20 + Math.max(gap, (room - used - gap * (rows.length - 1)) / 2);
+  for (const r of rows) {
+    r.draw(top);
+    top += r.h + gap;
+  }
+  cutLine(c, x0, w, yp);
+  /* تحت خط القطع: ورقة التقويم أو ختم «غدًا» يسارًا، والساعة واليوم يمينًا */
+  const sy = yp + stub / 2,
+    tw = 230 * k,
+    th = Math.min(stub - 70, 260 * k);
+  if (D.kind === 'remind') stamp(c, x0 + p + tw / 2, sy, Math.min(tw, th) / 2, D.soon || 'تذكير', acc, 62 * k);
+  else calTile(c, x0 + p + tw / 2, sy - th / 2, tw, th, D.date, col);
+  const rw = iw - tw - 44,
+    tt = D.time ? M.timeText(D.time) : D.est ? 'موعد تقديري' : D.date ? 'بالاتفاق' : 'بلا موعد',
+    wpx = fit(c, 400, tt, FB, 84 * k, 40, rw),
+    dl = D.date ? M.dayText(D.date) : '',
+    dpx = dl ? fit(c, 700, dl, FH, 40 * k, 24, rw) : 0,
+    bh = labH + 10 + wpx * 1.1 + (dl ? 14 + dpx * 1.3 : 0);
+  let ry = sy - bh / 2;
+  lab(D.kind === 'remind' ? 'الموعد' : 'موعد الإقلاع', R, ry + labH / 2);
+  ry += labH + 10;
+  font(c, 400, wpx, FB);
+  text(c, tt, R, ry + wpx * 0.55, acc, 'right');
+  ry += wpx * 1.1 + 14;
+  if (dl) {
+    font(c, 700, dpx, FH);
+    text(c, dl, R, ry + dpx * 0.65, dark, 'right');
+  }
+  const foot = [L.showHijri && D.date ? M.hijri(D.date) : '', L.showTeacher && D.teacher ? 'المعلّم: ' + D.teacher : '']
+    .filter(Boolean)
+    .join('، ');
+  if (foot) {
+    fit(c, 700, foot, FT, 34, 22, w);
+    text(c, foot, W / 2, y1 + (tall ? 76 : 56), L.bg === 'light' ? dark : ink);
+  }
+  return { warns, ink, bg: base };
+}
+/** وصف بطاقة الموعد أو التذكير بالكلمات، بالترتيب الذي يراه المبصر */
+export function describeAppt(D: ApptData) {
+  const L = D.look,
+    cl = D.col.l,
+    kind = D.kind === 'remind' ? 'بطاقة تذكير' : 'بطاقة موعد',
+    when = D.date ? M.dayText(D.date) : 'بلا موعد',
+    parts: string[] = [];
+  if (L.dir === 'trip') {
+    const rt = M.route(D.cur);
+    parts.push(
+      sizeText(L.size) +
+        '، ' +
+        kind +
+        ' بشكل «رحلة السرد»: ' +
+        bgText(L.bg, cl) +
+        '، وفي وسطها تذكرة بيضاء رأسها ب' +
+        cl +
+        '.',
+      (L.showOrg && D.org ? 'فوق التذكرة ' + D.org + '. ' : '') +
+        'في رأسها: ' +
+        D.title +
+        '، و«' +
+        tripSub(D) +
+        '»، وطائرة صغيرة.',
+      'ثم: المسافر ' + D.name + '. الرحلة ' + (D.level || '—') + '. الحالة ' + stateWord(D) + '.',
+      rt ? 'من ' + rt.from + ' إلى ' + rt.to + '، بينهما خط منقّط وطائرة.' : D.cur ? 'المقرر: ' + stop(D.cur) : '',
+      'وتحت خط القطع ' +
+        (D.kind === 'remind'
+          ? 'ختم مستدير مكتوب فيه «' + (D.soon || 'تذكير') + '»'
+          : D.date
+            ? 'ورقة تقويم فيها ' + when
+            : 'ورقة تقويم مكتوب فيها «بلا موعد»') +
+        '، وبجانبها: ' +
+        (D.kind === 'remind' ? 'الموعد ' : 'موعد الإقلاع ') +
+        (D.time ? M.timeText(D.time) : D.est ? 'تقديري' : D.date ? 'بالاتفاق' : 'لم يُحدَّد') +
+        (D.date ? '، ' + when : '') +
+        '.'
+    );
+    const foot = [L.showHijri && D.date ? M.hijri(D.date) : '', L.showTeacher && D.teacher ? 'واسمك: ' + D.teacher : '']
+      .filter(Boolean)
+      .join('، ');
+    if (foot) parts.push('وتحت التذكرة: ' + foot + '.');
+  } else {
+    parts.push(
+      sizeText(L.size) + '، ' + kind + ' بشكل «البسيط الكبير»: ' + bgText(L.bg, cl) + '.',
+      (L.showOrg && D.org ? 'في أعلاها ' + D.org + '، ثم ' : 'في أعلاها ') + D.title + '.',
+      'ثم الاسم بخط كبير جدًا: ' +
+        D.name +
+        '.' +
+        (D.level ? ' ثم ' + D.level + '.' : '') +
+        (D.cur ? ' ثم ' + stop(D.cur) : ''),
+      (D.kind === 'remind'
+        ? 'ثم دائرة كبيرة فيها «' + (D.soon || 'تذكير') + '»' + (D.date ? ' واسم اليوم' : '')
+        : 'ثم ورقة تقويم فيها ' + when) +
+        '، وتحتها شريط مستدير فيه: ' +
+        timeLine(D) +
+        '.'
+    );
+    const bl = [
+      D.kind === 'remind' && D.date ? M.dayText(D.date, true) : '',
+      L.showHijri && D.date ? M.hijri(D.date) : ''
+    ]
+      .filter(Boolean)
+      .join('، ');
+    if (bl) parts.push('وفي الأسفل: ' + bl + '.');
+    if (L.showTeacher && D.teacher) parts.push('واسمك: ' + D.teacher + '.');
+  }
+  return parts.filter(Boolean).join(' ');
 }
 
 /* ---------- تصميم التعليمات ---------- */
@@ -1126,5 +1679,7 @@ const safe = (s: string) =>
     .trim()
     .slice(0, 40) || 'طالب';
 export const cardName = (s: Student) => 'بطاقة نتيجة السرد - ' + safe(s.name) + '.png';
+export const apptName = (s: Student, kind: M.Kind) =>
+  (kind === 'remind' ? 'بطاقة تذكير السرد - ' : 'بطاقة موعد السرد - ') + safe(s.name) + '.png';
 export const instrName = (s: Student | null, i: number, n: number) =>
   'تعليمات السرد' + (s ? ' - ' + safe(s.name) : '') + (n > 1 ? ' - ' + AR(i + 1) : '') + '.png';

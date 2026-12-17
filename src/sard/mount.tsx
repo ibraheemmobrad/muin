@@ -45,12 +45,12 @@ function sync() {
   }
 }
 function wire() {
-  for (const id of ['r-student', 'r-card'])
+  for (const id of ['r-student', 'r-card', 'r-appt'])
     App.on(id, () => {
       if (!S.cur()) App.go('r-list', { replace: true });
       else S.bump();
     });
-  for (const id of ['r-list', 'r-ins', 'r-add', 'r-set']) App.on(id, () => S.bump());
+  for (const id of ['r-list', 'r-ins', 'r-add', 'r-set', 'r-soon']) App.on(id, () => S.bump());
 }
 
 export function mountSard() {

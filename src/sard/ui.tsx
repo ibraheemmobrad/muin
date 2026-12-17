@@ -109,7 +109,9 @@ function DayPick({
   value,
   onSet,
   empty,
-  hint
+  hint,
+  noOther,
+  also
 }: {
   id: string;
   label: string;
@@ -117,6 +119,10 @@ function DayPick({
   onSet: (v: string) => void;
   empty?: string;
   hint?: string;
+  /** بلا «يوم آخر»: أيام المجالس وحدها */
+  noOther?: boolean;
+  /** يوم يُضاف إلى القائمة وإن لم يكن من أيام المجالس */
+  also?: string;
 }) {
   const [other, setOther] = useState(false),
     ty = new Date().getFullYear(),
@@ -184,7 +190,7 @@ function DayPick({
       </fieldset>
     );
   }
-  const list = M.upcoming(S.st.d.days, value);
+  const list = [...new Set([...M.upcoming(S.st.d.days, value), ...(also ? [also] : [])])].sort();
   return (
     <div>
       <label className="f" htmlFor={id}>
@@ -208,7 +214,7 @@ function DayPick({
             {M.dayText(x, +x.slice(0, 4) !== ty) + (x === td ? '، اليوم' : '')}
           </option>
         ))}
-        <option value="*">يوم آخر: أختار اليوم والشهر والسنة</option>
+        {!noOther && <option value="*">يوم آخر: أختار اليوم والشهر والسنة</option>}
       </select>
       {hint && (
         <p className="hint" id={id + 'H'}>
@@ -383,6 +389,9 @@ function RList() {
             small="اسمه ومستواه ومقرره، ويُحسب موعده التقديري"
             go="r-add"
           />
+        </li>
+        <li>
+          <Item id="r-soonBtn" icon="cal" bg="#7a2ff5" title="مجالس الغد" small={S.soonShort()} go="r-soon" />
         </li>
         <li>
           <Item
@@ -644,6 +653,15 @@ function RStudent() {
             title="رسالة التعليمات وتصميمها"
             small="للطالب أو ولي أمره، ببياناته"
             go="r-ins"
+          />
+        </li>
+        <li>
+          <Item
+            id="r-toAppt"
+            icon="cal"
+            title="بطاقة الموعد والتذكير"
+            small={M.whenText(s)}
+            onClick={() => openAppt(s.id)}
           />
         </li>
         <li>
@@ -1075,6 +1093,458 @@ function RIns() {
   );
 }
 
+/* ---------- مجالس الغد: الاتفاق على الأيام والساعات ---------- */
+function openAppt(id: string) {
+  S.st.sel = id;
+  S.bump();
+  App.go('r-appt');
+}
+const copyMsg = async (t: string, what: string) =>
+  S.announce((await S.copy(t)) ? 'نسخت ' + what + '. ألصقها في الواتساب.' : 'تعذّر النسخ. انسخها من خانتها.');
+/** الرسالة: مشاركة ونسخ، ونصها في خانة تُفتح عند الحاجة */
+function MsgBox({ id, label, text, what }: { id: string; label: string; text: string; what: string }) {
+  return (
+    <>
+      <div className="grid2">
+        <button type="button" className="tonal" id={id + 'S'} onClick={() => void S.share([], text, what)}>
+          {'شارك ' + label}
+        </button>
+        <button type="button" className="alt" id={id + 'C'} onClick={() => void copyMsg(text, what)}>
+          انسخها
+        </button>
+      </div>
+      <details className="bk-more">
+        <summary id={id + 'T'}>{'نص ' + label}</summary>
+        <textarea readOnly value={text} aria-labelledby={id + 'T'} style={{ minHeight: 150 }} />
+      </details>
+    </>
+  );
+}
+/** الساعة المتفق عليها: من الأوقات المتاحة في اليوم، أو أي وقت آخر */
+function AgreeTime({ s, day }: { s: Student; day: string }) {
+  const id = 'r-at-' + s.id,
+    free = E.freeSlots(S.st.d, s.date || day, s.id),
+    [other, setOther] = useState(false),
+    val = s.date ? s.time : '',
+    set = (t: string) => S.agreeTime(s.id, day, t);
+  if (!free.length || other)
+    return (
+      <fieldset className="r-date" id={id + '-f'}>
+        <legend>الساعة المتفق عليها</legend>
+        <TimePick id={id} value={val} onSet={set} />
+        {free.length > 0 && (
+          <button
+            type="button"
+            className="block alt"
+            id={id + '-back'}
+            onClick={() => {
+              setOther(false);
+              focusSoon(id);
+            }}
+          >
+            اختر من الأوقات المتاحة
+          </button>
+        )}
+      </fieldset>
+    );
+  const opts = [...new Set([...(val ? [val] : []), ...free])].sort();
+  return (
+    <div>
+      <label className="f" htmlFor={id}>
+        الساعة المتفق عليها
+      </label>
+      <select
+        id={id}
+        value={val}
+        onChange={e => {
+          const v = e.target.value;
+          if (v !== '*') return set(v);
+          setOther(true);
+          focusSoon(id + '-h');
+        }}
+      >
+        <option value="">لم نتفق على الساعة بعد</option>
+        {opts.map(t => (
+          <option key={t} value={t}>
+            {M.timeText(t)}
+          </option>
+        ))}
+        <option value="*">وقت آخر: أختار الساعة والدقائق</option>
+      </select>
+    </div>
+  );
+}
+/** طالب في يوم المجلس: رسالة الاتفاق، والساعة واليوم، ثم التأكيد وبطاقة الموعد */
+function SoonCard({ s, day, ids }: { s: Student; day: string; ids: string[] }) {
+  const d = S.st.d,
+    hid = 'r-sn-' + s.id,
+    lv = M.levelTitle(s.level),
+    line = s.date
+      ? s.time
+        ? 'اتفقنا: الساعة ' + M.timeText(s.time) + '.'
+        : 'اتفقنا على اليوم، والساعة لم تُحدَّد بعد.'
+      : 'موعده التقديري هذا اليوم، ولم نتفق بعد.';
+  return (
+    <div className="card" role="group" aria-labelledby={hid}>
+      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+        {s.name}
+      </h3>
+      <p className="hint" id={'r-ss-' + s.id}>
+        {(lv ? lv + '. ' : '') + line}
+      </p>
+      <MsgBox id={'r-ag-' + s.id} label="رسالة الاتفاق" text={E.agreeText(d, s, day)} what="رسالة الاتفاق" />
+      <AgreeTime s={s} day={day} />
+      <DayPick
+        id={'r-sd-' + s.id}
+        label="اليوم المتفق عليه"
+        value={s.date}
+        also={day}
+        empty="لم نتفق على اليوم بعد"
+        noOther
+        onSet={v => {
+          const i = ids.indexOf(s.id),
+            nx = ids[i + 1] || ids[i - 1];
+          S.agreeDay(s.id, v);
+          if (!v) return S.announce('رجع موعد ' + s.name + ' إلى التقديري.');
+          if (v === day) return S.announce('موعد ' + s.name + ': ' + M.dayLine(v) + '.');
+          S.announce(
+            'نقلت ' +
+              s.name +
+              ' إلى ' +
+              M.dayLine(v) +
+              (s.time ? '، الساعة ' + M.timeText(s.time) : '، والساعة لم تُحدَّد') +
+              '. تجده في ذلك اليوم من «يوم المجلس».'
+          );
+          focusSoon(nx ? 'r-sn-' + nx : 'r-soonDay');
+        }}
+      />
+      {s.date && s.time ? (
+        <>
+          <MsgBox id={'r-cf-' + s.id} label="رسالة التأكيد" text={E.confirmText(d, s)} what="رسالة التأكيد" />
+          <button type="button" className="block tonal" id={'r-ap-' + s.id} onClick={() => openAppt(s.id)}>
+            بطاقة الموعد والتذكير
+          </button>
+        </>
+      ) : null}
+      <button type="button" className="block alt" id={'r-op-' + s.id} onClick={() => openStudent(s.id)}>
+        افتح ملف الطالب
+      </button>
+    </div>
+  );
+}
+/** من يحتاج موعدًا جديدًا: رسالة فيها أيام المجالس القادمة، واختيار اليوم الجديد */
+function AgainCard({ s, onMoved }: { s: Student; onMoved: (day: string) => void }) {
+  const d = S.st.d,
+    hid = 'r-sn-' + s.id,
+    lv = M.levelTitle(s.level),
+    line =
+      s.status === 'again'
+        ? 'أُلغي مجلسه، ويحتاج موعدًا جديدًا.'
+        : s.date
+          ? 'فات موعده المتفق عليه ' + M.dayText(s.date) + '، ولم تُسجَّل نتيجته. إن كان قد سرد، فسجّلها من ملفه.'
+          : 'فات موعده التقديري ' + M.dayText(s.est) + '، ولم نتفق على موعد.';
+  return (
+    <div className="card" role="group" aria-labelledby={hid}>
+      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+        {s.name}
+      </h3>
+      <p className="hint" id={'r-ss-' + s.id}>
+        {(lv ? lv + '. ' : '') + line}
+      </p>
+      <MsgBox id={'r-ag-' + s.id} label="رسالة الموعد الجديد" text={E.agreeText(d, s, '')} what="رسالة الموعد الجديد" />
+      <DayPick
+        id={'r-nd-' + s.id}
+        label="اليوم الجديد"
+        value=""
+        empty="اختر اليوم الجديد"
+        noOther
+        onSet={v => {
+          if (!v) return;
+          S.agreeDay(s.id, v);
+          S.announce('موعد ' + s.name + ': ' + M.dayLine(v) + '. فتحت ذلك اليوم لتحدد الساعة.');
+          onMoved(v);
+        }}
+      />
+      <button type="button" className="block alt" id={'r-op-' + s.id} onClick={() => openStudent(s.id)}>
+        افتح ملف الطالب
+      </button>
+    </div>
+  );
+}
+/** الوقت بعد t بدقائق */
+const plus = (t: string, n: number) => {
+  const [h, m] = t.split(':').map(Number),
+    x = Math.min(23 * 60 + 55, h * 60 + m + n);
+  return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+};
+const toMin = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+function RSoon() {
+  useSard();
+  const [pick, setPick] = useState(''),
+    [t, setT] = useState('16:00');
+  const d = S.st.d,
+    days = S.soonDays(),
+    day = pick && days.some(x => x.iso === pick) ? pick : S.soonDefault(days),
+    list = S.onDay(day),
+    ids = list.map(s => s.id),
+    again = S.needNew(),
+    slots = d.slots[day] || [],
+    last = slots.length ? '' : S.lastSlotDay(day),
+    gap = slots.length > 1 ? toMin(slots[slots.length - 1]) - toMin(slots[slots.length - 2]) : 30,
+    /* الساعة المقترحة: إن كانت في الأوقات من قبل، فالتي بعد آخر وقت */
+    tv = slots.includes(t) ? plus(slots[slots.length - 1], Math.max(5, Math.min(120, gap))) : t,
+    who = (x: string) => d.students.find(s => s.date === day && s.time === x && s.status !== 'again');
+  return (
+    <>
+      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonHint">
+        {S.soonSummary(day)}
+      </p>
+      <div className="card">
+        <label className="f" htmlFor="r-soonDay">
+          يوم المجلس
+        </label>
+        <select id="r-soonDay" value={day} onChange={e => setPick(e.target.value)}>
+          {days.map(x => (
+            <option key={x.iso} value={x.iso}>
+              {M.dayLine(x.iso) + ': ' + (x.n ? M.nStudents(x.n) : 'لا طلاب')}
+            </option>
+          ))}
+        </select>
+      </div>
+      <h2 className="sec-title" id="r-slotsH">
+        الأوقات المتاحة في هذا اليوم
+      </h2>
+      <div className="card" aria-labelledby="r-slotsH" id="r-slots">
+        <p className="hint" id="r-slotsLine">
+          {slots.length
+            ? 'أوقات اليوم: ' + S.slotsText(day) + '. تُكتب المتاحة منها في رسائل الاتفاق.'
+            : 'لا أوقات لهذا اليوم بعد. أضف الأوقات التي تجلس فيها، فتُكتب المتاحة منها في رسائل الاتفاق، وتختار منها الساعة المتفق عليها.'}
+        </p>
+        {slots.length > 0 && (
+          <ul className="r-slotList" aria-label="أوقات اليوم">
+            {slots.map(x => {
+              const w = who(x);
+              return (
+                <li key={x}>
+                  <button
+                    type="button"
+                    className="block alt"
+                    id={'r-slotDel-' + x.replace(':', '')}
+                    onClick={() => S.delSlot(day, x)}
+                  >
+                    {'احذف ' + M.timeText(x) + (w ? '، متفق عليه مع ' + w.name : '')}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <TimePick id="r-slotT" value={tv} onSet={setT} />
+        <button
+          type="button"
+          className="block tonal"
+          id="r-slotAdd"
+          onClick={() => {
+            const prev = slots.filter(x => x < tv).pop(),
+              step = prev ? Math.max(5, Math.min(120, toMin(tv) - toMin(prev))) : 30,
+              nx = plus(tv, step);
+            if (S.addSlot(day, tv, nx !== tv ? nx : '')) setT(nx);
+          }}
+        >
+          أضف هذا الوقت
+        </button>
+        {last && (
+          <button type="button" className="block alt" id="r-slotCopy" onClick={() => S.copySlots(last, day)}>
+            {'استعمل أوقات ' + M.dayText(last) + ': ' + S.slotsText(last)}
+          </button>
+        )}
+      </div>
+      <h2 className="sec-title" id="r-dayH">
+        {'طلاب ' + M.dayLine(day)}
+      </h2>
+      {list.length ? (
+        list.map(s => <SoonCard key={s.id} s={s} day={day} ids={ids} />)
+      ) : (
+        <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonNone">
+          لا طلاب في هذا اليوم. يظهر هنا من موعده التقديري أو المتفق عليه في هذا اليوم.
+        </p>
+      )}
+      {again.length > 0 && (
+        <>
+          <h2 className="sec-title" id="r-againH">
+            {'يحتاجون موعدًا جديدًا: ' + M.nStudents(again.length)}
+          </h2>
+          {again.map(s => (
+            <AgainCard
+              key={s.id}
+              s={s}
+              onMoved={v => {
+                setPick(v);
+                focusSoon('r-sn-' + s.id);
+              }}
+            />
+          ))}
+        </>
+      )}
+    </>
+  );
+}
+
+/* ---------- بطاقة الموعد وبطاقة التذكير ---------- */
+function RAppt() {
+  const v = useSard();
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [rep, setRep] = useState<E.Report | null>(null);
+  const s = S.cur();
+  useEffect(() => {
+    if (!s || !ref.current || !visible('r-appt')) return;
+    let live = true;
+    void E.fonts().then(() => {
+      if (live && ref.current) setRep(E.drawAppt(ref.current, E.apptData(S.st.d, s)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [v, s]);
+  if (!s) return null;
+  const d = S.st.d,
+    L = d.look,
+    A = d.alook,
+    D = E.apptData(d, s),
+    desc = E.describeAppt(D),
+    text = E.apptText(d, s),
+    what = A.kind === 'remind' ? 'بطاقة التذكير' : 'بطاقة الموعد';
+  const say = () => {
+    const w = rep ? rep.warns : [];
+    S.announce(
+      desc + (w.length ? ' ملاحظات الفحص: ' + w.join(' ') : ' الفحص: الكتابة كلها داخل البطاقة وواضحة على خلفيتها.')
+    );
+  };
+  return (
+    <>
+      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-apHint">
+        {s.name + ': ' + M.whenText(s) + (A.kind === 'remind' && D.soon ? '، أي ' + D.soon : '') + '.'}
+      </p>
+      <Radios
+        name="r-akind"
+        legend="نوع البطاقة"
+        value={A.kind}
+        opts={[
+          ['appt', 'بطاقة الموعد: تذكرة وورقة تقويم'],
+          ['remind', 'بطاقة التذكير: «غدًا» أو «اليوم»']
+        ]}
+        onPick={kind => S.setALook({ kind })}
+      />
+      <div className="card preview" style={{ textAlign: 'center' }}>
+        <canvas
+          ref={ref}
+          id="r-apCv"
+          role="img"
+          aria-label={desc}
+          style={{ width: '100%', maxWidth: L.size === 'status' ? 300 : 420, height: 'auto', borderRadius: 14 }}
+        />
+      </div>
+      <div className="grid2">
+        <button type="button" className="tonal" id="r-apSay" onClick={say}>
+          صف البطاقة وافحصها
+        </button>
+        <button
+          type="button"
+          className="tonal"
+          id="r-apShare"
+          onClick={async () => {
+            S.announce('أجهّز البطاقة…');
+            const o = await S.apptFile(s);
+            await S.share([o.file], text, what);
+          }}
+        >
+          شارك الصورة والرسالة
+        </button>
+        <button
+          type="button"
+          className="alt"
+          id="r-apSave"
+          onClick={async () => {
+            const o = await S.apptFile(s);
+            await S.saveFiles([o.file]);
+          }}
+        >
+          نزّل الصورة
+        </button>
+        <button type="button" className="alt" id="r-apCopy" onClick={() => void copyMsg(text, 'نص الرسالة')}>
+          انسخ نص الرسالة
+        </button>
+      </div>
+      <div className="card">
+        <label className="f" htmlFor="r-apText">
+          نص الرسالة
+        </label>
+        <textarea id="r-apText" readOnly value={text} style={{ minHeight: 170 }} aria-describedby="r-apTextH" />
+        <p className="hint" id="r-apTextH">
+          {A.kind === 'remind'
+            ? 'التذكير: الموعد والمقرر، ثم نص التذكير من «نص التعليمات والرسائل».'
+            : 'التأكيد: الموعد المتفق عليه والمقرر، ثم نص التأكيد من «نص التعليمات والرسائل». وقبل الاتفاق: الموعد التقديري.'}
+        </p>
+      </div>
+      <Radios
+        name="r-adir"
+        legend="شكل البطاقة"
+        value={L.dir}
+        opts={[
+          ['trip', 'رحلة السرد: تذكرة سفر'],
+          ['big', 'البسيط الكبير: الاسم والموعد بخط كبير']
+        ]}
+        onPick={dir => S.setLook({ dir })}
+      />
+      <Radios
+        name="r-abg"
+        legend="الخلفية"
+        value={L.bg}
+        opts={[
+          ['color', 'باللون المختار'],
+          ['dark', 'داكنة يتوهج فيها اللون'],
+          ['light', 'فاتحة بإطار ملوّن']
+        ]}
+        onPick={bg => S.setLook({ bg })}
+      />
+      <Radios
+        name="r-asize"
+        legend="المقاس"
+        value={L.size}
+        opts={[
+          ['chat', 'للمحادثة'],
+          ['status', 'طولية للحالة']
+        ]}
+        onPick={size => S.setLook({ size })}
+      />
+      <fieldset className="card">
+        <legend>اللون والعنوان وما يظهر</legend>
+        <ColorSelect id="r-apColor" value={A.color} onPick={color => S.setALook({ color })} />
+        <label className="f" htmlFor="r-apTitle">
+          عنوان البطاقة
+        </label>
+        <input
+          type="text"
+          id="r-apTitle"
+          autoComplete="off"
+          value={A.title}
+          onChange={e => S.setALook({ title: e.target.value })}
+        />
+        <Chk id="r-apHijri" label="التاريخ الهجري" on={L.showHijri} set={showHijri => S.setLook({ showHijri })} />
+        <Chk id="r-apTeacher" label="اسمك" on={L.showTeacher} set={showTeacher => S.setLook({ showTeacher })} />
+        <Chk id="r-apOrg" label="اسم الحلقة" on={L.showOrg} set={showOrg => S.setLook({ showOrg })} />
+        <p className="hint">
+          الشكل والخلفية والمقاس وما يظهر مشتركة مع بطاقة النتيجة، لتكون بطاقات الطالب من سلسلة واحدة. اللون والعنوان
+          لبطاقتي الموعد والتذكير وحدهما.
+        </p>
+      </fieldset>
+    </>
+  );
+}
+
 /* ---------- سلّم النتائج ---------- */
 function RScheme() {
   useSard();
@@ -1321,6 +1791,15 @@ function RTexts() {
       )}
       {area('r-tClose', 'close', 'ختام رسالة التعليمات', 'آخر سطر قبل اسمك.', 70)}
       {area('r-tLater', 'later', 'رسالة إلغاء المجلس', 'تصل ولي الأمر حين يُلغى المجلس لبلوغ الحد.', 120)}
+      {area(
+        'r-tAgree',
+        'agree',
+        'رسالة الاتفاق على الموعد',
+        'في «مجالس الغد». يكتب التطبيق قبلها اسم الطالب واليوم المقترح والأوقات المتاحة.',
+        100
+      )}
+      {area('r-tConfirm', 'confirm', 'تأكيد الموعد', 'بعد الاتفاق. يكتب التطبيق قبله الموعد والساعة والمقرر.', 100)}
+      {area('r-tRemind', 'remind', 'التذكير بالموعد', 'مع بطاقة التذكير يوم المجلس أو قبله.', 100)}
     </>
   );
 }
@@ -1368,7 +1847,9 @@ const SCREENS: Array<[string, () => ReactNode]> = [
   ['r-ins', RIns],
   ['r-scheme', RScheme],
   ['r-texts', RTexts],
-  ['r-set', RSet]
+  ['r-set', RSet],
+  ['r-soon', RSoon],
+  ['r-appt', RAppt]
 ];
 export function SardApp() {
   return (

@@ -39,7 +39,7 @@ export function init() {
   Store.on(c => {
     if (restoring() || !c.keys.includes(M.KEY)) return;
     st.d = read();
-    if (st.sel && !cur() && /^r-(student|card)$/.test(App.current())) {
+    if (st.sel && !cur() && /^r-(student|card|appt)$/.test(App.current())) {
       st.sel = '';
       App.go('r-list');
     }
@@ -322,10 +322,172 @@ export const setLook = (p: Partial<M.Look>) =>
   change(d => {
     Object.assign(d.look, p);
   });
+export const setALook = (p: Partial<M.ALook>) =>
+  change(d => {
+    Object.assign(d.alook, p);
+  });
 export const setILook = (p: Partial<M.ILook>) =>
   change(d => {
     Object.assign(d.ilook, p);
   });
+
+/* ---------- مجالس الغد: الأيام والأوقات والاتفاق ---------- */
+const addDays = (iso: string, n: number) => {
+  const d = M.dateOf(iso)!;
+  d.setDate(d.getDate() + n);
+  return M.iso(d);
+};
+export const tomorrow = () => addDays(M.today(), 1);
+/** طلاب اليوم الذين لم يسردوا بعد: من اتُّفق على ساعته أولًا بترتيب الساعات */
+export function onDay(day: string) {
+  return st.d.students
+    .filter(s => s.status !== 'done' && s.status !== 'again' && M.when(s) === day)
+    .sort(
+      (a, b) => (a.date && a.time ? a.time : '99').localeCompare(b.date && b.time ? b.time : '99') || a.add - b.add
+    );
+}
+/** من يحتاج موعدًا جديدًا: أُلغي مجلسه، أو فات موعده التقديري أو المتفق عليه ولم يسرد */
+export function needNew() {
+  const td = M.today();
+  return st.d.students
+    .filter(
+      s =>
+        s.status === 'again' ||
+        (s.status === 'wait' && !s.date && !!s.est && s.est < td) ||
+        (s.status !== 'done' && !!s.date && s.date < td)
+    )
+    .sort((a, b) => a.upd - b.upd);
+}
+/** أيام الشاشة: الغد دائمًا، وكل يوم قادم فيه طلاب، وأيام المجالس في الأسبوعين القادمين */
+export function soonDays() {
+  const td = M.today(),
+    set = new Set([tomorrow()]);
+  for (const s of st.d.students) {
+    const w = M.when(s);
+    if (s.status !== 'done' && s.status !== 'again' && w && w >= td) set.add(w);
+  }
+  if (st.d.days.length) for (const x of M.upcoming(st.d.days, '', 2)) set.add(x);
+  return [...set].sort().map(iso => ({ iso, n: onDay(iso).length }));
+}
+/** الغد إن كان فيه طلاب، وإلا أقرب يوم فيه طلاب، وإلا الغد */
+export function soonDefault(days = soonDays()) {
+  const tm = tomorrow();
+  if (days.some(x => x.iso === tm && x.n)) return tm;
+  return (days.find(x => x.n) || { iso: tm }).iso;
+}
+const agreedNow = (s: M.Student) => !!s.date && !!s.time;
+function timesLine(n: number, a: number) {
+  if (!n) return '';
+  if (a === n) return n === 1 ? 'ساعته محددة' : 'ساعاتهم كلها محددة';
+  if (!a) return n === 1 ? 'لم تُحدَّد ساعته بعد' : 'لم تُحدَّد ساعاتهم بعد';
+  const w = (k: number) => (k === 1 ? 'واحد' : k === 2 ? 'اثنين' : AR(k));
+  return 'حُددت ساعة ' + w(a) + ' منهم، وبقي ' + (n - a === 2 ? 'اثنان' : w(n - a));
+}
+export const slotsText = (day: string) => (st.d.slots[day] || []).map(M.timeText).join('، ');
+/** ملخص اليوم في أول الشاشة */
+export function soonSummary(day: string) {
+  const L = onDay(day),
+    a = L.filter(agreedNow).length,
+    sl = st.d.slots[day] || [],
+    free = E.freeSlots(st.d, day),
+    ag = needNew().length;
+  return (
+    M.dayLine(day) +
+    ': ' +
+    (L.length ? M.nStudents(L.length) + '، ' + timesLine(L.length, a) : 'لا طلاب') +
+    '.' +
+    (sl.length ? ' المتاح من الأوقات: ' + (free.length ? free.map(M.timeText).join('، ') : 'لا شيء') + '.' : '') +
+    (ag ? ' يحتاج موعدًا جديدًا: ' + M.nStudents(ag) + '.' : '')
+  );
+}
+/** سطر «مجالس الغد» في القائمة */
+export function soonShort() {
+  const L = onDay(tomorrow()),
+    ag = needNew().length;
+  return (
+    (L.length
+      ? 'غدًا ' + M.nStudents(L.length) + '، ' + timesLine(L.length, L.filter(agreedNow).length)
+      : 'لا مجالس غدًا') + (ag ? '. يحتاج موعدًا جديدًا: ' + M.nStudents(ag) : '')
+  );
+}
+/** أوقات المجالس: تُحفظ لكل يوم، وما مضى عليه أكثر من ٤٥ يومًا يُحذف */
+function prune(d: Sard) {
+  const old = addDays(M.today(), -45);
+  for (const k of Object.keys(d.slots)) if (k < old || !d.slots[k].length) delete d.slots[k];
+}
+export function addSlot(day: string, t: string, next = '') {
+  if (!M.TIME.test(t)) return (announce('اختر الساعة أولًا.'), false);
+  const cur = st.d.slots[day] || [];
+  if (cur.includes(t)) return (announce(M.timeText(t) + ' في أوقات هذا اليوم من قبل.'), false);
+  change(d => {
+    prune(d);
+    d.slots[day] = [...cur, t].sort();
+  });
+  announce(
+    'أضفت ' +
+      M.timeText(t) +
+      '. أوقات اليوم: ' +
+      slotsText(day) +
+      '.' +
+      (next ? ' الساعة في القائمة الآن ' + M.timeText(next) + '، فاضغط «أضف هذا الوقت» لتضيفه.' : '')
+  );
+  return true;
+}
+export function delSlot(day: string, t: string) {
+  change(d => {
+    d.slots[day] = (d.slots[day] || []).filter(x => x !== t);
+    prune(d);
+  });
+  announce(
+    'حذفت ' + M.timeText(t) + '. ' + (slotsText(day) ? 'بقي: ' + slotsText(day) + '.' : 'لا أوقات لهذا اليوم الآن.')
+  );
+}
+/** آخر يوم له أوقات غير هذا اليوم: لتُستعمل أوقاته */
+export const lastSlotDay = (day: string) =>
+  Object.keys(st.d.slots)
+    .filter(k => k !== day && st.d.slots[k].length)
+    .sort()
+    .pop() || '';
+export function copySlots(from: string, to: string) {
+  const ts = st.d.slots[from] || [];
+  if (!ts.length) return;
+  change(d => {
+    d.slots[to] = [...new Set([...(d.slots[to] || []), ...ts])].sort();
+    prune(d);
+  });
+  announce('صارت أوقات ' + M.dayLine(to) + ': ' + slotsText(to) + '.');
+}
+/** الساعة المتفق عليها: يصير اليوم موعده المتفق عليه إن لم يكن له يوم */
+export function agreeTime(id: string, day: string, time: string) {
+  const s = st.d.students.find(x => x.id === id);
+  if (!s) return;
+  const p: Partial<Student> = { time };
+  if (time && !s.date) p.date = day;
+  if ((p.date || s.date) && s.status !== 'done') p.status = 'set';
+  update(id, p);
+  const now = st.d.students.find(x => x.id === id)!;
+  if (!time) return announce('لم تُحدَّد ساعة ' + now.name + ' بعد.');
+  const clash = st.d.students.filter(
+    x => x.id !== id && x.date === now.date && x.time === time && x.status !== 'again'
+  );
+  announce(
+    'موعد ' +
+      now.name +
+      ': ' +
+      M.dayLine(now.date) +
+      '، الساعة ' +
+      M.timeText(time) +
+      '.' +
+      (clash.length ? ' تنبيه: هذه الساعة متفق عليها مع ' + clash.map(x => x.name).join(' و') + ' أيضًا.' : '')
+  );
+}
+/** اليوم المتفق عليه: الساعة تبقى إن كانت. وبلا يوم يرجع الطالب إلى موعده التقديري */
+export function agreeDay(id: string, day: string) {
+  const s = st.d.students.find(x => x.id === id);
+  if (!s) return;
+  if (day) update(id, { date: day, status: s.status === 'done' ? 'done' : 'set' });
+  else update(id, { date: '', time: '', status: s.status === 'set' ? 'wait' : s.status });
+}
 
 /* ---------- الصور والمشاركة ---------- */
 export async function cardFile(s: Student) {
@@ -334,6 +496,13 @@ export async function cardFile(s: Student) {
     D = E.cardData(st.d, s),
     rep = E.drawCard(cv, D);
   return { file: new File([await E.toBlob(cv)], E.cardName(s), { type: 'image/png' }), rep, D };
+}
+export async function apptFile(s: Student) {
+  await E.fonts();
+  const cv = document.createElement('canvas'),
+    D = E.apptData(st.d, s),
+    rep = E.drawAppt(cv, D);
+  return { file: new File([await E.toBlob(cv)], E.apptName(s, D.kind), { type: 'image/png' }), rep, D };
 }
 export async function instrFiles(s: Student | null) {
   await E.fonts();

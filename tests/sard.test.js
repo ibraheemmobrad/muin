@@ -191,8 +191,9 @@ await T('4.2 النسخة الاحتياطية تذكر طلاب السرد، و
  await close(p2);await ctx.close()});
 
 /* ---------- ٥) قارئ الشاشة والشاشات الصغيرة ---------- */
-await T('5.1 فحص axe لكل شاشات السرد (فاتح وداكن)، ولا تمرير أفقي في ٣٢٠ و٣٦٠ و٣٩٠، والأزرار والقوائم لا تقل عن ٤٤ نقطة',async()=>{const S=['r-list','r-add','r-student','r-card','r-ins','r-scheme','r-texts','r-set'],bad=[];
- const prep=async p=>{const id=await addStu(p,'عبدالله','٨','من سورة الملك إلى سورة الناس');await addStu(p,'سالم','٢','');await done(p,id,1,0);await p.evaluate(id=>Sard.open(id),id)};
+await T('5.1 فحص axe لكل شاشات السرد (فاتح وداكن)، ولا تمرير أفقي في ٣٢٠ و٣٦٠ و٣٩٠، والأزرار والقوائم لا تقل عن ٤٤ نقطة',async()=>{const S=['r-list','r-add','r-student','r-card','r-ins','r-scheme','r-texts','r-set','r-soon','r-appt'],bad=[];
+ const prep=async p=>{const id=await addStu(p,'عبدالله','٨','من سورة الملك إلى سورة الناس');const b=await addStu(p,'سالم','٢','');const c=await addStu(p,'خالد','٣','');await done(p,id,1,0);
+  await p.evaluate(([id,b,c])=>{const S=Sard.S,tm=S.tomorrow();S.update(b,{est:tm});S.addSlot(tm,'16:00');S.agreeTime(b,tm,'16:00');Sard.open(c);S.cancel();Sard.open(id)},[id,b,c])};
  for(const dark of[0,1]){const p=await page({dark});await prep(p);await p.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});
   for(const s of S){await p.evaluate(s=>App.go(s),s);await p.waitForTimeout(250);const r=await p.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes[0].target));if(r.length)bad.push((dark?'داكن ':'')+s+' '+r.join(','))}
   noErr(p);await close(p)}
@@ -201,6 +202,97 @@ await T('5.1 فحص axe لكل شاشات السرد (فاتح وداكن)، و�
    if(w===390){const small=await p.evaluate(()=>[...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) select')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<44).map(b=>b.id||b.textContent.trim().slice(0,20)));if(small.length)bad.push(s+' أزرار صغيرة: '+small.join('،'))}}
   noErr(p);await close(p)}
  ok(!bad.length,bad.join(' | '))});
+
+/* ---------- ٦) مجالس الغد: الأوقات والاتفاق والتأكيد ---------- */
+const SH=()=>{window.__shared=[];navigator.canShare=()=>true;navigator.share=async d=>{window.__shared.push({n:(d.files||[]).map(f=>f.name+':'+f.type),t:d.text||''})}};
+const allDays=p=>p.evaluate(()=>Sard.S.setDays([0,1,2,3,4,5,6]));
+const tmr=p=>p.evaluate(()=>Sard.S.tomorrow());
+const msg=(p,id,k='ag')=>p.inputValue(`[aria-labelledby="r-${k}-${id}T"]`);
+await T('6.1 مجالس الغد: الغد أولًا بعدد طلابه، والأوقات تُضاف بزر واحد وتتقدم، ورسالة الاتفاق فيها اليوم والمتاح، والساعة المتفق عليها تؤكد الموعد وتُحذف من رسائل غيره، والتعارض يُعلَن',async()=>{const p=await page({init:SH});await allDays(p);const tm=await tmr(p);
+ const a=await addStu(p,'عبدالله محمد','٨','من سورة الملك إلى سورة الناس'),b=await addStu(p,'سالم','٣','جزء عمّ');
+ await p.evaluate(([a,b,tm])=>{Sard.S.update(a,{est:tm});Sard.S.update(b,{est:tm})},[a,b,tm]);await p.evaluate(()=>App.go('r-list'));
+ ok((await p.textContent('#r-soonBtn small')).startsWith('غدًا طالبان، لم تُحدَّد ساعاتهم بعد'),await p.textContent('#r-soonBtn small'));
+ await p.click('#r-soonBtn');eq(await cur(p),'r-soon');eq(await p.inputValue('#r-soonDay'),tm);
+ ok(/^غدًا، [؀-ۿ]+ [٠-٩]+ [؀-ۿ]+( [٠-٩]{4})?: طالبان$/.test(await p.$eval('#r-soonDay option:checked',o=>o.textContent)),await p.$eval('#r-soonDay option:checked',o=>o.textContent));
+ ok(/^غدًا، .*: طالبان، لم تُحدَّد ساعاتهم بعد\.$/.test(await p.textContent('#r-soonHint')),await p.textContent('#r-soonHint'));
+ await p.selectOption('#r-slotT-h','16');await p.selectOption('#r-slotT-m','0');await hush(p);await p.click('#r-slotAdd');
+ await said(p,/^أضفت ٤ عصرًا\. أوقات اليوم: ٤ عصرًا\. الساعة في القائمة الآن ٤:٣٠ عصرًا، فاضغط «أضف هذا الوقت» لتضيفه\.$/);
+ await hush(p);await p.click('#r-slotAdd');await said(p,/^أضفت ٤:٣٠ عصرًا\. أوقات اليوم: ٤ عصرًا، ٤:٣٠ عصرًا\./);await hush(p);await p.click('#r-slotAdd');await said(p,/^أضفت ٥ عصرًا\./);
+ eq(await p.evaluate(tm=>Sard.d.slots[tm],tm),['16:00','16:30','17:00']);eq([await p.inputValue('#r-slotT-h'),await p.inputValue('#r-slotT-m')],['17','30'],'الساعة التالية');
+ await hush(p);await p.click('#r-slotAdd');await p.click('#r-slotDel-1730');await said(p,/^حذفت ٥:٣٠ عصرًا\. بقي: ٤ عصرًا، ٤:٣٠ عصرًا، ٥ عصرًا\.$/);
+ {const t=await msg(p,a);ok(/\n\nمجلس السرد — عبدالله محمد، المستوى الثامن\nاليوم المقترح: غدًا، [^\n]+\nالأوقات المتاحة: ٤ عصرًا، أو ٤:٣٠ عصرًا، أو ٥ عصرًا\n\nنرجو أن تخبرونا بالموعد المناسب لكم، لنؤكده لكم\.$/.test(t),t)}
+ await hush(p);await p.click('#r-ag-'+a+'S');await said(p,/^شاركت رسالة الاتفاق\.$/);ok((await p.evaluate(()=>window.__shared[0].t)).includes('الأوقات المتاحة: '),'النص المشارَك');
+ eq(await p.$$eval('#r-at-'+a+' option',o=>o.map(x=>x.textContent)),['لم نتفق على الساعة بعد','٤ عصرًا','٤:٣٠ عصرًا','٥ عصرًا','وقت آخر: أختار الساعة والدقائق']);
+ await hush(p);await p.selectOption('#r-at-'+a,'16:30');await said(p,/^موعد عبدالله محمد: غدًا، [^،]+، الساعة ٤:٣٠ عصرًا\.$/);
+ {const s=await stu(p,a);eq([s.date,s.time,s.status],[tm,'16:30','set'])}
+ ok((await msg(p,b)).includes('\nالأوقات المتاحة: ٤ عصرًا، أو ٥ عصرًا\n'),'الساعة المتفق عليها تُحذف من رسالة غيره: '+await msg(p,b));
+ {const t=await msg(p,a,'cf');ok(/\n\nتأكيد موعد مجلس السرد — عبدالله محمد، المستوى الثامن\nالموعد: غدًا، [^\n]+، الساعة ٤:٣٠ عصرًا\nالمقرر: من سورة الملك إلى سورة الناس\n\nنرجو أن يدخل الطالب قبل الموعد بخمس دقائق/.test(t),t)}
+ ok(/: ساعة|حُددت ساعة واحد منهم، وبقي واحد\./.test(await p.textContent('#r-soonHint')),await p.textContent('#r-soonHint'));
+ ok((await p.textContent('#r-slotDel-1630')).endsWith('، متفق عليه مع عبدالله محمد'),await p.textContent('#r-slotDel-1630'));
+ await p.selectOption('#r-at-'+b,'*');eq(await focused(p),'r-at-'+b+'-h','التركيز على الساعة');await p.selectOption('#r-at-'+b+'-h','16');await hush(p);await p.selectOption('#r-at-'+b+'-m','30');
+ await said(p,/الساعة ٤:٣٠ عصرًا\. تنبيه: هذه الساعة متفق عليها مع عبدالله محمد أيضًا\.$/);
+ const opts=await p.$$eval('#r-sd-'+b+' option',o=>o.map(x=>x.value));ok(!opts.includes('*'),'لا «يوم آخر» هنا');const other=opts.find(v=>v&&v>tm);
+ await hush(p);await p.selectOption('#r-sd-'+b,other);await said(p,/^نقلت سالم إلى [^،]+ [٠-٩]+ [؀-ۿ]+، الساعة ٤:٣٠ عصرًا\. تجده في ذلك اليوم من «يوم المجلس»\.$/);
+ eq(await focused(p),'r-sn-'+a,'التركيز على الطالب الباقي');eq((await stu(p,b)).date,other);ok(!(await p.$('#r-sn-'+b)),'خرج من قائمة الغد');
+ await p.selectOption('#r-soonDay',other);await p.waitForSelector('#r-sn-'+b);ok(await p.$('#r-slotCopy'),'زر أوقات آخر يوم');
+ ok((await p.textContent('#r-slotCopy')).endsWith(': ٤ عصرًا، ٤:٣٠ عصرًا، ٥ عصرًا'),await p.textContent('#r-slotCopy'));await hush(p);await p.click('#r-slotCopy');
+ await said(p,/^صارت أوقات .*: ٤ عصرًا، ٤:٣٠ عصرًا، ٥ عصرًا\.$/);eq(await p.evaluate(o=>Sard.d.slots[o],other),['16:00','16:30','17:00']);
+ await p.click('#r-ap-'+a).catch(()=>{});noErr(p);await close(p)});
+
+await T('6.2 من يحتاج موعدًا جديدًا: الملغى ومن فات موعده، برسالة فيها أيام المجالس القادمة، واليوم الجديد ينقل إلى يومه ويضع التركيز عليه، والنصوص الجديدة تُعدَّل',async()=>{const p=await page();await allDays(p);
+ const c=await addStu(p,'خالد','٢',''),e=await addStu(p,'أنس','٤','');await p.click('#r-stu-'+c);await p.click('#r-cancel');
+ await p.evaluate(e=>{const y=new Date();y.setDate(y.getDate()-2);Sard.S.update(e,{est:Sard.M.iso(y)})},e);
+ await p.evaluate(()=>App.go('r-soon'));await p.waitForSelector('#r-againH');eq(await p.textContent('#r-againH'),'يحتاجون موعدًا جديدًا: طالبان');
+ eq(await p.textContent('#r-ss-'+c),'المستوى الثاني. أُلغي مجلسه، ويحتاج موعدًا جديدًا.');ok(/^المستوى الرابع\. فات موعده التقديري [^،]+، ولم نتفق على موعد\.$/.test(await p.textContent('#r-ss-'+e)),await p.textContent('#r-ss-'+e));
+ {const t=await msg(p,c);ok(/\n\nموعد جديد: مجلس السرد — خالد، المستوى الثاني\nأيام المجالس القادمة: [^\n]+، و[^\n]+\n\n/.test(t),t)}
+ const opts=await p.$$eval('#r-nd-'+c+' option',o=>o.map(x=>x.value));eq(opts[0],'');const day=opts[3];
+ await hush(p);await p.selectOption('#r-nd-'+c,day);await said(p,/^موعد خالد: .*\. فتحت ذلك اليوم لتحدد الساعة\.$/);
+ eq(await p.inputValue('#r-soonDay'),day,'الشاشة على اليوم الجديد');eq(await focused(p),'r-sn-'+c);{const s=await stu(p,c);eq([s.date,s.status],[day,'set'])}
+ eq(await p.textContent('#r-againH'),'يحتاجون موعدًا جديدًا: طالب واحد');
+ await p.evaluate(()=>App.go('r-texts'));await p.fill('#r-tAgree','أخبرونا بما يناسبكم.');await p.fill('#r-tConfirm','ننتظره في الموعد.');await p.fill('#r-tRemind','لا تنسوا الموعد.');
+ const r=await p.evaluate(([c])=>{const s=Sard.d.students.find(x=>x.id===c);Sard.S.update(c,{time:'09:00'});const s2=Sard.d.students.find(x=>x.id===c);return[Sard.E.agreeText(Sard.d,s,s.date),Sard.E.confirmText(Sard.d,s2),Sard.E.remindText(Sard.d,s2)]},[c]);
+ ok(r[0].endsWith('أخبرونا بما يناسبكم.'),r[0]);ok(/الساعة ٩ صباحًا\n\nننتظره في الموعد\.$/.test(r[1]),r[1]);ok(/^[^\n]+\n\nتذكير بموعد مجلس السرد — خالد، المستوى الثاني\nالموعد: [^\n]+، الساعة ٩ صباحًا\n\nلا تنسوا الموعد\.$/.test(r[2]),r[2]);
+ noErr(p);await close(p)});
+
+await T('6.3 الأوقات والنصوص الجديدة تبقى بعد إعادة الفتح، والبيانات التالفة فيها لا تكسر القسم، والأيام التي مضى عليها أكثر من ٤٥ يومًا تُحذف أوقاتها',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844}});
+ let p=await page({ctx});const tm=await tmr(p);await p.evaluate(tm=>{const S=Sard.S;Sard.d.slots['2020-01-03']=['10:00'];S.addSlot(tm,'18:15');S.setTexts({agree:'اتفاق',confirm:'تأكيد',remind:'تذكير'});S.setALook({color:'fuchsia',title:'رحلتك',kind:'remind'})},tm);
+ await p.evaluate(()=>Store.flush());await p.close();p=await page({ctx});
+ eq(await p.evaluate(()=>({s:Sard.d.slots,t:[Sard.d.texts.agree,Sard.d.texts.confirm,Sard.d.texts.remind],a:Sard.d.alook})),{s:{[tm]:['18:15']},t:['اتفاق','تأكيد','تذكير'],a:{color:'fuchsia',title:'رحلتك',kind:'remind'}});
+ await p.evaluate(async()=>{Store.set('muin-sard',JSON.stringify({students:[],slots:{'x':['1'],'2030-01-01':['25:00','09:00','09:00',7]},alook:{kind:'??',color:5},texts:{agree:7}}));await Store.flush()});await p.close();p=await page({ctx});
+ eq(await p.evaluate(()=>({s:Sard.d.slots,a:Sard.d.alook,t:Sard.d.texts.agree})),{s:{'2030-01-01':['09:00']},a:{color:'sky',title:'موعد مجلس السرد',kind:'appt'},t:'نرجو أن تخبرونا بالموعد المناسب لكم، لنؤكده لكم.'});
+ await p.evaluate(()=>App.go('r-soon'));await p.waitForSelector('#r-soonDay');noErr(p);await ctx.close()});
+
+/* ---------- ٧) بطاقة الموعد وبطاقة التذكير ---------- */
+await T('7.1 بطاقتا الموعد والتذكير في الاتجاهين والخلفيات الثلاث والمقاسين: المقاس الصحيح، وكل نص داخل الصورة، والوصف بالاسم والموعد، والفحص ينبّه للموعد التقديري',async()=>{const p=await page();await allDays(p);
+ const id=await addStu(p,'عبدالرحمن بن عبدالعزيز بن عبدالله الفلاني','١٢','من سورة الأحقاف إلى سورة الناس مع مراجعة ما سبق كاملًا');const tm=await tmr(p);
+ const r=await p.evaluate(async([id,tm])=>{const S=Sard.S,E=Sard.E;await E.fonts();const out=[],P=CanvasRenderingContext2D.prototype,of=P.fillText,bad=[];
+  P.fillText=function(t,X,Y){const tr=this.getTransform();if(tr.b===0&&tr.c===0&&String(t).trim()){const w=this.measureText(t).width*tr.a,dir=this.direction,al=this.textAlign,
+   A=al==='start'?(dir==='rtl'?'right':'left'):al==='end'?(dir==='rtl'?'left':'right'):al,x=tr.e+X*tr.a,l=A==='right'?x-w:A==='center'?x-w/2:x;
+   if(l<-1||l+w>this.canvas.width+1)bad.push('«'+String(t).slice(0,24)+'» من '+Math.round(l)+' إلى '+Math.round(l+w)+' في '+this.canvas.width)}return of.apply(this,arguments)};
+  const est=E.drawAppt(document.createElement('canvas'),E.apptData(Sard.d,Sard.d.students.find(x=>x.id===id))).warns;
+  S.agreeTime(id,tm,'16:30');const s=Sard.d.students.find(x=>x.id===id);
+  try{for(const kind of['appt','remind'])for(const dir of['trip','big'])for(const bg of['color','dark','light'])for(const size of['chat','status']){S.setALook({kind});S.setLook({dir,bg,size});bad.length=0;
+   const cv=document.createElement('canvas'),D=E.apptData(Sard.d,s),rep=E.drawAppt(cv,D);out.push({k:kind+'/'+dir+'/'+bg+'/'+size,W:cv.width,H:cv.height,bad:[...bad],warns:rep.warns,desc:E.describeAppt(D)})}}finally{P.fillText=of}
+  return{out,est}},[id,tm]);
+ eq(r.out.length,24);for(const x of r.out){eq([x.W,x.H],x.k.endsWith('chat')?[1080,1350]:[1080,1920],x.k);ok(!x.bad.length,x.k+': '+x.bad.join(' | '));
+  ok(/عبدالرحمن بن عبدالعزيز/.test(x.desc)&&/٤:٣٠ عصرًا/.test(x.desc)&&(x.k.startsWith('remind')?/«غدًا»/.test(x.desc):/ورقة تقويم فيها /.test(x.desc)),x.k+': '+x.desc);ok(!x.warns.some(w=>/تقديري|مضى|لا موعد/.test(w)),x.k+': '+x.warns.join(' '))}
+ ok(r.est[0].startsWith('الموعد تقديري ولم يُتفق عليه بعد'),r.est.join(' | '));noErr(p);await close(p)});
+
+await T('7.2 شاشة الموعد والتذكير: من ملف الطالب، والنوع يغيّر الصورة والرسالة، والمشاركة باسم الملف الصحيح، واللون والعنوان لها وحدها والشكل مشترك مع بطاقة النتيجة',async()=>{const p=await page({init:SH});await allDays(p);
+ const id=await addStu(p,'يوسف','٥','من سورة النبأ إلى سورة الناس');await p.click('#r-stu-'+id);
+ ok(/^تقديريًا /.test(await p.textContent('#r-toAppt small')),await p.textContent('#r-toAppt small'));await p.click('#r-toAppt');eq(await cur(p),'r-appt');await p.waitForTimeout(300);
+ {const d=await p.getAttribute('#r-apCv','aria-label');ok(/^صورة للمحادثة، بطاقة موعد بشكل «رحلة السرد»: خلفية بالأزرق السماوي /.test(d)&&/الحالة تقديرية\./.test(d),d)}
+ {const t=await p.inputValue('#r-apText');ok(/^السلام عليكم ورحمة الله وبركاته،\n\nموعد مجلس السرد — يوسف، المستوى الخامس\nالموعد التقديري: [^\n]+، ونتفق معكم على الساعة قبله بيوم\nالمقرر: من سورة النبأ إلى سورة الناس$/.test(t),t)}
+ await hush(p);await p.click('#r-apSay');{const t=await said(p,/ملاحظات الفحص: /);ok(/الموعد تقديري ولم يُتفق عليه بعد/.test(t),t)}
+ const tm=await tmr(p);await p.evaluate(([id,tm])=>Sard.S.agreeTime(id,tm,'17:00'),[id,tm]);await p.check('input[name=r-akind][value=remind]');await p.waitForTimeout(200);
+ {const d=await p.getAttribute('#r-apCv','aria-label');ok(/^صورة للمحادثة، بطاقة تذكير بشكل «رحلة السرد»/.test(d)&&/«تذكير: رحلتك غدًا»/.test(d)&&/الموعد ٥ عصرًا، /.test(d),d)}
+ ok(/\n\nتذكير بموعد مجلس السرد — يوسف، المستوى الخامس\nالموعد: غدًا، [^\n]+، الساعة ٥ عصرًا\n/.test(await p.inputValue('#r-apText')),await p.inputValue('#r-apText'));
+ await hush(p);await p.click('#r-apShare');await said(p,/^شاركت بطاقة التذكير\.$/);{const sh=await p.evaluate(()=>window.__shared);eq(sh[0].n,['بطاقة تذكير السرد - يوسف.png:image/png']);ok(sh[0].t.includes('تذكير بموعد'),sh[0].t)}
+ await p.check('input[name=r-akind][value=appt]');await p.selectOption('#r-apColor','orange');await p.fill('#r-apTitle','رحلة يوسف');await p.check('input[name=r-asize][value=status]');await p.check('input[name=r-adir][value=big]');await p.waitForTimeout(200);
+ {const d=await p.getAttribute('#r-apCv','aria-label');ok(/^صورة طولية للحالة، بطاقة موعد بشكل «البسيط الكبير»: خلفية بالبرتقالي الناري /.test(d)&&/ثم رحلة يوسف\./.test(d)&&/شريط مستدير فيه: الساعة ٥ عصرًا\./.test(d),d)}
+ eq(await p.evaluate(()=>[Sard.d.look.size,Sard.d.look.dir,Sard.d.look.title,Sard.d.alook.color]),['status','big','مجلس السرد','orange'],'الشكل مشترك، واللون والعنوان للموعد وحده');
+ ok(/\n\nتأكيد موعد مجلس السرد — يوسف، المستوى الخامس\nالموعد: غدًا، [^\n]+، الساعة ٥ عصرًا\nالمقرر: [^\n]+\n\nنرجو أن يدخل الطالب/.test(await p.inputValue('#r-apText')),await p.inputValue('#r-apText'));
+ await p.evaluate(()=>App.go('r-soon'));await p.click('#r-ap-'+id);eq(await cur(p),'r-appt','من مجالس الغد إلى البطاقة');noErr(p);await close(p)});
 
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);

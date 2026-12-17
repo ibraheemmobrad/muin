@@ -99,6 +99,19 @@ export interface Texts {
   close: string;
   /** رسالة إلغاء المجلس لولي الأمر */
   later: string;
+  /** رسالة الاتفاق على الموعد قبل المجلس بيوم */
+  agree: string;
+  /** ما يُكتب في تأكيد الموعد بعد الاتفاق */
+  confirm: string;
+  /** ما يُكتب في التذكير يوم المجلس أو قبله */
+  remind: string;
+}
+export type Kind = 'appt' | 'remind';
+/** بطاقة الموعد والتذكير: لونها وعنوانها ونوعها. الشكل والخلفية والمقاس مشتركة مع بطاقة النتيجة */
+export interface ALook {
+  color: string;
+  title: string;
+  kind: Kind;
 }
 export interface Sard {
   v: 1;
@@ -113,7 +126,10 @@ export interface Sard {
   levels: Record<string, string>;
   look: Look;
   ilook: ILook;
+  alook: ALook;
   texts: Texts;
+  /** الأوقات المتاحة لكل يوم مجلس (yyyy-mm-dd ← ['16:00', …]) */
+  slots: Record<string, string[]>;
   upd: number;
 }
 
@@ -132,7 +148,10 @@ export const TEXTS0: Texts = {
   ].join('\n'),
   close: 'وفّقه الله ونفع به.',
   later:
-    'توقّف مجلس السرد اليوم ليستعد أكثر، وهذا يحدث لكثير من الحفّاظ. نراجع معه المواضع، ونتفق معكم على موعد جديد قريبًا.'
+    'توقّف مجلس السرد اليوم ليستعد أكثر، وهذا يحدث لكثير من الحفّاظ. نراجع معه المواضع، ونتفق معكم على موعد جديد قريبًا.',
+  agree: 'نرجو أن تخبرونا بالموعد المناسب لكم، لنؤكده لكم.',
+  confirm: 'نرجو أن يدخل الطالب قبل الموعد بخمس دقائق، من مكان هادئ، والسماعة جاهزة.',
+  remind: 'نذكّركم بموعد مجلس السرد. نرجو أن يدخل الطالب قبل الموعد بخمس دقائق.'
 };
 export const LOOK0: Look = {
   dir: 'trip',
@@ -146,6 +165,7 @@ export const LOOK0: Look = {
   showOrg: true
 };
 export const ILOOK0: ILook = { color: 'violet', size: 'chat', title: 'تعليمات مجلس السرد' };
+export const ALOOK0: ALook = { color: 'sky', title: 'موعد مجلس السرد', kind: 'appt' };
 
 /** السلّم الأول: كما وصفه المعلّم (الأخضر بلا خطأ، والأزرق خطأ، والأصفر خطآن، والأحمر ثلاثة ولا يجتاز) */
 export function scheme0(): Scheme {
@@ -201,7 +221,9 @@ export function fresh(): Sard {
     levels: {},
     look: { ...LOOK0 },
     ilook: { ...ILOOK0 },
+    alook: { ...ALOOK0 },
     texts: { ...TEXTS0 },
+    slots: {},
     upd: 0
   };
 }
@@ -215,7 +237,7 @@ const intN = (v: unknown, lo = 0, hi = 999) =>
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-export const TIME = /^\d{2}:\d{2}$/;
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const pick = <T extends string>(v: unknown, ks: readonly T[], d: T): T => (ks.includes(v as T) ? (v as T) : d);
 
 export function normRow(x: unknown): Row | null {
@@ -315,8 +337,27 @@ export function norm(x: unknown): Sard {
       open: str(T.open, TEXTS0.open).slice(0, 1000),
       instr: str(T.instr, TEXTS0.instr).slice(0, 8000),
       close: str(T.close, TEXTS0.close).slice(0, 1000),
-      later: str(T.later, TEXTS0.later).slice(0, 2000)
+      later: str(T.later, TEXTS0.later).slice(0, 2000),
+      agree: str(T.agree, TEXTS0.agree).slice(0, 2000),
+      confirm: str(T.confirm, TEXTS0.confirm).slice(0, 2000),
+      remind: str(T.remind, TEXTS0.remind).slice(0, 2000)
     };
+  const A = obj(o.alook);
+  if (A)
+    d.alook = {
+      color: str(A.color, ALOOK0.color).slice(0, 20) || ALOOK0.color,
+      title: str(A.title, ALOOK0.title).slice(0, 80),
+      kind: pick(A.kind, ['appt', 'remind'] as const, 'appt')
+    };
+  const sl = obj(o.slots);
+  if (sl)
+    for (const [k, v] of Object.entries(sl).slice(0, 120))
+      if (ISO.test(k) && Array.isArray(v)) {
+        const ts = [...new Set(v.filter((t): t is string => typeof t === 'string' && TIME.test(t)))]
+          .sort()
+          .slice(0, 48);
+        if (ts.length) d.slots[k] = ts;
+      }
   d.upd = int(o.upd, 0, 0, 9e15);
   return d;
 }
@@ -412,13 +453,13 @@ export function hijri(s: string) {
     return '';
   }
 }
-/** «٤:٣٠ عصرًا» */
+/** «٤:٣٠ عصرًا»، و«٤ عصرًا» للساعة تمامًا */
 export function timeText(t: string) {
   if (!TIME.test(t || '')) return '';
   const [h, m] = t.split(':').map(Number),
     h12 = h % 12 || 12,
     p = part(h);
-  return AR(h12) + ':' + AR(String(m).padStart(2, '0')) + ' ' + p;
+  return m ? AR(h12) + ':' + AR(String(m).padStart(2, '0')) + ' ' + p : AR(h12) + ' ' + p;
 }
 export const MONTHS = [
   'يناير',
@@ -448,6 +489,25 @@ export function upcoming(days: number[], cur: string, weeks = 10) {
   }
   if (cur && ISO.test(cur) && !out.includes(cur)) out.push(cur);
   return out.sort();
+}
+/** كم يومًا بين اليوم والتاريخ (سالب لما مضى) */
+export function daysTo(s: string) {
+  const a = dateOf(today()),
+    b = dateOf(s);
+  return a && b ? Math.round((b.getTime() - a.getTime()) / 864e5) : NaN;
+}
+/** «اليوم» أو «غدًا» أو «أمس»، وإلا '' */
+export function relDay(s: string) {
+  const n = daysTo(s);
+  return n === 0 ? 'اليوم' : n === 1 ? 'غدًا' : n === -1 ? 'أمس' : '';
+}
+/** «غدًا، الجمعة ١٨ ديسمبر» */
+export const dayLine = (s: string) => (relDay(s) ? relDay(s) + '، ' : '') + dayText(s);
+/** كلمة التذكير: «اليوم»، «غدًا»، «بعد يومين»، «بعد ٥ أيام»، وما مضى '' */
+export function soonWord(s: string) {
+  const n = daysTo(s);
+  if (!(n >= 0)) return '';
+  return n === 0 ? 'اليوم' : n === 1 ? 'غدًا' : n === 2 ? 'بعد يومين' : 'بعد ' + AR(n) + (n <= 10 ? ' أيام' : ' يومًا');
 }
 /** موعد الطالب: المتفق عليه إن كان، وإلا التقديري */
 export const when = (s: Student) => s.date || s.est;

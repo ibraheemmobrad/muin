@@ -988,3 +988,11 @@ details.card button {
 [data-tab='sard'] fieldset.card > legend ~ * {
   clear: both;
 }
+.r-slotList {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.r-slotList li + li {
+  margin-top: 8px;
+}
