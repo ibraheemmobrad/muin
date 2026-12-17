@@ -311,11 +311,11 @@ await T('13.5 ألوان الاجتياز تُعدَّل: الكلمة والع�
  await p.click('#gradeAdd');await said(p,/أُضيف لون جديد/);await fill(p,'gn4','ممتاز جدا');await fill(p,'gt4','اجتياز مع مرتبة الشرف');await settle(p);ok((await alts(p))[1].includes('مرتبة الشرف'),(await alts(p))[1]);
  await p.click('text=احذف «أحمر»');await settle(p);ok(await p.evaluate(()=>Designs.cur.sard.grades.map(g=>g.name).join())==='أخضر,أزرق,أصفر,ممتاز جدا','');
  await p.reload();await p.waitForSelector('body[data-ready]');await p.waitForTimeout(400);ok(await p.inputValue('#gt1')==='متقن جدًا'&&await p.inputValue('#gc1')==='#7048e8'&&await p.inputValue('#gn3')==='ممتاز جدا','بعد إعادة الفتح');ok(!p.errors.length,p.errors.join('|'))});
-await T('13.6 تغيير النوع: بيانات الموعد التي لم تُغيَّر تصير بيانات الاجتياز، وما كتبه المعلّم يبقى، والبطاقتان من «تصاميمي» ومن الرئيسية',async()=>{const p=await page();await sardNew(p,'remind');
+await T('13.6 تغيير النوع: بيانات الموعد التي لم تُغيَّر تصير بيانات الاجتياز، وما كتبه المعلّم يبقى، والبطاقتان من «تصاميمي»، و«مجالس السرد» من الرئيسية',async()=>{const p=await page();await sardNew(p,'remind');
  await p.check('input[name=type][value=pass]');await settle(p);ok(await p.evaluate(()=>Designs.cur.sard.fields.map(f=>f.label).join())==='المستوى','');ok(await p.inputValue('#title')==='اجتاز مجلس السرد','العنوان');
  await fill(p,'sardRows','سعد، العاشر');await settle(p);await p.check('input[name=type][value=remind]');await settle(p);ok(await p.inputValue('#sardRows')==='سعد، العاشر','ضاع ما كتبه');
  await tabD(p);ok(/بطاقة موعد السرد.*باسم سعد/.test(await p.textContent('#d-designList li:first-child')),await p.textContent('#d-designList li:first-child'));
- await p.click('.tabbar button[data-tab=home]');await p.click('[data-new=pass]');await settle(p);ok(await p.isChecked('input[name=type][value=pass]'),'من الرئيسية');ok(!p.errors.length,p.errors.join('|'))});
+ await p.click('.tabbar button[data-tab=home]');await p.click('#homeSard');await settle(p);ok(await p.evaluate(()=>App.current())==='r-list','من الرئيسية');ok(!p.errors.length,p.errors.join('|'))});
 await T('13.7 فحص axe-core لشاشة محتوى البطاقتين، وكل الزخارف والألوان دون أخطاء',async()=>{const p=await page();await p.addScriptTag({path:NM+'/axe-core/axe.min.js'});
  for(const k of ['remind','pass']){await sardNew(p,k);await p.evaluate(()=>App.go('d-content'));await settle(p);
   const r=await p.evaluate(async()=>(await axe.run('#d-content')).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes.length));ok(!r.length,k+': '+r.join(', '));

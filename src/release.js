@@ -57,10 +57,16 @@ const REL = (() => {
     nPlansR = n => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة'),
     nExamsR = n => C0(n, 'لا اختبارات', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا'),
     nDesignsR = n => C0(n, 'لا تصاميم', 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا'),
-    nBooksR = n => C0(n, 'لا كتب', 'كتاب واحد', 'كتابان', 'كتب', 'كتابًا');
+    nBooksR = n => C0(n, 'لا كتب', 'كتاب واحد', 'كتابان', 'كتب', 'كتابًا'),
+    nSardR = n => cnt(n, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا') + ' في مجالس السرد';
+  /* عدد طلاب مجالس السرد في نص محفوظ */
+  const nSard = t => {
+    const o = obj(J(t));
+    return o && Array.isArray(o.students) ? o.students.length : 0;
+  };
   /* ما فيه شيء فقط: «درس واحد وتصميمان»، وإن لم يكن شيء فـ«لا دروس» */
-  const what = (l, p, e, d, b) =>
-    [l && nLessons(l), p && nPlansR(p), e && nExamsR(e), d && nDesignsR(d), b && nBooksR(b)]
+  const what = (l, p, e, d, b, r) =>
+    [l && nLessons(l), p && nPlansR(p), e && nExamsR(e), d && nDesignsR(d), b && nBooksR(b), r && nSardR(r)]
       .filter(Boolean)
       .join(' و') || nLessons(0);
   /* سطر واحد كما في خانته */
@@ -122,6 +128,7 @@ const REL = (() => {
       exams: ks.filter(k => EKEY.test(k)).length,
       designs: ks.filter(k => DKEY.test(k)).length,
       books: ks.filter(k => BKEY.test(k)).length,
+      sard: nSard(ls.get('muin-sard')),
       ids: refs(
         L.map(k => ls.get(k)),
         ls.get('ts-fx')
@@ -200,7 +207,7 @@ const REL = (() => {
       if (ok) {
         ls.set('muin-bk-last', String(Date.now()));
         announce(
-          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams, st.designs, st.books)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
+          `حُفظت النسخة الاحتياطية: فيها ${what(st.lessons, st.plans, st.exams, st.designs, st.books, st.sard)} و${nMedia(n)}، وحجمها ${MB(blob.size)}. احتفظ بالملف في بريدك أو في Drive.${miss ? ' تنبيه: ' + cnt(miss, 'ملف واحد', 'ملفان', 'ملفات', 'ملفًا') + ' من الوسائط لم يُعثر عليه.' : ''}`
         );
       } else announce(Files.say(r, name));
     } catch (e) {
@@ -252,9 +259,10 @@ const REL = (() => {
         nd =
           Object.keys(store).filter(k => DKEY.test(k)).length ||
           (!store[DIDX] && typeof store['muin-v1'] === 'string' ? 1 : 0),
-        nb = Object.keys(store).filter(k => BKEY.test(k)).length;
+        nb = Object.keys(store).filter(k => BKEY.test(k)).length,
+        nr = nSard(store['muin-sard']);
       pend = { z, meta, store, media };
-      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne, nd, nb)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.`;
+      const t = `نسخة محفوظة ${ago(meta.created)}، في ${dateAr(meta.created)}. فيها ${what(nl, np, ne, nd, nb, nr)} و${nMedia(media.length)}${store['muin-id'] ? '، والهوية' : ''}. اختر: الاستعادة مع الإبقاء على دروسك وخططك واختباراتك وتصاميمك الحالية، أو استبدال كل شيء.`;
       el('bkInfoTxt').textContent = t;
       el('bkInfo').hidden = false;
       announce(t);
@@ -379,6 +387,32 @@ const REL = (() => {
             });
         }
         mergeIdx(BIDX, 'muin-book-', 'badd', 'bupd');
+        /* مجالس السرد: مفتاح واحد. الطلاب والسلالم تُضاف الناقصة منها ويُحدَّث الأقدم، والإعدادات والنصوص تبقى كما عندك */
+        if (typeof store['muin-sard'] === 'string') {
+          const a = obj(J(cur('muin-sard'))),
+            b = obj(J(store['muin-sard']));
+          if (!a) {
+            put('muin-sard', store['muin-sard']);
+            rep.radd = ((b && b.students) || []).length;
+          } else if (b) {
+            const mergeList = (k, add) => {
+              const L = Array.isArray(a[k]) ? a[k] : (a[k] = []),
+                by = new Map(L.map(x => [x && x.id, x]));
+              for (const x of Array.isArray(b[k]) ? b[k] : []) {
+                if (!x || !x.id) continue;
+                const l = by.get(x.id);
+                if (!l) {
+                  L.push(x);
+                  if (add) rep.radd = (rep.radd || 0) + 1;
+                } else if ((x.upd || 0) > (l.upd || 0)) Object.assign(l, x);
+              }
+            };
+            mergeList('students', true);
+            mergeList('schemes', false);
+            if (obj(b.levels)) a.levels = Object.assign({}, b.levels, obj(a.levels) || {});
+            put('muin-sard', JSON.stringify(a));
+          }
+        }
         /* الهوية: يُكمَل الناقص فقط. واسمك واسم حلقتك يُكملان إن كانا فارغين (أو كان اسم الحلقة هو الافتراضي)،
            وفي نسخة ما قبل الإصدار ٣ هما في التصميم */
         const bv = obj(J(v1));
@@ -429,6 +463,7 @@ const REL = (() => {
             DKEY.test(k) ||
             k === BIDX ||
             BKEY.test(k) ||
+            k === 'muin-sard' ||
             /^(muin-v1|muin-design-v1|muin-id|muin-id-logo|muin-id-sig|ts-series|ts-fx)$/.test(k) ||
             typeof v !== 'string'
           )
@@ -462,6 +497,7 @@ const REL = (() => {
       if (rep.dupd) parts.push('حُدّث ' + nDesignsR(rep.dupd) + ' إلى نسخته الأحدث');
       if (rep.badd) parts.push('أُضيف ' + nBooksR(rep.badd));
       if (rep.bupd) parts.push('حُدّث ' + nBooksR(rep.bupd) + ' إلى نسخته الأحدث');
+      if (rep.radd) parts.push('أُضيف إلى مجالس السرد ' + cnt(rep.radd, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا'));
       let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم'}، و${nMedia(nMed)}.`;
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
@@ -558,7 +594,7 @@ const REL = (() => {
   function refresh() {
     const st = stats(),
       last = lastBk();
-    const t = `عندك ${what(st.lessons, st.plans, st.exams, st.designs, st.books)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
+    const t = `عندك ${what(st.lessons, st.plans, st.exams, st.designs, st.books, st.sard)} و${nMedia(st.ids.size)}. ${last ? 'آخر نسخة احتياطية: ' + ago(last) + '.' : 'لم تحفظ نسخة احتياطية بعد.'}`;
     if (el('bkStat')) el('bkStat').textContent = t;
     if (el('bkSub')) el('bkSub').textContent = last ? 'آخر نسخة ' + ago(last) : 'احفظ كل عملك في ملف واحد';
     meter();

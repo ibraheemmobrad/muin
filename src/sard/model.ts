@@ -1,0 +1,482 @@
+// مجالس السرد: الطلاب الذين أتمّوا مستوى ومواعيدهم، وسلّم النتائج، ونصوص الرسائل، وشكل البطاقات.
+// كلها في مفتاح واحد. لا درجات ولا سجل: الطالب يبقى في القائمة حتى يحذفه المعلّم.
+export const KEY = 'muin-sard';
+
+export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+/** الأرقام العربية والفارسية إلى لاتينية، لقراءة ما يكتبه المعلّم */
+export const LAT = (s: string) =>
+  String(s ?? '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0));
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const cnt = (n: number, one: string, two: string, few: string, many: string) =>
+  n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;
+
+/* ---------- الطالب ---------- */
+/** ينتظر: له موعد تقديري. مؤكد: اتُّفق على يومه وساعته. سرد: انتهى مجلسه وله نتيجة. موعد جديد: أُلغي مجلسه */
+export type Status = 'wait' | 'set' | 'done' | 'again';
+export const STATUS: Record<Status, string> = {
+  wait: 'ينتظر موعده',
+  set: 'موعده مؤكد',
+  done: 'سرد، ونتيجته جاهزة',
+  again: 'يحتاج موعدًا جديدًا'
+};
+export const STATUS_KEYS = Object.keys(STATUS) as Status[];
+export interface Student {
+  id: string;
+  name: string;
+  /** المستوى كما يكتبه المعلّم: «٨» أو «الثامن» أو «المستوى الثامن» */
+  level: string;
+  /** المقرر: «من سورة الملك إلى سورة الناس» أو ما يشاء */
+  cur: string;
+  /** الموعد التقديري (yyyy-mm-dd) */
+  est: string;
+  /** الموعد المتفق عليه ووقته، وقد يكونان فارغين */
+  date: string;
+  time: string;
+  status: Status;
+  /** عدد الأخطاء والتنبيهات في المجلس */
+  m: number;
+  a: number;
+  /** صف النتيجة الذي اختاره المعلّم بنفسه، وإلا فبحسب العددين */
+  row: string;
+  /** السلّم الذي سرد به (يبقى إن تغيّر السلّم الحالي) */
+  sch: string;
+  /** عبارة خاصة بهذا الطالب في البطاقة والرسالة */
+  note: string;
+  add: number;
+  upd: number;
+}
+
+/* ---------- سلّم النتائج ---------- */
+export interface Row {
+  id: string;
+  word: string;
+  /** مفتاح من الألوان الزاهية، أو رمز لون مثل #12a4ff */
+  color: string;
+  /** الأخطاء من… إلى… (إلى فارغة: فأكثر)، والتنبيهات كذلك */
+  m0: number;
+  m1: number | null;
+  a0: number;
+  a1: number | null;
+  pass: boolean;
+  /** رسالة هذه النتيجة لولي الأمر */
+  msg: string;
+}
+export interface Scheme {
+  id: string;
+  name: string;
+  rows: Row[];
+  /** يُلغى المجلس إذا بلغ أحد العددين حدّه (فارغ: لا حد) */
+  limM: number | null;
+  limA: number | null;
+  upd: number;
+}
+
+/* ---------- الشكل والنصوص ---------- */
+export type Dir = 'trip' | 'big';
+export type Bg = 'color' | 'dark' | 'light';
+export type Size = 'chat' | 'status';
+export interface Look {
+  dir: Dir;
+  bg: Bg;
+  size: Size;
+  title: string;
+  showM: boolean;
+  showA: boolean;
+  showHijri: boolean;
+  showTeacher: boolean;
+  showOrg: boolean;
+}
+export interface ILook {
+  color: string;
+  size: Size;
+  title: string;
+}
+export interface Texts {
+  open: string;
+  instr: string;
+  close: string;
+  /** رسالة إلغاء المجلس لولي الأمر */
+  later: string;
+}
+export interface Sard {
+  v: 1;
+  students: Student[];
+  schemes: Scheme[];
+  scheme: string;
+  /** أيام المجالس: ٠ الأحد … ٥ الجمعة، ٦ السبت */
+  days: number[];
+  /** مدة الاستعداد بالأيام قبل أقرب مجلس */
+  prep: number;
+  /** آخر مقرر كُتب لكل مستوى */
+  levels: Record<string, string>;
+  look: Look;
+  ilook: ILook;
+  texts: Texts;
+  upd: number;
+}
+
+export const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+/** ترتيب الأسبوع كما يُعرض: من الأحد */
+export const WEEK = [0, 1, 2, 3, 4, 5, 6];
+
+export const TEXTS0: Texts = {
+  open: 'السلام عليكم ورحمة الله وبركاته،',
+  instr: [
+    'اقرأ المقرر كاملًا مرتين على الأقل قبل يوم المجلس.',
+    'ادخل المجلس قبل موعده بخمس دقائق، من مكان هادئ.',
+    'جهّز السماعة والميكروفون، وتأكد من الاتصال قبل الدخول.',
+    'اسرد من حفظك دون أن تنظر في المصحف.',
+    'إذا بلغت الأخطاء حدّ الإلغاء يتوقف المجلس، ونتفق على موعد آخر.'
+  ].join('\n'),
+  close: 'وفّقه الله ونفع به.',
+  later:
+    'توقّف مجلس السرد اليوم ليستعد أكثر، وهذا يحدث لكثير من الحفّاظ. نراجع معه المواضع، ونتفق معكم على موعد جديد قريبًا.'
+};
+export const LOOK0: Look = {
+  dir: 'trip',
+  bg: 'color',
+  size: 'chat',
+  title: 'مجلس السرد',
+  showM: false,
+  showA: false,
+  showHijri: true,
+  showTeacher: true,
+  showOrg: true
+};
+export const ILOOK0: ILook = { color: 'violet', size: 'chat', title: 'تعليمات مجلس السرد' };
+
+/** السلّم الأول: كما وصفه المعلّم (الأخضر بلا خطأ، والأزرق خطأ، والأصفر خطآن، والأحمر ثلاثة ولا يجتاز) */
+export function scheme0(): Scheme {
+  const r = (word: string, color: string, m0: number, m1: number | null, pass: boolean, msg: string): Row => ({
+    id: uid(),
+    word,
+    color,
+    m0,
+    m1,
+    a0: 0,
+    a1: null,
+    pass,
+    msg
+  });
+  return {
+    id: uid(),
+    name: 'سلّمي',
+    rows: [
+      r('إتقان تام', 'emerald', 0, 0, true, 'سرد المقرر كاملًا دون أي خطأ. أحسن، وننتظره في المستوى التالي.'),
+      r('متقن', 'royal', 1, 1, true, 'سرد المقرر كاملًا بخطأ واحد فقط. أحسن، وننتظره في المستوى التالي.'),
+      r(
+        'مجتاز',
+        'sun',
+        2,
+        2,
+        true,
+        'سرد المقرر كاملًا واجتاز المجلس. نراجع معه موضعي الخطأ، ثم ننتقل إلى المستوى التالي.'
+      ),
+      r(
+        'موعد جديد',
+        'crimson',
+        3,
+        null,
+        false,
+        'لم يكتمل المجلس هذه المرة. نراجع معه المواضع، ونتفق معكم على موعد جديد قريبًا.'
+      )
+    ],
+    limM: 3,
+    limA: null,
+    upd: Date.now()
+  };
+}
+
+export function fresh(): Sard {
+  const s = scheme0();
+  return {
+    v: 1,
+    students: [],
+    schemes: [s],
+    scheme: s.id,
+    days: [5, 6],
+    prep: 7,
+    levels: {},
+    look: { ...LOOK0 },
+    ilook: { ...ILOOK0 },
+    texts: { ...TEXTS0 },
+    upd: 0
+  };
+}
+
+/* ---------- القراءة الآمنة (بيانات قديمة أو ناقصة أو من نسخة احتياطية) ---------- */
+const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
+const int = (v: unknown, d: number, lo = 0, hi = 999) =>
+  typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d;
+const intN = (v: unknown, lo = 0, hi = 999) =>
+  typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : null;
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const TIME = /^\d{2}:\d{2}$/;
+const pick = <T extends string>(v: unknown, ks: readonly T[], d: T): T => (ks.includes(v as T) ? (v as T) : d);
+
+export function normRow(x: unknown): Row | null {
+  const o = obj(x);
+  if (!o) return null;
+  const m0 = int(o.m0, 0),
+    a0 = int(o.a0, 0);
+  let m1 = intN(o.m1),
+    a1 = intN(o.a1);
+  if (m1 != null && m1 < m0) m1 = m0;
+  if (a1 != null && a1 < a0) a1 = a0;
+  return {
+    id: str(o.id) || uid(),
+    word: str(o.word).slice(0, 60),
+    color: str(o.color, 'emerald').slice(0, 20),
+    m0,
+    m1,
+    a0,
+    a1,
+    pass: bool(o.pass, true),
+    msg: str(o.msg).slice(0, 2000)
+  };
+}
+export function normScheme(x: unknown): Scheme | null {
+  const o = obj(x);
+  if (!o || !Array.isArray(o.rows)) return null;
+  const rows = o.rows.map(normRow).filter((r): r is Row => !!r);
+  return {
+    id: str(o.id) || uid(),
+    name: str(o.name, 'سلّم').slice(0, 60) || 'سلّم',
+    rows,
+    limM: intN(o.limM, 1),
+    limA: intN(o.limA, 1),
+    upd: int(o.upd, 0, 0, 9e15)
+  };
+}
+export function normStudent(x: unknown): Student | null {
+  const o = obj(x);
+  if (!o || typeof o.id !== 'string' || !o.id) return null;
+  return {
+    id: o.id,
+    name: str(o.name).slice(0, 80),
+    level: str(o.level).slice(0, 60),
+    cur: str(o.cur).slice(0, 300),
+    est: ISO.test(str(o.est)) ? str(o.est) : '',
+    date: ISO.test(str(o.date)) ? str(o.date) : '',
+    time: TIME.test(str(o.time)) ? str(o.time) : '',
+    status: pick(o.status, STATUS_KEYS, 'wait'),
+    m: int(o.m, 0),
+    a: int(o.a, 0),
+    row: str(o.row),
+    sch: str(o.sch),
+    note: str(o.note).slice(0, 400),
+    add: int(o.add, 0, 0, 9e15),
+    upd: int(o.upd, 0, 0, 9e15)
+  };
+}
+export function norm(x: unknown): Sard {
+  const d = fresh(),
+    o = obj(x);
+  if (!o) return d;
+  if (Array.isArray(o.students))
+    d.students = o.students.map(normStudent).filter((s): s is Student => !!s && !!s.name.trim());
+  if (Array.isArray(o.schemes)) {
+    const ss = o.schemes.map(normScheme).filter((s): s is Scheme => !!s);
+    if (ss.length) d.schemes = ss;
+  }
+  d.scheme = d.schemes.some(s => s.id === o.scheme) ? (o.scheme as string) : d.schemes[0].id;
+  if (Array.isArray(o.days)) d.days = [...new Set(o.days.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))];
+  d.prep = int(o.prep, 7, 0, 365);
+  const lv = obj(o.levels);
+  if (lv)
+    for (const [k, v] of Object.entries(lv)) if (typeof v === 'string' && k) d.levels[k.slice(0, 60)] = v.slice(0, 300);
+  const L = obj(o.look);
+  if (L)
+    d.look = {
+      dir: pick(L.dir, ['trip', 'big'] as const, 'trip'),
+      bg: pick(L.bg, ['color', 'dark', 'light'] as const, 'color'),
+      size: pick(L.size, ['chat', 'status'] as const, 'chat'),
+      title: str(L.title, LOOK0.title).slice(0, 60),
+      showM: bool(L.showM, false),
+      showA: bool(L.showA, false),
+      showHijri: bool(L.showHijri, true),
+      showTeacher: bool(L.showTeacher, true),
+      showOrg: bool(L.showOrg, true)
+    };
+  const I = obj(o.ilook);
+  if (I)
+    d.ilook = {
+      color: str(I.color, ILOOK0.color).slice(0, 20) || ILOOK0.color,
+      size: pick(I.size, ['chat', 'status'] as const, 'chat'),
+      title: str(I.title, ILOOK0.title).slice(0, 80)
+    };
+  const T = obj(o.texts);
+  if (T)
+    d.texts = {
+      open: str(T.open, TEXTS0.open).slice(0, 1000),
+      instr: str(T.instr, TEXTS0.instr).slice(0, 8000),
+      close: str(T.close, TEXTS0.close).slice(0, 1000),
+      later: str(T.later, TEXTS0.later).slice(0, 2000)
+    };
+  d.upd = int(o.upd, 0, 0, 9e15);
+  return d;
+}
+export const parse = (s: string | null) => {
+  try {
+    return s == null ? null : JSON.parse(s);
+  } catch {
+    return null;
+  }
+};
+
+/* ---------- المستوى والمقرر ---------- */
+const ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+export function ordinal(n: number) {
+  if (n <= 10) return ORD[n];
+  const u = n % 10,
+    t = Math.floor(n / 10),
+    T = ['', 'عشر', 'العشرون', 'الثلاثون', 'الأربعون', 'الخمسون', 'الستون'];
+  if (n < 20) return (u === 1 ? 'الحادي' : ORD[u]) + ' عشر';
+  if (!u) return T[t] || AR(n);
+  return (u === 1 ? 'الحادي' : ORD[u]) + ' و' + (T[t] || AR(t * 10));
+}
+/** «٨» ← «المستوى الثامن»، و«الثامن» ← «المستوى الثامن»، وما أوله «المستوى» أو غيره يبقى كما هو */
+export function levelTitle(l: string) {
+  const t = String(l || '').trim();
+  if (!t) return '';
+  const n = LAT(t).match(/^(?:ال)?(?:مستوى\s*)?(\d{1,2})$/);
+  if (n && +n[1] >= 1 && +n[1] <= 60) return 'المستوى ' + ordinal(+n[1]);
+  if (/^(?:ال)?مستوى/.test(t)) return t.replace(/^مستوى/, 'المستوى');
+  if (ORD.includes(t) || /^ال(حادي|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع)\s/.test(t)) return 'المستوى ' + t;
+  return t;
+}
+/** مفتاح تذكّر المقرر: المستوى نفسه بأي طريقة كُتب */
+export const levelKey = (l: string) => levelTitle(l).replace(/\s+/g, ' ');
+/** «من سورة الملك إلى سورة الناس» ← من وإلى، لمسار الرحلة */
+export function route(cur: string): { from: string; to: string } | null {
+  const m = String(cur || '')
+    .trim()
+    .match(/^(?:من\s+)?(.+?)\s+(?:إلى|الى|حتى)\s+(.+)$/);
+  if (!m) return null;
+  const clip = (s: string) => s.replace(/^(?:سورة|سوره)\s+/, '').trim();
+  const from = clip(m[1]),
+    to = clip(m[2]);
+  return from && to && from.length <= 24 && to.length <= 24 ? { from, to } : null;
+}
+
+/* ---------- التواريخ ---------- */
+export const iso = (d: Date) =>
+  d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export const dateOf = (s: string) => {
+  const m = ISO.exec(s || '') && s.split('-').map(Number);
+  return m ? new Date(m[0], m[1] - 1, m[2], 12) : null;
+};
+export const today = () => iso(new Date());
+/** أقرب يوم مجلس بعد مدة الاستعداد. بلا أيام مجالس: بعد المدة نفسها */
+export function estimate(from: string, prep: number, days: number[]) {
+  const d = dateOf(from) || dateOf(today())!;
+  d.setDate(d.getDate() + Math.max(0, prep));
+  if (days.length) for (let i = 0; i < 7 && !days.includes(d.getDay()); i++) d.setDate(d.getDate() + 1);
+  return iso(d);
+}
+const strip = (s: string) => s.replace(/[\u200e\u200f\u061c]/g, '');
+/** «الجمعة ٢٥ ديسمبر» (والسنة إن لم تكن السنة الحالية) */
+export function dayText(s: string, year?: boolean) {
+  const d = dateOf(s);
+  if (!d) return '';
+  const y = year ?? d.getFullYear() !== new Date().getFullYear();
+  try {
+    return strip(
+      d.toLocaleDateString('ar-u-nu-arab-ca-gregory', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        ...(y ? { year: 'numeric' } : {})
+      })
+    ).replace('،', '');
+  } catch {
+    return DAYS[d.getDay()] + ' ' + AR(s);
+  }
+}
+export function hijri(s: string) {
+  const d = dateOf(s);
+  if (!d) return '';
+  try {
+    return strip(
+      new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(d)
+    );
+  } catch {
+    return '';
+  }
+}
+/** «٤:٣٠ عصرًا» */
+export function timeText(t: string) {
+  if (!TIME.test(t || '')) return '';
+  const [h, m] = t.split(':').map(Number),
+    h12 = h % 12 || 12,
+    p = part(h);
+  return AR(h12) + ':' + AR(String(m).padStart(2, '0')) + ' ' + p;
+}
+export const MONTHS = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر'
+];
+const part = (h: number) => (h < 4 ? 'ليلًا' : h < 12 ? 'صباحًا' : h < 15 ? 'ظهرًا' : h < 18 ? 'عصرًا' : 'مساءً');
+/** «٤ عصرًا» */
+export const hourText = (h: number) => AR(h % 12 || 12) + ' ' + part(h);
+/** أيام المجالس في الأسابيع القادمة من اليوم، ومعها الموعد الحالي إن لم يكن منها */
+export function upcoming(days: number[], cur: string, weeks = 10) {
+  const out: string[] = [],
+    d = dateOf(today())!,
+    n = days.length ? weeks * 7 : 21;
+  for (let i = 0; i < n; i++) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12);
+    if (!days.length || days.includes(x.getDay())) out.push(iso(x));
+  }
+  if (cur && ISO.test(cur) && !out.includes(cur)) out.push(cur);
+  return out.sort();
+}
+/** موعد الطالب: المتفق عليه إن كان، وإلا التقديري */
+export const when = (s: Student) => s.date || s.est;
+export function whenText(s: Student) {
+  const d = when(s);
+  if (!d) return 'بلا موعد';
+  return (s.date ? '' : 'تقديريًا ') + dayText(d) + (s.date && s.time ? '، ' + timeText(s.time) : '');
+}
+
+/* ---------- النتيجة ---------- */
+export const schemeOf = (d: Sard, s?: Student | null) =>
+  (s && d.schemes.find(x => x.id === s.sch)) || d.schemes.find(x => x.id === d.scheme) || d.schemes[0];
+const inR = (n: number, lo: number, hi: number | null) => n >= lo && (hi == null || n <= hi);
+/** أول صف يقع فيه العددان */
+export const rowFor = (sc: Scheme, m: number, a: number) =>
+  sc.rows.find(r => inR(m, r.m0, r.m1) && inR(a, r.a0, r.a1)) || null;
+export function resultOf(d: Sard, s: Student) {
+  const sc = schemeOf(d, s);
+  return (s.row && sc.rows.find(r => r.id === s.row)) || rowFor(sc, s.m, s.a);
+}
+/** هل بلغ المجلس حدّ الإلغاء؟ يعيد السبب أو '' */
+export function limitHit(sc: Scheme, m: number, a: number) {
+  const w: string[] = [];
+  if (sc.limM != null && m >= sc.limM) w.push(nMistakes(m));
+  if (sc.limA != null && a >= sc.limA) w.push(nAlerts(a));
+  return w.join(' و');
+}
+export const nMistakes = (n: number) => (n ? cnt(n, 'خطأ واحد', 'خطآن', 'أخطاء', 'خطأً') : 'بلا أخطاء');
+export const nAlerts = (n: number) => (n ? cnt(n, 'تنبيه واحد', 'تنبيهان', 'تنبيهات', 'تنبيهًا') : 'بلا تنبيهات');
+export const nStudents = (n: number) => (n ? cnt(n, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا') : 'لا طلاب');
+export const rangeText = (lo: number, hi: number | null, one: (n: number) => string) =>
+  hi == null ? (lo ? 'من ' + AR(lo) + ' فأكثر' : 'أي عدد') : lo === hi ? one(lo) : 'من ' + AR(lo) + ' إلى ' + AR(hi);

@@ -29,5 +29,6 @@ export const ICONS: Record<string, string> = {
   cols: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   wave: '<path d="M3 9c2.5-3 5-3 7.5 0s5 3 7.5 0 2.5-1 3-1"/><path d="M3 15c2.5-3 5-3 7.5 0s5 3 7.5 0 2.5-1 3-1"/>',
+  sard: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/>',
   quiz: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/>'
 };
