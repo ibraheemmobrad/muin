@@ -330,7 +330,8 @@
  <li><button type="button" class="item" data-go="p-daily"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>رسالة اليوم</b><small>رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه، بدل ورقة تُوقَّع</small></span>__I_chev__</button></li>
 <li><button type="button" class="item" data-go="p-ready"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>فحص الاستعداد</b><small>بدايات عشوائية من درس الطالب قبل التسميع</small></span>__I_chev__</button></li>
  <li><button type="button" class="item" data-go="p-method"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>طريقة الحفظ</b><small>خطوات الحفظ لكل فئة عمرية: اسم وعدد</small></span>__I_chev__</button></li>
- <li><button type="button" class="item" data-go="p-parent"><span class="ic" aria-hidden="true">__I_mail__</span><span class="tx"><b>رسالة الولي</b><small>خطوات الحفظ للأولياء، ومعها رسالة صوتية منك</small></span>__I_chev__</button></li></ul>
+ <li><button type="button" class="item" data-go="p-parent"><span class="ic" aria-hidden="true">__I_mail__</span><span class="tx"><b>رسالة الولي</b><small>خطوات الحفظ للأولياء، ومعها رسالة صوتية منك</small></span>__I_chev__</button></li>
+ <li><button type="button" class="item" data-go="q-hub"><span class="ic" aria-hidden="true">__I_link__</span><span class="tx"><b>المِقرأة</b><small>من يسمّع للطالب حين لا تسمع له: زميله وأهله</small></span>__I_chev__</button></li></ul>
  <ol class="list" id="p-planList" aria-label="خططي"></ol>
  <button type="button" class="fab" data-go="p-new">__I_plus__ خطة جديدة</button>
 </section>
@@ -489,6 +490,13 @@
   <div class="grid2"><button type="button" class="tonal" id="p-dlGCopy">انسخ رسالة المجموعة</button><button type="button" class="tonal" id="p-dlGShare">شارك رسالة المجموعة</button></div></div>
  <div style="height:90px"></div>
 </section>
+
+<section class="screen" id="q-hub" data-title="المِقرأة" data-tab="plans" hidden></section>
+<section class="screen" id="q-group" data-title="المجموعة" data-tab="plans" hidden></section>
+<section class="screen" id="q-pairs" data-title="الأزواج" data-tab="plans" hidden></section>
+<section class="screen" id="q-home" data-title="مقرأة البيت" data-tab="plans" hidden></section>
+<section class="screen" id="q-texts" data-title="نص رسائل المقرأة" data-tab="plans" hidden></section>
+<section class="screen" id="q-card" data-title="بطاقة الزوج" data-tab="plans" hidden></section>
 
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
@@ -1034,6 +1042,12 @@
   <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
   <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
   <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
+ <div class="card prose"><h2>المِقرأة: من يسمّع للطالب حين لا تسمع له</h2><ol>
+  <li>من قسم الخطط افتح «المِقرأة»، ثم اضغط «مجموعة جديدة».</li>
+  <li>اكتب اسم المجموعة، وأضف طلابها من الخطط أو بأسمائهم، واختر طريقة الأزواج.</li>
+  <li>في شاشة «الأزواج» شريك كل طالب هذا الأسبوع. غيّر الشريك أو علّم الغائب، فيُعاد التوزيع.</li>
+  <li>لكل ولي رسالة فيها شريك ابنه وما يسمّعه كل منهما من خطته. انسخها أو شاركها، ومعها «بطاقة الزوج» إن شئت.</li>
+  <li>وفي «مقرأة البيت» يحفظ مع الطالب أحد أهله، ولكل أسرة رسالة أسبوعية وبطاقة فيها مربع «سمّعنا».</li></ol></div>
  <div class="card prose"><h2>أول اختبار أو مسابقة</h2><ol>
   <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>

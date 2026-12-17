@@ -7336,7 +7336,9 @@
     L.push('للتسميع يوم ' + slipDay(e.items[0].p, iso) + ':');
     if (e.items.length === 1) L.push(rowTextOf(e.items[0].p, e.items[0].i, cells(e.items[0].p)));
     else e.items.forEach(({ p, i }) => L.push('• ' + dlLabel(e, p) + ': ' + rowTextOf(p, i, cells(p))));
-    L.push(...dlSteps(u, 'خطوات الحفظ قبل التسميع:'), o.ask, m.close);
+    /* سطر «مقرأة البيت» إن فعّله المعلّم في المقرأة (لا يظهر في الأصل) */
+    const mq = e.who && window.Maqraa ? window.Maqraa.dailyLine(e.who) : '';
+    L.push(mq, ...dlSteps(u, 'خطوات الحفظ قبل التسميع:'), o.ask, m.close);
     return dlJoin(L);
   }
   /** رسالة واحدة لمجموعة أولياء الأمور: درس كل طالب، ثم الخطوات، ويُكتب اسم الفئة بجانب كل طالب إن تعددت الفئات */
@@ -7550,6 +7552,76 @@
   $('dlGCopy').onclick = () => dlSend('copy', $('dlGroup').value, 'رسالة اليوم', 'مجموعة أولياء الأمور');
   $('dlGShare').onclick = () => dlSend('share', $('dlGroup').value, 'رسالة اليوم', 'مجموعة أولياء الأمور');
 
+  /* ========== للمِقرأة (src/maqraa): أسماء الطلاب ودروس أسبوعهم، قراءةً فقط ==========
+     لا يغيّر شيئًا في الخطط. الطالب يُعرف باسمه في رأس الخطة، والدرس جديد أو مراجعة بحسب نوع الخطة وصفّها. */
+  const mqName = t =>
+    String(t || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  /** مدى الصف: «سورة الملك» أو «من الملك ١ إلى الملك ١٥» */
+  function mqRange(p, i, C) {
+    const c = C[i] || {},
+      fr = p.cols.find(x => x.t === 'from'),
+      to = p.cols.find(x => x.t === 'to');
+    if (!fr || !to || (!c[fr.id] && !c[to.id])) return '';
+    return c[fr.id] && c[fr.id] === c[to.id]
+      ? 'سورة ' + c[fr.id]
+      : 'من ' + (c[fr.id] || '…') + ' إلى ' + (c[to.id] || '…');
+  }
+  /** الأعمدة النصية الأخرى: «المراجعة القريبة: …» */
+  function mqBits(p, i, C, pick) {
+    const c = C[i] || {};
+    return p.cols
+      .filter(x => !x.hide && pick(x) && c[x.id] && !['num', 'from', 'to', 'date', 'day', 'check', 'pct'].includes(x.t))
+      .map(x => (x.t === 'range' ? c[x.id] : colName(x) + ': ' + c[x.id]))
+      .join('، ');
+  }
+  /** دروس الطلاب بين تاريخين (شاملين): لكل طالب باسمه أيامه، ولكل يوم درسه جديدًا أو مراجعة */
+  function mqWeek(from, to) {
+    const out = new Map();
+    slipDated().forEach(p => {
+      const who = mqName(slipStud(p));
+      if (!who) return;
+      const D = slipDates(p),
+        C = PlanDraw.cells(p),
+        type = p.gen ? p.gen.type : '',
+        revPlan = type === 'split' || type === 'madd' || type === 'sard',
+        L = out.get(who) || [];
+      let n = -1;
+      p.rows.forEach((r, i) => {
+        if (r.head) return;
+        n++;
+        const iso = D[n];
+        if (!iso || iso < from || iso > to || r.k === 'test') return;
+        const day = WD[dOf(iso).getDay()],
+          rg = mqRange(p, i, C),
+          add = (kind, text) => text && L.push({ iso, day, kind, text, plan: p.name || '' });
+        if (r.k === 'rev') add('rev', (r.t || 'مراجعة') + (rg ? ': ' + rg : ''));
+        else if (revPlan) add('rev', rg || mqBits(p, i, C, () => true));
+        else if (type === 'combo') {
+          add('new', rg);
+          add(
+            'rev',
+            mqBits(p, i, C, x => x.id === 'cbn' || x.id === 'cbf')
+          );
+        } else add(type === 'amount' ? 'new' : 'other', rg || mqBits(p, i, C, () => true));
+      });
+      out.set(who, L);
+    });
+    return [...out].map(([who, items]) => ({
+      who,
+      items: items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0))
+    }));
+  }
+  const mqStudents = () =>
+    [
+      ...new Set(
+        slipPlans()
+          .map(p => mqName(slipStud(p)))
+          .filter(Boolean)
+      )
+    ].sort((a, b) => a.localeCompare(b, 'ar'));
+
   /* للاختبارات والنسخ الاحتياطي */
   window.Plans = {
     get plan() {
@@ -7575,6 +7647,7 @@
     },
     ready: { build: rdyBuild, row: rdyRow },
     method: { get: mthGet, of: mthOf, line: mthLine },
+    mq: { week: mqWeek, students: mqStudents, msg: () => vkMsgGet() },
     save,
     flush,
     create: createFrom,

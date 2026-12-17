@@ -1025,3 +1025,36 @@ details.card button {
   font-size: 1rem;
   color: var(--ink);
 }
+/* المِقرأة: صف لكل طالب في المجموعة وأزراره، وبطاقة لكل زوج */
+.q-mems,
+.q-units {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.q-mem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.q-mem > span {
+  flex: 1 1 140px;
+  font-weight: 600;
+}
+.q-mem > button {
+  min-height: 44px;
+  padding: 0 12px;
+}
+.q-units > li {
+  margin-bottom: 14px;
+}
+.q-units h3 {
+  margin: 0 0 8px;
+}
+.q-units .opt,
+.q-fs {
+  margin-top: 10px;
+}
