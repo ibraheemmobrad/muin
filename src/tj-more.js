@@ -95,10 +95,12 @@ async function qSearch() {
     b.type = 'button';
     b.id = 't-qr' + i;
     b.innerHTML = `<span class="tx"><b></b><small></small></span>`;
+    /* اسم السورة فقط قبل النص: رقم كل آية بعدها في النص نفسه */
+    const sn = 'سورة ' + Q.surahName(g[0].s);
     b.querySelector('b').textContent =
-      Q.ref(g) + (g.length > 1 ? ` (${cnt(g.length, 'آية واحدة', 'آيتان', 'آيات', 'آية')})` : '');
+      sn + (g.length > 1 ? ` (${cnt(g.length, 'آية واحدة', 'آيتان', 'آيات', 'آية')})` : '');
     b.querySelector('small').textContent = Q.plain(g).slice(0, 400);
-    b.setAttribute('aria-label', `أدرج ${Q.ref(g)}: ${Q.plain(g).slice(0, 300)}`);
+    b.setAttribute('aria-label', `أدرج من ${sn}: ${Q.plain(g).slice(0, 300)}`);
     b.onclick = () => qInsert(g);
     li.appendChild(b);
     ul.appendChild(li);

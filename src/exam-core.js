@@ -609,14 +609,15 @@ const ExamCore = (() => {
         return o(kindTxt(q), false, [ansTxt(q)].filter(Boolean), false);
     }
   }
-  /* الجواب للمعلّم آيةً آية: عنوان فيه المدى وعدد الآيات، وقائمة كل آية فيها بنصها الإملائي يسبقها رقمها، فيتابع بها قراءة الطالب.
+  /* الجواب للمعلّم آيةً آية: عنوان فيه المدى وعدد الآيات، وقائمة كل آية فيها بنصها الإملائي ورقمها بعدها، فيتابع بها قراءة الطالب.
     في «اقرأ» تأتي الآية الأولى كاملة لأن الطالب يبدأ من أولها */
   function answerList(q, st) {
     const r = span(q);
     const ayat = (a, b) => {
       const one = sOf(a) === sOf(b),
         out = [];
-      for (let k = a; k <= b; k++) out.push((one ? 'الآية ' + A(ayN(k)) : posT(k, st)) + ': ' + D.i[k]);
+      for (let k = a; k <= b; k++)
+        out.push(D.i[k] + ' (' + (one ? A(ayN(k)) : posT(k, Object.assign({}, st, { pos: 'space' }))) + ')');
       return out;
     };
     const head = (a, b) =>
