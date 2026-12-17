@@ -227,6 +227,8 @@
   };
   /** يكتب الخطة p ويحدّث قائمة الخطط. false إن تعذّر الحفظ */
   function store(p) {
+    const near = p.near;
+    delete p.near;
     /* الخطة المفتوحة تعرف مقرّرها من gen وblocks، وغيرها يُحسب له ذلك هنا */
     fixK(p.rows, p === plan ? undefined : descCtx(p.gen, p.blocks));
     p.upd = Date.now();
@@ -240,13 +242,39 @@
         look: PlanDraw.look(p).n
       },
       i = idx.list.findIndex(x => x.id === p.id);
-    if (i < 0) idx.list.unshift(m);
-    else idx.list[i] = m;
+    /* نسخة الطالب الخاصة (من «عدّل لهذا الطالب») لا تظهر في المناهج */
+    if (p.own) m.own = p.own;
+    if (p.old) m.old = p.old;
+    if (p.level && p.level.n) m.lvl = p.level.n;
+    if (i < 0) {
+      idx.list.unshift(m);
+      /* خطة جديدة: توضع في فرع المناهج الذي أُنشئت منه (أو بجانب أصلها إن كانت نسخة) */
+      /* بعد أن تُحفظ قائمة الخطط (saveIdx يأتي بعد store) */
+      if (!p.own && !window.__restoring)
+        queueMicrotask(() => {
+          try {
+            if (!window.Curr) return;
+            if (near) window.Curr.placeNear(p.id, near);
+            else window.Curr.placeNew(p.id);
+          } catch (e) {}
+        });
+    } else idx.list[i] = m;
     return true;
   }
   function save() {
     if (!plan || window.__restoring) return;
-    if (!store(plan)) return;
+    if (plan.__tpl || plan.own) {
+      /* خطة طالب مفتوحة: تبقى مرتبطة بالمنهج ما دام لم يتغير فيها إلا التواريخ، وإلا صارت نسخة خاصة به */
+      const w = asgWrite(plan);
+      if (!w) return;
+      if (w.became === 'own')
+        announce(
+          'صارت خطة ' +
+            (slipStud(plan) || 'الطالب') +
+            ' نسخة خاصة به: لا يصلها تعديل خطة المنهج. وللرجوع إلى خطة المنهج: «ارجع إلى خطة المنهج» في صفحة الإسناد.'
+        );
+      else if (w.became === 'linked') announce('رجعت خطة ' + (slipStud(plan) || 'الطالب') + ' مرتبطة بخطة المنهج.');
+    } else if (!store(plan)) return;
     idx.cur = plan.id;
     saveIdx();
     homeInfo();
@@ -272,6 +300,7 @@
     if (document.hidden) flush();
   });
   function openPlan(id) {
+    if (String(id).startsWith('a:')) return asgOpen(id.slice(2));
     const p = J(LS.get(PK(id)));
     if (!p) return false;
     flush();
@@ -332,32 +361,10 @@
           ? 'قبل ' + C0(Math.round(d / 60), '', 'ساعة', 'ساعتين', 'ساعات', 'ساعة')
           : 'قبل ' + C0(Math.round(d / 1440), '', 'يوم', 'يومين', 'أيام', 'يومًا');
   }
+  /* قائمة الخطط صارت شجرة «مناهج الحلقة» (src/curr): تُرسم من جديد كلما ظهرت */
   function listUI() {
     loadIdx();
-    const ol = $('planList');
-    ol.innerHTML = '';
-    idx.list.sort((a, b) => (b.upd || 0) - (a.upd || 0));
-    $('listHint').textContent = idx.list.length
-      ? 'عندك ' + nPlans(idx.list.length) + '. اختر خطة لفتحها، أو أنشئ خطة جديدة.'
-      : 'لا خطط بعد. اضغط «خطة جديدة» واكتب الخطة في سطر، مثل: تثبيت الحزب ٥٣.';
-    idx.list.forEach(m => {
-      const li = document.createElement('li'),
-        b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'item';
-      b.innerHTML = '<span class="tx"><b></b><small></small></span>' + CHEV;
-      b.querySelector('b').textContent = m.name || 'خطة';
-      b.querySelector('small').textContent = nLess(m.n || 0) + ' · ' + (m.look || '') + ' · عُدّلت ' + ago(m.upd || 0);
-      b.onclick = () => {
-        if (!openPlan(m.id)) {
-          announce('تعذّر فتح الخطة.');
-          return;
-        }
-        App.go('p-hub');
-      };
-      li.append(b);
-      ol.append(li);
-    });
+    if (window.Curr) window.Curr.redraw();
   }
   R['p-list'] = listUI;
   App.on('p-list', listUI);
@@ -366,13 +373,20 @@
      فلا تكتب هذه النافذة نسختها القديمة فوقه */
   Store.on(c => {
     if (window.__restoring) return;
-    const mine = plan && c.keys.includes(PK(plan.id));
+    /* خطة طالب مفتوحة بمنظرها: تتغير إن تغيّرت خطة المنهج أو الإسناد */
+    const mine =
+      plan &&
+      (c.keys.includes(PK(plan.id)) ||
+        (!!plan.__tpl && (c.keys.includes(PK(plan.__tpl)) || c.keys.includes('muin-studs'))));
     if (!mine && !c.keys.includes(IDX)) return;
     if (mine) {
       clearTimeout(saveT);
       saveT = null;
-      const p = J(LS.get(PK(plan.id)));
-      plan = p ? norm(p) : null;
+      if (plan.__asg) plan = asgView(asgGet(plan.__asg));
+      else {
+        const p = J(LS.get(PK(plan.id)));
+        plan = p ? norm(p) : null;
+      }
       undo = [];
     }
     loadIdx();
@@ -1441,6 +1455,7 @@
       (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '') +
       (plan.gen ? ' · ' + GENN[plan.gen.type] : '');
     $('hubCardLi').hidden = !(plan.gen && plan.gen.type === 'sard');
+    hubAsg();
     $('rowsSub').textContent = n
       ? nRows(plan.rows.filter(r => !r.head).length) +
         kindsSay(plan.rows) +
@@ -1505,6 +1520,40 @@
           : '. ولم تُكتب أسماء طلاب في الخطة، فكتبت «اسم الطالب» مكانه، غيّره من «المحتوى». ') +
         'أكمل الوقت والمكان من «المحتوى».'
     );
+  };
+
+  /* ---------- الخطة والطلاب: ما يُقال في رأس الخطة، و«طلاب هذه الخطة» ---------- */
+  const studsSay = n => (n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : A(n) + (n <= 10 ? ' طلاب' : ' طالبًا'));
+  /** عدد من أُسندت إليهم خطة المنهج pid (بلا خطط الطلاب أنفسهم) */
+  const tplN = pid => {
+    const S = window.Studs;
+    return S && pid ? S.d.asg.filter(a => a.pid === pid).length : 0;
+  };
+  function hubAsg() {
+    const aid = plan.__asg || plan.own || '',
+      S = window.Studs,
+      a = aid && S ? S.asg(aid) : null,
+      who = a && S ? S.nameOf(a.sid) : '',
+      nA = aid ? 0 : tplN(plan.id),
+      t = a
+        ? plan.__tpl
+          ? 'خطة ' + who + ' من المنهج: تواريخها له وحده، وأي تعديل غير التواريخ يجعلها نسخة خاصة به.'
+          : 'نسخة خاصة بـ' + who + ': لا يصلها تعديل خطة المنهج، ولا يمسها تعديلها.'
+        : plan.old
+          ? 'نسخة قديمة قبل الإسناد: لا تظهر في أدوات اليوم. تُحذف حين تؤكد نقل الخطط من تبويب «الطلاب».'
+          : nA
+            ? 'خطة منهج مسندة إلى ' +
+              studsSay(nA) +
+              ': ما تعدّله فيها يصل إليهم، إلا من له نسخة خاصة. وتواريخ كل طالب في صفحة إسناده.'
+            : '';
+    $('asgNote').hidden = !t;
+    $('asgNote').textContent = t;
+    $('studsLi').hidden = !!aid || !!plan.old || !S;
+    $('studsSub').textContent = nA ? 'مسندة إلى ' + studsSay(nA) : 'لم تُسند إلى أحد بعد';
+  }
+  $('studsGo').onclick = () => {
+    flush();
+    if (window.Studs) window.Studs.showPlan(plan.id);
   };
   R['p-hub'] = hubUI;
   App.on('p-hub', hubUI);
@@ -5076,7 +5125,7 @@
     const paint = focus => {
       [...fs.children].forEach(c => c !== lg && c.remove());
       const iso = o.get(),
-        cal = calIn(),
+        cal = o.cal ? o.cal() : calIn(),
         say = document.createElement('p');
       say.className = 'hint';
       say.id = o.id + '-say';
@@ -5092,7 +5141,11 @@
             more = o.set(v) || '';
           paint('d');
           announce(
-            o.label + ': ' + dateSay(v, calIn()) + '. غيّر اليوم والشهر والسنة من القوائم.' + (more ? ' ' + more : '')
+            o.label +
+              ': ' +
+              dateSay(v, o.cal ? o.cal() : calIn()) +
+              '. غيّر اليوم والشهر والسنة من القوائم.' +
+              (more ? ' ' + more : '')
           );
         };
         fs.append(b, say);
@@ -5537,8 +5590,9 @@
   }
   /** يطبّق تعديلًا على خطة، مفتوحةً كانت أو غير مفتوحة، ويحفظها. fn(p) تعدّل وتعيد {ok} أو {error} */
   function slipEdit(p, label, fn) {
-    const open = !!plan && plan.id === p.id,
-      t = open ? plan : p;
+    const open = isOpen(p),
+      t = open ? plan : p,
+      key = slipKey(p);
     if (open) flush();
     const was = { last: slipLast(t), n: slipN(t), json: JSON.stringify(t) };
     if (open) snap(label);
@@ -5548,13 +5602,18 @@
       return r;
     }
     if (open) save();
-    else if (window.__restoring || !store(t)) return { error: 'تعذّر حفظ الخطة «' + (t.name || 'خطة') + '».' };
+    else if (window.__restoring || !putPlan(t)) return { error: 'تعذّر حفظ الخطة «' + (t.name || 'خطة') + '».' };
     else {
       saveIdx();
       homeInfo();
       stale();
     }
-    return Object.assign(r, { was, now: { last: slipLast(t), n: slipN(t), json: JSON.stringify(t) } });
+    const cur = open ? plan : t;
+    return Object.assign(r, {
+      key,
+      was,
+      now: { last: slipLast(cur), n: slipN(cur), json: key.startsWith('a:') ? keyJSON(key) : JSON.stringify(cur) }
+    });
   }
   /** ما تغيّر في آخر موعد للخطة */
   function slipFx(t, was, now) {
@@ -5612,7 +5671,12 @@
       '. ' +
       nRows(slipN(plan)) +
       (L ? '، وآخر صف ' + slipDay(plan, L) : '، ولا تواريخ فيها') +
-      '.';
+      '.' +
+      (!plan.__asg && !plan.own && tplN(plan.id)
+        ? ' هذه خطة المنهج المسندة إلى ' +
+          studsSay(tplN(plan.id)) +
+          ': ما تغيّره هنا يصل إليهم كلهم. لتعثّر طالب واحد افتح خطته من صفحته في «الطلاب»، أو من «تعثّر الطلاب».'
+        : '');
     $('slipN').value = String(slipRi + 1);
     $('slipSay').textContent = slipRowSay(plan, slipRi);
     $('slipWord').value = slipSet().word;
@@ -5730,6 +5794,455 @@
   $('slipWord').oninput = () =>
     LS.set(SLK, JSON.stringify({ word: $('slipWord').value.trim() }), 'إعدادات تعثّر الطالب');
 
+  /* ========== الإسناد: خطة من «مناهج الحلقة» لطالب من «الطلاب» ==========
+     الإسناد محفوظ في قسم الطلاب (src/studs): {id, sid, pid, own, sched, dead, after…}.
+     خطة الطالب تُبنى عند الحاجة: خطة المنهج بتواريخه واسمه (مرتبطة بالمنهج، فيصلها كل تعديل فيه)،
+     أو نسخته الخاصة (own) إن تغيّر فيها غير التواريخ. فلا تُنسخ الخطة لكل طالب إلا حين يحتاج ذلك. */
+  const STU = () => window.Studs || null;
+  const asgGet = id => {
+    const S = STU();
+    return S && id ? S.asg(id) : null;
+  };
+  const asgAll = () => {
+    const S = STU();
+    return S ? S.d.asg : [];
+  };
+  function setWho(p, name) {
+    p.info = Array.isArray(p.info) ? p.info : [];
+    const k = p.info.find(x => x && x.k === 'اسم الطالب');
+    if (k) k.v = name;
+    else p.info.unshift({ k: 'اسم الطالب', v: name });
+  }
+  /** خطة الطالب في الإسناد a: نسخته الخاصة، أو خطة المنهج بتواريخه واسمه */
+  function asgView(a) {
+    if (!a) return null;
+    const S = STU(),
+      who = S ? S.nameOf(a.sid) : '';
+    if (a.own) {
+      const o = plan && plan.id === a.own ? J(JSON.stringify(plan)) : J(LS.get(PK(a.own)));
+      if (!o) return null;
+      const p = norm(o);
+      p.own = a.id;
+      setWho(p, who);
+      return p;
+    }
+    if (!a.pid) return null;
+    const t = plan && plan.id === a.pid ? J(JSON.stringify(plan)) : J(LS.get(PK(a.pid)));
+    if (!t) return null;
+    const p = norm(t);
+    p.id = 'a:' + a.id;
+    p.__asg = a.id;
+    p.__tpl = a.pid;
+    p.sched = a.sched ? J(JSON.stringify(a.sched)) : null;
+    delete p.studs;
+    delete p.own;
+    delete p.from;
+    setWho(p, who);
+    return p;
+  }
+  /* ما يُقارن بين خطة الطالب وخطة المنهج: كل شيء إلا التواريخ واسم الطالب وما يخص الحفظ */
+  const NOCMP = new Set(['id', 'upd', 'sched', 'studs', 'own', 'from', 'near', '__asg', '__tpl']);
+  function bodyOf(x) {
+    const c = {};
+    Object.keys(x)
+      .sort()
+      .forEach(k => {
+        if (NOCMP.has(k)) return;
+        c[k] = k === 'info' ? (x.info || []).filter(i => !(i && i.k === 'اسم الطالب')) : x[k];
+      });
+    return JSON.stringify(c);
+  }
+  function dropOwn(id) {
+    if (!id) return;
+    LS.del(PK(id));
+    idx.list = idx.list.filter(x => x.id !== id);
+    if (idx.cur === id) idx.cur = null;
+    saveIdx();
+  }
+  /** يحفظ خطة الطالب: إن لم يتغير فيها إلا التواريخ بقيت مرتبطة بالمنهج (وتُحفظ تواريخها في الإسناد)،
+      وإلا صارت نسخة خاصة به (تتحول في مكانها). يعيد {p, became: 'own'|'linked'|''}، أو null إن تعذّر الحفظ */
+  function asgWrite(p) {
+    const S = STU(),
+      a = S && asgGet(p.__asg || p.own);
+    if (!a) return null;
+    if (!p.__tpl) {
+      /* نسخة خاصة: تُحفظ خطةً عادية لا تظهر في المناهج */
+      p.own = a.id;
+      if (!store(p)) return null;
+      saveIdx();
+      if (a.own !== p.id && !S.setAsg(a.id, { own: p.id })) return null;
+      return { p, became: '' };
+    }
+    const tr = plan && plan.id === p.__tpl ? plan : J(LS.get(PK(p.__tpl))),
+      t = tr ? norm(J(JSON.stringify(tr))) : null;
+    if (t && bodyOf(p) === bodyOf(t)) {
+      const was = a.own;
+      if (!S.setAsg(a.id, { own: null, sched: p.sched ? J(JSON.stringify(p.sched)) : null })) return null;
+      if (was) dropOwn(was);
+      return { p, became: was ? 'linked' : '' };
+    }
+    const tpl = p.__tpl;
+    p.id = a.own || uid();
+    p.own = a.id;
+    p.from = tpl;
+    delete p.__asg;
+    delete p.__tpl;
+    if (!store(p)) return null;
+    saveIdx();
+    if (!S.setAsg(a.id, { own: p.id })) return null;
+    return { p, became: 'own' };
+  }
+  /** يكتب خطة (من شاشات اليوم أو التراجع): خطة الطالب في إسناده، وغيرها كما هي */
+  const putPlan = p => (p.__tpl || p.own ? !!asgWrite(p) : store(p));
+  /** مفتاح ثابت لخطة في شاشات اليوم: الإسناد إن كانت خطة طالب (مرتبطة أو خاصة)، وإلا رقم الخطة */
+  const slipKey = p => (p.__asg ? 'a:' + p.__asg : p.own ? 'a:' + p.own : p.id);
+  /** خطة بمفتاحها كما هي الآن */
+  function keyView(key) {
+    if (key.startsWith('a:')) return asgView(asgGet(key.slice(2)));
+    if (plan && plan.id === key) return plan;
+    const x = J(LS.get(PK(key)));
+    return x ? norm(x) : null;
+  }
+  const keyJSON = key => {
+    const p = keyView(key);
+    return p ? JSON.stringify(p) : '';
+  };
+  /** هل هذه الخطة هي المفتوحة في المحرر (خطة الطالب نفسها مفتوحة بمنظرها أو بنسختها) */
+  const isOpen = p =>
+    !!plan && (plan.id === p.id || (!!p.__asg && plan.__asg === p.__asg) || (!!p.own && plan.own === p.own));
+  /** يُعرف مع كل إسناد: أول درس وآخره، ودرس اليوم، وحاله */
+  function asgInfo(id, iso) {
+    const a = asgGet(id),
+      p = asgView(a);
+    if (!p) return { ok: false };
+    const D = slipDates(p),
+      n = slipN(p),
+      today = iso || isoOf(new Date()),
+      base = { ok: true, name: p.name || 'خطة', n, own: !!a.own, pid: a.pid };
+    if (!D.length) return Object.assign(base, { status: 'none', first: '', last: '', done: 0 });
+    const first = D[0],
+      last = D[D.length - 1],
+      k = D.indexOf(today),
+      nk = D.findIndex(d => d >= today),
+      C = PlanDraw.cells(p),
+      txt = j => {
+        let m = -1;
+        for (let i = 0; i < p.rows.length; i++) if (!p.rows[i].head && ++m === j) return rowTextOf(p, i, C);
+        return '';
+      };
+    return Object.assign(base, {
+      status: today < first ? 'up' : today > last ? 'done' : 'run',
+      first,
+      last,
+      firstSay: dateSay(first, calOf(p)),
+      lastSay: dateSay(last, calOf(p)),
+      done: D.filter(d => d < today).length,
+      k,
+      today: k >= 0 ? txt(k) : '',
+      next: nk >= 0 ? D[nk] : '',
+      nextSay: nk >= 0 ? dateSay(D[nk], calOf(p)) : '',
+      nextText: nk >= 0 ? txt(nk) : '',
+      dead: a.dead || '',
+      late: a.dead && last > a.dead ? D.filter(d => d > a.dead).length : 0
+    });
+  }
+  /** تقويم خانات التاريخ لخطة: ما اختير فيها، وإلا الهجري */
+  const calOf = p => {
+    const S = (p && p.sched) || {};
+    return hOf(new Date()) ? S.inCal || (S.cal === 'greg' ? 'greg' : 'hijri') : 'greg';
+  };
+  /** يغيّر تواريخ الطالب: في الإسناد إن كانت خطته مرتبطة، وفي نسخته إن كانت خاصة. fn(sched) */
+  function asgSched(id, fn) {
+    const a = asgGet(id);
+    if (!a) return false;
+    if (a.own) {
+      const open = !!plan && plan.id === a.own,
+        o = open ? plan : J(LS.get(PK(a.own)));
+      if (!o) return false;
+      const p = open ? o : norm(o);
+      p.sched = p.sched || {};
+      if (!p.sched.offL) p.sched.offL = offFromT(p.sched.offT);
+      fn(p.sched);
+      p.sched.off = offOf(p.sched.offL);
+      delete p.sched.offT;
+      if (open) {
+        save();
+        return true;
+      }
+      if (!store(p)) return false;
+      saveIdx();
+      return true;
+    }
+    const S0 = J(JSON.stringify(a.sched || {})) || {};
+    if (!S0.offL) S0.offL = offFromT(S0.offT);
+    fn(S0);
+    S0.off = offOf(S0.offL);
+    delete S0.offT;
+    if (plan && plan.__asg === id) plan.sched = J(JSON.stringify(S0));
+    return STU().setAsg(id, { sched: S0 });
+  }
+  /** نسخة خاصة بالطالب الآن (دون تعديل بعد): يعيد رقمها */
+  function asgOwn(id) {
+    const a = asgGet(id);
+    if (!a) return '';
+    if (a.own) return a.own;
+    const p = asgView(a);
+    if (!p) return '';
+    flush();
+    const tpl = p.__tpl;
+    p.id = uid();
+    p.own = a.id;
+    p.from = tpl;
+    delete p.__asg;
+    delete p.__tpl;
+    if (!store(p)) return '';
+    saveIdx();
+    if (!STU().setAsg(a.id, { own: p.id })) return '';
+    if (plan && plan.__asg === id) {
+      plan = p;
+      undo = [];
+    }
+    return p.id;
+  }
+  /** تُحذف نسخة الطالب الخاصة، فترجع خطته خطة المنهج بتواريخها (تواريخ النسخة تنتقل إلى الإسناد) */
+  function asgUnown(id) {
+    const a = asgGet(id);
+    if (!a || !a.own) return true;
+    if (!a.pid || !LS.get(PK(a.pid))) return false;
+    const o = plan && plan.id === a.own ? plan : J(LS.get(PK(a.own))),
+      sched = o && o.sched ? J(JSON.stringify(o.sched)) : a.sched;
+    if (!STU().setAsg(a.id, { own: null, sched })) return false;
+    if (plan && plan.id === a.own) {
+      clearTimeout(saveT);
+      saveT = null;
+      plan = asgView(asgGet(id));
+      undo = [];
+    }
+    dropOwn(a.own);
+    return true;
+  }
+  /** يفتح خطة الطالب في المحرر: منظرها المرتبط أو نسخته */
+  function asgOpen(id) {
+    const a = asgGet(id),
+      p = asgView(a);
+    if (!p) return false;
+    flush();
+    plan = p;
+    undo = [];
+    ri = 0;
+    idx.cur = p.id;
+    saveIdx();
+    return true;
+  }
+  /** آخر موعد: خطة التقسيم بالتساوي تُوزَّع دروسها على أيام الدراسة حتى آخر موعد (فتصير نسخة خاصة) */
+  function asgFit(id) {
+    const a = asgGet(id),
+      p = asgView(a);
+    if (!p) return { error: 'لم أجد خطة هذا الإسناد.' };
+    if (!a.dead) return { error: 'حدّد آخر موعد أولًا.' };
+    if (!p.sched || !p.sched.start) return { error: 'حدّد تاريخ أول درس أولًا.' };
+    if (!p.gen || p.gen.type !== 'split')
+      return {
+        error:
+          'التوزيع حتى آخر موعد يعمل في خطط التقسيم بالتساوي. في غيرها افتح خطة الطالب، ومن «املأ الصفوف تلقائيًا» زد مقدار الدرس أو قلّل المقرر.'
+      };
+    if (!PlanCore.ready()) return { error: 'بيانات المصحف لم تُحمَّل بعد. انتظر لحظة وأعد المحاولة.' };
+    flush();
+    const keep = plan;
+    let r;
+    try {
+      plan = p;
+      p.sched.end = a.dead;
+      const g = Object.assign({}, p.gen, { nBy: 'end' });
+      r = generate(g);
+      if (!r.error) applyGen(p, g, r, 'replace');
+    } finally {
+      plan = keep;
+    }
+    if (r.error) return { error: r.error };
+    const w = asgWrite(p);
+    if (!w) return { error: 'تعذّر حفظ خطة الطالب.' };
+    if (plan && (plan.__asg === id || plan.own === id)) {
+      plan = w.p;
+      undo = [];
+    }
+    return { ok: true, n: slipN(w.p), last: slipLast(w.p) };
+  }
+
+  /* ========== نقل الخطط القديمة إلى «الطلاب» ==========
+     الخطة التي في رأسها اسم طالب (نسخة صُنعت له) تصير إسنادًا. الخطط المتطابقة (عدا الاسم والتواريخ واسم الطالب)
+     تبقى منها خطة واحدة في المناهج بلا اسم طالب، ولكل طالب إسناد إليها بتواريخه. والنسخ الأخرى لا تُحذف:
+     تُوضع في فرع «نسخ قديمة قبل الإسناد» ولا تظهر في أدوات اليوم، حتى يتأكد المعلّم فيحذفها أو يتراجع عن النقل. */
+  const MIGU = 'muin-mig-undo';
+  const whoIn = p => {
+    const k = (p.info || []).find(i => i && i.k === 'اسم الطالب');
+    return k ? String(k.v || '').trim() : '';
+  };
+  const migBody = p => {
+    const c = JSON.parse(bodyOf(p));
+    delete c.name;
+    delete c.autoName;
+    delete c.old;
+    return JSON.stringify(c);
+  };
+  const COPY = /(\s*\(نسخة\))+$/;
+  function migScan() {
+    loadIdx();
+    const S = STU();
+    if (!S) return { groups: [], n: 0, names: [], undo: false };
+    const used = new Set();
+    for (const a of S.d.asg) {
+      if (a.pid) used.add(a.pid);
+      if (a.own) used.add(a.own);
+    }
+    const G = new Map();
+    let n = 0;
+    for (const m of idx.list) {
+      if (m.own || m.old || used.has(m.id)) continue;
+      const o = plan && plan.id === m.id ? plan : J(LS.get(PK(m.id)));
+      if (!o) continue;
+      const p = norm(J(JSON.stringify(o))),
+        who = whoIn(p);
+      if (!who) continue;
+      n++;
+      const b = migBody(p);
+      if (!G.has(b)) G.set(b, []);
+      G.get(b).push({ id: m.id, name: p.name || 'خطة', who, upd: p.upd || 0 });
+    }
+    const groups = [...G.values()].map(L => {
+      /* تبقى في المناهج: التي ليست «(نسخة)» ولا في اسمها اسم طالبها، ثم الأقدم */
+      const rank = x => (COPY.test(x.name) ? 2 : 0) + (x.name.includes(x.who) ? 1 : 0);
+      L.sort((x, y) => rank(x) - rank(y) || x.upd - y.upd);
+      return {
+        tpl: L[0].id,
+        name: L[0].name.replace(COPY, '') || L[0].name,
+        plans: L.map(x => ({ id: x.id, who: x.who, name: x.name }))
+      };
+    });
+    const names = [...new Set(groups.flatMap(g => g.plans.map(x => x.who)))].filter(x => !S.byName(x));
+    return { groups, n, names, undo: !!LS.get(MIGU) };
+  }
+  function migRun() {
+    const S = STU(),
+      C = window.Curr;
+    if (!S || !C) return { error: 'قسم الطلاب لم يُحمَّل بعد. أعد المحاولة بعد لحظة.' };
+    if (LS.get(MIGU)) return { error: 'نقلت خططك من قبل. أكّد النقل أو تراجع عنه أولًا.' };
+    flush();
+    const R = migScan();
+    if (!R.n) return { error: 'لا خطط في رأسها اسم طالب لتُنقل.' };
+    /* نسخة ما قبل النقل: قائمة الخطط والطلاب والمناهج وكل خطة ستتغير */
+    const keys = [IDX, S.KEY, C.KEY];
+    R.groups.forEach(g => g.plans.forEach(x => keys.push(PK(x.id))));
+    const snap = { t: Date.now(), fid: '', keys: {} };
+    keys.forEach(k => (snap.keys[k] = LS.get(k)));
+    if (!LS.set(MIGU, JSON.stringify(snap), 'نسخة ما قبل نقل الخطط'))
+      return { error: 'تعذّر حفظ نسخة التراجع، فلم أنقل شيئًا.' };
+    const sids = S.ensure(R.groups.flatMap(g => g.plans.map(x => x.who))),
+      add = [],
+      olds = [],
+      stamp = Date.now();
+    let bad = '';
+    for (const g of R.groups) {
+      const t = norm(J(LS.get(PK(g.tpl))) || {});
+      if (!t.id) continue;
+      const tS = t.sched ? J(JSON.stringify(t.sched)) : null,
+        k = t.info.find(i => i && i.k === 'اسم الطالب');
+      if (k) k.v = '';
+      if (!t.autoName) t.name = g.name;
+      if (!store(t)) {
+        bad = 'تعذّر حفظ الخطة «' + g.name + '».';
+        break;
+      }
+      for (const x of g.plans) {
+        const p = x.id === g.tpl ? null : norm(J(LS.get(PK(x.id))) || {});
+        add.push({
+          sid: sids[x.who],
+          pid: g.tpl,
+          name: t.name,
+          sched: p ? (p.sched ? J(JSON.stringify(p.sched)) : null) : tS
+        });
+        if (p && p.id) {
+          p.old = stamp;
+          if (!store(p)) {
+            bad = 'تعذّر حفظ النسخة «' + x.name + '».';
+            break;
+          }
+          olds.push(p.id);
+        }
+      }
+      if (bad) break;
+    }
+    saveIdx();
+    if (!bad && !S.addAsgs(add)) bad = 'تعذّر حفظ الإسناد.';
+    if (bad) {
+      migUndo();
+      return { error: bad + ' رجعت خططك كما كانت.' };
+    }
+    snap.fid = olds.length ? C.oldBranch(olds) : '';
+    LS.set(MIGU, JSON.stringify(snap), 'نسخة ما قبل نقل الخطط');
+    if (plan && keys.includes(PK(plan.id))) {
+      const o = J(LS.get(PK(plan.id)));
+      plan = o ? norm(o) : null;
+      undo = [];
+    }
+    homeInfo();
+    return { ok: true, plans: R.groups.length, asg: add.length, added: R.names.length, old: olds.length };
+  }
+  /** يرجع كل ما تغيّر بالنقل كما كان قبله */
+  function migUndo() {
+    const snap = J(LS.get(MIGU));
+    if (!snap || !snap.keys) return { error: 'لا نقل أتراجع عنه.' };
+    clearTimeout(saveT);
+    saveT = null;
+    for (const [k, v] of Object.entries(snap.keys)) {
+      if (v == null) LS.del(k);
+      else LS.set(k, v, 'التراجع عن نقل الخطط');
+    }
+    LS.del(MIGU);
+    loadIdx();
+    if (plan) {
+      const o = J(LS.get(PK(plan.id)));
+      plan = o ? norm(o) : null;
+      undo = [];
+    }
+    try {
+      window.Curr && window.Curr.redraw();
+      STU() && STU().reload();
+    } catch (e) {}
+    homeInfo();
+    return { ok: true };
+  }
+  /** أكّد المعلّم النقل: تُحذف النسخ القديمة وفرعها، ولا تراجع بعده */
+  function migDone() {
+    const snap = J(LS.get(MIGU)) || {};
+    loadIdx();
+    const olds = idx.list.filter(m => m.old).map(m => m.id);
+    for (const id of olds) {
+      LS.del(PK(id));
+      try {
+        window.Curr && window.Curr.dropPlan(id);
+      } catch (e) {}
+    }
+    idx.list = idx.list.filter(m => !m.old);
+    if (idx.cur && !idx.list.some(m => m.id === idx.cur)) idx.cur = null;
+    saveIdx();
+    if (plan && plan.old) plan = null;
+    LS.del(MIGU);
+    try {
+      if (snap.fid && window.Curr) window.Curr.dropEmpty(snap.fid);
+      window.Curr && window.Curr.redraw();
+    } catch (e) {}
+    homeInfo();
+    return { ok: true, n: olds.length };
+  }
+  /** أول يوم دراسة من التاريخ iso (هو نفسه إن كان يوم دراسة) */
+  function studyFrom(iso, days) {
+    const d = dOf(iso),
+      D = days && days.length ? days : [0, 1, 2, 3, 4];
+    for (let i = 0; i < 14 && !D.includes(d.getDay()); i++) d.setDate(d.getDate() + 1);
+    return isoOf(d);
+  }
+
   /* --- شاشة «تعثّر الطلاب»: خطط كثيرة في يوم واحد --- */
   let slipDate = '',
     slipStamp = '',
@@ -5740,13 +6253,29 @@
   /** الخطط المحفوظة كلها كائنات؛ المفتوحة هي نفسها التي في الذاكرة */
   function slipPlans() {
     loadIdx();
-    return idx.list
+    const S = STU();
+    if (S) S.roll();
+    const A = asgAll(),
+      used = new Set(A.map(a => a.pid).filter(Boolean)),
+      /* الإسناد المنتهي يبقى شهرًا بعد آخر درس، ثم لا يظهر في شاشات اليوم */
+      old = addDays(isoOf(new Date()), -30);
+    const out = idx.list
+      .filter(m => !m.own && !m.old)
       .map(m => {
-        if (plan && plan.id === m.id) return plan;
-        const x = J(LS.get(PK(m.id)));
-        return x ? norm(x) : null;
+        const x = plan && plan.id === m.id ? plan : J(LS.get(PK(m.id)));
+        if (!x) return null;
+        const p = x === plan ? x : norm(x);
+        /* خطة المنهج المسندة لا تظهر بنفسها (تظهر خطط طلابها)، إلا خطة قديمة باسم طالب */
+        return used.has(m.id) && !slipStud(p) ? null : p;
       })
       .filter(Boolean);
+    A.forEach(a => {
+      const p = plan && (plan.__asg === a.id || (a.own && plan.id === a.own)) ? plan : asgView(a);
+      if (!p) return;
+      const L = slipLast(p);
+      if (!L || L >= old) out.push(p);
+    });
+    return out;
   }
   const slipDated = () =>
     slipPlans()
@@ -5786,7 +6315,7 @@
           slipWho(p) +
           ' — ' +
           (i < 0 ? 'لا درس في هذا اليوم' : rowTextOf(p, i, PlanDraw.cells(p))) +
-          (slipDone[p.id] ? ' (' + slipDone[p.id] + ')' : '')
+          (slipDone[slipKey(p)] ? ' (' + slipDone[slipKey(p)] + ')' : '')
       );
       box.append(lb);
     });
@@ -5890,8 +6419,8 @@
         bad.push(slipShort(p) + ': ' + r.error);
         return;
       }
-      items.push({ id: p.id, name: slipShort(p), before: r.was.json, after: r.now.json });
-      slipDone[p.id] = kind === 'rep' ? 'أُعيد درسه الآن' : 'أُجِّل الآن';
+      items.push({ id: r.key, name: slipShort(p), before: r.was.json, after: r.now.json });
+      slipDone[r.key] = kind === 'rep' ? 'أُعيد درسه الآن' : 'أُجِّل الآن';
       lines.push(slipWho(p) + ' — ' + lesson + ': ' + slipFx(p, r.was, r.now));
     });
     slipSel.clear();
@@ -5925,8 +6454,10 @@
     const back = [],
       kept = [];
     e.items.forEach(x => {
-      const open = !!plan && plan.id === x.id,
-        cur = open ? JSON.stringify(plan) : LS.get(PK(x.id));
+      const isA = x.id.startsWith('a:'),
+        aid = isA ? x.id.slice(2) : '',
+        open = !!plan && (isA ? plan.__asg === aid || plan.own === aid : plan.id === x.id),
+        cur = open ? JSON.stringify(plan) : isA ? keyJSON(x.id) : LS.get(PK(x.id));
       if (cur !== x.after) {
         kept.push(x.name);
         return;
@@ -5935,7 +6466,7 @@
       if (open) {
         plan = p;
         save();
-      } else if (window.__restoring || !store(p)) {
+      } else if (window.__restoring || !putPlan(p)) {
         kept.push(x.name);
         return;
       } else {
@@ -6265,6 +6796,9 @@
     p.id = uid();
     p.name = (plan.name || autoName(plan)) + ' (نسخة)';
     p.autoName = false;
+    p.near = plan.own ? '' : plan.id;
+    delete p.own;
+    delete p.from;
     plan = p;
     undo = [];
     save();
@@ -6303,11 +6837,25 @@
     announce('فُتحت الخطة «' + plan.name + '» وأُضيفت إلى خططك.');
   };
   $('fDel').onclick = () => {
-    const b = $('fDel');
+    const b = $('fDel'),
+      aid = plan.__asg || plan.own || '',
+      S = STU(),
+      nA = !aid && S ? S.d.asg.filter(a => a.pid === plan.id).length : 0;
     if (b.dataset.sure !== '1') {
       b.dataset.sure = '1';
       b.textContent = 'تأكيد: احذف الخطة نهائيًا';
-      announce('ستُحذف الخطة «' + plan.name + '». اضغط الزر مرة أخرى للتأكيد.');
+      announce(
+        (aid
+          ? 'ستُزال «' + plan.name + '» من خطط ' + (slipStud(plan) || 'الطالب') + '، ولا تُحذف خطة المنهج.'
+          : 'ستُحذف الخطة «' +
+            plan.name +
+            '».' +
+            (nA
+              ? ' وهي مسندة إلى ' +
+                (nA === 1 ? 'طالب واحد' : nA === 2 ? 'طالبين' : A(nA) + (nA <= 10 ? ' طلاب' : ' طالبًا')) +
+                ': تُزال منهم، إلا من له نسخة خاصة منها فتبقى له.'
+              : '')) + ' اضغط الزر مرة أخرى للتأكيد.'
+      );
       setTimeout(() => {
         b.dataset.sure = '';
         b.textContent = 'احذف الخطة';
@@ -6316,8 +6864,26 @@
     }
     b.dataset.sure = '';
     b.textContent = 'احذف الخطة';
+    if (aid) {
+      /* خطة طالب: يُزال الإسناد (ونسخته الخاصة إن كانت)، وتبقى خطة المنهج */
+      const a = asgGet(aid),
+        nm = plan.name,
+        who = slipStud(plan) || 'الطالب';
+      clearTimeout(saveT);
+      saveT = null;
+      if (a && a.own) dropOwn(a.own);
+      if (S) S.removeAsg(aid);
+      plan = null;
+      undo = [];
+      homeInfo();
+      if (S && a) S.showStud(a.sid);
+      else App.go('p-list');
+      announce('أُزيلت «' + nm + '» من خطط ' + who + '.');
+      return;
+    }
     const id = plan.id,
       nm = plan.name;
+    if (S) S.dropPlan(id);
     clearTimeout(saveT);
     saveT = null;
     LS.del(PK(id));
@@ -6327,7 +6893,12 @@
     plan = null;
     undo = [];
     homeInfo();
-    App.go('p-list');
+    let fid = null;
+    try {
+      fid = window.Curr ? window.Curr.dropPlan(id) : null;
+    } catch (e) {}
+    if (fid && window.Curr) window.Curr.show(fid);
+    else App.go('p-list');
     announce('حُذفت الخطة «' + nm + '».');
   };
 
@@ -7654,6 +8225,48 @@
     load: () => {
       loadIdx();
       return idx;
+    },
+    /** الخطط كما في القائمة (للمناهج والطلاب) */
+    metas: () => idx.list.map(m => Object.assign({}, m)),
+    ago,
+    nLess,
+    /** الإسناد: خطة الطالب وتواريخه ونسخته الخاصة (لقسم الطلاب) */
+    asg: {
+      view: id => asgView(asgGet(id)),
+      info: (id, iso) => asgInfo(id, iso),
+      open: asgOpen,
+      own: asgOwn,
+      unown: asgUnown,
+      sched: asgSched,
+      fit: asgFit,
+      dropOwn,
+      /** تقويم الخانات وأيام الدراسة الأولى للإسناد الجديد من خطة المنهج */
+      defaults(pid) {
+        const x = plan && plan.id === pid ? plan : J(LS.get(PK(pid))),
+          S0 = (x && x.sched) || {};
+        return {
+          days: S0.days && S0.days.length ? S0.days.slice() : [0, 1, 2, 3, 4],
+          cal: S0.cal || 'hijri',
+          inCal: S0.inCal || '',
+          name: (x && x.name) || 'خطة',
+          type: (x && x.gen && x.gen.type) || ''
+        };
+      },
+      /** آخر يوم في خطة الطالب لو بدأت start بأيام days (لمعاينة الإسناد قبل حفظه) */
+      lastIf(pid, start, days) {
+        const x = J(LS.get(PK(pid)));
+        if (!x) return '';
+        const p = norm(x);
+        p.sched = Object.assign({}, p.sched || {}, { start, days, off: [], offL: [] });
+        return slipLast(p);
+      },
+      studyFrom,
+      field: (box, o) => dateField(box, o),
+      dateSay,
+      addDays,
+      today: () => isoOf(new Date()),
+      offOf,
+      mig: { scan: migScan, run: migRun, undo: migUndo, done: migDone }
     }
   };
   homeInfo();

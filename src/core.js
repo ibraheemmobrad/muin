@@ -9,10 +9,12 @@ const App = (() => {
     plans: 'p-list',
     exams: 'e-list',
     sard: 'r-list',
+    studs: 'u-list',
     more: 's-more'
   };
   let stack = ['s-home'];
-  const hooks = {};
+  const hooks = {},
+    backs = {};
   function show(id, focus = true) {
     document.querySelectorAll('.screen').forEach(s => (s.hidden = s.id !== id));
     const s = q(id);
@@ -38,7 +40,10 @@ const App = (() => {
     } catch (e) {}
     show(id, o.focus !== false);
   }
+  /* شاشة تتنقل داخلها (فروع المناهج): «رجوع» يصعد فيها درجة قبل أن يخرج منها */
   function back() {
+    const h = backs[stack[stack.length - 1]];
+    if (h && h()) return true;
     if (stack.length < 2) return false;
     stack.pop();
     show(stack[stack.length - 1]);
@@ -60,8 +65,22 @@ const App = (() => {
   function on(id, f) {
     (hooks[id] = hooks[id] || []).push(f);
   }
+  /** f() تعيد true إن صعدت درجة داخل الشاشة، فلا يخرج «رجوع» منها */
+  function onBack(id, f) {
+    backs[id] = f;
+  }
+  /** عنوان الشاشة: يتغير في الصفحة، وفي رأسها إن كانت هي الظاهرة */
+  function retitle(id, t) {
+    const s = q(id);
+    if (!s || s.dataset.title === t) return;
+    s.dataset.title = t;
+    if (current() === id) {
+      q('scrTitle').textContent = t;
+      document.title = t + ' — مُعين المعلّم';
+    }
+  }
   const current = () => stack[stack.length - 1];
-  return { go, back, tab, reveal, on, current, show };
+  return { go, back, tab, reveal, on, onBack, retitle, current, show };
 })();
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-back],[data-tab]');

@@ -324,19 +324,21 @@
 </section>
 
 <!-- ================= الخطط ================= -->
-<section class="screen" id="p-list" data-title="الخطط" data-tab="plans" data-root hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-listHint"></p>
- <ul class="list"><li><button type="button" class="item" data-go="p-slips"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطلاب</b><small>أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة</small></span>__I_chev__</button></li>
- <li><button type="button" class="item" data-go="p-daily"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>رسالة اليوم</b><small>رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه، بدل ورقة تُوقَّع</small></span>__I_chev__</button></li>
-<li><button type="button" class="item" data-go="p-ready"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>فحص الاستعداد</b><small>بدايات عشوائية من درس الطالب قبل التسميع</small></span>__I_chev__</button></li>
+<section class="screen" id="p-list" data-title="مناهج الحلقة" data-tab="plans" data-root hidden>
+ <div id="c-root"></div>
+ <h2 class="sec-title" id="p-toolsH">أدوات الخطط</h2>
+ <ul class="list" aria-labelledby="p-toolsH">
  <li><button type="button" class="item" data-go="p-method"><span class="ic" aria-hidden="true">__I_rows__</span><span class="tx"><b>طريقة الحفظ</b><small>خطوات الحفظ لكل فئة عمرية: اسم وعدد</small></span>__I_chev__</button></li>
  <li><button type="button" class="item" data-go="p-parent"><span class="ic" aria-hidden="true">__I_mail__</span><span class="tx"><b>رسالة الولي</b><small>خطوات الحفظ للأولياء، ومعها رسالة صوتية منك</small></span>__I_chev__</button></li>
- <li><button type="button" class="item" data-go="q-hub"><span class="ic" aria-hidden="true">__I_link__</span><span class="tx"><b>المِقرأة</b><small>من يسمّع للطالب حين لا تسمع له: زميله وأهله</small></span>__I_chev__</button></li></ul>
- <ol class="list" id="p-planList" aria-label="خططي"></ol>
- <button type="button" class="fab" data-go="p-new">__I_plus__ خطة جديدة</button>
+ </ul>
 </section>
 
+<section class="screen" id="c-branch" data-title="الفرع" data-tab="plans" hidden></section>
+
+<section class="screen" id="c-item" data-title="خيارات" data-tab="plans" hidden></section>
+
 <section class="screen" id="p-new" data-title="خطة جديدة" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-newWhere" hidden></p>
  <div class="card"><h2>اكتب الخطة في سطر</h2>
   <label for="p-quick">الخطة المطلوبة</label>
   <input type="text" id="p-quick" autocomplete="off" placeholder="مثل: تثبيت الحزب ٥٣" aria-describedby="p-quickHint">
@@ -358,6 +360,7 @@
 </section>
 
 <section class="screen" id="p-hub" data-title="الخطة" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-asgNote" hidden></p>
  <div class="card preview"><h2 id="p-name"></h2><p id="p-info"></p>
   <canvas id="p-cv" width="827" height="1170" role="img" aria-label="معاينة الخطة"></canvas>
   <div class="grid3"><button type="button" class="tonal" id="p-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="p-pdf">نزّل PDF</button><button type="button" class="tonal" id="p-undo">تراجع</button></div>
@@ -370,6 +373,7 @@
   <li><button type="button" class="item" data-go="p-head"><span class="ic" aria-hidden="true">__I_award__</span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="p-headSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-cols"><span class="ic" aria-hidden="true">__I_cols__</span><span class="tx"><b>الأعمدة</b><small id="p-colsSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-sched"><span class="ic" aria-hidden="true">__I_cal__</span><span class="tx"><b>التواريخ وأيام الدراسة</b><small id="p-schedSub"></small></span>__I_chev__</button></li>
+  <li id="p-studsLi"><button type="button" class="item" id="p-studsGo"><span class="ic" aria-hidden="true">__I_users__</span><span class="tx"><b>طلاب هذه الخطة</b><small id="p-studsSub"></small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-slip"><span class="ic" aria-hidden="true">__I_move__</span><span class="tx"><b>تعثّر الطالب</b><small>أعد درسًا، أو أجّل ما بعده، أو قسّمه</small></span>__I_chev__</button></li>
   <li><button type="button" class="item" data-go="p-text"><span class="ic" aria-hidden="true">__I_edit__</span><span class="tx"><b>كتابة الصفوف نصًا</b><small>كل صف في سطر</small></span>__I_chev__</button></li>
  </ul>
@@ -407,7 +411,7 @@
  <p class="hint" id="p-slipOut" style="margin:0 8px 90px"></p>
 </section>
 
-<section class="screen" id="p-slips" data-title="تعثّر الطلاب" data-tab="plans" hidden>
+<section class="screen" id="p-slips" data-title="تعثّر الطلاب" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-slipsHint"></p>
  <div id="p-slipsDate"></div>
  <fieldset class="opts one" id="p-slipsPick"><legend>خطط هذا اليوم</legend></fieldset>
@@ -453,7 +457,7 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="plans" hidden>
+<section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
  <div id="p-rdyDate"></div>
  <fieldset class="opts one" id="p-rdyPick"><legend>الطالب ودرسه في هذا اليوم</legend></fieldset>
@@ -470,7 +474,7 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="plans" hidden>
+<section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
  <div id="p-dlDate"></div>
  <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
@@ -491,12 +495,23 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="q-hub" data-title="المِقرأة" data-tab="plans" hidden></section>
-<section class="screen" id="q-group" data-title="المجموعة" data-tab="plans" hidden></section>
-<section class="screen" id="q-pairs" data-title="الأزواج" data-tab="plans" hidden></section>
-<section class="screen" id="q-home" data-title="مقرأة البيت" data-tab="plans" hidden></section>
-<section class="screen" id="q-texts" data-title="نص رسائل المقرأة" data-tab="plans" hidden></section>
-<section class="screen" id="q-card" data-title="بطاقة الزوج" data-tab="plans" hidden></section>
+<section class="screen" id="q-hub" data-title="المِقرأة" data-tab="studs" hidden></section>
+<section class="screen" id="q-group" data-title="المجموعة" data-tab="studs" hidden></section>
+<section class="screen" id="q-pairs" data-title="الأزواج" data-tab="studs" hidden></section>
+<section class="screen" id="q-home" data-title="مقرأة البيت" data-tab="studs" hidden></section>
+<section class="screen" id="q-texts" data-title="نص رسائل المقرأة" data-tab="studs" hidden></section>
+<section class="screen" id="q-card" data-title="بطاقة الزوج" data-tab="studs" hidden></section>
+
+<!-- ================= الطلاب ================= -->
+<section class="screen" id="u-list" data-title="الطلاب" data-tab="studs" data-root hidden></section>
+<section class="screen" id="u-add" data-title="أضف طلابًا" data-tab="studs" hidden></section>
+<section class="screen" id="u-groups" data-title="المجموعات" data-tab="studs" hidden></section>
+<section class="screen" id="u-stud" data-title="الطالب" data-tab="studs" hidden></section>
+<section class="screen" id="u-pick" data-title="اختر الخطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-new" data-title="إسناد خطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-asg" data-title="خطة الطالب" data-tab="studs" hidden></section>
+<section class="screen" id="u-plan" data-title="طلاب الخطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-mig" data-title="نقل الخطط الحالية" data-tab="studs" hidden></section>
 
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
@@ -1089,9 +1104,10 @@
  <button type="button" data-tab="home">__I_home__<span>الرئيسية</span></button>
  <button type="button" data-tab="design">__I_brush__<span>التصميم</span></button>
  <button type="button" data-tab="tajweed">__I_video__<span>التجويد</span></button>
- <button type="button" data-tab="plans">__I_table__<span>الخطط</span></button>
+ <button type="button" data-tab="plans">__I_tree__<span>المناهج</span></button>
  <button type="button" data-tab="exams">__I_quiz__<span>الاختبارات</span></button>
  <button type="button" data-tab="sard">__I_sard__<span>السرد</span></button>
+ <button type="button" data-tab="studs">__I_users__<span>الطلاب</span></button>
  <button type="button" data-tab="more">__I_dots__<span>المزيد</span></button>
 </nav>
 </div>

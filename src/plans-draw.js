@@ -228,11 +228,21 @@ const PlanDraw = (() => {
     );
   };
   const on = bg => (cr('#ffffff', bg) >= cr('#1b1b1b', bg) ? '#ffffff' : '#1b1b1b');
+  /** مستوى الخطة: ما حُدّد فيها، وإلا مستوى فرعها في «مناهج الحلقة» */
+  function lvOf(plan) {
+    if (plan.level) return plan.level;
+    try {
+      return (window.Curr && window.Curr.levelFor && window.Curr.levelFor(plan)) || null;
+    } catch (e) {
+      return null;
+    }
+  }
   function look(plan) {
     const L = plan.look || {};
     let k = L.id && L.id !== 'auto' && LOOKS[L.id] ? L.id : null;
     if (!k) {
-      const n = (plan.level && plan.level.n) || autoN(plan) || 1;
+      const lv = lvOf(plan),
+        n = (lv && lv.n) || autoN(plan) || 1;
       k = KEYS[(n - 1) % KEYS.length];
     }
     const o = Object.assign({ key: k }, LOOKS[k]);
@@ -1146,7 +1156,8 @@ const PlanDraw = (() => {
     } catch (e) {}
   }
   function badgeTxt(plan) {
-    if (plan.level) return ['المستوى', PlanCore.ordinal(plan.level.n) + (plan.level.sfx ? ' ' + plan.level.sfx : '')];
+    const lv = lvOf(plan);
+    if (lv) return ['المستوى', PlanCore.ordinal(lv.n) + (lv.sfx ? ' ' + lv.sfx : '')];
     const u = plan.units || [];
     if (u.length === 1 && u[0][0] !== 'range')
       return [{ hizb: 'الحزب', juz: 'الجزء', page: 'الصفحة' }[u[0][0]], PlanCore.D(u[0][1], plan.look)];

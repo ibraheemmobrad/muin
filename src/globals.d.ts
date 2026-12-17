@@ -16,6 +16,10 @@ declare const App: {
   reveal(el: Element): void;
   current(): string;
   on(id: string, fn: () => void): void;
+  /** fn تعيد true إن صعدت درجة داخل الشاشة نفسها */
+  onBack(id: string, fn: () => boolean): void;
+  /** يغيّر عنوان الشاشة (وعنوان الرأس إن كانت ظاهرة) */
+  retitle(id: string, t: string): void;
 };
 
 /** حفظ الملفات: داخل Claude بخدمته، وخارجه من المتصفح مباشرة (src/core.js) */
