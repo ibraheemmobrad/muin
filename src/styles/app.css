@@ -996,3 +996,32 @@ details.card button {
 .r-slotList li + li {
   margin-top: 8px;
 }
+/* مكتشف الأمثلة: كل موضع سطر في القائمة يُفتح فتظهر الآية والسبب والأزرار */
+.tf-list details {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 2px 16px;
+}
+.tf-list details > summary {
+  font-weight: 600;
+  color: var(--ink);
+  min-height: 56px;
+  line-height: 1.9;
+}
+.tf-list details[open] {
+  padding-bottom: 14px;
+}
+.tf-verse {
+  font:
+    400 24px/2 'KFGQPC HAFS Uthmanic Script',
+    serif;
+  color: var(--ink);
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.tf-sum {
+  font-size: 1rem;
+  color: var(--ink);
+}

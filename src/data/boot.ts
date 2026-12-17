@@ -12,6 +12,7 @@ import { say, sayWhenReady } from './say';
 import { mountDesign, designNote } from '../design/mount';
 import { mountBooks } from '../book/mount';
 import { mountSard } from '../sard/mount';
+import { mountFinder } from '../tajweed/mount';
 
 declare global {
   interface Window {
@@ -88,6 +89,7 @@ export async function boot() {
   ready.push(mountDesign());
   ready.push(mountBooks());
   ready.push(mountSard());
+  ready.push(mountFinder());
   /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
   const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {

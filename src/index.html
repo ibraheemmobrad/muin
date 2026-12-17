@@ -78,9 +78,12 @@
 <!-- ================= التجويد ================= -->
 <section class="screen" id="t-lessons" data-title="دروس التجويد" data-tab="tajweed" data-root hidden>
  <p class="hint" style="margin:0 8px 10px">عندك <span id="t-lessonCount"></span>. اختر درسًا لفتحه، أو أنشئ درسًا جديدًا.</p>
+ <ul class="list" aria-label="أدوات التجويد"><li><button type="button" class="item" data-go="t-find" id="t-findOpen"><span class="ic" aria-hidden="true">__I_search__</span><span class="tx"><b>مكتشف الأمثلة</b><small>أمثلة كل حكم من المصحف: اختر الحكم والسورة</small></span>__I_chev__</button></li></ul>
  <ol class="list" id="t-lessonList" aria-label="دروسي"></ol>
  <button type="button" class="fab" data-go="t-new">__I_plus__ درس جديد</button>
 </section>
+
+<section class="screen" id="t-find" data-title="مكتشف الأمثلة" data-tab="tajweed" hidden></section>
 
 <section class="screen" id="t-new" data-title="درس جديد" data-tab="tajweed" hidden>
  <div class="card"><label for="t-newName">اسم الدرس</label><input type="text" id="t-newName" autocomplete="off" placeholder="مثل: الإدغام بغنة"></div>
@@ -1023,7 +1026,8 @@
  <div class="card prose"><h2>المصحف والتظليل</h2><ol>
   <li>في الشرائح التي فيها آية اضغط «أدرج من المصحف»، واكتب اسم السورة ورقم الآية، مثل: الفاتحة ٧، أو كلمات من الآية.</li>
   <li>تُدرج الآية بالرسم العثماني من مصحف مجمع الملك فهد كما هي دون تعديل.</li>
-  <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li></ol></div>
+  <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li>
+  <li>تحتاج أمثلة لحكم؟ اضغط «أدرج مثالًا» بجانب حقل الآية، أو افتح «مكتشف الأمثلة» من قائمة الدروس. اختر الحكم والسورة واضغط «اعرض الأمثلة»، ثم افتح الموضع الذي تريده واضغط زر الإدراج فيه، فتُدرج الآية ويُظلَّل الموضع بعينه.</li></ol></div>
  <div class="card prose"><h2>أول خطة حفظ أو مراجعة</h2><ol>
   <li>من قسم الخطط اضغط «خطة جديدة».</li>
   <li>اكتب الخطة في سطر، مثل: «تثبيت الحزب ٥٣» أو «مراجعة المستوى ٨»، ثم «أنشئ الخطة». أو ابدأ من قالب.</li>

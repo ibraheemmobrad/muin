@@ -28,7 +28,14 @@ function qTools(box, k, inp) {
     await Q.load();
     announce(qVerifyMsg(S(), k, true));
   };
-  row.append(a, b);
+  /* مكتشف الأمثلة: يختار المعلّم حكمًا وسورة، فيُدرج مثالًا ويُظلَّل موضعه */
+  const c = document.createElement('button');
+  c.type = 'button';
+  c.className = 'tonal';
+  c.id = 't-qFind_' + k;
+  c.textContent = 'أدرج مثالًا';
+  c.onclick = () => window.TjFind && window.TjFind.open(k);
+  row.append(a, b, c);
   box.appendChild(row);
 }
 function qVerifyMsg(s, k, full) {
@@ -133,6 +140,61 @@ function qInsert(g) {
     );
   }, 120);
 }
+
+/* ---------- جسر مكتشف الأمثلة (src/tajweed) إلى الشريحة ---------- */
+window.TjBridge = {
+  /** وصف الحقل الذي يُدرج فيه المثال، أو null إن لم يعد في الشريحة الحالية */
+  target(k) {
+    const s = lesson && S();
+    if (!s || !qFields(s.layout).includes(k)) return null;
+    return { label: LBL[k] || k, slide: slideName(cur) };
+  },
+  /** يُدرج الآية (أو العبارة وحدها) في الحقل، ويكتب المصدر، ويظلّل الموضع بعينه */
+  insert(o) {
+    const s = lesson && S(),
+      k = o.k;
+    if (!s || !qFields(s.layout).includes(k))
+      return 'لم أجد حقل الآيات في الشريحة الحالية. ارجع إلى الشريحة واضغط «أدرج مثالًا» بجانب الحقل.';
+    snap();
+    const txt = o.whole ? Q.text([o.item], o.num) : o.phrase,
+      old = String(s.vals[k] || '').trim(),
+      pre = o.append && old ? old : '';
+    s.vals[k] = pre ? pre + ' ' + txt : txt;
+    const ref = Q.ref([o.item]);
+    s.qsrc = Object.assign({}, s.qsrc, { [k]: { ref, text: s.vals[k] } });
+    const src = fieldsOf(s.layout).includes('source') && !pre;
+    if (src) s.vals.source = ref;
+    /* رقم الموضع بين ما يطابق العبارة في النص كله، فلا يُظلَّل غيره */
+    const at = (pre ? hlParse(pre).length : 0) + (o.whole ? o.w : 0),
+      n = wordHit(hlParse(s.vals[k]), o.phrase).findIndex(h => h[0] === at);
+    const r = {
+      id: uid(),
+      kind: 'word',
+      f: k,
+      style: 'bg',
+      color: o.color,
+      word: o.phrase,
+      name: o.name + ' ﴿' + o.phrase + '﴾'
+    };
+    if (n >= 0) r.occ = String(n + 1);
+    s.hl = s.hl || [];
+    s.hl.push(r);
+    later();
+    syncEdit();
+    syncListSoon();
+    draw();
+    App.back ? App.back() : history.back();
+    const col = HL_COL[o.color] ? HL_COL[o.color].n : '';
+    setTimeout(() => {
+      const f = document.getElementById('t-f_' + k);
+      f && f.focus();
+      announce(
+        `أُدرج مثال ${o.name} من ${ref} في حقل «${LBL[k]}»${src ? '، وكُتب المصدر' : ''}، وظُلّل ﴿${o.phrase}﴾${col ? ' باللون ال' + col : ''}.`
+      );
+    }, 120);
+    return '';
+  }
+};
 
 /* ---------- شاشة التظليل ---------- */
 const hlOpt = (sel, o, v) => {

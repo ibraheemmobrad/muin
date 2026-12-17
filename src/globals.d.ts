@@ -89,4 +89,17 @@ declare const Q: {
   get(s: number, a1: number, a2?: number): Array<{ s: number; a: number; u: string; i: number }>;
   count(s: number): number;
   surahName(n: number): string;
+  /** بعد التحميل: الآيات بالعثماني (u) وأول آية من كل سورة في المصحف كله (start) */
+  data: { u: string[]; i: string[]; start: number[] } | null;
+};
+
+/** مواضع المصحف وصفحاته (src/plans-core.js) */
+declare const PlanCore: {
+  init(): Promise<void>;
+  ready(): boolean;
+  /** الصفحة والسطر الذي تبدأ فيه الآية a وتنتهي فيه الآية b (أرقام في المصحف كله) */
+  where(a: number, b: number): { from: { p: number; l: number }; to: { p: number; l: number } };
+  juzR(j: number): [number, number];
+  surahR(s: number): [number, number];
+  sname(s: number): string;
 };
