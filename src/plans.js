@@ -6235,6 +6235,59 @@
     homeInfo();
     return { ok: true, n: olds.length };
   }
+
+  /** خطط كل طلاب خطة المنهج pid في ملف واحد: PDF، أو صور في ملف مضغوط */
+  async function asgExport(pid, fmt) {
+    const S = STU();
+    if (!S) return 'قسم الطلاب لم يُحمَّل بعد.';
+    flush();
+    await PlanCore.init();
+    const L = S.d.asg
+      .filter(a => a.pid === pid)
+      .map(a => ({ a, who: S.nameOf(a.sid) }))
+      .sort((x, y) => x.who.localeCompare(y.who, 'ar'));
+    if (!L.length) return 'لم تُسند هذه الخطة إلى أحد بعد.';
+    const pages = [],
+      files = [],
+      bad = [];
+    for (let i = 0; i < L.length; i++) {
+      if (i % 4 === 0) announce('جارٍ الصنع: ' + A(i + 1) + ' من ' + A(L.length) + '…');
+      const p = asgView(L[i].a);
+      if (!p) {
+        bad.push(L[i].who);
+        continue;
+      }
+      const res = await PlanDraw.render(p);
+      pages.push(...res.pages);
+      files.push({ name: fname(L[i].who + ' - ' + (p.name || 'خطة')), pages: res.pages });
+    }
+    if (!pages.length) return 'لم تُصنع أي خطة.';
+    const base = (J(LS.get(PK(pid))) || {}).name || 'خطة';
+    let blob, name;
+    if (fmt === 'zip') {
+      const z = (await Libs.load('jszip'), new JSZip());
+      for (const f of files)
+        for (let k = 0; k < f.pages.length; k++)
+          z.file(
+            f.name + (f.pages.length > 1 ? ' - ' + (k + 1) : '') + '.png',
+            await new Promise(ok => f.pages[k].toBlob(ok, 'image/png'))
+          );
+      blob = await z.generateAsync({ type: 'blob' });
+      name = fname(base + ' - الطلاب') + '.zip';
+    } else {
+      blob = await pdfOf(pages);
+      name = fname(base + ' - الطلاب') + '.pdf';
+    }
+    return (
+      Files.say(await Files.save(name, blob), name) +
+      ' فيه ' +
+      nPlans(files.length) +
+      ' في ' +
+      pagesG(pages.length) +
+      '.' +
+      (bad.length ? ' لم أجد خطة: ' + bad.join('، ') + '.' : '')
+    );
+  }
   /** أول يوم دراسة من التاريخ iso (هو نفسه إن كان يوم دراسة) */
   function studyFrom(iso, days) {
     const d = dOf(iso),
@@ -8184,14 +8237,14 @@
       items: items.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0))
     }));
   }
-  const mqStudents = () =>
-    [
+  const mqStudents = () => {
+    const S = STU();
+    return [
       ...new Set(
-        slipPlans()
-          .map(p => mqName(slipStud(p)))
-          .filter(Boolean)
+        [...(S ? S.d.list.map(s => s.name) : []), ...slipPlans().map(p => slipStud(p))].map(mqName).filter(Boolean)
       )
     ].sort((a, b) => a.localeCompare(b, 'ar'));
+  };
 
   /* للاختبارات والنسخ الاحتياطي */
   window.Plans = {
@@ -8266,7 +8319,13 @@
       addDays,
       today: () => isoOf(new Date()),
       offOf,
-      mig: { scan: migScan, run: migRun, undo: migUndo, done: migDone }
+      mig: { scan: migScan, run: migRun, undo: migUndo, done: migDone },
+      exportAll: asgExport,
+      /** خطة الطالب للعرض (لرسالته): اسمها وأيامها */
+      days: id => {
+        const p = asgView(asgGet(id));
+        return p && p.sched && p.sched.days && p.sched.days.length ? p.sched.days.slice() : [0, 1, 2, 3, 4];
+      }
     }
   };
   homeInfo();

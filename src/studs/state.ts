@@ -71,6 +71,8 @@ interface AsgApi {
   addDays(iso: string, n: number): string;
   today(): string;
   offOf(L: M.OffL[]): string[];
+  /** أيام دراسة خطة الطالب */
+  days(id: string): number[];
 }
 interface PlansApi {
   asg: AsgApi;

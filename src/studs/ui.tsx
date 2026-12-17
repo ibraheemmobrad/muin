@@ -1,21 +1,21 @@
 // شاشات «الطلاب»: القائمة بمجموعاتها، وإضافة الأسماء، والمجموعات، وصفحة الطالب، واختيار خطة من المناهج،
 // والإسناد الجديد (لطالب أو لعدد من الطلاب)، وصفحة الإسناد (التواريخ والغياب وآخر موعد وما بعد الانتهاء)،
 // و«طلاب هذه الخطة». كل إعداد حقل عادي، وكل تغيير يُعلَن.
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
 import * as S from './state';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../design/ui';
+import { Twice, DateBox, Days, Radios, WD, focusSoon } from './bits';
+import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
+import { StudExtra, AsgMsg, PlanExport, MoreTools, MoreApp } from './more';
+export { openStud, showStud };
 
 const AR = M.AR;
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
-const focusSoon = (id: string) =>
-  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
-const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const nLess = (n: number) => S.P()?.nLess(n) || AR(n);
-const cal0 = () => 'hijri';
 
 /* ---------- ما يُقال عن الإسناد ---------- */
 export function statusSay(i: Info): string {
@@ -55,119 +55,6 @@ const asgSmall = (a: Asg) => {
 };
 
 /* ---------- أدوات ---------- */
-function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
-/** خانة تاريخ الخطط نفسها (اليوم والشهر والسنة، بالهجري أو الميلادي) */
-function DateBox(p: {
-  id: string;
-  label: string;
-  get: () => string;
-  set: (v: string) => string;
-  init: () => string;
-  opt?: boolean;
-  empty?: string;
-  cal?: () => string;
-}) {
-  const ref = useRef<HTMLDivElement>(null),
-    fns = useRef(p);
-  fns.current = p;
-  useLayoutEffect(() => {
-    const box = ref.current,
-      api = S.P();
-    if (!box || !api) return;
-    box.replaceChildren();
-    api.asg.field(box, {
-      id: p.id,
-      label: p.label,
-      get: () => fns.current.get(),
-      set: v => fns.current.set(v),
-      init: () => fns.current.init(),
-      opt: p.opt,
-      empty: p.empty,
-      cal: () => (fns.current.cal || cal0)()
-    });
-    return () => box.replaceChildren();
-  }, [p.id, p.label, p.opt, p.empty]);
-  return <div ref={ref} />;
-}
-function Days({ id, value, onPick }: { id: string; value: number[]; onPick: (d: number[]) => void }) {
-  return (
-    <fieldset className="card" id={id}>
-      <legend>أيام الدراسة</legend>
-      <div className="opts">
-        {[0, 1, 2, 3, 4, 5, 6].map(d => (
-          <label className="opt" key={d}>
-            <input
-              type="checkbox"
-              checked={value.includes(d)}
-              onChange={e => {
-                const v = e.target.checked ? [...value, d].sort() : value.filter(x => x !== d);
-                if (!v.length) {
-                  S.announce('اختر يوم دراسة واحدًا على الأقل.');
-                  return;
-                }
-                onPick(v);
-              }}
-            />
-            {WD[d]}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-function Radios<T extends string>(p: {
-  name: string;
-  legend: string;
-  value: T;
-  opts: Array<[T, string]>;
-  onPick: (v: T) => void;
-  hint?: string;
-}) {
-  const hid = p.hint ? p.name + 'H' : undefined;
-  return (
-    <fieldset className="card" aria-describedby={hid}>
-      <legend>{p.legend}</legend>
-      <div className="opts">
-        {p.opts.map(([v, l]) => (
-          <label className="opt" key={v}>
-            <input type="radio" name={p.name} value={v} checked={p.value === v} onChange={() => p.onPick(v)} />
-            {l}
-          </label>
-        ))}
-      </div>
-      {p.hint && (
-        <p className="hint" id={hid}>
-          {p.hint}
-        </p>
-      )}
-    </fieldset>
-  );
-}
 const afterOpts = (pid: string): Array<[M.After, string]> => {
   const nx = S.C()?.nextOf(pid),
     nm = nx
@@ -181,37 +68,6 @@ const afterOpts = (pid: string): Array<[M.After, string]> => {
     ['again', 'تُعاد من أولها مرة أخرى']
   ];
 };
-
-/* ---------- التنقل ---------- */
-export function openStud(sid: string, replace = false) {
-  S.st.sid = sid;
-  const s = S.stud(sid);
-  App.retitle('u-stud', s ? s.name : 'الطالب');
-  if (replace) App.go('u-stud', { replace: true });
-  else App.go('u-stud');
-}
-/** صفحة الطالب من أي مكان: «رجوع» منها إلى قائمة الطلاب */
-export function showStud(sid: string) {
-  App.go('u-list', { focus: false });
-  openStud(sid);
-}
-function openAsg(id: string) {
-  S.st.aid = id;
-  App.go('u-asg');
-}
-/** خطة الطالب في المحرر: منظرها المرتبط بالمنهج أو نسخته */
-function editAsg(id: string, screen = 'p-hub') {
-  const api = S.P();
-  if (!api || !api.asg.open(id)) {
-    S.announce('تعذّر فتح خطة الطالب.');
-    return;
-  }
-  App.go(screen);
-}
-function pickFor(sids: string[], multi: boolean) {
-  S.st.nw = { pid: '', sids, multi, from: '' };
-  App.go('u-pick');
-}
 
 /* ---------- قائمة الطلاب ---------- */
 function Tools() {
@@ -233,6 +89,7 @@ function Tools() {
         <li>
           <Item go="q-hub" icon="link" title="المِقرأة" small="من يسمّع للطالب حين لا تسمع له: زميله وأهله" />
         </li>
+        <MoreTools />
       </ul>
     </>
   );
@@ -539,7 +396,9 @@ function UStud() {
           key={'n' + s.id}
           onBlur={e => {
             const v = e.target.value;
-            if (M.cleanName(v) === s.name) return;
+            /* الاسم القديم قبل التغيير: الطالب نفسه يتغير في مكانه */
+            const old = s.name;
+            if (M.cleanName(v) === old) return;
             let err = '';
             S.change(d2 => {
               err = M.rename(d2, s.id, v);
@@ -549,8 +408,11 @@ function UStud() {
               e.target.value = s.name;
               return;
             }
-            App.retitle('u-stud', S.stud(s.id)?.name || 'الطالب');
-            S.announce('صار اسمه ' + (S.stud(s.id)?.name || '') + '، في خططه ورسائله.');
+            const to = S.stud(s.id)?.name || '';
+            App.retitle('u-stud', to || 'الطالب');
+            /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
+            window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to } }));
+            S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
           }}
         />
         <label className="f" htmlFor="u-sgrp">
@@ -576,7 +438,7 @@ function UStud() {
           ))}
         </select>
       </div>
-      <Extra sid={s.id} />
+      <StudExtra sid={s.id} name={s.name} />
       <Twice
         id="u-sdel"
         label="احذف الطالب"
@@ -598,13 +460,6 @@ function UStud() {
     </>
   );
 }
-/** ما يُضاف إلى صفحة الطالب من الأقسام الأخرى (السرد والمقرأة) */
-let extra: (sid: string) => ReactNode = () => null;
-export const setExtra = (f: (sid: string) => ReactNode) => {
-  extra = f;
-};
-const Extra = ({ sid }: { sid: string }) => <>{extra(sid)}</>;
-
 /* ---------- اختيار الخطة ---------- */
 function UPick() {
   useStuds();
@@ -886,7 +741,7 @@ function UAsg() {
   const a = S.asg(S.st.aid),
     api = S.P();
   const off = useRef({ f: '', t: '' });
-  const [, setTick] = useState(0);
+  const [gen, setTick] = useState(0);
   if (!a || !api) return null;
   const cur = () => api.asg.view(a.id)?.sched || {};
   const i = S.info(a.id),
@@ -983,7 +838,7 @@ function UAsg() {
         <DateBox
           id="u-aOffF"
           label="من"
-          key={'f' + a.id}
+          key={'f' + a.id + gen}
           get={() => off.current.f}
           set={x => {
             off.current.f = x;
@@ -996,7 +851,7 @@ function UAsg() {
         <DateBox
           id="u-aOffT"
           label="إلى"
-          key={'t' + a.id}
+          key={'t' + a.id + gen}
           get={() => off.current.t}
           set={x => {
             off.current.t = x;
@@ -1174,6 +1029,7 @@ function UAsg() {
           </button>
         )}
       </div>
+      <AsgMsg aid={a.id} />
       <Twice
         id="u-aDel"
         label="أزل هذه الخطة من الطالب"
@@ -1230,6 +1086,7 @@ function UPlan() {
           لا طلاب في القائمة بعد. أضفهم من تبويب «الطلاب».
         </p>
       )}
+      {L.length > 0 && <PlanExport pid={pid} />}
       {L.length > 0 && (
         <ol className="list" id="u-pList" aria-label="الطلاب">
           {L.map(a => (
@@ -1260,6 +1117,18 @@ const SCREENS: Array<[string, () => ReactNode]> = [
   ['u-asg', UAsg],
   ['u-plan', UPlan]
 ];
+/** أسماء الطلاب تقترحها خانات الأسماء في الأقسام الأخرى (list="u-names") */
+function Names() {
+  useStuds();
+  return createPortal(
+    <datalist id="u-names">
+      {S.st.d.list.map(s => (
+        <option key={s.id} value={s.name} />
+      ))}
+    </datalist>,
+    document.body
+  );
+}
 export function StudsApp() {
   return (
     <>
@@ -1267,6 +1136,8 @@ export function StudsApp() {
         const el = document.getElementById(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
+      <MoreApp />
+      <Names />
     </>
   );
 }

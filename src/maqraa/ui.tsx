@@ -282,7 +282,7 @@ function QGroup() {
                 : g.method === 'round'
                   ? '، والترتيب لا يغيّر عدل الدوري.'
                   : '.')
-            : 'لا طلاب بعد. أضفهم من الخطط أو اكتب أسماءهم.'}
+            : 'لا طلاب بعد. أضفهم من قائمة الطلاب أو اكتب أسماءهم.'}
         </p>
         {g.members.length > 0 && (
           <ol className="q-mems" aria-labelledby="q-mH">
@@ -338,10 +338,10 @@ function QGroup() {
           </ol>
         )}
         <label className="f" htmlFor="q-pick">
-          طالب من الخطط
+          طالب من قائمة الطلاب
         </label>
         <select id="q-pick" defaultValue="" key={pool.join('|')} aria-describedby="q-pickH">
-          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في الخطط'}</option>
+          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
           {pool.map(n => (
             <option key={n} value={n}>
               {n}
@@ -349,7 +349,7 @@ function QGroup() {
           ))}
         </select>
         <p className="hint" id="q-pickH">
-          أسماء الطلاب من «اسم الطالب» في رؤوس الخطط، ومنها تُؤخذ دروسهم في الرسائل.
+          الأسماء من قائمة الطلاب ومن خططهم، ومن خطط كل طالب تُؤخذ دروسه في الرسائل.
         </p>
         <div className="grid2">
           <button
@@ -375,7 +375,7 @@ function QGroup() {
               focusSoon('q-pick');
             }}
           >
-            أضف كل طلاب الخطط
+            أضف كل الطلاب
           </button>
         </div>
         <label className="f" htmlFor="q-newName">
@@ -715,10 +715,10 @@ function QHome() {
       <div className="card">
         <h2>أضف أسرة</h2>
         <label className="f" htmlFor="q-fPick">
-          طالب من الخطط
+          طالب من قائمة الطلاب
         </label>
         <select id="q-fPick" defaultValue="" key={pool.join('|')}>
-          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في الخطط'}</option>
+          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
           {pool.map(n => (
             <option key={n} value={n}>
               {n}

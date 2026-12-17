@@ -5,6 +5,7 @@ import * as S from './state';
 import * as M from './model';
 import * as E from './engine';
 import { SardApp } from './ui';
+import { nameKey } from '../studs/model';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
@@ -53,6 +54,17 @@ function wire() {
   for (const id of ['r-list', 'r-ins', 'r-add', 'r-set', 'r-soon']) App.on(id, () => S.bump());
 }
 
+/* غُيّر اسم طالب في «الطلاب»: يتغير هنا أيضًا */
+function onRename() {
+  window.addEventListener('muin-rename', e => {
+    const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail || { from: '', to: '' };
+    if (!from || !to || !S.st.d.students.some(x => nameKey(x.name) === nameKey(from))) return;
+    S.change(d => {
+      for (const x of d.students) if (nameKey(x.name) === nameKey(from)) x.name = to;
+    });
+  });
+}
+
 export function mountSard() {
   S.init();
   const host = document.createElement('div');
@@ -63,6 +75,7 @@ export function mountSard() {
   S.subscribe(sync);
   sync();
   wire();
+  onRename();
   window.Sard = api;
   return Promise.resolve();
 }

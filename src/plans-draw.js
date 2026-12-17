@@ -1111,13 +1111,37 @@ const PlanDraw = (() => {
       return out;
     });
   }
+  /* إجازات الحلقة (من تبويب «الطلاب»): تُكتب مرة، فلا درس فيها في أي خطة */
+  let holRaw = null,
+    holSet = new Set();
+  function holDays() {
+    const r = window.Store ? window.Store.get('muin-hol') : null;
+    if (r === holRaw) return holSet;
+    holRaw = r;
+    holSet = new Set();
+    try {
+      const o = JSON.parse(r || 'null');
+      for (const h of o && Array.isArray(o.list) ? o.list : []) {
+        if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.f || '')) continue;
+        const d = new Date(h.f + 'T12:00:00'),
+          t = h.t && h.t > h.f ? h.t : h.f;
+        for (let i = 0; i < 400; i++) {
+          const iso = d.toISOString().slice(0, 10);
+          if (iso > t) break;
+          holSet.add(iso);
+          d.setDate(d.getDate() + 1);
+        }
+      }
+    } catch (e) {}
+    return holSet;
+  }
   function schedule(plan, n) {
     const S = plan.sched;
     if (!S || !S.start) return [];
     const d = new Date(S.start + 'T12:00:00');
     if (isNaN(d)) return [];
     const days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
-      skip = new Set(S.off || []),
+      skip = new Set([...(S.off || []), ...holDays()]),
       out = [];
     for (let g = 0; out.length < n && g < n * 8 + 30; g++) {
       const iso = d.toISOString().slice(0, 10);
@@ -2137,7 +2161,7 @@ const PlanDraw = (() => {
       cal = S.cal === 'greg' ? 'greg' : 'hijri',
       both = S.cal === 'both',
       days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
-      off = new Set(S.off || []),
+      off = new Set([...(S.off || []), ...holDays()]),
       byDay = new Map(IT.map(x => [isoD(x.date), x])),
       Dg = n => PlanCore.D(n, plan.look),
       mo = d => (cal === 'greg' ? { y: d.getFullYear(), m: d.getMonth() + 1 } : hijriOf(d)),
@@ -3725,6 +3749,7 @@ const PlanDraw = (() => {
     mix,
     sizeOf,
     schedule,
+    holDays,
     dateTxt,
     pctTxt,
     badgeTxt,

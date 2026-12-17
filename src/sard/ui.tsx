@@ -455,6 +455,10 @@ function RAdd() {
       return focusSoon('r-name');
     }
     const s = S.add({ ...f, est });
+    /* الاسم الجديد يدخل قائمة الطلاب الواحدة */
+    const U = window.Studs,
+      fresh = !!U && !U.byName(s.name);
+    if (U && fresh) U.ensure([s.name]);
     setF({ name: '', level: '', cur: '', est: '' });
     setAuto({ cur: '', est: true });
     App.go('r-list', { replace: true });
@@ -464,7 +468,9 @@ function RAdd() {
         (s.level ? '، ' + M.levelTitle(s.level) : '') +
         '. موعده التقديري ' +
         M.dayText(s.est) +
-        '. افتحه من القائمة لترسل له رسالة التعليمات وتصميمها.'
+        '.' +
+        (fresh ? ' وأضفته إلى قائمة الطلاب.' : '') +
+        ' افتحه من القائمة لترسل له رسالة التعليمات وتصميمها.'
     );
     focusSoon('r-stu-' + s.id);
   };
@@ -477,6 +483,7 @@ function RAdd() {
         type="text"
         id="r-name"
         autoComplete="off"
+        list="u-names"
         value={f.name}
         onChange={e => setF({ ...f, name: e.target.value })}
       />
@@ -689,6 +696,7 @@ function RStudent() {
           type="text"
           id="r-sName"
           autoComplete="off"
+          list="u-names"
           value={s.name}
           onChange={e => set({ name: e.target.value })}
         />
