@@ -108,9 +108,8 @@ function need(): Need[] {
   }
   return out;
 }
-/** هل له مجلس سرد ينتظر أو مؤكد */
-const inSard = (name: string) =>
-  (window.Sard?.d.students || []).some(x => same(x.name, name) && (x.status === 'wait' || x.status === 'set'));
+/** هل له مجلس سرد لم يُنجَز بعد (وله أكثر من مجلس: لكل مستوى مجلسه) */
+const inSard = (sid: string, name: string) => window.Sard?.S.inSard(sid, name) ?? false;
 function addSard(sid: string, name: string) {
   const Sd = window.Sard;
   if (!Sd) return S.announce('مجالس السرد لم تُحمَّل بعد.');
@@ -182,7 +181,7 @@ function UNeed() {
                 صفحته
               </button>
             </div>
-            {n.lvl != null && !inSard(n.name) && (
+            {n.lvl != null && !inSard(n.sid, n.name) && (
               <button type="button" className="alt block" id={'u-ndSard' + i} onClick={() => addSard(n.sid, n.name)}>
                 {'أضفه إلى مجالس السرد: ' + levelName(n.lvl)}
               </button>
@@ -536,7 +535,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
   useStuds();
   const Sd = window.Sard,
     Mq = window.Maqraa,
-    sard = (Sd?.d.students || []).filter(x => same(x.name, name)),
+    sard = Sd ? Sd.S.councils(sid, name) : [],
     grps = (Mq?.d.groups || []).filter(g => g.members.some(m => same(m.name, name))),
     fam = (Mq?.d.fams || []).find(f => same(f.name, name));
   const lvl = (() => {
@@ -546,37 +545,32 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
   return (
     <div className="card" id="u-sExtra">
       <h2>في الأقسام الأخرى</h2>
-      {sard.length ? (
-        sard.map(x => (
-          <div key={x.id}>
-            <p className="hint">
-              {'مجلس السرد' +
-                (x.level ? '، ' + Sd!.M.levelTitle(x.level) : '') +
-                ': ' +
-                Sd!.M.STATUS[x.status] +
-                (x.date ? '، ' + Sd!.M.dayText(x.date) : '') +
-                '.'}
-            </p>
-            <button
-              type="button"
-              className="alt"
-              id={'u-sSard-' + x.id}
-              onClick={() => {
-                if (Sd!.open(x.id)) App.go('r-student');
-              }}
-            >
-              افتحه في مجالس السرد
-            </button>
-          </div>
-        ))
-      ) : (
-        <>
-          <p className="hint">ليس في مجالس السرد.</p>
-          <button type="button" className="alt" id="u-sSardAdd" onClick={() => addSard(sid, name)}>
-            {'أضفه إلى مجالس السرد' + (lvl ? ': ' + levelName(lvl) : '')}
+      {sard.map(x => (
+        <div key={x.id}>
+          <p className="hint">
+            {'مجلس السرد' +
+              (x.level ? '، ' + Sd!.M.levelTitle(x.level) : '') +
+              ': ' +
+              Sd!.M.STATUS[x.status] +
+              (x.date ? '، ' + Sd!.M.dayText(x.date) : '') +
+              '.'}
+          </p>
+          <button
+            type="button"
+            className="alt"
+            id={'u-sSard-' + x.id}
+            onClick={() => {
+              if (Sd!.open(x.id)) App.go('r-student');
+            }}
+          >
+            افتحه في مجالس السرد
           </button>
-        </>
-      )}
+        </div>
+      ))}
+      {!sard.length && <p className="hint">ليس في مجالس السرد.</p>}
+      <button type="button" className="alt" id="u-sSardAdd" onClick={() => addSard(sid, name)}>
+        {(sard.length ? 'أضف له مجلسًا آخر' : 'أضفه إلى مجالس السرد') + (lvl ? ': ' + levelName(lvl) : '')}
+      </button>
       <p className="hint" id="u-sMq">
         {grps.length || fam
           ? [

@@ -672,10 +672,12 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
   useSard();
   const U = window.Studs,
     all = U ? U.all() : { list: [], groups: [] },
-    free = all.list.filter(x => !S.inSard(x.id, x.name)),
+    free = all.list,
     [v, setV] = useState('');
   if (!free.length) return null;
-  const grps = all.groups.map(g => ({ g, n: free.filter(x => x.grp === g.id) })).filter(x => x.n.length);
+  const grps = all.groups
+    .map(g => ({ g, n: free.filter(x => x.grp === g.id && !S.inSard(x.id, x.name)) }))
+    .filter(x => x.n.length);
   const go = () => {
     if (!v) {
       S.announce('اختر طالبًا أو مجموعة أولًا.');
@@ -686,14 +688,18 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
       if (f) onTake(f);
       return;
     }
+    /* من له مجلس قائم لا يُضاف له ثانٍ دفعة واحدة، ويُضاف وحده من الاختيار */
     const L = free.filter(x => x.grp === v.slice(2)),
-      made = L.map(x => S.addFrom(x.id)).filter(Boolean);
+      todo = L.filter(x => !S.inSard(x.id, x.name)),
+      made = todo.map(x => S.addFrom(x.id)).filter(Boolean);
     setV('');
     App.go('r-list', { replace: true });
     S.announce(
       'أضفت ' +
         AR(made.length) +
-        ' من طلاب المجموعة إلى السرد، بمستوى كل منهم وموعده من خطته. افتح كل طالب لتكمل مقرره.'
+        ' من طلاب المجموعة إلى السرد، بمستوى كل منهم وموعده من خطته.' +
+        (L.length > todo.length ? ' وتركت ' + AR(L.length - todo.length) + ' لهم مجلس قائم.' : '') +
+        ' افتح كل طالب لتكمل مقرره.'
     );
     focusSoon('r-students');
   };
@@ -712,12 +718,13 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
         ))}
         {free.map(x => (
           <option key={x.id} value={'s:' + x.id}>
-            {x.name}
+            {x.name + (S.inSard(x.id, x.name) ? ' (له مجلس قائم)' : '')}
           </option>
         ))}
       </select>
       <p className="hint" id="r-fromH">
-        الطالب يملأ لك الحقول من خطته: مستواه وموعده بعد آخر درس. والمجموعة تُضاف كلها دفعة واحدة.
+        الطالب يملأ لك الحقول من خطته: مستواه وموعده بعد آخر درس. وللطالب مجالس بعدد مستوياته، فتضيف له مجلسًا جديدًا متى
+        شئت. والمجموعة تُضاف كلها دفعة واحدة، إلا من له مجلس قائم.
       </p>
       <button type="button" className="block tonal" id="r-fromGo" onClick={go}>
         {v.startsWith('g:') ? 'أضف المجموعة' : 'خذ بياناته من خطته'}

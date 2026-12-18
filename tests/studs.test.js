@@ -228,7 +228,7 @@ await T('4.4 السرد من قائمة الطلاب: الطالب يملأ ال
  const last=await p.evaluate(B=>Plans.asg.info(Studs.d.asg.find(a=>a.sid===B).id).last,B);
  const est=await p.evaluate(()=>document.querySelector('#r-est-set')?.textContent||'');
  await p.click('#r-addGo');await W(p,300);const sv=await p.evaluate(B=>Sard.d.students.find(x=>x.name==='سالم'),B);ok(sv.sid===B&&sv.level==='١'&&sv.est>last,[sv,last]);
- await p.click('[data-go="r-add"]');eq(await p.$$eval('#r-from option',o=>o.map(x=>x.textContent)),['اختر','خالد'],'لا يبقى للاختيار إلا من ليس في السرد');
+ await p.click('[data-go="r-add"]');eq(await p.$$eval('#r-from option',o=>o.map(x=>x.textContent)),['اختر','أحمد (له مجلس قائم)','سالم (له مجلس قائم)','خالد'],'القائمة فيها كل الطلاب، ومن له مجلس قائم يُنبَّه عليه');
  await p.evaluate(()=>Sard.S.remove(Sard.d.students.find(x=>x.name==='سالم').id));await p.evaluate(()=>App.go('r-list'));await p.evaluate(()=>App.go('r-add'));
  const opts=await p.$$eval('#r-from option',o=>o.map(x=>x.textContent));ok(opts.some(x=>x==='كل طلاب «الصديق» (١)'),opts);
  await p.selectOption('#r-from',{label:'كل طلاب «الصديق» (١)'});await hush(p);await p.click('#r-fromGo');await said(p,/^أضفت ١ من طلاب المجموعة/);eq(await cur(p),'r-list');
@@ -275,6 +275,25 @@ await T('4.8 بعد الانتقال: خطط الطلاب القديمة تُم�
  ok(await p.isVisible('#p-stFrom'),'الزر ظاهر مع وجود طلاب');await p.click('#p-stFrom');await W(p,200);
  eq(await p.evaluate(()=>Plans.plan.studs.map(x=>x.n).sort()),['خالد','يوسف']);await hush(p);await p.click('#p-stFrom');await said(p,/^كل طلاب القائمة/);
  eq(await p.evaluate(()=>Plans.plan.studs.length),2,'لا تكرار');noErr(p);await close(p)});
+
+await T('4.9 بطاقة الأسبوع: خانة ربط الخطط لا تعرض إلا خطط الطالب نفسه، لا خطط غيره',async()=>{const p=await page();
+ const R=await p.evaluate(async()=>{await PlanCore.init();const t=Plans.asg.today();const ids={};
+  for(const [k,por] of [['h','الجزء ٣٠'],['r','الجزء ٢٩'],['o','الجزء ٢٨']]){await Plans.create({type:'split',portion:por,n:10,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.sched={start:t,days:[0,1,2,3,4,5,6],cal:'greg'};Plans.save();ids[k]=Plans.plan.id}
+  Studs.S.change(d=>{Studs.M.addStuds(d,['أحمد','سالم'])});const A=Studs.byName('أحمد').id,B=Studs.byName('سالم').id;
+  const sch={start:t,days:[0,1,2,3,4,5,6],cal:'greg',offL:[],off:[]};const asg={};
+  Studs.S.change(d=>{asg.a1=Studs.M.addAsg(d,{sid:A,pid:ids.h,name:'x',sched:sch}).id;asg.a2=Studs.M.addAsg(d,{sid:A,pid:ids.r,name:'x',sched:sch}).id;asg.b1=Studs.M.addAsg(d,{sid:B,pid:ids.h,name:'x',sched:sch}).id});
+  Plans.asg.open(asg.a1);App.go('p-views');await new Promise(r=>setTimeout(r,300));document.querySelector('input[name=pvk][value=week]').click();await new Promise(r=>setTimeout(r,1500));
+  return [...document.querySelectorAll('#p-vkWith label')].map(l=>l.innerText.replace(/\s+/g,' ').trim())});
+ eq(R.length,1,JSON.stringify(R));ok(R[0].startsWith('أحمد')&&R[0].includes('نفس الطالب')&&!R[0].includes('سالم'),R[0]);noErr(p);await close(p)});
+
+await T('4.10 للطالب الواحد أكثر من مجلس سرد (لكل مستوى مجلسه)، ولا يُكرَّر مجلس قائم عند إضافة مجموعة',async()=>{const p=await page();
+ await studs(p,['أحمد','سالم']);
+ const R=await p.evaluate(()=>{const A=Studs.byName('أحمد').id;Sard.S.add({name:'أحمد',level:'المستوى الأول',cur:'جزء عم',est:'',sid:A});Sard.S.add({name:'أحمد',level:'المستوى الثاني',cur:'جزء تبارك',est:'',sid:A});
+  return{n:Sard.S.councils(A,'أحمد').length,open:Sard.S.inSard(A,'أحمد'),all:Sard.d.students.filter(x=>x.name==='أحمد').length}});
+ eq(R,{n:2,open:true,all:2});
+ await p.keyboard.press('Alt+7');await W(p,300);await p.evaluate(()=>Studs.showStud(Studs.byName('أحمد').id));await W(p,300);
+ ok(await p.isVisible('#u-sSardAdd'),'زر إضافة مجلس آخر ظاهر');ok((await txt(p,'#u-sSardAdd')).includes('مجلسًا آخر'),await txt(p,'#u-sSardAdd'));
+ noErr(p);await close(p)});
 
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);

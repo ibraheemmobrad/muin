@@ -604,9 +604,11 @@ export function studOf(s: Student) {
   const u = U();
   return (s.sid && u?.stud(s.sid)) || u?.byName(s.name) || null;
 }
-/** هل هو في السرد: برقمه، أو باسمه إن لم يُربط */
-export const inSard = (sid: string, name: string) =>
-  st.d.students.some(x => (x.sid ? x.sid === sid : nameKey(x.name) === nameKey(name)));
+/** مجالس هذا الطالب في السرد: برقمه، أو باسمه إن لم يُربط. وله أكثر من مجلس: لكل مستوى مجلسه */
+export const councils = (sid: string, name: string) =>
+  st.d.students.filter(x => (x.sid ? x.sid === sid : nameKey(x.name) === nameKey(name)));
+/** هل له مجلس لم يُنجَز بعد (ينتظر أو مؤكد أو يحتاج موعدًا) */
+export const inSard = (sid: string, name: string) => councils(sid, name).some(x => x.status !== 'done');
 const days = (a: string, b: string) =>
   Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 864e5);
 export interface Fill {
@@ -653,6 +655,8 @@ export function ready() {
   for (const x of u?.all().list || []) {
     if (inSard(x.id, x.name)) continue;
     const L = u!.levelInfo(x.id);
+    /* مجلس هذا المستوى جرى من قبل: لا يُقترح مرة ثانية */
+    if (L && councils(x.id, x.name).some(c => M.levelKey(c.level) === M.levelKey(AR(L.n)))) continue;
     if (!L || (L.status === 'done' ? false : L.status === 'up' || days(t, L.last) > 14)) continue;
     const f = fillFor(x.id);
     if (f) out.push({ ...f, done: L.status === 'done', last: L.last });
