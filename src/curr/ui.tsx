@@ -577,6 +577,40 @@ function ItemScreen() {
             />{' '}
             تقود مرحلتها: تنتهي المرحلة بانتهائها وإن لم تنتهِ الخطط التي معها
           </label>
+          <label className="f" htmlFor="c-upto">
+            تمتد حتى المرحلة
+          </label>
+          <input
+            type="text"
+            id="c-upto"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-describedby="c-uptoH"
+            defaultValue={r.upto ? AR(r.upto) : ''}
+            key={'up' + id + (r.upto || 0)}
+            onChange={e => {
+              const v = e.target.value.trim(),
+                n = num(v);
+              if (v && !(n >= 1 && n <= 99 && n === Math.round(n))) {
+                S.announce('اكتب رقم المرحلة من ١ إلى ٩٩، أو اتركه فارغًا.');
+                return;
+              }
+              S.change(d2 => M.setUpto(d2, id, v ? n : null), 'تمتد الخطة');
+              S.announce(
+                v
+                  ? 'تبقى الخطة جارية حتى المرحلة ' + AR(n) + '، ولا تمنع انتهاء المراحل التي قبلها.'
+                  : 'لا تمتد الخطة: تنتهي مع مرحلتها.'
+              );
+            }}
+            onBlur={e => {
+              const up = M.itemsOf(S.st.d, M.where(S.st.d, id)?.parent ?? null).find(x => x.id === id)?.upto;
+              e.target.value = up ? AR(up) : '';
+            }}
+          />
+          <p className="hint" id="c-uptoH">
+            للمراجعة التي تستمر عبر مراحل: تبدأ في مرحلتها، وتبقى مع الخطط التي بعدها حتى المرحلة التي تكتبها، ولا تُسند
+            مرة ثانية.
+          </p>
         </div>
       )}
       <div className="card">

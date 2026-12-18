@@ -85,7 +85,7 @@ interface CurrApi {
   plans(): Array<{ id: string; name: string; path: string; lvl: number | null }>;
   nextOf(pid: string): string | null;
   nextPhase(pid: string): { ord: number; total: number; pids: string[] } | null;
-  phaseOf(pid: string): { ord: number; total: number; pids: string[]; lead: string[] } | null;
+  phaseOf(pid: string): { ord: number; total: number; pids: string[]; lead: string[]; carry: string[] } | null;
   placeOf(pid: string): string;
   levelOf(pid: string): number | null;
   levelLabel(pid: string): string | null;
@@ -185,7 +185,8 @@ export function phaseState(a: Asg) {
       .map(pid => all.filter(x => x.sid === a.sid && x.pid === pid).sort((p, q) => q.add - p.add)[0])
       .filter((x): x is Asg => !!x),
     leads = mine.filter(x => ph.lead.includes(x.pid || '')),
-    need = leads.length ? leads : mine,
+    /* الخطة الممتدة إلى مراحل بعدها لا تمنع انتهاء هذه المرحلة */
+    need = (leads.length ? leads : mine).filter(x => !ph.carry.includes(x.pid || '')),
     wait = need.filter(x => info(x.id).status !== 'done'),
     last = need
       .map(x => info(x.id).last || '')
@@ -224,7 +225,11 @@ export function roll(force = '') {
       if (seen.has(key)) continue;
       seen.add(key);
       last = ps.last;
-      pids = ps.nx.pids.filter(pid => !all.some(x => x.sid === a.sid && x.pid === pid && info(x.id).status === 'run'));
+      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً */
+      pids = ps.nx.pids.filter(
+        pid =>
+          !ps.ph.pids.includes(pid) && !all.some(x => x.sid === a.sid && x.pid === pid && info(x.id).status === 'run')
+      );
     } else {
       done.push(a.id);
       pids = a.pid ? [a.pid] : [];

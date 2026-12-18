@@ -9,6 +9,8 @@ export interface Ref {
   ph?: number;
   /** الخطة التي تقود مرحلتها: تنتهي المرحلة بانتهائها وإن لم تنتهِ رفيقاتها */
   lead?: boolean;
+  /** تمتد الخطة (مثل المراجعة) إلى هذه المرحلة: تبدأ في مرحلتها وتبقى جارية في ما بعدها، ولا تمنع انتهاء المراحل التي قبلها */
+  upto?: number;
 }
 export interface Folder {
   id: string;
@@ -88,7 +90,8 @@ export function norm(o: unknown, planIds?: string[]): Curr {
           t: 'p',
           id: r.id,
           ...(ph >= 1 && ph <= 99 ? { ph } : {}),
-          ...(r.lead === true ? { lead: true } : {})
+          ...(r.lead === true ? { lead: true } : {}),
+          ...(typeof r.upto === 'number' && r.upto >= 1 && r.upto <= 99 ? { upto: Math.round(r.upto) } : {})
         });
       }
     }
@@ -431,6 +434,8 @@ export interface Phase {
   pids: string[];
   /** الخطط التي تقود المرحلة (إن لم تكن فكل خططها شرط) */
   lead: string[];
+  /** خطط تستمر بعد هذه المرحلة: لا تمنع انتهاءها */
+  carry: string[];
 }
 /** مراحل الفرع بترتيبها. رقم المرحلة الفعلي لخطة بلا رقم هو رقم التي قبلها + ١، فالفرع القديم كله متتالٍ كما كان */
 export function phasesOf(d: Curr, fid: string | null): Phase[] {
@@ -441,9 +446,25 @@ export function phasesOf(d: Curr, fid: string | null): Phase[] {
     const eff = r.ph ?? prev + 1;
     prev = eff;
     let g = groups.get(eff);
-    if (!g) groups.set(eff, (g = { ord: 0, pids: [], lead: [] }));
+    if (!g) groups.set(eff, (g = { ord: 0, pids: [], lead: [], carry: [] }));
     g.pids.push(r.id);
     if (r.lead) g.lead.push(r.id);
+  }
+  /* الخطط الممتدة: تظهر في المراحل التي بعدها حتى مرحلتها الأخيرة، وتستمر خارج كل مرحلة قبل الأخيرة */
+  prev = 0;
+  for (const r of itemsOf(d, fid)) {
+    if (r.t !== 'p') continue;
+    const eff = r.ph ?? prev + 1;
+    prev = eff;
+    if (!r.upto || r.upto <= eff) continue;
+    const ks = [...groups.keys()].filter(k => k > eff && k <= r.upto!).sort((a, b) => a - b);
+    if (!ks.length) continue;
+    groups.get(eff)!.carry.push(r.id);
+    ks.forEach((k, i) => {
+      const g = groups.get(k)!;
+      g.pids.push(r.id);
+      if (i < ks.length - 1) g.carry.push(r.id);
+    });
   }
   const L = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]);
   L.forEach((g, i) => (g.ord = i + 1));
@@ -466,6 +487,13 @@ export function nextPhase(d: Curr, pid: string): Phase | null {
   return i >= 0 && i + 1 < L.length ? L[i + 1] : null;
 }
 /** يضبط رقم مرحلة الخطة (null: بلا رقم، تتبع ترتيبها) وهل تقود */
+export function setUpto(d: Curr, pid: string, upto: number | null) {
+  const w = where(d, pid);
+  if (!w) return;
+  const r = itemsOf(d, w.parent)[w.i];
+  if (upto == null) delete r.upto;
+  else r.upto = upto;
+}
 export function setPhase(d: Curr, pid: string, ph: number | null, lead?: boolean) {
   const w = where(d, pid);
   if (!w) return;

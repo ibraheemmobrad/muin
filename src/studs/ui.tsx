@@ -779,7 +779,7 @@ function UAsg() {
     cal = () => (sc.inCal ? String(sc.inCal) : sc.cal === 'greg' ? 'greg' : 'hijri'),
     days = sc.days && sc.days.length ? sc.days : [0, 1, 2, 3, 4],
     offL = sc.offL || [],
-    split = v?.gen?.type === 'split',
+    split = v?.gen?.type === 'split' || v?.gen?.type === 'sard',
     who = S.nameOf(a.sid);
   const setS = (fn: (s: M.Sched) => void, what: string) => {
     if (!api.asg.sched(a.id, fn)) {
@@ -938,6 +938,13 @@ function UAsg() {
           empty="لم يُحدَّد: تنتهي الخطة متى انتهت دروسها."
           cal={cal}
         />
+        {!a.dead && v?.gen?.type === 'sard' && (
+          <p className="hint" id="u-aSardHint">
+            هذه خطة استعداد للسرد: دروسها وتكرارها وقراءتها الكاملة موزّعة على أيام بين أول درس وموعد المجلس كما في خطة
+            المنهج. إذا كان موعد هذا الطالب غير ذلك، اكتب موعد مجلسه في «آخر موعد» ثم اضغط «وزّع دروسه حتى آخر موعد»
+            فتُعاد القسمة على أيامه.
+          </p>
+        )}
         {a.dead && (i.late || 0) > 0 && (
           <>
             <p className="hint" id="u-aLate">

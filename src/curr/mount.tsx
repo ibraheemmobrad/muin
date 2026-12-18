@@ -103,7 +103,15 @@ const api = {
   phaseOf(pid: string) {
     S.refresh();
     const c = M.phaseOf(S.st.d, pid);
-    return c ? { ord: c.phase.ord, total: c.total, pids: c.phase.pids.slice(), lead: c.phase.lead.slice() } : null;
+    return c
+      ? {
+          ord: c.phase.ord,
+          total: c.total,
+          pids: c.phase.pids.slice(),
+          lead: c.phase.lead.slice(),
+          carry: c.phase.carry.slice()
+        }
+      : null;
   },
   /** فرع «نسخ قديمة قبل الإسناد» في آخر المناهج، وتُنقل إليه الخطط pids. يعيد رقمه */
   oldBranch(pids: string[]) {

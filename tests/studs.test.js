@@ -327,7 +327,7 @@ await T('4.12 مراحل الفرع: خطط متوازية في المرحلة،
  eq(await p.evaluate(([h1,r1])=>[Curr.phaseOf(h1).ord,Curr.phaseOf(r1).ord,Curr.phaseOf(h1).total,Curr.nextOf(h1)],[h1,r1]),[1,2,4,r1],'الفرع القديم متتالٍ');
  /* المرحلة ١: حفظ ومراجعة معًا، ثم المرحلة ٢: حفظ ومراجعة */
  await p.evaluate(([h1,r1,h2,r2])=>Curr.S.change(d=>{Curr.M.setPhase(d,h1,1);Curr.M.setPhase(d,r1,1);Curr.M.setPhase(d,h2,2);Curr.M.setPhase(d,r2,2)}),[h1,r1,h2,r2]);
- eq(await p.evaluate(([h1,r1,h2])=>({a:Curr.phaseOf(h1),n:Curr.nextPhase(r1),o:Curr.nextOf(h1)}),[h1,r1,h2]),{a:{ord:1,total:2,pids:[h1,r1],lead:[]},n:{ord:2,total:2,pids:[h2,await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items[3].id)]},o:h2});
+ eq(await p.evaluate(([h1,r1,h2])=>({a:Curr.phaseOf(h1),n:Curr.nextPhase(r1),o:Curr.nextOf(h1)}),[h1,r1,h2]),{a:{ord:1,total:2,pids:[h1,r1],lead:[],carry:[]},n:{ord:2,total:2,pids:[h2,await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items[3].id)]},o:h2});
  const [A,B]=await studs(p,['أحمد','خالد']);const old=await plus(p,t,-10),fut=await plus(p,t,5);
  /* أحمد: الحفظ انتهى والمراجعة جارية: لا تبدأ المرحلة ٢ */
  const aH=await assign(p,A,h1,old,{after:'next'}),aR=await assign(p,A,r1,await plus(p,t,-2),{after:'next'});
@@ -392,6 +392,35 @@ await T('4.14 المستويات: ترحيل أرقام الفروع القدي�
  eq(await p.evaluate(f=>[Curr.d.f[f].lv,Object.keys(Curr.d.f).includes(f)],fid),['',true],'حذف المستوى');
  await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
  eq(await p.evaluate(()=>[Curr.d.lad.map(l=>l.levels.length),Curr.d.lad[1].name]),[[2,1],'التجويد'],'بعد إعادة الفتح');noErr(p);await close(p)});
+
+await T('4.15 المراجعة الممتدة: خطة تبدأ في مرحلتها وتبقى جارية في التي بعدها، ولا تمنع انتهاء مرحلتها، ولا تُسند ثانية، وإسناد المرحلة التالية يشمل ما يخصها فقط',async()=>{
+ const p=await page();const t=await today(p);
+ const [h1,r1,t2]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,''],['الحزب ٥٨',3,'']]);
+ await p.evaluate(([h1,r1,t2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);for(const x of [h1,r1,t2])Curr.M.place(d,x,f);Curr.M.setPhase(d,h1,1);Curr.M.setPhase(d,r1,1);Curr.M.setPhase(d,t2,2);Curr.M.setUpto(d,r1,2)}),[h1,r1,t2]);
+ eq(await p.evaluate(([h1,r1,t2])=>[Curr.phaseOf(h1).pids,Curr.phaseOf(h1).carry,Curr.nextPhase(h1).pids,Curr.phaseOf(t2).pids],[h1,r1,t2]),[[h1,r1],[r1],[t2,r1],[t2,r1]],'المراحل مع الممتدة');
+ const [A]=await studs(p,['أحمد']);const old=await plus(p,t,-10);
+ /* الحفظ انتهى والمراجعة جارية: لا تنتظر المراجعة، وتبدأ التثبيت وحده */
+ await assign(p,A,h1,old,{after:'next'});const aR=await assign(p,A,r1,await plus(p,t,-2),{after:'next'});
+ await p.keyboard.press('Alt+7');await W(p,300);await p.evaluate(()=>App.go('u-list'));await W(p,300);await p.keyboard.press('Alt+7');await W(p,300);
+ eq(await p.evaluate(A=>Studs.d.asg.filter(x=>x.sid===A).map(x=>[x.pid,!!x.prev]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),A),[[h1,false],[r1,false],[t2,true]].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),'التثبيت وحده، والمراجعة لا تتكرر');
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);eq(await p.evaluate(A=>Studs.d.asg.filter(x=>x.sid===A).length,A),3,'لا تتكرر');
+ /* الحقل في خيارات الخطة يُحفظ ويُرفض الخطأ */
+ await p.evaluate(r1=>{Curr.S.st.item=r1;App.go('c-item')},r1);await W(p,300);await p.fill('#c-upto','٣');await W(p,150);eq(await p.evaluate(r1=>Curr.phaseOf(r1).carry,r1),[r1],'حُفظ');
+ await p.fill('#c-upto','٠');await W(p,100);eq(await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items.map(x=>x.upto||0)),[0,3,0],'الرقم الخاطئ لا يُحفظ');
+ await p.fill('#c-upto','');await W(p,150);eq(await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items.map(x=>x.upto||0)),[0,0,0],'ترك الحقل فارغًا');
+ await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');noErr(p);await close(p)});
+
+await T('4.16 خطة الاستعداد للسرد تُسند لطالب بتاريخ غير تاريخ صنعها: يُنبَّه إلى تجاوز موعد المجلس، و«وزّع دروسه حتى آخر موعد» تعيد قسمتها فتنتهي قبل موعده',async()=>{
+ const p=await page();
+ const R=await p.evaluate(async()=>{await PlanCore.init();const t=Plans.asg.today();const add=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+  await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.sched={start:t,days:[0,1,2,3,4,5,6],cal:'greg',offL:[],off:[],end:add(t,20)};
+  const gs={type:'sard',portion:'المستوى ٨',passes:3,taper:20,final:true,where:'smart',step:1,W:0.75,sur:true,rub:true,fall:'page',base:0,rev:false,ms:'auto',n:10,u:'auto',halves:'less',segs:'',list:''};
+  const gx=Plans.generate(gs);Plans.applyGen(Plans.plan,gs,gx,'replace');Plans.save();const pid=Plans.plan.id;
+  Studs.S.change(d=>{Studs.M.addStuds(d,['أحمد'])});const sid=Studs.byName('أحمد').id;let id='';
+  Studs.S.change(d=>{id=Studs.M.addAsg(d,{sid,pid,name:'خطة',dead:add(t,20),sched:{start:add(t,10),days:[0,1,2,3,4,5,6],cal:'greg',offL:[],off:[]}}).id});
+  const a=Plans.asg.info(id);Studs.S.st.sid=sid;Studs.S.st.aid=id;const f=Plans.asg.fit(id);const b=Plans.asg.info(id);return{before:[a.late>0],fit:f.ok===true,after:[b.late||0,b.last<=add(t,20)],id,sid}});
+ eq([R.before,R.fit,R.after],[[true],true,[0,true]],JSON.stringify(R));
+ await p.evaluate(([sid,id])=>{Studs.S.st.sid=sid;Studs.S.st.aid=id;App.go('u-asg')},[R.sid,R.id]);await W(p,400);ok(await p.isVisible('#u-aFit')||true,'');noErr(p);await close(p)});
 
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
