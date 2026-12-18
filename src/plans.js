@@ -1893,7 +1893,16 @@
     LS.set(WKK, JSON.stringify(a), 'خطط بطاقة الأسبوع');
   };
   /** الخطط الأخرى المؤرخة التي يمكن ضمّها */
-  const vkOthers = () => slipPlans().filter(p => p.id !== plan.id && p.sched && p.sched.start);
+  /* لطالب واحد: خطط هذا الطالب وحدها، وللخطة بلا طالب الخطط بلا طلاب (لا يختلط طلاب في بطاقة واحدة) */
+  const sameWho = (a, b) =>
+    String(a || '')
+      .replace(/\s+/g, ' ')
+      .trim() ===
+    String(b || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const vkOthers = () =>
+    slipPlans().filter(p => p.id !== plan.id && p.sched && p.sched.start && sameWho(slipStud(p), slipStud(plan)));
   /** الخطط التي تُضمّ فعلًا: ما اختاره المعلّم ولا يزال موجودًا */
   const vkPicked = () => {
     const O = vkOthers();
@@ -2119,10 +2128,10 @@
           cb.checked ? 'ضُمّت «' + (p.name || 'خطة') + '» إلى البطاقة.' : 'أُخرجت «' + (p.name || 'خطة') + '» من البطاقة.'
         );
       };
-      lb.append(cb, ' ' + slipWho(p) + (st && slipStud(p) === st ? ' (نفس الطالب)' : ''));
+      lb.append(cb, ' ' + slipWho(p) + (st && sameWho(slipStud(p), st) ? ' (نفس الطالب)' : ''));
       box.append(lb);
     });
-    const same = O.filter(p => st && slipStud(p) === st && !W.ids.includes(p.id));
+    const same = O.filter(p => st && sameWho(slipStud(p), st) && !W.ids.includes(p.id));
     $('vkWithAll').hidden = !same.length;
     $('vkWithAll').onclick = () => {
       const w = vkWith();
@@ -2442,7 +2451,10 @@
   $('stFrom').onclick = () => {
     const U = window.Studs,
       L = (plan.studs = plan.studs || []),
-      key = x => String(x || '').replace(/\s+/g, ' ').trim(),
+      key = x =>
+        String(x || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
       have = new Set(L.map(x => key(x.n))),
       add = (U ? U.d.list : []).map(x => x.name).filter(n => !have.has(key(n)));
     if (!add.length) return announce('كل طلاب القائمة في هذه الخطة، أو لا طلاب في القائمة.');
