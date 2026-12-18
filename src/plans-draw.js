@@ -228,11 +228,21 @@ const PlanDraw = (() => {
     );
   };
   const on = bg => (cr('#ffffff', bg) >= cr('#1b1b1b', bg) ? '#ffffff' : '#1b1b1b');
+  /** مستوى الخطة: ما حُدّد فيها، وإلا مستوى فرعها في «مناهج الحلقة» */
+  function lvOf(plan) {
+    if (plan.level) return plan.level;
+    try {
+      return (window.Curr && window.Curr.levelFor && window.Curr.levelFor(plan)) || null;
+    } catch (e) {
+      return null;
+    }
+  }
   function look(plan) {
     const L = plan.look || {};
     let k = L.id && L.id !== 'auto' && LOOKS[L.id] ? L.id : null;
     if (!k) {
-      const n = (plan.level && plan.level.n) || autoN(plan) || 1;
+      const lv = lvOf(plan),
+        n = (lv && lv.n) || autoN(plan) || 1;
       k = KEYS[(n - 1) % KEYS.length];
     }
     const o = Object.assign({ key: k }, LOOKS[k]);
@@ -1101,13 +1111,37 @@ const PlanDraw = (() => {
       return out;
     });
   }
+  /* إجازات الحلقة (من تبويب «الطلاب»): تُكتب مرة، فلا درس فيها في أي خطة */
+  let holRaw = null,
+    holSet = new Set();
+  function holDays() {
+    const r = window.Store ? window.Store.get('muin-hol') : null;
+    if (r === holRaw) return holSet;
+    holRaw = r;
+    holSet = new Set();
+    try {
+      const o = JSON.parse(r || 'null');
+      for (const h of o && Array.isArray(o.list) ? o.list : []) {
+        if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.f || '')) continue;
+        const d = new Date(h.f + 'T12:00:00'),
+          t = h.t && h.t > h.f ? h.t : h.f;
+        for (let i = 0; i < 400; i++) {
+          const iso = d.toISOString().slice(0, 10);
+          if (iso > t) break;
+          holSet.add(iso);
+          d.setDate(d.getDate() + 1);
+        }
+      }
+    } catch (e) {}
+    return holSet;
+  }
   function schedule(plan, n) {
     const S = plan.sched;
     if (!S || !S.start) return [];
     const d = new Date(S.start + 'T12:00:00');
     if (isNaN(d)) return [];
     const days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
-      skip = new Set(S.off || []),
+      skip = new Set([...(S.off || []), ...holDays()]),
       out = [];
     for (let g = 0; out.length < n && g < n * 8 + 30; g++) {
       const iso = d.toISOString().slice(0, 10);
@@ -1146,7 +1180,8 @@ const PlanDraw = (() => {
     } catch (e) {}
   }
   function badgeTxt(plan) {
-    if (plan.level) return ['المستوى', PlanCore.ordinal(plan.level.n) + (plan.level.sfx ? ' ' + plan.level.sfx : '')];
+    const lv = lvOf(plan);
+    if (lv) return ['المستوى', PlanCore.ordinal(lv.n) + (lv.sfx ? ' ' + lv.sfx : '')];
     const u = plan.units || [];
     if (u.length === 1 && u[0][0] !== 'range')
       return [{ hizb: 'الحزب', juz: 'الجزء', page: 'الصفحة' }[u[0][0]], PlanCore.D(u[0][1], plan.look)];
@@ -2126,7 +2161,7 @@ const PlanDraw = (() => {
       cal = S.cal === 'greg' ? 'greg' : 'hijri',
       both = S.cal === 'both',
       days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
-      off = new Set(S.off || []),
+      off = new Set([...(S.off || []), ...holDays()]),
       byDay = new Map(IT.map(x => [isoD(x.date), x])),
       Dg = n => PlanCore.D(n, plan.look),
       mo = d => (cal === 'greg' ? { y: d.getFullYear(), m: d.getMonth() + 1 } : hijriOf(d)),
@@ -3714,6 +3749,7 @@ const PlanDraw = (() => {
     mix,
     sizeOf,
     schedule,
+    holDays,
     dateTxt,
     pctTxt,
     badgeTxt,

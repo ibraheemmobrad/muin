@@ -5,6 +5,7 @@ import * as S from './state';
 import * as M from './model';
 import * as K from './card';
 import { MaqraaApp } from './ui';
+import { nameKey } from '../studs/model';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
@@ -65,6 +66,22 @@ function wire() {
     });
 }
 
+/* غُيّر اسم طالب في «الطلاب»: يتغير في المجموعات والأسر أيضًا */
+function onRename() {
+  window.addEventListener('muin-rename', e => {
+    const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail || { from: '', to: '' };
+    const k = nameKey(from || '');
+    if (!k || !to) return;
+    const d = S.st.d;
+    if (!d.groups.some(g => g.members.some(m => nameKey(m.name) === k)) && !d.fams.some(f => nameKey(f.name) === k))
+      return;
+    S.change(x => {
+      for (const g of x.groups) for (const m of g.members) if (nameKey(m.name) === k) m.name = to;
+      for (const f of x.fams) if (nameKey(f.name) === k) f.name = to;
+    });
+  });
+}
+
 export function mountMaqraa() {
   S.init();
   const host = document.createElement('div');
@@ -75,6 +92,7 @@ export function mountMaqraa() {
   S.subscribe(sync);
   sync();
   wire();
+  onRename();
   window.Maqraa = api;
   return Promise.resolve();
 }

@@ -14,6 +14,8 @@ import { mountBooks } from '../book/mount';
 import { mountSard } from '../sard/mount';
 import { mountFinder } from '../tajweed/mount';
 import { mountMaqraa } from '../maqraa/mount';
+import { mountCurr } from '../curr/mount';
+import { mountStuds } from '../studs/mount';
 
 declare global {
   interface Window {
@@ -87,6 +89,8 @@ export async function boot() {
   const ready = (window.__ready = window.__ready || []);
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
+  ready.push(mountCurr());
+  ready.push(mountStuds());
   ready.push(mountDesign());
   ready.push(mountBooks());
   ready.push(mountSard());

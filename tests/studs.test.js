@@ -1,0 +1,249 @@
+// اختبارات «مناهج الحلقة» و«الطلاب»: الفروع الشجرية والمستويات، والطلاب والمجموعات، والإسناد بتواريخ كل طالب بلا نسخ،
+// وتعديل المنهج يصل المرتبطين والنسخة الخاصة، والغياب وإجازات الحلقة وآخر موعد، والحالات وما بعد الانتهاء، ونقل الخطط القديمة،
+// و«من يحتاج خطة؟»، والربط بمجالس السرد والمقرأة ورسالة اليوم، والحفظ والنوافذ والنسخ الاحتياطي، وقارئ الشاشة.
+// تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/studs.test.js
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
+const results=[];let browser;const t0=Date.now();
+async function T(name,fn){if(process.env.ONLY&&!process.env.ONLY.split(',').some(x=>name.startsWith(x)))return;try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e&&e.message||e).split('\n')[0].slice(0,600)])}process.stdout.write(results[results.length-1][0])}
+const ok=(c,m)=>{if(!c)throw new Error(typeof m==='string'?m:JSON.stringify(m))};
+const eq=(a,b,m)=>ok(JSON.stringify(a)===JSON.stringify(b),(m?m+': ':'')+JSON.stringify(a)+' ≠ '+JSON.stringify(b));
+async function page(o={}){const ctx=o.ctx||await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true});const p=await ctx.newPage();p.errors=[];
+ p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
+ await p.route(external,r=>r.abort());await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:60000});return p}
+const close=p=>p.context().close();
+const noErr=p=>ok(!p.errors.length,'أخطاء في الصفحة: '+p.errors.join(' | '));
+const hush=p=>p.evaluate(()=>{document.getElementById('status').textContent=''});
+async function said(p,re,ms=10000){try{const h=await p.waitForFunction(src=>{const t=document.getElementById('status').textContent;return new RegExp(src).test(t)&&t},re.source,{timeout:ms});return await h.jsonValue()}
+ catch(e){throw new Error('لم يُعلَن '+re+' — المعلَن: «'+await p.textContent('#status')+'»')}}
+const cur=p=>p.evaluate(()=>App.current());
+const focused=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(document.activeElement&&document.activeElement.id)))));
+const txt=(p,s)=>p.$eval(s,e=>e.innerText.replace(/\s+/g,' ').trim());
+const W=(p,ms)=>p.waitForTimeout(ms||150);
+const lis=(p,s)=>p.$$eval(s,L=>L.map(x=>x.innerText.replace(/\s+/g,' ').trim()));
+/** خطط تقسيم بالتساوي: [المقرر، عدد الدروس، تاريخ أول درس أو ''] بأيام الأسبوع كلها. يعيد أرقامها */
+const mk=(p,L)=>p.evaluate(async L=>{await PlanCore.init();const ids=[];for(const [por,n,start] of L){await Plans.create({type:'split',portion:por,n,extra:'end',snap:false,rev:false,ms:'auto'});const P=Plans.plan;if(start)P.sched={start,days:[0,1,2,3,4,5,6],cal:'greg'};Plans.save();ids.push(P.id)}return ids},L);
+const today=p=>p.evaluate(()=>Plans.asg.today());
+const plus=(p,iso,n)=>p.evaluate(([iso,n])=>Plans.asg.addDays(iso,n),[iso,n]);
+/** طلاب بأسمائهم، في مجموعة إن أُعطيت. يعيد أرقامهم بترتيب الأسماء */
+const studs=(p,names,grp)=>p.evaluate(([names,grp])=>{Studs.S.change(d=>{Studs.M.addStuds(d,names,grp?Studs.M.addGroup(d,grp):'')});return names.map(n=>Studs.byName(n).id)},[names,grp||'']);
+/** إسناد خطة إلى طالب بتواريخه. يعيد رقم الإسناد */
+const assign=(p,sid,pid,start,o)=>p.evaluate(([sid,pid,start,o])=>{let id='';Studs.S.change(d=>{id=Studs.M.addAsg(d,Object.assign({sid,pid,name:'خطة',sched:{start,days:[0,1,2,3,4,5,6],cal:'greg',offL:[],off:[]}},o||{})).id});return id},[sid,pid,start,o||null]);
+const info=(p,id)=>p.evaluate(id=>{const i=Plans.asg.info(id);return{status:i.status,first:i.first,last:i.last,n:i.n,own:i.own}},id);
+
+(async()=>{browser=await chromium.launch();
+
+/* ---------- ١) مناهج الحلقة ---------- */
+await T('1.1 المناهج: فروع بأي عمق، والمستوى من أقرب فرع مستوى فوق الخطة، والنقل ومنع نقل الفرع إلى داخل نفسه، والترتيب، وحذف الفرع يصعد بما فيه، والبيانات التالفة تُصلح',async()=>{const p=await page();
+ const r=await p.evaluate(()=>{const M=Curr.M,d=M.norm({},['a','b','c']),o={};
+  const L1=M.addFolder(d,null,'المستوى الأول',1),L2=M.addFolder(d,null,'المستوى الثاني',2),fast=M.addFolder(d,L1,'مسار سريع'),deep=M.addFolder(d,fast,'الحفظ');
+  M.place(d,'a',deep);M.place(d,'b',L2);
+  o.path=M.path(d,deep).map(f=>f.name);o.lv=['a','b','c'].map(x=>M.levelOf(d,x));
+  o.self=M.move(d,L1,deep);o.same=M.move(d,'a',deep);o.mv=M.move(d,'c',fast);o.cnt=M.counts(d,L1);
+  o.sh=M.shift(d,'c',-2);o.first=M.itemsOf(d,fast)[0];
+  o.del=M.delFolder(d,fast);o.after=M.itemsOf(d,L1).map(r=>r.t+':'+(r.t==='f'?d.f[r.id].name:r.id));o.lvA=M.levelOf(d,'a');
+  const bad=M.norm({root:[{t:'f',id:'x'},{t:'p',id:'a'},{t:'p',id:'a'},{t:'p',id:'zz'},5],f:{x:{name:'س',lvl:500,items:[{t:'f',id:'x'}]},y:{name:'ص',items:'؟'}}},['a','b']);
+  o.bad={root:bad.root.map(r=>r.t+':'+r.id),lvl:bad.f.x.lvl,xi:bad.f.x.items.length,yi:bad.f.y.items.length};return o});
+ eq(r.path,['المستوى الأول','مسار سريع','الحفظ']);eq(r.lv,[1,2,null],'المستوى من الفرع');
+ eq(r.self,'لا يُنقل الفرع إلى داخل نفسه.');eq(r.same,'هو في هذا الفرع أصلًا.');eq(r.mv,'');eq(r.cnt,{folders:1,plans:2},'خطط الفرع بما تحت فروعه');
+ eq(r.sh,0);eq(r.first,{t:'p',id:'c'},'إلى أول الفرع');eq(r.del,true);eq(r.after,['p:c','f:الحفظ'],'ما في الفرع المحذوف يصعد مكانه');eq(r.lvA,1);
+ eq(r.bad,{root:['f:x','p:a','f:y','p:b'],lvl:null,xi:0,yi:0},'التالف');noErr(p);await close(p)});
+
+await T('1.2 المناهج بالشاشات: التبويب «مناهج الحلقة»، و«ضع الخطط في فروع المستويات»، والدخول إلى الفرع ومكانه، وفرع داخل فرع والتركيز على اسمه، والرجوع، والنقل والترتيب، والخطة الجديدة في الفرع المفتوح تأخذ هويته',async()=>{const p=await page();
+ await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');eq(await txt(p,'#scrTitle'),'مناهج الحلقة');
+ await p.evaluate(async()=>{await PlanCore.init();for(const [por,l] of [['الحزب ٦٠',1],['الحزب ٥٩',1],['الحزب ٥٨',2]]){await Plans.create({type:'split',portion:por,n:5,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.level={n:l,sfx:''};Plans.save()}});
+ await p.click('.tabbar button[data-tab=home]');await p.click('.tabbar button[data-tab=plans]');ok((await txt(p,'#p-listHint')).startsWith('عندك ٣ خطط.'),await txt(p,'#p-listHint'));
+ await hush(p);await p.click('#c-byLvl');await said(p,/^وُضعت ٣ خطط في فروع المستويات: المستوى الأول، المستوى الثاني\.$/);
+ const top=await lis(p,'#p-planList > li');ok(top.length===2&&top[0].startsWith('المستوى الأول خطتان')&&top[1].startsWith('المستوى الثاني خطة واحدة'),top);
+ await p.click('#p-planList > li:first-child .item');eq(await cur(p),'c-branch');eq(await txt(p,'#scrTitle'),'المستوى الأول');eq(await txt(p,'#c-path'),'في: مناهج الحلقة. فيه خطتان. هذا الفرع المستوى الأول، فتأخذ خططه هويته.');
+ await hush(p);await p.click('#c-newF2');await said(p,/^أُنشئ فرع جديد\. اكتب اسمه، وحدّد إن كان مستوى\.$/);eq(await cur(p),'c-item');eq(await focused(p),'c-name');
+ await p.fill('#c-name','مسار سريع');await W(p);await p.click('#c-open');eq(await txt(p,'#scrTitle'),'مسار سريع');ok((await txt(p,'#c-path')).startsWith('في: مناهج الحلقة، المستوى الأول. الفرع فارغ'),await txt(p,'#c-path'));
+ await p.keyboard.press('Escape');eq(await txt(p,'#scrTitle'),'المستوى الأول');await p.keyboard.press('Escape');eq(await cur(p),'p-list');
+ await p.click('#p-planList > li:first-child .item');await p.click('#c-items > li:nth-child(2) .mini');eq(await cur(p),'c-item');eq(await txt(p,'#c-itemH'),'خطة في «المستوى الأول»، الثاني من ٣.');
+ eq(await p.$$eval('#c-to option',o=>o.map(x=>x.textContent)),['اختر الفرع','الأعلى: مناهج الحلقة','— مسار سريع','المستوى الثاني']);
+ const moved=await p.evaluate(()=>Curr.S.st.item);await p.selectOption('#c-to','~');await hush(p);await p.click('#c-moveGo');await said(p,/^نُقل إلى «مناهج الحلقة»\.$/);
+ await hush(p);await p.click('#c-up');await said(p,/^صار الثاني من ٣ في «مناهج الحلقة»\.$/);eq(await p.evaluate(id=>Curr.d.root.findIndex(r=>r.id===id),moved),1);
+ await p.keyboard.press('Escape');eq(await txt(p,'#scrTitle'),'المستوى الأول');await p.click('#c-newP');eq(await cur(p),'p-new');eq(await txt(p,'#p-newWhere'),'تُوضع الخطة في فرع «المستوى الأول».');
+ await p.fill('#p-quick','تثبيت الحزب ٥٣');await p.click('#p-quickGo');await p.waitForFunction(()=>App.current()==='p-hub',null,{timeout:20000});
+ eq(await p.evaluate(()=>[Curr.placeOf(Plans.plan.id),Curr.levelFor(Plans.plan)]),['المستوى الأول',{n:1,sfx:''}]);noErr(p);await close(p)});
+
+/* ---------- ٢) الطلاب والإسناد ---------- */
+await T('2.1 الطلاب: Alt+7 للقسم، ولصق الأسماء بأرقامها في مجموعة جديدة، والمكرر لا يُضاف، والقائمة بالمجموعات، وتغيير الاسم ورفض اسم موجود، وحذف الطالب يحذف إسناداته',async()=>{const p=await page();
+ await p.keyboard.press('Alt+7');eq(await cur(p),'u-list');eq(await txt(p,'#scrTitle'),'الطلاب');eq(await p.getAttribute('.tabbar button[data-tab=studs]','aria-current'),'page');
+ ok((await txt(p,'#u-hint')).startsWith('لا طلاب بعد.'),await txt(p,'#u-hint'));
+ await p.click('#u-addGo');eq(await cur(p),'u-add');await p.fill('#u-names','١. أحمد\n2- محمد\nخالد\nأحمد');await p.selectOption('#u-addGrp','+');await p.fill('#u-addNewG','المجموعة أ');
+ await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف ٣ طلاب إلى «المجموعة أ»\.$/);eq(await cur(p),'u-list');
+ eq(await lis(p,'#u-list h2.sec-title, #u-list ol li'),['أدوات اليوم','المجموعة أ (٣)','أحمد لا خطة مسندة','خالد لا خطة مسندة','محمد لا خطة مسندة']);
+ await p.click('#u-addGo');await p.fill('#u-names','أحمد\nسعد');await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف طالب واحد إلى «المجموعة أ»\. لم أضف أحمد: اسمه في القائمة\.$/);eq(await p.$eval('#u-addGrp',e=>e.selectedOptions[0].textContent),'المجموعة أ','تبقى المجموعة التي صُنعت');
+ await p.click('#u-list ol li:first-child .item');eq(await cur(p),'u-stud');eq(await txt(p,'#scrTitle'),'أحمد');
+ await p.fill('#u-sname','محمد');await hush(p);await p.press('#u-sname','Tab');await said(p,/^في القائمة طالب بهذا الاسم\.$/);eq(await p.inputValue('#u-sname'),'أحمد','يرجع الاسم');eq(await txt(p,'#scrTitle'),'أحمد');
+ await p.fill('#u-sname','أحمد علي');await hush(p);await p.press('#u-sname','Tab');await said(p,/^صار اسمه أحمد علي، في خططه ورسائله ومجالس السرد والمقرأة\.$/);eq(await txt(p,'#scrTitle'),'أحمد علي');
+ const [pid]=await mk(p,[['الحزب ٦٠',3,'']]);const sid=await p.evaluate(()=>Studs.byName('أحمد علي').id);await assign(p,sid,pid,await today(p));
+ await p.evaluate(()=>App.go('u-stud'));await p.click('#u-sdel');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-sdel');await said(p,/^حُذف أحمد علي\./);
+ eq(await cur(p),'u-list');eq(await p.evaluate(()=>[Studs.d.list.map(s=>s.name),Studs.d.asg.length]),[['محمد','خالد','سعد'],0]);noErr(p);await close(p)});
+
+await T('2.2 الإسناد من صفحة الطالب ومن المجموعة: خطة واحدة في المناهج بلا نسخ، ولكل طالب تواريخه، و«طلاب هذه الخطة»، والمناهج تقول لمن أُسندت',async()=>{const p=await page();const t=await today(p);
+ const [p1,p2]=await mk(p,[['الحزب ٦٠',5,t],['الحزب ٥٩',5,t]]);await studs(p,['أحمد','خالد','محمد'],'المجموعة أ');
+ await p.keyboard.press('Alt+7');await p.click('#u-list ol li:first-child .item');eq(await txt(p,'#scrTitle'),'أحمد');
+ await p.click('#u-assign');eq(await cur(p),'u-pick');eq(await lis(p,'#u-pick li'),['خطة المراجعة — الحزب (٦٠) ٥ دروس','خطة المراجعة — الحزب (٥٩) ٥ دروس'],'بترتيب المناهج');
+ await p.click('#u-pick li:nth-child(1) .item');eq(await cur(p),'u-new');await hush(p);await p.click('#u-nGo');await said(p,/^أُسندت «خطة المراجعة — الحزب \(٦٠\)» إلى أحمد، أول درس /);eq(await cur(p),'u-stud');
+ eq(await lis(p,'#u-run li'),[(await lis(p,'#u-run li'))[0]]);ok((await lis(p,'#u-run li'))[0].startsWith('خطة المراجعة — الحزب (٦٠) اليوم: الدرس ١: '),await lis(p,'#u-run li'));
+ /* المجموعة: الخطة الثانية للثلاثة، ولمحمد بداية أخرى */
+ await p.keyboard.press('Alt+7');await p.click('#u-grpGo');await p.click('#u-gAsg0');await p.click('#u-pick li:nth-child(2) .item');eq(await cur(p),'u-new');
+ const ch=await p.$$eval('#u-newWho input:checked',L=>L.map(i=>i.closest('label').textContent.trim()));eq([ch.length,ch[0]],[4,'كل «المجموعة أ» (٣)'],'المجموعة كلها مختارة');await hush(p);await p.click('#u-nGo');await said(p,/^أُسندت «خطة المراجعة — الحزب \(٥٩\)» إلى ٣ طلاب/);
+ const ids=await p.evaluate(p2=>Studs.d.asg.filter(a=>a.pid===p2).map(a=>[Studs.nameOf(a.sid),a.id]),p2);eq(ids.map(x=>x[0]).sort(),['أحمد','خالد','محمد']);
+ const mid=ids.find(x=>x[0]==='محمد')[1],t3=await plus(p,t,3);await p.evaluate(([id,s])=>{const a=Studs.asg(id);Studs.setAsg(id,{sched:Object.assign({},a.sched,{start:s})})},[mid,t3]);
+ const a=await info(p,ids.find(x=>x[0]==='أحمد')[1]),m=await info(p,mid);eq([a.status,a.first,m.status,m.first],['run',t,'up',t3]);eq(m.last,await plus(p,a.last,3),'محمد بعده بثلاثة أيام');
+ eq(await p.evaluate(()=>Plans.metas().length),2,'لا نسخ');
+ await p.evaluate(p2=>Plans.open(p2),p2);await p.evaluate(()=>App.go('p-hub'));await W(p,300);ok((await txt(p,'#p-studsSub')).includes('٣'),await txt(p,'#p-studsSub'));
+ await p.click('#p-studsGo');eq(await cur(p),'u-plan');eq((await lis(p,'#u-pList li')).length,3);
+ await p.click('.tabbar button[data-tab=plans]');const tree=await lis(p,'#p-planList > li');ok(tree.some(x=>x.includes('الحزب (٥٩)')&&x.includes('مسندة إلى ٣ طلاب')),tree);noErr(p);await close(p)});
+
+await T('2.3 التعديل: تعديل خطة المنهج يصل طلابها المرتبطين، وتغيير التواريخ من خطة الطالب له وحده، وتعديل دروسه يصنع نسخته الخاصة ولا يصلها المنهج، و«ارجع إلى خطة المنهج»',async()=>{const p=await page();const t=await today(p);
+ const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B]=await studs(p,['أحمد','خالد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);
+ const title=id=>p.evaluate(id=>Plans.asg.view(id).title||'',id);
+ await p.evaluate(pid=>{Plans.open(pid);Plans.plan.title='عنوان المنهج';Plans.save()},pid);eq([await title(a),await title(b)],['عنوان المنهج','عنوان المنهج'],'وصل الاثنين');
+ const t2=await plus(p,t,2);await p.evaluate(([b,s])=>{Plans.asg.open(b);Plans.plan.sched.start=s;Plans.save()},[b,t2]);
+ eq(await p.evaluate(b=>[Studs.asg(b).own,Studs.asg(b).sched.start],b),[null,t2],'تواريخه وحده');eq((await info(p,a)).first,t,'الآخر لم يتغير');eq(await p.evaluate(pid=>{Plans.open(pid);return Plans.plan.sched.start},pid),t,'المنهج لم يتغير');
+ await hush(p);await p.evaluate(a=>{Plans.asg.open(a);Plans.plan.title='خطة أحمد الخاصة';Plans.save()},a);await said(p,/^صارت خطة أحمد نسخة خاصة به/);
+ const own=await p.evaluate(a=>Studs.asg(a).own,a);ok(own,'نسخة خاصة');
+ await p.evaluate(pid=>{Plans.open(pid);Plans.plan.title='عنوان ثانٍ';Plans.save()},pid);eq([await title(a),await title(b)],['خطة أحمد الخاصة','عنوان ثانٍ'],'النسخة الخاصة لا يصلها المنهج');
+ eq(await p.evaluate(()=>Plans.metas().length),2);
+ await p.evaluate(a=>{Studs.S.st.aid=a;App.go('u-asg')},a);await p.click('#u-aUnown');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$|^رجعت/);
+ if(await p.evaluate(a=>!!Studs.asg(a).own,a)){await hush(p);await p.click('#u-aUnown')}await said(p,/^رجعت خطته خطة المنهج، بتواريخه نفسها\. وحُذفت نسخته الخاصة\.$/);
+ eq([await p.evaluate(a=>Studs.asg(a).own,a),await title(a),await p.evaluate(()=>Plans.metas().length)],[null,'عنوان ثانٍ',1]);noErr(p);await close(p)});
+
+await T('2.4 الغياب لطالب يؤخر دروسه وحده، والغياب الجماعي لمن تختار، وإجازة الحلقة تؤخر الجميع، وحذفها يعيدها',async()=>{const p=await page();const t=await today(p);
+ const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);
+ const L0=(await info(p,a)).last;eq((await info(p,b)).last,L0);
+ await p.keyboard.press('Alt+7');await p.click('[data-go="u-off"]');eq(await cur(p),'u-off');
+ await p.check('#u-offWho label:has-text("محمد") input');await p.click('#u-offF-set');await hush(p);await p.click('#u-offGo');await said(p,/^لا خطط جارية أو قادمة لمن اخترت، فلم يتغير شيء\.$/);
+ await p.uncheck('#u-offWho label:has-text("محمد") input');await p.check('#u-offWho label:has-text("أحمد") input');if(await p.$('#u-offF-set'))await p.click('#u-offF-set');
+ await hush(p);await p.click('#u-offGo');await said(p,/^أُضيف الغياب .* إلى خطة واحدة لـطالب واحد\./);
+ const L1=await plus(p,L0,1);eq([(await info(p,a)).last,(await info(p,b)).last],[L1,L0],'أحمد وحده');
+ await p.keyboard.press('Alt+7');await p.click('[data-go="u-hol"]');eq(await cur(p),'u-hol');await p.fill('#u-hName','إجازة تجربة');await p.click('#u-hF-set');
+ await p.evaluate(()=>{const s=document.getElementById('u-hF-d');s.selectedIndex=s.selectedIndex+1<s.options.length?s.selectedIndex+1:s.selectedIndex;s.dispatchEvent(new Event('change',{bubbles:true}))});
+ const hol=await p.evaluate(()=>document.getElementById('u-hF-d').selectedIndex);await hush(p);await p.click('#u-hAdd');await said(p,/إجازة تجربة/);
+ eq((await lis(p,'#u-holL li')).length,1);const tm=await plus(p,t,1);
+ if((await p.evaluate(()=>[...PlanDraw.holDays()]))[0]===tm){eq([(await info(p,a)).last,(await info(p,b)).last],[await plus(p,L0,2),await plus(p,L0,1)],'الإجازة تؤخر الجميع')}
+ else ok(hol>=0,'اليوم الأخير من الشهر');
+ await p.click('#u-holL li button');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$|^حُذفت/);if((await lis(p,'#u-holL li')).length)await p.click('#u-holL li button');
+ await p.waitForFunction(()=>!document.querySelector('#u-holL li'),null,{timeout:5000});eq([(await info(p,a)).last,(await info(p,b)).last],[L1,L0],'حُذفت الإجازة');noErr(p);await close(p)});
+
+await T('2.5 آخر موعد: النهاية محسوبة، والتنبيه إن لم يكفِ وبكم درس، و«وزّع دروسه حتى آخر موعد» يقسم مقرره حتى الموعد في نسخته الخاصة ولا يمس المنهج',async()=>{const p=await page();const t=await today(p);
+ const [pid]=await mk(p,[['الحزب ٦٠',10,t]]);const [A]=await studs(p,['أحمد']);const a=await assign(p,A,pid,t);const I=await info(p,a);eq(I.last,await plus(p,t,9));
+ await p.evaluate(a=>{Studs.S.st.aid=a;App.go('u-asg')},a);eq(await cur(p),'u-asg');ok(!(await p.$('#u-aLate')),'لا تنبيه قبل الموعد');
+ await hush(p);await p.click('#u-aDead-set');await said(p,/تنتهي قبله\.$/);ok(!(await p.$('#u-aLate')),'الموعد يوم آخر درس');
+ const dead=await plus(p,t,5);await p.evaluate(([a,dead])=>Studs.setAsg(a,{dead}),[a,dead]);await p.waitForSelector('#u-aLate');
+ ok((await txt(p,'#u-aLate')).includes('بعد آخر موعد بـ٤ دروس.'),await txt(p,'#u-aLate'));
+ await hush(p);await p.click('#u-aFit');await said(p,/^وُزّع مقرره على ٦ دروس، آخرها /);
+ const J=await info(p,a);eq([J.last,J.n,J.own],[dead,6,true]);ok(!(await p.$('#u-aLate')),'زال التنبيه');
+ eq(await p.evaluate(pid=>{Plans.open(pid);return Plans.asg.lastIf(pid,Plans.plan.sched.start,[0,1,2,3,4,5,6])},pid),I.last,'المنهج كما هو');noErr(p);await close(p)});
+
+await T('2.6 الحالات: الجارية والقادمة والمنتهية في صفحة الطالب، وبعد الانتهاء «التالية في الفرع» تُسند وحدها بعد آخر درس، و«أعدها» تعيدها، ولا تتكرر',async()=>{const p=await page();const t=await today(p);
+ const [p1,p2]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,'']]);
+ await p.evaluate(([p1,p2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,p1,f);Curr.M.place(d,p2,f)}),[p1,p2]);
+ eq(await p.evaluate(p1=>Curr.nextOf(p1),p1),p2,'التالية في الفرع');
+ const [A,B]=await studs(p,['أحمد','خالد']);const old=await plus(p,t,-10);
+ const a=await assign(p,A,p1,old,{after:'next'}),b=await assign(p,B,p1,old,{after:'again'}),u=await assign(p,A,p2,await plus(p,t,30));
+ eq([(await info(p,a)).status,(await info(p,u)).status],['done','up']);
+ await p.keyboard.press('Alt+7');await W(p,300);
+ const r=await p.evaluate(()=>Studs.d.asg.map(x=>[Studs.nameOf(x.sid),x.pid,x.sched&&x.sched.start,x.prev||'',x.rolled]));
+ const na=r.filter(x=>x[0]==='أحمد'&&x[3]===a),nb=r.filter(x=>x[0]==='خالد'&&x[3]===b);
+ eq(na.map(x=>[x[1],x[2]]),[[p2,t]],'أحمد: التالية تبدأ اليوم');eq(nb.map(x=>[x[1],x[2]]),[[p1,t]],'خالد: أعادها');
+ ok(r.find(x=>x[3]===''&&x[0]==='أحمد'&&x[1]===p1)[4],'صُنع ما بعدها');
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);eq(await p.evaluate(()=>Studs.d.asg.length),5,'لا تتكرر');
+ await p.evaluate(A=>Studs.showStud(A),A);await W(p);eq([(await lis(p,'#u-run li')).length,(await lis(p,'#u-up li')).length,(await lis(p,'#u-done li')).length],[1,1,1]);
+ ok((await txt(p,'#u-studH')).startsWith('له ٣ خطط (الجارية: ١، القادمة: ١، المنتهية: ١).'),await txt(p,'#u-studH'));noErr(p);await close(p)});
+
+/* ---------- ٣) نقل الخطط القديمة ---------- */
+await T('3.1 نقل الخطط التي في رأسها اسم طالب: العرض قبل النقل، والنقل يبقي خطة واحدة لكل متطابقة ويسند لكل طالب تواريخه، والنسخ في فرع قديم لا تظهر في أدوات اليوم، والتراجع، ثم التأكيد يحذفها',async()=>{const p=await page();const t=await today(p);
+ await p.evaluate(async t=>{await PlanCore.init();
+  await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});let P=Plans.plan;P.info=[{k:'اسم الطالب',v:'أحمد'}];P.sched={start:t,days:[0,1,2,3,4,5,6],cal:'greg'};Plans.save();
+  await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});P=Plans.plan;P.info=[{k:'اسم الطالب',v:'سعد'}];P.sched={start:t,days:[0,1,2,3,4],cal:'greg'};Plans.save();
+  await Plans.create({type:'split',portion:'الحزب ٥٩',n:3,extra:'end',snap:false,rev:false,ms:'auto'});P=Plans.plan;P.info=[{k:'اسم الطالب',v:'أحمد'}];Plans.save()},t);
+ const before=await p.evaluate(()=>JSON.stringify([Plans.metas().map(m=>m.id).sort(),Curr.d]));
+ await p.keyboard.press('Alt+7');ok((await txt(p,'#u-migH')).startsWith('عندك ٣ خطط في رأسها اسم طالب.'),await txt(p,'#u-migH'));
+ await p.click('#u-migGo1');eq(await cur(p),'u-mig');ok((await txt(p,'#u-migSum')).startsWith('ستبقى في المناهج خطتان بلا اسم طالب، ويُصنع ٣ إسنادات'),await txt(p,'#u-migSum'));
+ eq(await txt(p,'#u-migNames'),'يُضاف إلى الطلاب: أحمد وسعد.');
+ await hush(p);await p.click('#u-migGo');await said(p,/^نُقلت خططك: ٣ إسنادات، وأُضيف طالبان إلى القائمة\./);eq(await cur(p),'u-list');
+ const r=await p.evaluate(()=>({list:Studs.d.list.map(s=>s.name),asg:Studs.d.asg.map(a=>[Studs.nameOf(a.sid),(a.sched&&a.sched.days||[]).length]).sort(),tpl:Plans.metas().filter(m=>!m.old).map(m=>m.name).sort(),old:Plans.metas().filter(m=>m.old).length,tree:Curr.plans().map(x=>x.path)}));
+ eq(r.list,['أحمد','سعد']);eq(r.asg,[['أحمد',0],['أحمد',7],['سعد',5]],'تواريخ كل طالب كما هي');eq(r.tpl,['خطة المراجعة — الحزب (٥٩)','خطة المراجعة — الحزب (٦٠)']);eq(r.old,1);
+ eq(r.tree.filter(x=>x==='نسخ قديمة قبل الإسناد').length,1);
+ await p.evaluate(()=>App.go('p-slips'));await W(p,500);const sl=await lis(p,'#p-slipsPick label');eq(sl.map(x=>x.split(' — ')[0]).sort(),['أحمد','سعد'],'أدوات اليوم بالطلاب لا بالنسخ');
+ await p.keyboard.press('Alt+7');await p.click('#u-migUndo');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-migUndo');await said(p,/^رجعت خططك وطلابك والمناهج كما كانت قبل النقل\.$/);
+ eq(await p.evaluate(()=>JSON.stringify([Plans.metas().map(m=>m.id).sort(),Curr.d])),before,'كما كانت');eq(await p.evaluate(()=>[Studs.d.list.length,Studs.d.asg.length]),[0,0]);
+ await p.click('#u-migGo1');await p.click('#u-migGo');await said(p,/^نُقلت خططك/);await p.click('#u-migDone');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-migDone');await said(p,/^حُذفت نسخة واحدة قديمة، وتمّ النقل\.$/);
+ eq(await p.evaluate(()=>[Plans.metas().length,Object.keys(Curr.d.f).length,Studs.d.asg.length]),[2,0,3]);ok(!(await p.$('#u-migH')),'لا بطاقة بعد التأكيد');noErr(p);await close(p)});
+
+/* ---------- ٤) الربط ببقية الأقسام ---------- */
+await T('4.1 «من يحتاج خطة؟»: من لا خطة له ومن تنتهي خطته قريبًا، و«أسند التالية» و«أضفه لمجالس السرد»، والغياب والإجازات تصل رسالة اليوم وأدواته',async()=>{const p=await page();const t=await today(p);
+ const [p1,p2]=await mk(p,[['الحزب ٦٠',3,t],['الحزب ٥٩',4,'']]);
+ await p.evaluate(([p1,p2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,p1,f);Curr.M.place(d,p2,f)}),[p1,p2]);
+ const [A]=await studs(p,['أحمد','محمد']);await assign(p,A,p1,t);
+ await p.keyboard.press('Alt+7');await p.click('[data-go="u-need"]');eq(await cur(p),'u-need');const sec=await lis(p,'#u-need section');
+ ok(sec.some(x=>x.includes('محمد'))&&sec.some(x=>x.includes('أحمد')),sec);
+ await hush(p);await p.click('#u-need [id^=u-ndSard]');await said(p,/مجالس السرد/);eq(await p.evaluate(()=>Sard.d.students.map(x=>[x.name,x.level])),[['أحمد','١']]);
+ await hush(p);await p.click('#u-need [id^=u-ndNext]');await said(p,/^أُسندت/);
+ eq(await p.evaluate(([A,p2])=>Studs.d.asg.filter(a=>a.sid===A&&a.pid===p2).map(a=>!!a.prev),[A,p2]),[true]);
+ await p.evaluate(()=>App.go('p-daily'));await W(p,500);ok((await txt(p,'#p-dlSum')).includes('رسالة واحدة'),await txt(p,'#p-dlSum'));noErr(p);await close(p)});
+
+await T('4.2 قائمة واحدة للأسماء: اقتراح الأسماء في مجالس السرد، والاسم الجديد في السرد يُضاف للطلاب، والمقرأة تختار من الطلاب، وتغيير الاسم يصل السرد والمقرأة، ورسالة الإسناد، وتصدير خطط كل الطلاب',async()=>{const p=await page();const t=await today(p);
+ const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','محمد']);const a=await assign(p,A,pid,t);
+ await p.evaluate(()=>{Sard.S.add({name:'أحمد',level:'١',cur:'',est:''});Maqraa.S.addGroup();Maqraa.S.addMembers(['أحمد'])});
+ await p.keyboard.press('Alt+6');await p.click('[data-go="r-add"]');eq(await p.getAttribute('#r-name','list'),'u-nameList');
+ eq(await p.evaluate(()=>document.getElementById('r-name').list&&document.getElementById('r-name').list.tagName),'DATALIST','القائمة مربوطة');
+ eq(await p.$$eval('#u-nameList option',o=>o.map(x=>x.value)),['أحمد','محمد']);
+ await p.fill('#r-name','يوسف');await hush(p);await p.click('#r-addGo');await said(p,/وأضفته إلى قائمة الطلاب\./);eq(await p.evaluate(()=>Studs.d.list.map(s=>s.name)),['أحمد','محمد','يوسف']);
+ await p.evaluate(A=>Studs.showStud(A),A);await W(p);await p.fill('#u-sname','أحمد علي');await hush(p);await p.press('#u-sname','Tab');await said(p,/^صار اسمه أحمد علي/);
+ eq(await p.evaluate(()=>[Sard.d.students.map(x=>x.name).sort(),Maqraa.d.groups[0].members.map(m=>m.name)]),[['أحمد علي','يوسف'],['أحمد علي']]);
+ await p.click('#u-run li:first-child .item');eq(await cur(p),'u-asg');const msg=await p.inputValue('#u-aMsg');ok(msg.includes('بدأ أحمد علي خطة «خطة المراجعة — الحزب (٦٠)» ')&&msg.includes(': ٣ دروس، أيام الأسبوع كلها، وآخرها '),msg.replace(/\n/g,' / '));
+ await p.evaluate(pid=>Studs.showPlan(pid),pid);eq(await cur(p),'u-plan');
+ const [dl]=await Promise.all([p.waitForEvent('download',{timeout:90000}),p.click('#u-pPdf')]);ok(/الطلاب\.pdf$/.test(dl.suggestedFilename()),dl.suggestedFilename());noErr(p);await close(p)});
+
+await T('4.3 الاختبارات: «من قائمة الطلاب» في «النماذج والطلاب» تضع أسماء كل الطلاب أو مجموعة منهم مرتبة بالاسم، وتختفي إن لم يكن في القائمة أحد',async()=>{const p=await page();
+ const r=await p.evaluate(async()=>{const r=await Exams.create('اختبار الحزب ٥٣، ٣ أسئلة');return r.error||''});eq(r,'','الاختبار');
+ await p.evaluate(()=>App.go('e-models'));await W(p,300);ok(await p.isHidden('#e-mFromBox'),'لا طلاب: لا قائمة');
+ await studs(p,['يوسف','أحمد'],'الصديق');await studs(p,['خالد']);await p.evaluate(()=>App.go('e-hub'));await p.evaluate(()=>App.go('e-models'));await W(p,300);
+ eq(await p.$$eval('#e-mFrom option',o=>o.map(x=>x.textContent)),['كل الطلاب (٣)','الصديق (٢)']);
+ await hush(p);await p.click('#e-mFromGo');await said(p,/^وضعت في الخانة ٣ أسماء من قائمة الطلاب\. اضغط «اصنع نموذجًا لكل طالب»\.$/);eq(await p.inputValue('#e-mNames'),'أحمد\nخالد\nيوسف');
+ await p.selectOption('#e-mFrom',{label:'الصديق (٢)'});await hush(p);await p.click('#e-mFromGo');await said(p,/^وضعت في الخانة اسمين من «الصديق»\./);eq(await p.inputValue('#e-mNames'),'أحمد\nيوسف');
+ await hush(p);await p.click('#e-mGo');await said(p,/نموذجان/);eq(await p.evaluate(()=>Exams.exam.models.map(m=>m.name)),['أحمد','يوسف']);noErr(p);await close(p)});
+
+/* ---------- ٥) الحفظ والنسخ الاحتياطي وقارئ الشاشة ---------- */
+await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
+ await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);
+ const q=await page({ctx});await q.evaluate(()=>App.go('u-list'));await p.evaluate(()=>Studs.S.change(d=>{Studs.M.addStuds(d,['سعد'])}));
+ await q.waitForFunction(()=>Studs.d.list.length===3&&document.querySelector('#u-list').innerText.includes('سعد'),null,{timeout:5000});await q.close();
+ await p.evaluate(()=>Store.flush());await p.close();p=await page({ctx});
+ const snap=()=>p.evaluate(()=>({s:Studs.d.list.map(s=>[s.name,Studs.M.groupName(Studs.d,s.grp)]),a:Studs.d.asg.map(a=>Studs.nameOf(a.sid)),f:Object.values(Curr.d.f).map(f=>[f.name,f.lvl]),h:[...PlanDraw.holDays()].length}));
+ const want={s:[['أحمد','الصديق'],['خالد','الصديق'],['سعد','']],a:['أحمد'],f:[['المستوى الأول',1]],h:3};eq(await snap(),want);
+ await p.evaluate(()=>App.go('s-backup'));const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bkSave')]);const file=await dl.path();
+ const p2=await page();await p2.evaluate(()=>App.go('s-backup'));await p2.setInputFiles('#bkFile',file);await said(p2,/^نسخة محفوظة/);
+ await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge')]);await p2.waitForSelector('body[data-ready]');
+ eq(await p2.evaluate(()=>({s:Studs.d.list.map(s=>[s.name,Studs.M.groupName(Studs.d,s.grp)]),a:Studs.d.asg.map(a=>Studs.nameOf(a.sid)),f:Object.values(Curr.d.f).map(f=>[f.name,f.lvl]),h:[...PlanDraw.holDays()].length})),want,'الاستعادة');noErr(p2);await close(p2);
+ await p.evaluate(async()=>{Store.set('muin-studs','{"list":[{"id":"s1","name":""},{"id":"s2","name":5},{"id":"s3","name":"ط","grp":"لا"},{"id":"s3","name":"مكرر"},{"name":"بلا رقم"}],"groups":7,"asg":[{"id":"a1","sid":"x","pid":"p"},{"id":"a2","sid":"s3","pid":3},{"id":"a3","sid":"s3","pid":"p","after":"؟","dead":"غدًا"}]}');
+  Store.set('muin-curr','{"root":"؟","f":{"a":{"name":"ف","items":[{"t":"f","id":"a"}]}}}');Store.set('muin-hol','{"list":[{"f":"x"},5]}');await Store.flush()});
+ await p.close();p=await page({ctx});
+ eq(await p.evaluate(()=>[Studs.d.list.map(s=>s.name+':'+s.grp),Studs.d.asg.map(a=>[a.id,a.after,a.dead]),Curr.d.root.map(r=>r.t+':'+r.id),PlanDraw.holDays().size]),[['ط:'],[['a3','none','']],['f:a','p:'+pid],0],'التالف');
+ for(const s of['u-list','u-groups','u-need','u-off','u-hol','p-list'])await p.evaluate(s=>App.go(s),s);noErr(p);await ctx.close()});
+
+await T('5.2 فحص axe لشاشات المناهج والطلاب (فاتح وداكن)، ولا تمرير أفقي في ٣٢٠ و٣٩٠، والأزرار لا تقل عن ٤٤ نقطة، وشريط التبويب بثمانية أقسام يتسع',async()=>{const S=['p-list','c-branch','c-item','u-list','u-add','u-groups','u-stud','u-pick','u-new','u-asg','u-plan','u-need','u-off','u-hol'],bad=[];
+ const prep=async p=>{const t=await today(p);const [p1,p2]=await mk(p,[['الحزب ٦٠',3,t],['الحزب ٥٩',3,'']]);let fid='';await p.evaluate(([p1,p2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,p1,f);Curr.M.place(d,p2,f)}),[p1,p2]);
+  const [A]=await studs(p,['أحمد','خالد'],'الصديق');const a=await assign(p,A,p1,t,{dead:await plus(p,t,1)});
+  await p.evaluate(([A,a,p1])=>{Studs.S.st.sid=A;Studs.S.st.aid=a;Studs.S.st.pid=p1;Studs.S.st.nw={pid:p1,sids:[A],multi:false,from:''};Curr.S.st.f=Object.keys(Curr.d.f)[0];Curr.S.st.id=p1},[A,a,p1])};
+ for(const dark of[0,1]){const p=await page({dark});await prep(p);await p.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});
+  for(const s of S){await p.evaluate(s=>App.go(s),s);await W(p,250);const r=await p.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes[0].target));if(r.length)bad.push((dark?'داكن ':'')+s+' '+r.join(','))}
+  noErr(p);await close(p)}
+ for(const w of[320,390]){const p=await page({vp:{width:w,height:740}});await prep(p);
+  const tb=await p.evaluate(()=>[...document.querySelectorAll('.tabbar button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent));if(tb.length)bad.push(w+' التبويب لا يتسع: '+tb.join('،'));
+  for(const s of S){await p.evaluate(s=>App.go(s),s);await W(p,200);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(o>1)bad.push(w+' '+s+' تمرير أفقي '+o);
+   if(w===390){const small=await p.evaluate(s=>[...document.querySelectorAll('#'+s+' button, #'+s+' select, #'+s+' input:not([type=radio]):not([type=checkbox])')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<44).map(b=>b.id||b.textContent.trim().slice(0,20)),s);if(small.length)bad.push(s+' أزرار صغيرة: '+small.join('،'))}}
+  noErr(p);await close(p)}
+ ok(!bad.length,bad.join(' | '))});
+
+await browser.close();
+const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
+const md='# نتائج اختبارات المناهج والطلاب\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';
+if(!process.env.ONLY)fs.writeFileSync(require('./lib').results('studs'),md);console.log('\n'+md);process.exit(fail?1:0)})().catch(async e=>{console.error(e);try{await browser.close()}catch(_){}process.exit(1)});

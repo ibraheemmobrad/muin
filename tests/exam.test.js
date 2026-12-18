@@ -115,12 +115,12 @@ await T('1.11 النصوص المسموعة: وصف السؤال بالموضع 
  const u=E.say({t:'read',k:P.pos('الملك 1').k,w:4,amt:{u:'ayah',n:1}});ok(!/تأتي هذه البداية|تشبه بدايتها/.test(u),u);
  const sh=E.show({t:'read',k:P.pos('الملك 1').k,w:4,amt:{u:'ayah',n:2}});ok(sh.quran&&/^تَبَٰرَكَ/.test(sh.q)&&/ …$/.test(sh.q)&&/۝١ .+ ۝٢$/.test(sh.a),JSON.stringify(sh));eq(sh.al.length,2);eq(sh.a,sh.al.join(' '));ok(/۝١$/.test(sh.al[0])&&/۝٢$/.test(sh.al[1]),'سطر لكل آية');
  /* الجواب للمعلّم: كل آية في سطر برقمها ونصها الإملائي، والآية الأولى كاملة في «اقرأ»، واسم السورة حين يعبر الجواب إلى سورة أخرى */
- eq(E.answerList(q),{head:'الجواب: من النجم ٥٢ إلى النجم ٥٣، آيتان',items:['الآية ٥٢: وقوم نوح من قبل إنهم كانوا هم أظلم وأطغى','الآية ٥٣: والمؤتفكة أهوى']});
- const cx=E.answerList({t:'read',k:P.pos('التحريم 12').k,w:4,amt:{u:'ayah',n:3},x:true});eq(cx.head,'الجواب: من التحريم ١٢ إلى الملك ٢، ٣ آيات');ok(/^التحريم ١٢: ومريم/.test(cx.items[0])&&/^الملك ١: تبارك الذي بيده الملك/.test(cx.items[1])&&cx.items.length===3,JSON.stringify(cx));
+ eq(E.answerList(q),{head:'الجواب: من النجم ٥٢ إلى النجم ٥٣، آيتان',items:['وقوم نوح من قبل إنهم كانوا هم أظلم وأطغى (٥٢)','والمؤتفكة أهوى (٥٣)']});
+ const cx=E.answerList({t:'read',k:P.pos('التحريم 12').k,w:4,amt:{u:'ayah',n:3},x:true});eq(cx.head,'الجواب: من التحريم ١٢ إلى الملك ٢، ٣ آيات');ok(/^ومريم .+ \(التحريم ١٢\)$/.test(cx.items[0])&&/^تبارك الذي بيده الملك .+ \(الملك ١\)$/.test(cx.items[1])&&cx.items.length===3,JSON.stringify(cx));
  ok(/ يقرأ آيتين\.$/.test(E.say({t:'next',k:P.pos('الملك 1').k,amt:{u:'ayah',n:2}})),E.say({t:'next',k:P.pos('الملك 1').k,amt:{u:'ayah',n:2}}));ok(/ يقرأ آيتين قبلها\.$/.test(E.say({t:'prev',k:P.pos('الملك 5').k,amt:{u:'ayah',n:2}})),'قبلها');
- eq(E.answerList({t:'next',k:P.pos('الملك 1').k,amt:{u:'ayah',n:1}}),{head:'الجواب: الملك ٢',items:['الآية ٢: الذي خلق الموت والحياة ليبلوكم أيكم أحسن عملا وهو العزيز الغفور']});
+ eq(E.answerList({t:'next',k:P.pos('الملك 1').k,amt:{u:'ayah',n:1}}),{head:'الجواب: الملك ٢',items:['الذي خلق الموت والحياة ليبلوكم أيكم أحسن عملا وهو العزيز الغفور (٢)']});
  eq(E.answerList({t:'surah',k:P.pos('يس 1').k}).items,['سورة يس، الآية ١']);eq(E.answerList({t:'free',q:'س',a:'سطر أول\nسطر ثان'}).items,['سطر أول','سطر ثان']);eq(E.answerList({t:'next',k:P.surahR(67)[1],amt:{u:'ayah',n:1}}).items,['لا جواب: هذه آخر آية في سورتها.']);
- const big=E.answerList({t:'first',s:78,amt:{u:'line',n:15}});ok(big.items.length>5&&big.items.every((t,i)=>t.startsWith('الآية '+QAR(i+1)+': ')&&!/[ٱۡۖۗۚ]/.test(t)),JSON.stringify(big).slice(0,300))});
+ const big=E.answerList({t:'first',s:78,amt:{u:'line',n:15}});ok(big.items.length>5&&big.items.every((t,i)=>t.endsWith(' ('+QAR(i+1)+')')&&!/^الآية /.test(t)&&!/[ٱۡۖۗۚ]/.test(t)),JSON.stringify(big).slice(0,300))});
 await T('1.12 البديل والفحص: بديل السؤال من الجزء نفسه بالنوع والمقدار نفسيهما ودون تكرار، والفحص يكشف البداية القصيرة والمكرر والسؤال الفارغ',async()=>{
  const B=[P.hizbR(53)];const g=E.generate({parts:[{blocks:B,n:5}],types:['read','next','surah'],seed:2}).models[0];const used=new Set(g.map(q=>q.k));
  g.forEach(q=>{const n=E.replace(q,{blocks:B,used,seed:5});ok(n&&n.t===q.t&&n.k!==q.k&&!used.has(n.k),'بديل '+q.t);if(q.seg)ok(n.k>=q.seg[0]&&n.k<=q.seg[1],'من الجزء نفسه');eq(E.check([n],{blocks:B}).filter(x=>!/قُصّر/.test(x)),[],'بديل سليم')});

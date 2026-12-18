@@ -168,7 +168,7 @@ await T('2.10 وضع الممتحن: يُعلَن السؤال بالنص الإ
  await hush(p);await p.click('#e-xPrev');await said(p,/^السؤال ١ من ٥\./);await hush(p);await p.keyboard.press('PageUp');await said(p,/^هذا أول سؤال\.$/);ok(await p.isDisabled('#e-xPrev'),'');
  await hush(p);await p.click('#e-xRepeat');eq(await said(p,/^السؤال ١ من ٥\./),m);
  /* «الجواب لي»: قائمة ثابتة بعد السؤال، كل آية في سطر، يذهب إليها قارئ الشاشة، ولا يراها الطلاب ولا يظهر لهم شريط الإعلان */
- const L=await p.evaluate(()=>ExamCore.answerList(Exams.exam.models[0].qs[0],Exams.exam.look));ok(L.items.length>=2&&L.items.every(t=>/^الآية [٠-٩]+: /.test(t)&&!/[ٱۡۖۗۚ]/.test(t))&&/^الجواب: من .+ [٠-٩]+ إلى .+ [٠-٩]+، /.test(L.head),JSON.stringify(L));
+ const L=await p.evaluate(()=>ExamCore.answerList(Exams.exam.models[0].qs[0],Exams.exam.look));ok(L.items.length>=2&&L.items.every(t=>/ \([٠-٩]+\)$/.test(t)&&!/^الآية /.test(t)&&!/[ٱۡۖۗۚ]/.test(t))&&/^الجواب: من .+ [٠-٩]+ إلى .+ [٠-٩]+، /.test(L.head),JSON.stringify(L));
  eq(await p.textContent('#e-xMineH'),L.head,'الجواب حاضر قبل طلبه');await hush(p);await p.click('#e-xAns');eq(await p.evaluate(()=>document.activeElement.id),'e-xMineH','«الجواب لي» لم ينقل إلى الجواب');
  eq(await p.$$eval('#e-xMineL li',x=>x.map(y=>y.textContent)),L.items);eq(await p.getAttribute('#e-xMine','role'),'region');ok(await p.isHidden('#e-xA'),'«الجواب لي» أظهر الجواب');
  const small=()=>p.evaluate(()=>['e-xMine','status'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.width<=1&&r.height<=1}));eq(await small(),[true,true],'الجواب أو شريط الإعلان ظاهر للطلاب');
@@ -289,10 +289,10 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
   noErr(p);await close(p)}
  ok(!bad2.length,bad2.join(' | '))});
 
-await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+7 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
+await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
- for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
- ok(/أول اختبار أو مسابقة/.test(guide)&&/سبعة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
+ for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
+ ok(/أول اختبار أو مسابقة/.test(guide)&&/ثمانية أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
 const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣، ٥ أسئلة'},{name:'ربط بآيات طويلة',line:'اختبار الربط البقرة ١ إلى ١٠٠ ٨ أسئلة'},{name:'مسابقة منوعة',line:'مسابقة منوعة جزء عم ١٢ سؤالًا'},
