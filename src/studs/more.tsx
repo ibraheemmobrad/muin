@@ -111,18 +111,19 @@ function need(): Need[] {
 /** هل له مجلس سرد ينتظر أو مؤكد */
 const inSard = (name: string) =>
   (window.Sard?.d.students || []).some(x => same(x.name, name) && (x.status === 'wait' || x.status === 'set'));
-function addSard(name: string, lvl: number | null) {
+function addSard(sid: string, name: string) {
   const Sd = window.Sard;
   if (!Sd) return S.announce('مجالس السرد لم تُحمَّل بعد.');
-  const s = Sd.S.add({ name, level: lvl ? AR(lvl) : '', cur: '', est: '' });
+  const s = Sd.S.addFrom(sid);
+  if (!s) return S.announce('تعذّرت الإضافة.');
   S.announce(
     'أضفت ' +
       name +
       ' إلى مجالس السرد' +
-      (lvl ? '، ' + levelName(lvl) : '') +
+      (s.level ? '، ' + Sd.M.levelTitle(s.level) : '') +
       '، وموعده التقديري ' +
       Sd.M.dayText(s.est) +
-      '. افتحه من تبويب السرد لتكمل المقرر وترسل التعليمات.'
+      ' بعد آخر درس في خطته. افتحه من تبويب السرد لتكمل المقرر وترسل التعليمات.'
   );
 }
 /** يُسند التالية في فرعها مباشرة: تبدأ بعد آخر درس (ولا تبدأ قبل اليوم)، بأيام دراسته نفسها */
@@ -182,7 +183,7 @@ function UNeed() {
               </button>
             </div>
             {n.lvl != null && !inSard(n.name) && (
-              <button type="button" className="alt block" id={'u-ndSard' + i} onClick={() => addSard(n.name, n.lvl)}>
+              <button type="button" className="alt block" id={'u-ndSard' + i} onClick={() => addSard(n.sid, n.name)}>
                 {'أضفه إلى مجالس السرد: ' + levelName(n.lvl)}
               </button>
             )}
@@ -571,7 +572,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
       ) : (
         <>
           <p className="hint">ليس في مجالس السرد.</p>
-          <button type="button" className="alt" id="u-sSardAdd" onClick={() => addSard(name, lvl)}>
+          <button type="button" className="alt" id="u-sSardAdd" onClick={() => addSard(sid, name)}>
             {'أضفه إلى مجالس السرد' + (lvl ? ': ' + levelName(lvl) : '')}
           </button>
         </>
