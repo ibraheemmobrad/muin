@@ -256,6 +256,15 @@ await T('4.6 بعد الاجتياز: «أسند له المستوى التال�
  await p.evaluate(()=>{const g=Sard.d.students.find(x=>x.name==='غريب');Sard.S.update(g.id,{status:'done',m:0,a:0});Sard.open(g.id);App.go('r-student')});await W(p,300);
  ok(await p.$('#r-next')===null,'لا يظهر لمن ليس في قائمة الطلاب');noErr(p);await close(p)});
 
+await T('4.7 طلاب السرد القدامى الذين ليسوا في قائمة الطلاب: بطاقة بأسمائهم، و«أضفهم إلى قائمة الطلاب» تضيفهم وتربطهم، ومن في القائمة لا يتكرر',async()=>{const p=await page();
+ await studs(p,['أحمد']);await p.evaluate(()=>{for(const n of ['أحمد','يوسف','عمر']){const s=Sard.S.add({name:n,level:'٣',cur:'',est:''});Sard.S.update(s.id,{sid:''})}});
+ await p.keyboard.press('Alt+6');await W(p,300);ok(await p.isVisible('#r-missC'),'بطاقة من ليسوا في القائمة');
+ const h=await txt(p,'#r-missH');ok(h.startsWith('٢ من طلاب السرد ليسوا')&&h.includes('يوسف')&&h.includes('عمر')&&!h.includes('أحمد'),h);
+ await hush(p);await p.click('#r-missGo');await said(p,/^أضفت ٢ إلى قائمة الطلاب/);
+ eq(await p.evaluate(()=>Studs.d.list.map(s=>s.name).sort()),['أحمد','عمر','يوسف']);
+ eq(await p.evaluate(()=>Sard.d.students.every(x=>x.sid&&Studs.stud(x.sid).name===x.name)),true,'كلهم مربوطون');
+ ok(await p.$('#r-missC')===null,'تختفي البطاقة');noErr(p);await close(p)});
+
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

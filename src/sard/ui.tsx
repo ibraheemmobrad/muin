@@ -363,7 +363,8 @@ function RList() {
     list = S.sorted().filter(s => !grp || S.studOf(s)?.grp === grp),
     sc = S.scheme(),
     rdy = S.ready(),
-    lk = S.linkable();
+    lk = S.linkable(),
+    ms = S.missing();
   return (
     <>
       <p className="hint" style={{ margin: '0 8px 10px' }} id="r-listHint">
@@ -448,6 +449,30 @@ function RList() {
             onClick={() => S.announce('ربطت ' + AR(S.linkAll()) + ' من طلاب السرد بقائمة الطلاب.')}
           >
             اربطهم بقائمة الطلاب
+          </button>
+        </div>
+      )}
+      {ms.length > 0 && (
+        <div className="card" id="r-missC">
+          <p className="hint" id="r-missH">
+            {AR(ms.length) +
+              (ms.length === 1 ? ' من طلاب السرد ليس' : ' من طلاب السرد ليسوا') +
+              ' في قائمة الطلاب: ' +
+              ms
+                .slice(0, 6)
+                .map(x => x.name)
+                .join('، ') +
+              (ms.length > 6 ? ' وغيرهم' : '') +
+              '. أضفهم لتسند إليهم خططًا وتأخذ مواعيدهم منها.'}
+          </p>
+          <button
+            type="button"
+            className="block tonal"
+            id="r-missGo"
+            aria-describedby="r-missH"
+            onClick={() => S.announce('أضفت ' + AR(S.addMissing()) + ' إلى قائمة الطلاب وربطتهم بها.')}
+          >
+            أضفهم إلى قائمة الطلاب
           </button>
         </div>
       )}

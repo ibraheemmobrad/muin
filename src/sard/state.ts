@@ -675,3 +675,22 @@ export function linkAll() {
   });
   return L.length;
 }
+/** طلاب سرد ليسوا في قائمة الطلاب أصلًا (لا برقم ولا باسم) */
+export const missing = () => st.d.students.filter(x => x.name.trim() && !studOf(x));
+/** يضيفهم إلى قائمة الطلاب ويربطهم بها */
+export function addMissing() {
+  const u = U(),
+    L = missing();
+  if (!u || !L.length) return 0;
+  /* كل من بلا رقم صالح: من في القائمة باسمه يُربط، ومن ليس فيها يُضاف */
+  const ids = u.ensure([
+    ...new Set(st.d.students.filter(x => x.name.trim() && !(x.sid && u.stud(x.sid))).map(x => x.name.trim()))
+  ]);
+  change(d => {
+    for (const x of d.students) {
+      const id = ids[x.name.trim()];
+      if (id && !(x.sid && u.stud(x.sid))) x.sid = id;
+    }
+  });
+  return L.length;
+}
