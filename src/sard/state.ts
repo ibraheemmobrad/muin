@@ -5,6 +5,7 @@ import * as E from './engine';
 import type { Row, Sard, Scheme, Student } from './model';
 import { Store } from '../data/store';
 import { announce } from '../design/state';
+import { nameKey } from '../studs/model';
 
 export { announce };
 const AR = M.AR;
@@ -114,11 +115,13 @@ export const prepText = (n = st.d.prep) =>
           : n === 2
             ? 'يومين'
             : AR(n) + (n <= 10 ? ' أيام' : ' يومًا');
-export function add(o: { name: string; level: string; cur: string; est: string }) {
+export function add(o: { name: string; level: string; cur: string; est: string; sid?: string }) {
   const now = Date.now(),
+    name = o.name.trim(),
     s: Student = {
       id: M.uid(),
-      name: o.name.trim(),
+      sid: o.sid ?? window.Studs?.byName(name)?.id ?? '',
+      name,
       level: o.level.trim(),
       cur: o.cur.trim(),
       est: o.est || estFor(),
@@ -592,4 +595,83 @@ export async function saveFiles(files: File[]) {
         : 'نزّلت ' + nImages(got.length) + '. ستجدها في مجلد التنزيلات.'
       : 'تعذّر حفظ بعض الصور، حاول مرة أخرى.'
   );
+}
+
+/* ---------- الربط بقائمة الطلاب ---------- */
+const U = () => window.Studs || null;
+/** طالب «الطلاب» الذي يقابل طالب السرد: برقمه، وإلا باسمه */
+export function studOf(s: Student) {
+  const u = U();
+  return (s.sid && u?.stud(s.sid)) || u?.byName(s.name) || null;
+}
+/** هل هو في السرد: برقمه، أو باسمه إن لم يُربط */
+export const inSard = (sid: string, name: string) =>
+  st.d.students.some(x => (x.sid ? x.sid === sid : nameKey(x.name) === nameKey(name)));
+const days = (a: string, b: string) =>
+  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 864e5);
+export interface Fill {
+  sid: string;
+  name: string;
+  level: string;
+  cur: string;
+  est: string;
+  /** ما يُقال عن خطته */
+  say: string;
+  /** هل له خطة في مستوى */
+  plan: boolean;
+}
+/** ما تعرفه خطط الطالب: مستواه، ومقرره المحفوظ لهذا المستوى، وموعده التقديري بعد آخر درس */
+export function fillFor(sid: string): Fill | null {
+  const u = U(),
+    s = u?.stud(sid);
+  if (!u || !s) return null;
+  const L = u.levelInfo(sid),
+    t = M.today(),
+    level = L ? AR(L.n) : '';
+  return {
+    sid,
+    name: s.name,
+    level,
+    cur: level ? curFor(level) : '',
+    est: L ? M.estimate(L.last > t ? L.last : t, st.d.prep, st.d.days) : estFor(),
+    plan: !!L,
+    say: L
+      ? (L.status === 'done' ? 'أتمّ «' + L.name + '» (' : 'تنتهي «' + L.name + '» (') + M.dayText(L.last) + ')'
+      : 'لا خطة له في مستوى'
+  };
+}
+/** يضيف الطالب إلى السرد بما في خططه */
+export function addFrom(sid: string) {
+  const f = fillFor(sid);
+  return f ? add({ name: f.name, level: f.level, cur: f.cur, est: f.est, sid }) : null;
+}
+/** من أتمّ مستواه أو يقارب (خلال أسبوعين) وليس في السرد */
+export function ready() {
+  const u = U(),
+    t = M.today(),
+    out: Array<Fill & { done: boolean; last: string }> = [];
+  for (const x of u?.all().list || []) {
+    if (inSard(x.id, x.name)) continue;
+    const L = u!.levelInfo(x.id);
+    if (!L || (L.status === 'done' ? false : L.status === 'up' || days(t, L.last) > 14)) continue;
+    const f = fillFor(x.id);
+    if (f) out.push({ ...f, done: L.status === 'done', last: L.last });
+  }
+  return out.sort((a, b) => Number(b.done) - Number(a.done) || a.last.localeCompare(b.last));
+}
+/** طلاب سرد بلا رقم لهم اسم مطابق في قائمة الطلاب */
+export function linkable() {
+  const u = U();
+  return st.d.students.filter(x => !x.sid && u?.byName(x.name));
+}
+export function linkAll() {
+  const u = U(),
+    L = linkable();
+  change(d => {
+    for (const x of d.students) {
+      const o = !x.sid && u?.byName(x.name);
+      if (o) x.sid = o.id;
+    }
+  });
+  return L.length;
 }

@@ -170,11 +170,11 @@ export const today = () => P()?.asg.today() || new Date().toISOString().slice(0,
 export const planName = (a: Asg) => info(a.id).name || a.name || 'خطة';
 
 /** ما بعد انتهاء الخطة: تبدأ الخطة التالية في فرعها، أو تُعاد من أولها. يُصنع حين ينتهي آخر درس */
-export function roll() {
+export function roll(force = '') {
   const api = P();
   if (!api || restoring()) return 0;
   const t = today(),
-    todo = fresh().asg.filter(a => a.after !== 'none' && !a.rolled);
+    todo = fresh().asg.filter(a => (force ? a.id === force : a.after !== 'none') && !a.rolled);
   if (!todo.length) return 0;
   const made: Asg[] = [],
     done: string[] = [];
@@ -182,7 +182,7 @@ export function roll() {
     const i = info(a.id);
     if (!i.ok || i.status !== 'done' || !i.last) continue;
     done.push(a.id);
-    const pid = a.after === 'next' ? (a.pid ? C()?.nextOf(a.pid) : null) : a.pid;
+    const pid = force || a.after === 'next' ? (a.pid ? C()?.nextOf(a.pid) : null) : a.pid;
     if (!pid) continue;
     const old = (a.own ? api.asg.view(a.id)?.sched : a.sched) || {},
       days = old.days && old.days.length ? old.days : [0, 1, 2, 3, 4],
@@ -219,4 +219,46 @@ export function roll() {
     d.asg.push(...made);
   }, 'خطط الطلاب التالية');
   return made.length;
+}
+
+/* ---------- ما يحتاجه السرد من خطط الطالب ---------- */
+export interface LevelInfo {
+  /** رقم المستوى من فرع الخطة في المناهج */
+  n: number;
+  pid: string;
+  aid: string;
+  name: string;
+  status: 'up' | 'run' | 'done';
+  /** آخر درس في الخطة */
+  last: string;
+}
+/** أحدث خطة للطالب في مستوى (الأبعد نهاية)، أو null */
+export function levelInfo(sid: string): LevelInfo | null {
+  let best: LevelInfo | null = null;
+  for (const a of fresh().asg) {
+    if (a.sid !== sid || !a.pid) continue;
+    const n = C()?.levelOf(a.pid),
+      i = info(a.id);
+    if (!n || !i.ok || !i.last || (i.status !== 'up' && i.status !== 'run' && i.status !== 'done')) continue;
+    if (!best || i.last > best.last)
+      best = { n, pid: a.pid, aid: a.id, name: planName(a), status: i.status, last: i.last };
+  }
+  return best;
+}
+/** يُسند الخطة التالية في فرع آخر خطة أتمّها الطالب، ويعيد ما يُقال له */
+export function nextFor(sid: string): string {
+  const L = levelInfo(sid);
+  if (!L) return 'لا خطة له في مستوى.';
+  if (L.status !== 'done') return 'خطته «' + L.name + '» لم تنتهِ بعد.';
+  const a = asg(L.aid);
+  if (!a || !a.pid) return 'خطته نسخة خاصة بلا خطة في المناهج.';
+  if (a.rolled) return 'أُسندت له الخطة التالية من قبل.';
+  const nx = C()?.nextOf(a.pid);
+  if (!nx) return 'لا خطة بعد هذه في فرعها بالمناهج.';
+  if (!roll(a.id)) return 'تعذّر إسناد التالية.';
+  const nm =
+    P()
+      ?.metas()
+      .find(m => m.id === nx)?.name || 'الخطة التالية';
+  return 'أسندت له «' + nm + '» بعد آخر درس في خطته.';
 }

@@ -76,6 +76,12 @@ const api = {
     return L.length ? 'مسندة إلى ' + M.nStudG(new Set(L.map(a => a.sid)).size) : '';
   },
   roll: () => S.roll(),
+  /** أحدث خطة له في مستوى، ومتى تنتهي */
+  levelInfo: (sid: string) => S.levelInfo(sid),
+  /** يُسند له الخطة التالية في فرع خطته المنتهية */
+  nextFor: (sid: string) => S.nextFor(sid),
+  /** قائمة الطلاب والمجموعات للقراءة */
+  all: () => ({ list: S.st.d.list.slice(), groups: S.st.d.groups.slice() }),
   /** قُرئ المخزن من جديد (بعد التراجع عن النقل) */
   reload() {
     S.bump();

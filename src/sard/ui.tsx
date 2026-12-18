@@ -356,13 +356,34 @@ function ColorSelect({ id, value, onPick }: { id: string; value: string; onPick:
 /* ---------- القائمة ---------- */
 function RList() {
   useSard();
-  const list = S.sorted(),
-    sc = S.scheme();
+  const [grp, setGrp] = useState(''),
+    U = window.Studs,
+    G = U ? U.all().groups : [],
+    mine = G.filter(g => S.sorted().some(s => S.studOf(s)?.grp === g.id)),
+    list = S.sorted().filter(s => !grp || S.studOf(s)?.grp === grp),
+    sc = S.scheme(),
+    rdy = S.ready(),
+    lk = S.linkable();
   return (
     <>
       <p className="hint" style={{ margin: '0 8px 10px' }} id="r-listHint">
         {S.summary()}
       </p>
+      {mine.length > 0 && (
+        <div className="card" id="r-grpC">
+          <label className="f" htmlFor="r-grp">
+            المجموعة
+          </label>
+          <select id="r-grp" value={grp} onChange={e => setGrp(e.target.value)}>
+            <option value="">كل الطلاب</option>
+            {mine.map(g => (
+              <option key={g.id} value={g.id}>
+                {g.name.trim() || 'مجموعة بلا اسم'}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {list.length > 0 && (
         <ol className="list" id="r-students" aria-label="طلاب السرد">
           {list.map(s => (
@@ -379,6 +400,57 @@ function RList() {
           ))}
         </ol>
       )}
+      {rdy.length > 0 && (
+        <>
+          <h2 className="sec-title" id="r-rdyH">
+            أتمّوا مستواهم أو يقاربون
+          </h2>
+          <ol className="list" id="r-ready" aria-labelledby="r-rdyH">
+            {rdy.map(x => (
+              <li key={x.sid}>
+                <Item
+                  id={'r-rdy-' + x.sid}
+                  icon="plus"
+                  title={'أضف ' + x.name + ' إلى السرد'}
+                  small={x.say + '، موعده التقديري ' + M.dayText(x.est)}
+                  onClick={() => {
+                    const s = S.addFrom(x.sid);
+                    if (!s) return;
+                    S.announce(
+                      'أضفت ' + s.name + '، ' + M.levelTitle(s.level) + '. موعده التقديري ' + M.dayText(s.est) + '.'
+                    );
+                    focusSoon('r-stu-' + s.id);
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {lk.length > 0 && (
+        <div className="card" id="r-linkC">
+          <p className="hint" id="r-linkH">
+            {AR(lk.length) +
+              (lk.length === 1 ? ' من طلاب السرد اسمه' : ' من طلاب السرد أسماؤهم') +
+              ' مطابقة لقائمة الطلاب، ولم يُربطوا بها: ' +
+              lk
+                .slice(0, 6)
+                .map(x => x.name)
+                .join('، ') +
+              (lk.length > 6 ? ' وغيرهم' : '') +
+              '. الربط لا يغيّر شيئًا في بياناتهم.'}
+          </p>
+          <button
+            type="button"
+            className="block tonal"
+            id="r-linkGo"
+            aria-describedby="r-linkH"
+            onClick={() => S.announce('ربطت ' + AR(S.linkAll()) + ' من طلاب السرد بقائمة الطلاب.')}
+          >
+            اربطهم بقائمة الطلاب
+          </button>
+        </div>
+      )}
       <ul className="list" aria-label="مجالس السرد">
         <li>
           <Item
@@ -386,7 +458,7 @@ function RList() {
             icon="plus"
             bg="#0c6e7a"
             title="أضف طالبًا للسرد"
-            small="اسمه ومستواه ومقرره، ويُحسب موعده التقديري"
+            small="اسمه ومستواه ومقرره، أو خذه من قائمة الطلاب"
             go="r-add"
           />
         </li>
@@ -445,7 +517,7 @@ const resultWord = (s: Student) => {
 /* ---------- إضافة طالب ---------- */
 function RAdd() {
   useSard();
-  const [f, setF] = useState({ name: '', level: '', cur: '', est: '' });
+  const [f, setF] = useState({ name: '', level: '', cur: '', est: '', sid: '' });
   const [auto, setAuto] = useState({ cur: '', est: true });
   const est = auto.est ? S.estFor() : f.est;
   const remembered = S.curFor(f.level);
@@ -455,11 +527,14 @@ function RAdd() {
       return focusSoon('r-name');
     }
     const s = S.add({ ...f, est });
-    /* الاسم الجديد يدخل قائمة الطلاب الواحدة */
+    /* الاسم الجديد يدخل قائمة الطلاب الواحدة، ويُربط به */
     const U = window.Studs,
       fresh = !!U && !U.byName(s.name);
-    if (U && fresh) U.ensure([s.name]);
-    setF({ name: '', level: '', cur: '', est: '' });
+    if (U && fresh) {
+      const id = U.ensure([s.name])[s.name];
+      if (id) S.update(s.id, { sid: id });
+    }
+    setF({ name: '', level: '', cur: '', est: '', sid: '' });
     setAuto({ cur: '', est: true });
     App.go('r-list', { replace: true });
     S.announce(
@@ -474,77 +549,153 @@ function RAdd() {
     );
     focusSoon('r-stu-' + s.id);
   };
+  const take = (x: S.Fill) => {
+    setF({ name: x.name, level: x.level, cur: x.cur, est: x.est, sid: x.sid });
+    setAuto({ cur: x.cur, est: false });
+    S.announce(
+      x.name +
+        ': ' +
+        x.say +
+        (x.level ? '، ' + M.levelTitle(x.level) : '') +
+        '. موعده التقديري ' +
+        M.dayText(x.est) +
+        '. راجع الحقول ثم اضغط «أضف الطالب».'
+    );
+    focusSoon('r-name');
+  };
   return (
-    <div className="card">
-      <label className="f" htmlFor="r-name">
-        اسم الطالب
-      </label>
-      <input
-        type="text"
-        id="r-name"
-        autoComplete="off"
-        list="u-nameList"
-        value={f.name}
-        onChange={e => setF({ ...f, name: e.target.value })}
-      />
-      <label className="f" htmlFor="r-level">
-        المستوى
-      </label>
-      <input
-        type="text"
-        id="r-level"
-        autoComplete="off"
-        aria-describedby="r-levelH"
-        value={f.level}
-        onChange={e => {
-          const level = e.target.value,
-            mem = S.curFor(level);
-          const n = { ...f, level };
-          if (mem && (!f.cur.trim() || f.cur === auto.cur)) {
-            n.cur = mem;
-            setAuto({ ...auto, cur: mem });
-          } else if (!mem && f.cur === auto.cur && auto.cur) {
-            n.cur = '';
-            setAuto({ ...auto, cur: '' });
+    <>
+      <FromList onTake={take} />
+      <div className="card">
+        <label className="f" htmlFor="r-name">
+          اسم الطالب
+        </label>
+        <input
+          type="text"
+          id="r-name"
+          autoComplete="off"
+          list="u-nameList"
+          value={f.name}
+          onChange={e => setF({ ...f, name: e.target.value, sid: '' })}
+        />
+        <label className="f" htmlFor="r-level">
+          المستوى
+        </label>
+        <input
+          type="text"
+          id="r-level"
+          autoComplete="off"
+          aria-describedby="r-levelH"
+          value={f.level}
+          onChange={e => {
+            const level = e.target.value,
+              mem = S.curFor(level);
+            const n = { ...f, level };
+            if (mem && (!f.cur.trim() || f.cur === auto.cur)) {
+              n.cur = mem;
+              setAuto({ ...auto, cur: mem });
+            } else if (!mem && f.cur === auto.cur && auto.cur) {
+              n.cur = '';
+              setAuto({ ...auto, cur: '' });
+            }
+            setF(n);
+          }}
+        />
+        <p className="hint" id="r-levelH">
+          {'مثل: ٨، أو المستوى الثامن.' + (f.level.trim() ? ' سيُكتب: ' + M.levelTitle(f.level) + '.' : '')}
+        </p>
+        <label className="f" htmlFor="r-cur">
+          المقرر
+        </label>
+        <input
+          type="text"
+          id="r-cur"
+          autoComplete="off"
+          aria-describedby="r-curH"
+          value={f.cur}
+          onChange={e => setF({ ...f, cur: e.target.value })}
+        />
+        <p className="hint" id="r-curH">
+          {remembered && f.cur === remembered
+            ? 'هذا ما كتبته لهذا المستوى في المرة السابقة، فوضعته لك. غيّره إن شئت.'
+            : 'مثل: من سورة الملك إلى سورة الناس. يتذكره التطبيق لهذا المستوى في المرة القادمة.'}
+        </p>
+        <DayPick
+          id="r-est"
+          label="الموعد التقديري"
+          value={est}
+          onSet={v => {
+            setF({ ...f, est: v });
+            setAuto({ ...auto, est: !v });
+          }}
+          hint={
+            (auto.est ? 'أقرب يوم مجلس (' + S.daysText() + ') بعد ' + S.prepText() + ' من اليوم: ' : 'اخترته أنت: ') +
+            M.dayText(est) +
+            '.'
           }
-          setF(n);
-        }}
-      />
-      <p className="hint" id="r-levelH">
-        {'مثل: ٨، أو المستوى الثامن.' + (f.level.trim() ? ' سيُكتب: ' + M.levelTitle(f.level) + '.' : '')}
-      </p>
-      <label className="f" htmlFor="r-cur">
-        المقرر
+        />
+        <button type="button" className="block" id="r-addGo" onClick={go}>
+          أضف الطالب
+        </button>
+      </div>
+    </>
+  );
+}
+
+/* ---------- من قائمة الطلاب: طالب واحد يملأ الحقول، ومجموعة تُضاف كلها ---------- */
+function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
+  useSard();
+  const U = window.Studs,
+    all = U ? U.all() : { list: [], groups: [] },
+    free = all.list.filter(x => !S.inSard(x.id, x.name)),
+    [v, setV] = useState('');
+  if (!free.length) return null;
+  const grps = all.groups.map(g => ({ g, n: free.filter(x => x.grp === g.id) })).filter(x => x.n.length);
+  const go = () => {
+    if (!v) {
+      S.announce('اختر طالبًا أو مجموعة أولًا.');
+      return focusSoon('r-from');
+    }
+    if (v.startsWith('s:')) {
+      const f = S.fillFor(v.slice(2));
+      if (f) onTake(f);
+      return;
+    }
+    const L = free.filter(x => x.grp === v.slice(2)),
+      made = L.map(x => S.addFrom(x.id)).filter(Boolean);
+    setV('');
+    App.go('r-list', { replace: true });
+    S.announce(
+      'أضفت ' +
+        AR(made.length) +
+        ' من طلاب المجموعة إلى السرد، بمستوى كل منهم وموعده من خطته. افتح كل طالب لتكمل مقرره.'
+    );
+    focusSoon('r-students');
+  };
+  return (
+    <div className="card" id="r-fromC">
+      <h2>من قائمة الطلاب</h2>
+      <label className="f" htmlFor="r-from">
+        الطالب أو المجموعة
       </label>
-      <input
-        type="text"
-        id="r-cur"
-        autoComplete="off"
-        aria-describedby="r-curH"
-        value={f.cur}
-        onChange={e => setF({ ...f, cur: e.target.value })}
-      />
-      <p className="hint" id="r-curH">
-        {remembered && f.cur === remembered
-          ? 'هذا ما كتبته لهذا المستوى في المرة السابقة، فوضعته لك. غيّره إن شئت.'
-          : 'مثل: من سورة الملك إلى سورة الناس. يتذكره التطبيق لهذا المستوى في المرة القادمة.'}
+      <select id="r-from" value={v} aria-describedby="r-fromH" onChange={e => setV(e.target.value)}>
+        <option value="">اختر</option>
+        {grps.map(x => (
+          <option key={x.g.id} value={'g:' + x.g.id}>
+            {'كل طلاب «' + (x.g.name.trim() || 'مجموعة بلا اسم') + '» (' + AR(x.n.length) + ')'}
+          </option>
+        ))}
+        {free.map(x => (
+          <option key={x.id} value={'s:' + x.id}>
+            {x.name}
+          </option>
+        ))}
+      </select>
+      <p className="hint" id="r-fromH">
+        الطالب يملأ لك الحقول من خطته: مستواه وموعده بعد آخر درس. والمجموعة تُضاف كلها دفعة واحدة.
       </p>
-      <DayPick
-        id="r-est"
-        label="الموعد التقديري"
-        value={est}
-        onSet={v => {
-          setF({ ...f, est: v });
-          setAuto({ ...auto, est: !v });
-        }}
-        hint={
-          (auto.est ? 'أقرب يوم مجلس (' + S.daysText() + ') بعد ' + S.prepText() + ' من اليوم: ' : 'اخترته أنت: ') +
-          M.dayText(est) +
-          '.'
-        }
-      />
-      <button type="button" className="block" id="r-addGo" onClick={go}>
-        أضف الطالب
+      <button type="button" className="block tonal" id="r-fromGo" onClick={go}>
+        {v.startsWith('g:') ? 'أضف المجموعة' : 'خذ بياناته من خطته'}
       </button>
     </div>
   );
@@ -645,6 +796,19 @@ function RStudent() {
             }}
           >
             أعد فتح المجلس
+          </button>
+        )}
+        {s.status === 'done' && r?.pass && S.studOf(s) && (
+          <button
+            type="button"
+            className="block alt"
+            id="r-next"
+            onClick={() => {
+              const u = S.studOf(s);
+              if (u && window.Studs) S.announce(window.Studs.nextFor(u.id));
+            }}
+          >
+            أسند له المستوى التالي
           </button>
         )}
       </div>

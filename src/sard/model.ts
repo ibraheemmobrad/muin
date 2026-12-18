@@ -24,6 +24,8 @@ export const STATUS: Record<Status, string> = {
 export const STATUS_KEYS = Object.keys(STATUS) as Status[];
 export interface Student {
   id: string;
+  /** رقم الطالب في قائمة الطلاب إن رُبط، وإلا '' */
+  sid?: string;
   name: string;
   /** المستوى كما يكتبه المعلّم: «٨» أو «الثامن» أو «المستوى الثامن» */
   level: string;
@@ -279,6 +281,7 @@ export function normStudent(x: unknown): Student | null {
   if (!o || typeof o.id !== 'string' || !o.id) return null;
   return {
     id: o.id,
+    sid: str(o.sid).slice(0, 60),
     name: str(o.name).slice(0, 80),
     level: str(o.level).slice(0, 60),
     cur: str(o.cur).slice(0, 300),
