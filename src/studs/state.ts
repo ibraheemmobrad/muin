@@ -88,6 +88,9 @@ interface CurrApi {
   phaseOf(pid: string): { ord: number; total: number; pids: string[]; lead: string[] } | null;
   placeOf(pid: string): string;
   levelOf(pid: string): number | null;
+  levelLabel(pid: string): string | null;
+  levelSard(pid: string): string | null;
+  levelRef(pid: string): { id: string; course: string } | null;
 }
 export const C = (): CurrApi | null => (window as unknown as { Curr?: CurrApi }).Curr || null;
 
@@ -268,8 +271,15 @@ export function roll(force = '') {
 
 /* ---------- ما يحتاجه السرد من خطط الطالب ---------- */
 export interface LevelInfo {
-  /** رقم المستوى من فرع الخطة في المناهج */
+  /** رقم ترتيب المستوى في نظامه */
   n: number;
+  /** اسم المستوى للعرض */
+  lvl: string;
+  /** نص المستوى في مجلس السرد */
+  sard: string;
+  /** رقم المستوى ومقرره الأصلي */
+  lid: string;
+  course: string;
   pid: string;
   aid: string;
   name: string;
@@ -286,7 +296,18 @@ export function levelInfo(sid: string): LevelInfo | null {
       i = info(a.id);
     if (!n || !i.ok || !i.last || (i.status !== 'up' && i.status !== 'run' && i.status !== 'done')) continue;
     if (!best || i.last > best.last)
-      best = { n, pid: a.pid, aid: a.id, name: planName(a), status: i.status, last: i.last };
+      best = {
+        n,
+        lvl: C()?.levelLabel(a.pid) || '',
+        sard: C()?.levelSard(a.pid) || '',
+        lid: C()?.levelRef(a.pid)?.id || '',
+        course: C()?.levelRef(a.pid)?.course || '',
+        pid: a.pid,
+        aid: a.id,
+        name: planName(a),
+        status: i.status,
+        last: i.last
+      };
   }
   return best;
 }

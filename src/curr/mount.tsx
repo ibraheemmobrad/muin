@@ -29,6 +29,45 @@ const api = {
     S.bump();
   },
   levelOf: (pid: string) => S.levelOf(pid),
+  /** مرجع مستوى الخطة الكامل: اسمه ونظامه وترتيبه ومقرره */
+  levelRef(pid: string) {
+    S.refresh();
+    return M.levelRef(S.st.d, pid);
+  },
+  /** اسم مستوى الخطة للعرض (مع النظام إن تعددت الأنظمة) */
+  levelLabel(pid: string): string | null {
+    S.refresh();
+    const r = M.levelRef(S.st.d, pid);
+    return r ? M.levelText(r) : null;
+  },
+  /** نص المستوى في مجلس السرد: رقمه إن كان اسمه المولَّد، وإلا اسمه */
+  levelSard(pid: string): string | null {
+    S.refresh();
+    const r = M.levelRef(S.st.d, pid);
+    if (!r) return null;
+    const nm = r.short.trim() || r.name.trim();
+    return nm === M.levelName(r.ix) ? M.AR(r.ix) : M.levelText({ ...r, name: nm });
+  },
+  /** مستوى برقمه */
+  level(id: string) {
+    S.refresh();
+    return M.refOf(S.st.d, id);
+  },
+  /** كل المستويات بترتيب أنظمتها */
+  levels() {
+    S.refresh();
+    return M.allLevels(S.st.d);
+  },
+  /** المستوى الذي بعد مستوى في نظامه */
+  nextLevel(id: string) {
+    S.refresh();
+    return M.nextLevel(S.st.d, id);
+  },
+  /** هل عند المعلّم أكثر من نظام */
+  multi() {
+    S.refresh();
+    return S.st.d.lad.length > 1;
+  },
   levelFor: (p: { id?: string; from?: string; __tpl?: string }) => S.levelFor(p),
   placeOf: (pid: string) => S.placeOf(pid),
   /** الخطط بترتيب الشجرة: [{id, name, path}] (لاختيار خطة عند الإسناد) */
@@ -127,6 +166,20 @@ function wire() {
     S.bump();
   });
   App.onBack('c-branch', up);
+  App.on('c-lvls', () => {
+    S.refresh();
+    S.bump();
+  });
+  App.on('c-lved', () => {
+    S.refresh();
+    const r = S.st.lvl ? M.refOf(S.st.d, S.st.lvl) : null;
+    if (!r) {
+      App.back();
+      return;
+    }
+    App.retitle('c-lved', r.name.trim() || 'مستوى بلا اسم');
+    S.bump();
+  });
   App.on('c-item', () => {
     S.refresh();
     const w = S.st.item ? M.where(S.st.d, S.st.item) : null;

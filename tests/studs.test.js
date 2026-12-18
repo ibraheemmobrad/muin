@@ -345,6 +345,39 @@ await T('4.13 شاشة الفرع وخيارات الخطة: رقم المرحل
  await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
  eq(await p.evaluate(([a,b])=>[Curr.phaseOf(a).lead,Curr.phaseOf(b).pids.length],[a,b]),[[a],2],'بعد إعادة الفتح');noErr(p);await close(p)});
 
+await T('4.14 المستويات: ترحيل أرقام الفروع القديمة، ونظامان بمستويات مسمّاة وهوية ومقرر، واختيار المستوى لفرع من قائمة، والتالي في النظام',async()=>{
+ const p=await page();
+ await p.evaluate(()=>{Store.set('muin-curr',JSON.stringify({v:1,root:[{t:'f',id:'fa'},{t:'f',id:'fb'}],f:{fa:{id:'fa',name:'المستوى الثالث',lvl:3,items:[]},fb:{id:'fb',name:'المستوى الثاني عشر',lvl:12,items:[]}}}));return Store.flush()});
+ await p.reload();await p.waitForSelector('body[data-ready]');
+ eq(await p.evaluate(()=>[Curr.d.lad.length,Curr.d.lad[0].levels.map(v=>v.ix),Object.values(Curr.d.f).map(f=>[f.lvl,!!f.lv])]),[1,[3,12],[[3,true],[12,true]]],'الترحيل');
+ await p.evaluate(()=>App.go('c-lvls'));await W(p,300);ok((await txt(p,'#c-lvls')).includes('المستوى الثالث'),'الشاشة');ok(!(await p.$('#c-ladName0')),'لفظ «النظام» مخفي ما دام نظام واحد');
+ /* الاسم المولَّد يُترك للرسم، فتبقى شارات ما قبل المستويات كما كانت */
+ const pid=(await mk(p,[['الحزب ٦٠',3,'']]))[0];
+ await p.evaluate(pid=>Curr.S.change(d=>{Curr.M.place(d,pid,'fa')}),pid);
+ eq(await p.evaluate(pid=>{const r=Curr.S.levelFor({id:pid});return [r.n,r.name,r.key]},pid),[3,'',''],'هوية المستوى القديم');
+ /* نظام ثانٍ بمستويات مسمّاة، ومقرر وهوية */
+ await p.click('#c-addLad');await W(p,300);eq(await p.evaluate(()=>Curr.d.lad.length),2);ok(!!(await p.$('#c-ladName1')),'الاسم يظهر مع نظامين');
+ await p.fill('#c-ladName1','التجويد');await W(p,150);
+ await p.click('#c-addLv1');await W(p,300);await p.fill('#c-lvName','تمهيدي');await p.fill('#c-lvCourse','متن التحفة');await p.selectOption('#c-lvLook',{index:2});await W(p,200);
+ await p.evaluate(()=>App.back());await W(p,200);await p.click('#c-addLv1');await W(p,300);await p.fill('#c-lvName','أول');await W(p,150);
+ eq(await p.evaluate(()=>Curr.d.lad[1].levels.map(v=>[v.name,v.course,!!v.look])),[['تمهيدي','متن التحفة',true],['أول','',false]],'حقول المستوى');
+ /* التالي في النظام، لا في غيره */
+ const [t0,t1]=await p.evaluate(()=>Curr.d.lad[1].levels.map(v=>v.id));
+ eq(await p.evaluate(a=>Curr.nextLevel(a)?.name,t0),'أول');eq(await p.evaluate(a=>Curr.nextLevel(a)||null,t1),null,'آخر مستوى في نظامه');
+ /* تحريك المستوى بالأزرار */
+ await p.evaluate(a=>{Curr.S.st.lvl=a;App.go('c-lved')},t1);await W(p,250);await p.click('#c-lvUp');await W(p,200);
+ eq(await p.evaluate(()=>Curr.d.lad[1].levels.map(v=>v.name)),['أول','تمهيدي'],'تحريك');
+ /* اختيار مستوى لفرع من قائمة، والاسم بنظامه مع تعدد الأنظمة */
+ const fid=await p.evaluate(()=>{let f='';Curr.S.change(d=>{f=Curr.M.addFolder(d,null,'دورة',0)});return f});
+ await p.evaluate(f=>{Curr.S.st.f=f;Curr.S.st.item=f;App.go('c-item')},fid);await W(p,300);await p.selectOption('#c-lvSel',{label:'التجويد: تمهيدي'});await W(p,200);
+ eq(await p.evaluate(f=>Curr.d.f[f].lv===Curr.d.lad[1].levels.find(v=>v.name==='تمهيدي').id,fid),true,'ربط الفرع');
+ eq(await p.evaluate(pid=>Curr.levelLabel(pid),pid),'المستويات: المستوى الثالث','اسم المستوى مع نظامه');
+ /* حذف مستوى يفكّ ربط فروعه ولا يحذف الفروع */
+ await p.evaluate(a=>{Curr.S.st.lvl=a;App.go('c-lved')},t0);await W(p,250);await p.click('#c-lvDel');await W(p,150);await p.click('#c-lvDel');await W(p,300);
+ eq(await p.evaluate(f=>[Curr.d.f[f].lv,Object.keys(Curr.d.f).includes(f)],fid),['',true],'حذف المستوى');
+ await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
+ eq(await p.evaluate(()=>[Curr.d.lad.map(l=>l.levels.length),Curr.d.lad[1].name]),[[2,1],'التجويد'],'بعد إعادة الفتح');noErr(p);await close(p)});
+
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

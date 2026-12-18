@@ -46,7 +46,9 @@ export const st = {
   /** الفرع الذي تُوضع فيه الخطة الجديدة (من «خطة جديدة» داخل فرع) */
   pending: null as string | null,
   /** العنصر المفتوحة خياراته (شاشة «خيارات») */
-  item: '' as string
+  item: '' as string,
+  /** المستوى المفتوح في «المستوى» */
+  lvl: '' as string
 };
 export const cur = () => (st.at.length ? st.at[st.at.length - 1] : null);
 export function metas(): Meta[] {
@@ -123,8 +125,13 @@ export function dropPlan(pid: string) {
 export const levelOf = (pid: string) => M.levelOf(st.d, pid);
 /** مستوى الخطة للرسم: مستواها إن حُدّد، وإلا مستوى فرعها. ونسخة الطالب تأخذ مستوى خطة المنهج */
 export function levelFor(p: { id?: string; level?: unknown; from?: string; __tpl?: string }) {
-  const n = M.levelOf(st.d, p.__tpl || p.from || p.id || '');
-  return n ? { n, sfx: '' } : null;
+  const r = M.levelRef(st.d, p.__tpl || p.from || p.id || '');
+  /* n رقم هوية المستوى (ثابت له)، واسمه إن لم يكن «المستوى …» المولَّد، ومفتاح هويته إن اختيرت */
+  if (!r) return null;
+  const short = r.short.trim(),
+    nm = r.name.trim();
+  /* الاسم المولَّد «المستوى …» يُترك للرسم يكتبه بالترتيب كما كان قبل المستويات */
+  return { n: r.ix, sfx: '', name: short || (nm === M.levelName(r.ix) ? '' : nm), key: r.look };
 }
 /** اسم الفرع كاملًا من الأعلى: «المستوى الأول، الحفظ» */
 export const placeOfFolder = (fid: string) =>

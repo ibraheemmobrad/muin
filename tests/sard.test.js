@@ -294,6 +294,32 @@ await T('7.2 شاشة الموعد والتذكير: من ملف الطالب، 
  ok(/\n\nتأكيد موعد مجلس السرد — يوسف، المستوى الخامس\nالموعد: غدًا، [^\n]+، الساعة ٥ عصرًا\nالمقرر: [^\n]+\n\nنرجو أن يدخل الطالب/.test(await p.inputValue('#r-apText')),await p.inputValue('#r-apText'));
  await p.evaluate(()=>App.go('r-soon'));await p.click('#r-ap-'+id);eq(await cur(p),'r-appt','من مجالس الغد إلى البطاقة');noErr(p);await close(p)});
 
+await T('8.1 بنية المجلس: الإلغاء يحفظ محاولته بسببها ويفتح جديدة، والحالة تُحسب، وخطوات التجهيز حقول يضعها المعلّم، وتنبيه عدد الإلغاءات، والقديم يُقرأ بلا ضياع',async()=>{
+ const p=await page();const W=(p,n)=>p.waitForTimeout(n),txt=(p,s)=>p.textContent(s);
+ await p.evaluate(()=>{Store.set('muin-sard',JSON.stringify({v:1,students:[{id:'o1',name:'قديم',level:'٣',cur:'م',est:'2027-01-01',date:'',time:'',status:'wait',m:2,a:1,row:'',sch:'',note:'',add:1,upd:1}]}));return Store.flush()});
+ await p.reload();await p.waitForSelector('body[data-ready]');
+ eq(await p.evaluate(()=>{const s=Sard.d.students[0];return [s.name,s.m,s.tries.length,s.steps.length,Sard.d.steps.length,Sard.d.maxTries]}),['قديم',2,0,0,4,0],'القديم يُقرأ');
+ const id=await addStu(p,'سالم','٥','من النبأ إلى الناس');
+ await p.click('#r-stu-'+id);ok(!!(await p.$('#r-step-st1')),'خانات الخطوات');await p.check('#r-step-st1');await p.check('#r-step-st2');await W(p,200);
+ eq(await p.evaluate(id=>Sard.d.students.find(s=>s.id===id).steps,id),['st1','st2']);ok((await txt(p,'#r-stepsLeft')).includes('بقي ٢ من ٤'),await txt(p,'#r-stepsLeft'));
+ await p.evaluate(()=>App.go('r-list'));ok((await txt(p,'#r-stu-'+id)).includes('بقي من خطواته ٢'),await txt(p,'#r-stu-'+id));
+ await p.evaluate(()=>App.go('r-set'));await p.fill('#r-maxTries','٢');await W(p,150);eq(await p.evaluate(()=>Sard.d.maxTries),2);
+ const cancel=async why=>{await p.evaluate(id=>{Sard.open(id);App.go('r-student')},id);await p.click('#r-mPlus');await p.fill('#r-why',why);await hush(p);await p.click('#r-cancel');return said(p,/^أُلغي مجلس /)};
+ const s1=await cancel('انقطع الاتصال');
+ eq(await p.evaluate(id=>{const s=Sard.d.students.find(x=>x.id===id);return [s.status,s.m,s.tries.map(t=>[t.res,t.m,t.why])]},id),['again',0,[['cancel',1,'انقطع الاتصال']]],'محاولة ملغاة');
+ ok(!s1.includes('بلغ الحد الذي ضبطته'),'لا تنبيه عند الأولى');
+ const day=await p.evaluate(()=>Sard.M.today());await p.evaluate(([id,d])=>Sard.S.update(id,{date:d}),[id,day]);eq(await p.evaluate(id=>Sard.d.students.find(s=>s.id===id).status,id),'set','الحالة تُحسب من الموعد');
+ const s2=await cancel('تأخر ولي الأمر');ok(s2.includes('بلغ الحد الذي ضبطته'),s2);
+ await p.evaluate(id=>{Sard.open(id);App.go('r-student')},id);{const t=await txt(p,'#r-tries');ok(t.includes('انقطع الاتصال')&&t.includes('تأخر ولي الأمر'),t)}ok(await p.isVisible('#r-triesWarn'),'تحذير الحد');
+ await p.evaluate(([id,d])=>Sard.S.update(id,{date:d}),[id,day]);await hush(p);await p.click('#r-finish');await said(p,/^انتهى المجلس\./);
+ await p.evaluate(id=>{Sard.open(id);App.go('r-student')},id);await p.click('#r-reopen');await hush(p);await p.click('#r-finish');await said(p,/^انتهى المجلس\./);
+ eq(await p.evaluate(id=>Sard.d.students.find(s=>s.id===id).tries.map(t=>t.res),id),['cancel','cancel','done'],'محاولة منتهية واحدة');
+ await p.evaluate(()=>App.go('r-set'));await p.fill('#r-stName0','أرسلتُ المقرر');await p.fill('#r-stNew','اتصلتُ بالولي');await p.click('#r-stAdd');await W(p,150);
+ eq(await p.evaluate(()=>Sard.d.steps.map(x=>x.name)),['أرسلتُ المقرر','اتفقتُ على الموعد','أرسلتُ التذكير','أرسلتُ البطاقة','اتصلتُ بالولي']);
+ await p.click('#r-stDel1');await p.click('#r-stDel1');await W(p,200);eq(await p.evaluate(id=>[Sard.d.steps.length,Sard.d.students.find(s=>s.id===id).steps],id),[4,['st1']],'حذف الخطوة');
+ await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
+ eq(await p.evaluate(id=>{const s=Sard.d.students.find(x=>x.id===id);return [s.tries.length,s.steps,Sard.d.maxTries]},id),[3,['st1'],2],'بعد إعادة الفتح');noErr(p);await close(p)});
+
 await browser.close();
 const pass=results.filter(r=>r[0]==='✅').length,fail=results.length-pass;const secs=((Date.now()-t0)/1000).toFixed(0);
 const md='# نتائج اختبارات مجالس السرد\n\nنجح '+pass+' من '+results.length+(fail?'، وفشل '+fail:'')+' — '+secs+' ثانية\n\n'+results.map(r=>'- '+r[0]+' '+r[1]+(r[2]?'\n  - '+r[2]:'')).join('\n')+'\n';

@@ -13,14 +13,36 @@ export interface Ref {
 export interface Folder {
   id: string;
   name: string;
-  /** رقم المستوى إن كان الفرع مستوى */
+  /** رقم المستوى القديم (يبقى للنسخ القديمة؛ الجديد هو lv) */
   lvl: number | null;
+  /** رقم المستوى الذي يشير إليه الفرع، أو '' إن لم يكن مستوى */
+  lv: string;
   items: Ref[];
+}
+/** مستوى في نظام: اسمه وهويته ومقرره الأصلي */
+export interface Level {
+  id: string;
+  name: string;
+  /** اسم قصير للشارة (فارغ: الاسم نفسه) */
+  short: string;
+  /** مفتاح هوية، أو '' فتأتي الهوية من رقمها ix */
+  look: string;
+  /** رقم الهوية التلقائية: يثبت للمستوى ولا يتغير بتحريكه في ترتيب نظامه */
+  ix: number;
+  /** المقرر الأصلي للمستوى */
+  course: string;
+}
+/** نظام مستويات: سلّم مرتب، مثل «مسار الحفظ» */
+export interface Ladder {
+  id: string;
+  name: string;
+  levels: Level[];
 }
 export interface Curr {
   v: 1;
   root: Ref[];
   f: Record<string, Folder>;
+  lad: Ladder[];
 }
 
 export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
@@ -41,9 +63,11 @@ export function norm(o: unknown, planIds?: string[]): Curr {
       id,
       name: String((x as Folder).name ?? '').slice(0, 120),
       lvl: lv >= 1 && lv <= 99 ? lv : null,
+      lv: typeof (x as Folder).lv === 'string' ? (x as Folder).lv : '',
       items: Array.isArray((x as Folder).items) ? (x as Folder).items : []
     };
   }
+  const lad = cleanLadders((src as Partial<Curr>).lad);
   const known = planIds ? new Set(planIds) : null;
   const seenF = new Set<string>(),
     seenP = new Set<string>();
@@ -79,7 +103,52 @@ export function norm(o: unknown, planIds?: string[]): Curr {
       F[id].items = clean(F[id].items);
     }
   if (planIds) for (const id of planIds) if (!seenP.has(id)) (root.push({ t: 'p', id }), seenP.add(id));
-  return { v: 1, root, f: F };
+  const out: Curr = { v: 1, root, f: F, lad };
+  migrateLevels(out);
+  return out;
+}
+
+const str = (x: unknown, n: number) => String(x ?? '').slice(0, n);
+/** الأنظمة سليمة من أي شيء: أرقام فريدة، ولا مستوى بلا اسم */
+function cleanLadders(o: unknown): Ladder[] {
+  const seen = new Set<string>(),
+    out: Ladder[] = [];
+  for (const l of Array.isArray(o) ? (o as Ladder[]) : []) {
+    if (!l || typeof l !== 'object' || typeof l.id !== 'string' || !l.id || seen.has(l.id)) continue;
+    seen.add(l.id);
+    const levels: Level[] = [];
+    for (const v of Array.isArray(l.levels) ? l.levels : []) {
+      if (!v || typeof v.id !== 'string' || !v.id || seen.has(v.id)) continue;
+      seen.add(v.id);
+      levels.push({
+        id: v.id,
+        name: str(v.name, 80),
+        short: str(v.short, 40),
+        look: str(v.look, 30),
+        ix: Math.round(Number(v.ix)) >= 1 ? Math.min(Math.round(Number(v.ix)), 999) : levels.length + 1,
+        course: str(v.course, 200)
+      });
+    }
+    out.push({ id: l.id, name: str(l.name, 80), levels });
+  }
+  return out;
+}
+/** الفروع القديمة التي لها رقم مستوى ولا مستوى: يُنشأ لها نظام «المستويات» بمستوياتها، وتشير إليها. وكل فرع يشير إلى مستوى غير موجود يفقد الإشارة */
+function migrateLevels(d: Curr) {
+  const known = new Set(d.lad.flatMap(l => l.levels.map(v => v.id)));
+  for (const f of Object.values(d.f)) if (f.lv && !known.has(f.lv)) f.lv = '';
+  const old = Object.values(d.f).filter(f => f.lvl && !f.lv);
+  if (!old.length) return;
+  let L = d.lad.find(x => x.id === 'lad0');
+  if (!L) d.lad.unshift((L = { id: 'lad0', name: 'المستويات', levels: [] }));
+  for (const n of [...new Set(old.map(f => f.lvl!))].sort((a, b) => a - b)) {
+    let v = L.levels.find(x => x.id === 'lv' + n);
+    if (!v) {
+      v = { id: 'lv' + n, name: levelName(n), short: '', look: '', ix: n, course: '' };
+      L.levels.push(v);
+    }
+  }
+  for (const f of old) f.lv = 'lv' + f.lvl;
 }
 
 /** عناصر الفرع fid، أو الأعلى إن كان null */
@@ -139,9 +208,9 @@ const slot = (L: Ref[]) => {
   return i;
 };
 
-export function addFolder(d: Curr, parent: string | null, name: string, lvl: number | null = null): string {
+export function addFolder(d: Curr, parent: string | null, name: string, lvl: number | null = null, lv = ''): string {
   const id = 'f' + uid();
-  d.f[id] = { id, name: name.trim(), lvl, items: [] };
+  d.f[id] = { id, name: name.trim(), lvl, lv, items: [] };
   const L = itemsOf(d, parent);
   L.splice(slot(L), 0, { t: 'f', id });
   return id;
@@ -198,20 +267,143 @@ export function delFolder(d: Curr, fid: string): boolean {
 export function drop(d: Curr, pid: string) {
   take(d, pid);
 }
-/** المستوى الذي تأخذه الخطة من أقرب فرع فوقها هو مستوى */
-export function levelOf(d: Curr, pid: string): number | null {
+/** المستوى الذي تأخذه الخطة من أقرب فرع فوقها يشير إلى مستوى: مرجعه الكامل، أو null */
+export function levelRef(d: Curr, pid: string): LevelRef | null {
   const fs = path(d, parentOf(d, pid));
-  for (let i = fs.length - 1; i >= 0; i--) if (fs[i].lvl) return fs[i].lvl;
+  for (let i = fs.length - 1; i >= 0; i--) if (fs[i].lv) return refOf(d, fs[i].lv);
   return null;
+}
+/** رقم ترتيب مستوى الخطة في نظامه (للتوافق مع من يريد رقمًا) */
+export function levelOf(d: Curr, pid: string): number | null {
+  return levelRef(d, pid)?.ord ?? null;
+}
+/** مستوى فرع: ما يشير إليه، وإلا ما يشير إليه أقرب فرع فوقه */
+export function folderLevel(d: Curr, fid: string | null): LevelRef | null {
+  const fs = path(d, fid);
+  for (let i = fs.length - 1; i >= 0; i--) if (fs[i].lv) return refOf(d, fs[i].lv);
+  return null;
+}
+
+/* ---------- أنظمة المستويات ---------- */
+export interface LevelRef extends Level {
+  lad: string;
+  ladName: string;
+  /** ترتيب المستوى في نظامه من ١ */
+  ord: number;
+  /** عدد مستويات نظامه */
+  count: number;
+  /** هل عند المعلّم أكثر من نظام (فيُذكر اسم النظام) */
+  multi: boolean;
+}
+export function refOf(d: Curr, id: string): LevelRef | null {
+  for (const l of d.lad) {
+    const i = l.levels.findIndex(v => v.id === id);
+    if (i >= 0)
+      return {
+        ...l.levels[i],
+        lad: l.id,
+        ladName: l.name,
+        ord: i + 1,
+        count: l.levels.length,
+        multi: d.lad.length > 1
+      };
+  }
+  return null;
+}
+/** كل المستويات بترتيب أنظمتها، لاختيار مستوى من قائمة */
+export const allLevels = (d: Curr): LevelRef[] => d.lad.flatMap(l => l.levels.map(v => refOf(d, v.id)!));
+/** المستوى الذي بعد مستوى في نظامه، أو null */
+export function nextLevel(d: Curr, id: string): LevelRef | null {
+  const r = refOf(d, id),
+    l = r && d.lad.find(x => x.id === r.lad);
+  return l && r && r.ord < l.levels.length ? refOf(d, l.levels[r.ord].id) : null;
+}
+/** اسم مستوى كما يُقال: «مسار الحفظ: المستوى الثامن» إن كان عند المعلّم أكثر من نظام */
+export const levelText = (r: LevelRef) =>
+  (r.multi && r.ladName.trim() ? r.ladName.trim() + ': ' : '') + (r.name.trim() || 'مستوى');
+export function addLadder(d: Curr, name: string): string {
+  const id = 'lad' + uid();
+  d.lad.push({ id, name: name.trim(), levels: [] });
+  return id;
+}
+export function addLevel(d: Curr, ladId: string, name: string): string {
+  const l = d.lad.find(x => x.id === ladId);
+  if (!l) return '';
+  const id = 'lv' + uid();
+  l.levels.push({
+    id,
+    name: name.trim() || levelName(l.levels.length + 1),
+    short: '',
+    look: '',
+    ix: Math.max(0, ...l.levels.map(v => v.ix)) + 1,
+    course: ''
+  });
+  return id;
+}
+export function setLevel(d: Curr, id: string, p: Partial<Omit<Level, 'id'>>) {
+  for (const l of d.lad) {
+    const v = l.levels.find(x => x.id === id);
+    if (v) Object.assign(v, p);
+  }
+}
+/** يحرّك مستوى درجة داخل نظامه (-1 أعلى، 1 أسفل). يعيد ترتيبه الجديد أو -1 */
+export function moveLevel(d: Curr, id: string, by: -1 | 1): number {
+  for (const l of d.lad) {
+    const i = l.levels.findIndex(x => x.id === id),
+      j = i + by;
+    if (i >= 0) {
+      if (j < 0 || j >= l.levels.length) return -1;
+      const [v] = l.levels.splice(i, 1);
+      l.levels.splice(j, 0, v);
+      return j + 1;
+    }
+  }
+  return -1;
+}
+/** كم فرعًا يشير إلى مستوى */
+export const foldersAt = (d: Curr, levelId: string) => Object.values(d.f).filter(f => f.lv === levelId).length;
+/** يحذف مستوى: الفروع التي تشير إليه تفقد الإشارة. يعيد عددها */
+export function delLevel(d: Curr, id: string): number {
+  const n = foldersAt(d, id);
+  for (const l of d.lad) l.levels = l.levels.filter(x => x.id !== id);
+  for (const f of Object.values(d.f))
+    if (f.lv === id) {
+      f.lv = '';
+      f.lvl = null;
+    }
+  return n;
+}
+export function delLadder(d: Curr, id: string): number {
+  const l = d.lad.find(x => x.id === id);
+  if (!l) return 0;
+  let n = 0;
+  for (const v of [...l.levels]) n += delLevel(d, v.id);
+  d.lad = d.lad.filter(x => x.id !== id);
+  return n;
+}
+/** يجعل الفرع يشير إلى مستوى ('' لإزالة الإشارة). رقمه القديم يتبع ترتيب المستوى */
+export function setFolderLevel(d: Curr, fid: string, levelId: string) {
+  const f = d.f[fid],
+    r = levelId ? refOf(d, levelId) : null;
+  if (!f) return;
+  f.lv = r ? r.id : '';
+  f.lvl = r ? r.ord : null;
 }
 /** عدد ما في الفرع: فروعه المباشرة، وخططه كلها بما تحت فروعه */
 export function counts(d: Curr, fid: string | null) {
   return { folders: itemsOf(d, fid).filter(r => r.t === 'f').length, plans: plansIn(d, fid).length };
 }
-/** الفرع الذي اسمه «المستوى …» أو رقم مستواه n في الأعلى، أو يُنشأ */
+/** الفرع في الأعلى الذي يشير إلى مستوى رقمه n في النظام الأول (المستويات)، أو يُنشأ مع مستواه */
 export function levelFolder(d: Curr, n: number): string {
-  for (const r of d.root) if (r.t === 'f' && d.f[r.id]?.lvl === n) return r.id;
-  return addFolder(d, null, levelName(n), n);
+  let L = d.lad.find(x => x.id === 'lad0');
+  if (!L) d.lad.unshift((L = { id: 'lad0', name: 'المستويات', levels: [] }));
+  let v = L.levels.find(x => x.id === 'lv' + n);
+  if (!v) {
+    v = { id: 'lv' + n, name: levelName(n), short: '', look: '', ix: n, course: '' };
+    L.levels.push(v);
+  }
+  for (const r of d.root) if (r.t === 'f' && d.f[r.id]?.lv === v.id) return r.id;
+  return addFolder(d, null, levelName(n), n, v.id);
 }
 /** يجمع خطط الأعلى التي لها مستوى في فروع المستويات (مرتبة بالرقم). يعيد عدد ما نُقل */
 export function groupByLevel(d: Curr, levelOfPlan: (pid: string) => number | null): number {
@@ -219,9 +411,9 @@ export function groupByLevel(d: Curr, levelOfPlan: (pid: string) => number | nul
   const ns = [...new Set(L.map(r => levelOfPlan(r.id)!))].sort((a, b) => a - b);
   for (const n of ns) levelFolder(d, n);
   /* فروع المستويات بترتيب أرقامها في أول الأعلى */
-  const lv = d.root.filter(r => r.t === 'f' && d.f[r.id]?.lvl),
-    rest = d.root.filter(r => !(r.t === 'f' && d.f[r.id]?.lvl));
-  lv.sort((a, b) => d.f[a.id].lvl! - d.f[b.id].lvl!);
+  const lv = d.root.filter(r => r.t === 'f' && d.f[r.id]?.lv),
+    rest = d.root.filter(r => !(r.t === 'f' && d.f[r.id]?.lv));
+  lv.sort((a, b) => (d.f[a.id].lvl || 0) - (d.f[b.id].lvl || 0));
   d.root.splice(0, d.root.length, ...lv, ...rest);
   for (const r of L) {
     const fid = levelFolder(d, levelOfPlan(r.id)!);

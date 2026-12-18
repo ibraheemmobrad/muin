@@ -21,7 +21,39 @@ export const STATUS: Record<Status, string> = {
   done: 'سرد، ونتيجته جاهزة',
   again: 'يحتاج موعدًا جديدًا'
 };
+/** الحالة تُستنتج من حال المجلس: بلا موعد ينتظر، وله موعد مؤكد، وبعد النتيجة سرد، وبعد الإلغاء يحتاج موعدًا */
+export function settle(s: { status: Status; date: string }): Status {
+  if (s.status === 'done') return 'done';
+  if (s.date) return 'set';
+  return s.status === 'again' ? 'again' : 'wait';
+}
 export const STATUS_KEYS = Object.keys(STATUS) as Status[];
+/** محاولة من محاولات المجلس: أُلغيت (بلغ الحد أو تعذّر) أو انتهت بنتيجة */
+export interface Try {
+  id: string;
+  /** يوم المحاولة وساعتها إن عُرفا */
+  date: string;
+  time: string;
+  m: number;
+  a: number;
+  row: string;
+  sch: string;
+  res: 'cancel' | 'done';
+  /** سبب الإلغاء بكلام المعلّم */
+  why: string;
+  at: number;
+}
+/** خطوة من خطوات تجهيز المجلس يضعها المعلّم (أرسلتُ التعليمات…) */
+export interface Step {
+  id: string;
+  name: string;
+}
+export const STEPS0: Step[] = [
+  { id: 'st1', name: 'أرسلتُ التعليمات' },
+  { id: 'st2', name: 'اتفقتُ على الموعد' },
+  { id: 'st3', name: 'أرسلتُ التذكير' },
+  { id: 'st4', name: 'أرسلتُ البطاقة' }
+];
 export interface Student {
   id: string;
   /** رقم الطالب في قائمة الطلاب إن رُبط، وإلا '' */
@@ -46,6 +78,12 @@ export interface Student {
   sch: string;
   /** عبارة خاصة بهذا الطالب في البطاقة والرسالة */
   note: string;
+  /** رقم المستوى في مناهج الحلقة إن عُرف، وإلا '' */
+  lv: string;
+  /** محاولات هذا المجلس السابقة: الملغاة والمنتهية */
+  tries: Try[];
+  /** الخطوات المنجزة (أرقامها) */
+  steps: string[];
   add: number;
   upd: number;
 }
@@ -132,6 +170,10 @@ export interface Sard {
   texts: Texts;
   /** الأوقات المتاحة لكل يوم مجلس (yyyy-mm-dd ← ['16:00', …]) */
   slots: Record<string, string[]>;
+  /** خطوات تجهيز المجلس */
+  steps: Step[];
+  /** ينبّه التطبيق إذا بلغ المجلس هذا العدد من الإلغاءات (٠: لا تنبيه) */
+  maxTries: number;
   upd: number;
 }
 
@@ -226,6 +268,8 @@ export function fresh(): Sard {
     alook: { ...ALOOK0 },
     texts: { ...TEXTS0 },
     slots: {},
+    steps: STEPS0.map(x => ({ ...x })),
+    maxTries: 0,
     upd: 0
   };
 }
@@ -276,6 +320,22 @@ export function normScheme(x: unknown): Scheme | null {
     upd: int(o.upd, 0, 0, 9e15)
   };
 }
+export function normTry(x: unknown): Try | null {
+  const o = obj(x);
+  if (!o) return null;
+  return {
+    id: str(o.id) || uid(),
+    date: ISO.test(str(o.date)) ? str(o.date) : '',
+    time: TIME.test(str(o.time)) ? str(o.time) : '',
+    m: int(o.m, 0),
+    a: int(o.a, 0),
+    row: str(o.row),
+    sch: str(o.sch),
+    res: o.res === 'done' ? 'done' : 'cancel',
+    why: str(o.why).slice(0, 300),
+    at: int(o.at, 0, 0, 9e15)
+  };
+}
 export function normStudent(x: unknown): Student | null {
   const o = obj(x);
   if (!o || typeof o.id !== 'string' || !o.id) return null;
@@ -294,6 +354,12 @@ export function normStudent(x: unknown): Student | null {
     row: str(o.row),
     sch: str(o.sch),
     note: str(o.note).slice(0, 400),
+    lv: str(o.lv).slice(0, 60),
+    tries: (Array.isArray(o.tries) ? o.tries : [])
+      .map(normTry)
+      .filter((t): t is Try => !!t)
+      .slice(-40),
+    steps: (Array.isArray(o.steps) ? o.steps : []).filter((x): x is string => typeof x === 'string').slice(0, 40),
     add: int(o.add, 0, 0, 9e15),
     upd: int(o.upd, 0, 0, 9e15)
   };
@@ -314,6 +380,18 @@ export function norm(x: unknown): Sard {
   const lv = obj(o.levels);
   if (lv)
     for (const [k, v] of Object.entries(lv)) if (typeof v === 'string' && k) d.levels[k.slice(0, 60)] = v.slice(0, 300);
+  if (Array.isArray(o.steps)) {
+    const seen = new Set<string>(),
+      ss: Step[] = [];
+    for (const x of o.steps) {
+      const q = obj(x);
+      if (!q || typeof q.id !== 'string' || !q.id || seen.has(q.id)) continue;
+      seen.add(q.id);
+      ss.push({ id: q.id.slice(0, 40), name: str(q.name).slice(0, 80) });
+    }
+    d.steps = ss.slice(0, 20);
+  }
+  d.maxTries = int(o.maxTries, 0, 0, 20);
   const L = obj(o.look);
   if (L)
     d.look = {
