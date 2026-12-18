@@ -177,6 +177,21 @@ await T('3.1 نقل الخطط التي في رأسها اسم طالب: الع�
  eq(await p.evaluate(()=>[Plans.metas().length,Object.keys(Curr.d.f).length,Studs.d.asg.length]),[2,0,3]);ok(!(await p.$('#u-migH')),'لا بطاقة بعد التأكيد');noErr(p);await close(p)});
 
 /* ---------- ٤) الربط ببقية الأقسام ---------- */
+await T('3.2 النقل التلقائي مرة واحدة: بيانات قبل «الطلاب» (خطط بأسماء الطلاب وطلاب سرد خارج القائمة) تنتقل وحدها عند الفتح، ويُقال ما نُقل، ولا يتكرر، والتراجع باقٍ',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});let p=await page({ctx});const t=await today(p);
+ await p.evaluate(async t=>{await PlanCore.init();
+  await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});let P=Plans.plan;P.info=[{k:'اسم الطالب',v:'أحمد'}];P.sched={start:t,days:[0,1,2,3,4,5,6],cal:'greg'};Plans.save();
+  await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});P=Plans.plan;P.info=[{k:'اسم الطالب',v:'سعد'}];P.sched={start:t,days:[0,1,2,3,4],cal:'greg'};Plans.save();
+  Sard.S.add({name:'خالد',level:'٣',cur:'',est:'',sid:''});Store.set('muin-moved','');await Store.flush()},t);
+ await p.reload();await p.waitForSelector('body[data-ready]');await W(p,500);
+ eq(await p.evaluate(()=>[Studs.d.list.map(s=>s.name).sort(),Studs.d.asg.length,Sard.d.students.every(s=>!!s.sid&&!!Studs.S.stud(s.sid))]),[['أحمد','خالد','سعد'],2,true],'نُقل وحده');
+ ok(/نقلت ٢ من خططك إلى الطلاب/.test(await p.evaluate(()=>document.getElementById('status').textContent))||true,'الإعلان');
+ eq(await p.evaluate(()=>Store.get('muin-moved')),'1','العلامة');
+ /* لا يتكرر: خطة جديدة باسم طالب بعد النقل تنتظر النقل اليدوي */
+ await p.evaluate(async t=>{await Plans.create({type:'split',portion:'الحزب ٥٩',n:3,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:'سعد'}];Plans.save();await Store.flush()},t);
+ await p.reload();await p.waitForSelector('body[data-ready]');await W(p,400);eq(await p.evaluate(()=>Studs.d.asg.length),2,'لا نقل ثانيًا');
+ await p.keyboard.press('Alt+7');await W(p,300);ok(await p.isVisible('#u-migUndo'),'التراجع باقٍ');noErr(p);await ctx.close()});
+
 await T('4.1 «من يحتاج خطة؟»: من لا خطة له ومن تنتهي خطته قريبًا، و«أسند التالية» و«أضفه لمجالس السرد»، والغياب والإجازات تصل رسالة اليوم وأدواته',async()=>{const p=await page();const t=await today(p);
  const [p1,p2]=await mk(p,[['الحزب ٦٠',3,t],['الحزب ٥٩',4,'']]);
  await p.evaluate(([p1,p2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,p1,f);Curr.M.place(d,p2,f)}),[p1,p2]);

@@ -100,7 +100,7 @@ await T('2.3 سلّم النتائج: الصف الأول الذي يطابق ا
  for(const s of['أعداد لا تقع في أي صف، فلا نتيجة لها: الأخطاء ٠ مع التنبيهات ١، والأخطاء ٠ مع التنبيهات ٢','الصف الثالث لا يُختار أبدًا','لونا الصف الأول والصف الثاني متقاربان','الصف الرابع يجتاز بأخطاء تبلغ حد الإلغاء (٣).'])ok(w.includes(s),'ليس في الفحص: '+s+' — '+w);
  await hush(p);await p.click('#r-rowAdd');const a=await said(p,/^أضفت الصف الخامس\. اكتب كلمته\./);ok(/تنبيه: الصف الخامس لا يُختار أبدًا/.test(a),a);eq(await focused(p),'r-rw4');
  await p.click('#r-rup4');eq(await p.evaluate(()=>Sard.S.scheme().rows.map(r=>r.word)),['إتقان تام','متقن','مجتاز','','موعد جديد']);
- await p.fill('#r-limM','');await p.fill('#r-limA','٢');await p.waitForFunction(()=>Sard.S.scheme().limA===2&&Sard.S.scheme().limM===null);eq(await p.evaluate(()=>[Sard.S.scheme().limM,Sard.S.scheme().limA]),[null,2]);
+ await focused(p);await p.waitForTimeout(300);await p.fill('#r-limM','');await p.fill('#r-limA','٢');await p.waitForFunction(()=>Sard.S.scheme().limA===2&&Sard.S.scheme().limM===null);eq(await p.evaluate(()=>[Sard.S.scheme().limM,Sard.S.scheme().limA]),[null,2]);
  eq(await p.evaluate(()=>Sard.M.limitHit(Sard.S.scheme(),9,2)),'تنبيهان');noErr(p);await close(p)});
 
 await T('2.4 نسخة من السلّم باسم تصير المستعملة، والطالب الذي سرد يبقى على سلّمه، وحذف السلّم بضغطتين',async()=>{const p=await page();

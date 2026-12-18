@@ -16,6 +16,7 @@ import { mountFinder } from '../tajweed/mount';
 import { mountMaqraa } from '../maqraa/mount';
 import { mountCurr } from '../curr/mount';
 import { mountStuds } from '../studs/mount';
+import { autoMove } from '../studs/mig';
 
 declare global {
   interface Window {
@@ -109,5 +110,11 @@ export async function boot() {
       setTimeout(() => {
         throw r.reason;
       });
+  /* مرة واحدة: ما كان قبل «الطلاب» ينتقل وحده، ويُقال للمعلّم ما نُقل */
+  if (o.mode !== 'memory' && Store.get('muin-moved') !== '1') {
+    const said = autoMove();
+    Store.set('muin-moved', '1', 'نقل البيانات القديمة');
+    if (said) sayWhenReady(said + '.');
+  }
   document.body.dataset.ready = '1';
 }
