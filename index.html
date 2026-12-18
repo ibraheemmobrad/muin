@@ -13,21 +13,21 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-gO-YjVLQ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DMtVFf-K.css">
+  <script type="module" crossorigin src="./assets/index-DeVzlVV2.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BMnah3Lq.css">
 <link rel="preload" as="script" href="./assets/libs-121b3281.js">
-<link rel="preload" as="script" href="./assets/core-62c40068.js">
+<link rel="preload" as="script" href="./assets/core-d36ee727.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
 <link rel="preload" as="script" href="./assets/tj-render-e79170dd.js">
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
 <link rel="preload" as="script" href="./assets/tj-app-97999952.js">
-<link rel="preload" as="script" href="./assets/tj-more-9472da36.js">
+<link rel="preload" as="script" href="./assets/tj-more-914e09f8.js">
 <link rel="preload" as="script" href="./assets/plans-core-b002ba7a.js">
-<link rel="preload" as="script" href="./assets/plans-draw-7bbc796e.js">
-<link rel="preload" as="script" href="./assets/plans-f0b9cee7.js">
-<link rel="preload" as="script" href="./assets/exam-core-06dbe984.js">
-<link rel="preload" as="script" href="./assets/exam-7eb9e87b.js">
-<link rel="preload" as="script" href="./assets/release-012288f4.js">
+<link rel="preload" as="script" href="./assets/plans-draw-683195f9.js">
+<link rel="preload" as="script" href="./assets/plans-56cdd1c0.js">
+<link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
+<link rel="preload" as="script" href="./assets/exam-bfb68483.js">
+<link rel="preload" as="script" href="./assets/release-bd9bd7e9.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -345,19 +345,21 @@
 </section>
 
 <!-- ================= الخطط ================= -->
-<section class="screen" id="p-list" data-title="الخطط" data-tab="plans" data-root hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-listHint"></p>
- <ul class="list"><li><button type="button" class="item" data-go="p-slips"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></span><span class="tx"><b>تعثّر الطلاب</b><small>أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
- <li><button type="button" class="item" data-go="p-daily"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="tx"><b>رسالة اليوم</b><small>رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه، بدل ورقة تُوقَّع</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-<li><button type="button" class="item" data-go="p-ready"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span class="tx"><b>فحص الاستعداد</b><small>بدايات عشوائية من درس الطالب قبل التسميع</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+<section class="screen" id="p-list" data-title="مناهج الحلقة" data-tab="plans" data-root hidden>
+ <div id="c-root"></div>
+ <h2 class="sec-title" id="p-toolsH">أدوات الخطط</h2>
+ <ul class="list" aria-labelledby="p-toolsH">
  <li><button type="button" class="item" data-go="p-method"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></span><span class="tx"><b>طريقة الحفظ</b><small>خطوات الحفظ لكل فئة عمرية: اسم وعدد</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
  <li><button type="button" class="item" data-go="p-parent"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span class="tx"><b>رسالة الولي</b><small>خطوات الحفظ للأولياء، ومعها رسالة صوتية منك</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
- <li><button type="button" class="item" data-go="q-hub"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></span><span class="tx"><b>المِقرأة</b><small>من يسمّع للطالب حين لا تسمع له: زميله وأهله</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li></ul>
- <ol class="list" id="p-planList" aria-label="خططي"></ol>
- <button type="button" class="fab" data-go="p-new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> خطة جديدة</button>
+ </ul>
 </section>
 
+<section class="screen" id="c-branch" data-title="الفرع" data-tab="plans" hidden></section>
+
+<section class="screen" id="c-item" data-title="خيارات" data-tab="plans" hidden></section>
+
 <section class="screen" id="p-new" data-title="خطة جديدة" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-newWhere" hidden></p>
  <div class="card"><h2>اكتب الخطة في سطر</h2>
   <label for="p-quick">الخطة المطلوبة</label>
   <input type="text" id="p-quick" autocomplete="off" placeholder="مثل: تثبيت الحزب ٥٣" aria-describedby="p-quickHint">
@@ -379,6 +381,7 @@
 </section>
 
 <section class="screen" id="p-hub" data-title="الخطة" data-tab="plans" hidden>
+ <p class="hint" style="margin:0 8px 10px" id="p-asgNote" hidden></p>
  <div class="card preview"><h2 id="p-name"></h2><p id="p-info"></p>
   <canvas id="p-cv" width="827" height="1170" role="img" aria-label="معاينة الخطة"></canvas>
   <div class="grid3"><button type="button" class="tonal" id="p-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="p-pdf">نزّل PDF</button><button type="button" class="tonal" id="p-undo">تراجع</button></div>
@@ -391,6 +394,7 @@
   <li><button type="button" class="item" data-go="p-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span class="tx"><b>العنوان والرأس والمستوى</b><small id="p-headSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button type="button" class="item" data-go="p-cols"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></span><span class="tx"><b>الأعمدة</b><small id="p-colsSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button type="button" class="item" data-go="p-sched"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="tx"><b>التواريخ وأيام الدراسة</b><small id="p-schedSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li id="p-studsLi"><button type="button" class="item" id="p-studsGo"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg></span><span class="tx"><b>طلاب هذه الخطة</b><small id="p-studsSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button type="button" class="item" data-go="p-slip"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></span><span class="tx"><b>تعثّر الطالب</b><small>أعد درسًا، أو أجّل ما بعده، أو قسّمه</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
   <li><button type="button" class="item" data-go="p-text"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><span class="tx"><b>كتابة الصفوف نصًا</b><small>كل صف في سطر</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
  </ul>
@@ -428,7 +432,7 @@
  <p class="hint" id="p-slipOut" style="margin:0 8px 90px"></p>
 </section>
 
-<section class="screen" id="p-slips" data-title="تعثّر الطلاب" data-tab="plans" hidden>
+<section class="screen" id="p-slips" data-title="تعثّر الطلاب" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-slipsHint"></p>
  <div id="p-slipsDate"></div>
  <fieldset class="opts one" id="p-slipsPick"><legend>خطط هذا اليوم</legend></fieldset>
@@ -474,7 +478,7 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="plans" hidden>
+<section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
  <div id="p-rdyDate"></div>
  <fieldset class="opts one" id="p-rdyPick"><legend>الطالب ودرسه في هذا اليوم</legend></fieldset>
@@ -491,7 +495,7 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="plans" hidden>
+<section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
  <div id="p-dlDate"></div>
  <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
@@ -512,12 +516,26 @@
  <div style="height:90px"></div>
 </section>
 
-<section class="screen" id="q-hub" data-title="المِقرأة" data-tab="plans" hidden></section>
-<section class="screen" id="q-group" data-title="المجموعة" data-tab="plans" hidden></section>
-<section class="screen" id="q-pairs" data-title="الأزواج" data-tab="plans" hidden></section>
-<section class="screen" id="q-home" data-title="مقرأة البيت" data-tab="plans" hidden></section>
-<section class="screen" id="q-texts" data-title="نص رسائل المقرأة" data-tab="plans" hidden></section>
-<section class="screen" id="q-card" data-title="بطاقة الزوج" data-tab="plans" hidden></section>
+<section class="screen" id="q-hub" data-title="المِقرأة" data-tab="studs" hidden></section>
+<section class="screen" id="q-group" data-title="المجموعة" data-tab="studs" hidden></section>
+<section class="screen" id="q-pairs" data-title="الأزواج" data-tab="studs" hidden></section>
+<section class="screen" id="q-home" data-title="مقرأة البيت" data-tab="studs" hidden></section>
+<section class="screen" id="q-texts" data-title="نص رسائل المقرأة" data-tab="studs" hidden></section>
+<section class="screen" id="q-card" data-title="بطاقة الزوج" data-tab="studs" hidden></section>
+
+<!-- ================= الطلاب ================= -->
+<section class="screen" id="u-list" data-title="الطلاب" data-tab="studs" data-root hidden></section>
+<section class="screen" id="u-add" data-title="أضف طلابًا" data-tab="studs" hidden></section>
+<section class="screen" id="u-groups" data-title="المجموعات" data-tab="studs" hidden></section>
+<section class="screen" id="u-stud" data-title="الطالب" data-tab="studs" hidden></section>
+<section class="screen" id="u-pick" data-title="اختر الخطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-new" data-title="إسناد خطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-asg" data-title="خطة الطالب" data-tab="studs" hidden></section>
+<section class="screen" id="u-plan" data-title="طلاب الخطة" data-tab="studs" hidden></section>
+<section class="screen" id="u-mig" data-title="نقل الخطط الحالية" data-tab="studs" hidden></section>
+<section class="screen" id="u-need" data-title="من يحتاج خطة؟" data-tab="studs" hidden></section>
+<section class="screen" id="u-off" data-title="غياب لعدد من الطلاب" data-tab="studs" hidden></section>
+<section class="screen" id="u-hol" data-title="إجازات الحلقة" data-tab="studs" hidden></section>
 
 <section class="screen" id="p-rows" data-title="الصفوف" data-tab="plans" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
@@ -897,6 +915,8 @@
 
 <section class="screen" id="e-models" data-title="النماذج والطلاب" data-tab="exams" hidden>
  <div class="card"><p class="hint" id="e-mInfo"></p>
+  <div id="e-mFromBox" hidden><label for="e-mFrom">من قائمة الطلاب</label><select id="e-mFrom"></select>
+  <button type="button" class="tonal block" id="e-mFromGo">ضع أسماءهم في الخانة</button></div>
   <label for="e-mNames">أسماء الطلاب</label><textarea id="e-mNames" rows="7" aria-describedby="e-mHint"></textarea>
   <p class="hint" id="e-mHint">اسم في كل سطر، أو الصقها كما هي. لكل طالب نموذج بأسئلة مختلفة لا يشترك مع غيره في آية، ويُكتب اسمه في ورقته.</p>
   <button type="button" class="block" id="e-mGo">اصنع نموذجًا لكل طالب</button></div>
@@ -1005,7 +1025,7 @@
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
  <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المناهج، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> المزيد.</p>
   <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
@@ -1036,7 +1056,7 @@
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة سبعة أقسام: الرئيسية، والتصميم، والتجويد، والخطط، والاختبارات، والسرد، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٧.</li>
+  <li>في أسفل الشاشة ثمانية أقسام: الرئيسية، والتصميم، والتجويد، والمناهج، والاختبارات، والسرد، والطلاب، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٨.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -1058,14 +1078,20 @@
   <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li>
   <li>تحتاج أمثلة لحكم؟ اضغط «أدرج مثالًا» بجانب حقل الآية، أو افتح «مكتشف الأمثلة» من قائمة الدروس. اختر الحكم والسورة واضغط «اعرض الأمثلة»، ثم افتح الموضع الذي تريده واضغط زر الإدراج فيه، فتُدرج الآية ويُظلَّل الموضع بعينه.</li></ol></div>
  <div class="card prose"><h2>أول خطة حفظ أو مراجعة</h2><ol>
-  <li>من قسم الخطط اضغط «خطة جديدة».</li>
+  <li>من «مناهج الحلقة» اضغط «خطة جديدة». ولترتيب خططك في مستويات أو مسارات اضغط «فرع جديد»، ثم افتح الفرع وأضف إليه خططه.</li>
   <li>اكتب الخطة في سطر، مثل: «تثبيت الحزب ٥٣» أو «مراجعة المستوى ٨»، ثم «أنشئ الخطة». أو ابدأ من قالب.</li>
   <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
   <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
   <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
+ <div class="card prose"><h2>الطلاب وإسناد الخطط</h2><ol>
+  <li>من قسم الطلاب اضغط «أضف طلابًا»، والصق أسماءهم، كل اسم في سطر، واختر مجموعتهم إن شئت.</li>
+  <li>افتح الطالب واضغط زر إسناد خطة، واختر الخطة من المناهج، ثم حدّد أول درس وأيام دراسته. ولإسنادها إلى مجموعة كاملة افتح «المجموعات».</li>
+  <li>تبقى الخطة واحدة في المناهج، ولكل طالب تواريخه. فإذا عدّلت الخطة وصل التعديل طلابها، إلا من صارت له نسخة خاصة.</li>
+  <li>وفي صفحة الإسناد: غياب الطالب، وآخر موعد، وما يحدث بعد انتهاء الخطة.</li>
+  <li>ومن أدوات اليوم في قسم الطلاب: «رسالة اليوم»، و«تعثّر الطلاب»، و«من يحتاج خطة؟»، و«إجازات الحلقة».</li></ol></div>
  <div class="card prose"><h2>المِقرأة: من يسمّع للطالب حين لا تسمع له</h2><ol>
-  <li>من قسم الخطط افتح «المِقرأة»، ثم اضغط «مجموعة جديدة».</li>
-  <li>اكتب اسم المجموعة، وأضف طلابها من الخطط أو بأسمائهم، واختر طريقة الأزواج.</li>
+  <li>من قسم الطلاب افتح «المِقرأة»، ثم اضغط «مجموعة جديدة».</li>
+  <li>اكتب اسم المجموعة، وأضف طلابها من قائمة الطلاب أو بأسمائهم، واختر طريقة الأزواج.</li>
   <li>في شاشة «الأزواج» شريك كل طالب هذا الأسبوع. غيّر الشريك أو علّم الغائب، فيُعاد التوزيع.</li>
   <li>لكل ولي رسالة فيها شريك ابنه وما يسمّعه كل منهما من خطته. انسخها أو شاركها، ومعها «بطاقة الزوج» إن شئت.</li>
   <li>وفي «مقرأة البيت» يحفظ مع الطالب أحد أهله، ولكل أسرة رسالة أسبوعية وبطاقة فيها مربع «سمّعنا».</li></ol></div>
@@ -1074,7 +1100,7 @@
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>
   <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
   <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (ينقلك إلى الجواب آيةً آية تتابع به قراءة الطالب، ولا يراه الطلاب) و«اكشف الجواب» (يظهر على الشاشة).</li>
-  <li>من «النماذج والطلاب» الصق أسماء الطلاب فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
+  <li>من «النماذج والطلاب» الصق أسماء الطلاب، أو خذها من قائمة الطلاب، فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
  <div class="card prose"><h2>احفظ عملك</h2>
   <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
   <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
@@ -1083,7 +1109,7 @@
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
   <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
  <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> الخطط، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المناهج، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> المزيد.</p>
   <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 </section>
 
@@ -1110,24 +1136,25 @@
  <button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>الرئيسية</span></button>
  <button type="button" data-tab="design"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg><span>التصميم</span></button>
  <button type="button" data-tab="tajweed"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>التجويد</span></button>
- <button type="button" data-tab="plans"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg><span>الخطط</span></button>
+ <button type="button" data-tab="plans"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span>المناهج</span></button>
  <button type="button" data-tab="exams"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg><span>الاختبارات</span></button>
  <button type="button" data-tab="sard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg><span>السرد</span></button>
+ <button type="button" data-tab="studs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg><span>الطلاب</span></button>
  <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg><span>المزيد</span></button>
 </nav>
 </div>
 <script type="text/plain" data-app data-part="libs" data-src="./assets/libs-121b3281.js"></script>
-<script type="text/plain" data-app data-part="core" data-src="./assets/core-62c40068.js"></script>
+<script type="text/plain" data-app data-part="core" data-src="./assets/core-d36ee727.js"></script>
 <script type="text/plain" data-app data-part="quran" data-src="./assets/quran-d8587e33.js"></script>
 <script type="text/plain" data-app data-part="tj-render" data-src="./assets/tj-render-e79170dd.js"></script>
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
 <script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-97999952.js"></script>
-<script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-9472da36.js"></script>
+<script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-914e09f8.js"></script>
 <script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-b002ba7a.js"></script>
-<script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-7bbc796e.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-f0b9cee7.js"></script>
-<script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-06dbe984.js"></script>
-<script type="text/plain" data-app data-part="exam" data-src="./assets/exam-7eb9e87b.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-012288f4.js"></script>
+<script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-683195f9.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-56cdd1c0.js"></script>
+<script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
+<script type="text/plain" data-app data-part="exam" data-src="./assets/exam-bfb68483.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-bd9bd7e9.js"></script>
 </body>
 </html>
