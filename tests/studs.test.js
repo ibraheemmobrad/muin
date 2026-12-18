@@ -305,6 +305,46 @@ await T('4.11 حذف طالب من «الطلاب»: تبقى مجالسه في 
  eq(await p.evaluate(b=>({n:Sard.S.councils(b,'أحمد').length,open:Sard.S.inSard(b,'أحمد')}),B),{n:2,open:true},'عادت مجالسه باسمه');
  noErr(p);await close(p)});
 
+await T('4.12 مراحل الفرع: خطط متوازية في المرحلة، والتالية تبدأ حين تنتهي كل خطط المرحلة (أو التي تقود)، والفرع القديم بلا أرقام يبقى متتاليًا',async()=>{const p=await page();const t=await today(p);
+ const [h1,r1,h2,r2]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,''],['الحزب ٥٨',3,''],['الحزب ٥٧',3,'']]);
+ await p.evaluate(([h1,r1,h2,r2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);for(const x of [h1,r1,h2,r2])Curr.M.place(d,x,f)}),[h1,r1,h2,r2]);
+ /* بلا أرقام: كل خطة مرحلة بعد التي قبلها */
+ eq(await p.evaluate(([h1,r1])=>[Curr.phaseOf(h1).ord,Curr.phaseOf(r1).ord,Curr.phaseOf(h1).total,Curr.nextOf(h1)],[h1,r1]),[1,2,4,r1],'الفرع القديم متتالٍ');
+ /* المرحلة ١: حفظ ومراجعة معًا، ثم المرحلة ٢: حفظ ومراجعة */
+ await p.evaluate(([h1,r1,h2,r2])=>Curr.S.change(d=>{Curr.M.setPhase(d,h1,1);Curr.M.setPhase(d,r1,1);Curr.M.setPhase(d,h2,2);Curr.M.setPhase(d,r2,2)}),[h1,r1,h2,r2]);
+ eq(await p.evaluate(([h1,r1,h2])=>({a:Curr.phaseOf(h1),n:Curr.nextPhase(r1),o:Curr.nextOf(h1)}),[h1,r1,h2]),{a:{ord:1,total:2,pids:[h1,r1],lead:[]},n:{ord:2,total:2,pids:[h2,await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items[3].id)]},o:h2});
+ const [A,B]=await studs(p,['أحمد','خالد']);const old=await plus(p,t,-10),fut=await plus(p,t,5);
+ /* أحمد: الحفظ انتهى والمراجعة جارية: لا تبدأ المرحلة ٢ */
+ const aH=await assign(p,A,h1,old,{after:'next'}),aR=await assign(p,A,r1,await plus(p,t,-2),{after:'next'});
+ await p.keyboard.press('Alt+7');await W(p,300);
+ eq(await p.evaluate(A=>Studs.d.asg.filter(x=>x.sid===A).length,A),2,'ينتظر المراجعة');
+ /* المراجعة تنتهي: تبدأ المرحلة ٢ كلها دفعة واحدة */
+ await p.evaluate(id=>Studs.S.change(d=>{d.asg.find(x=>x.id===id).sched.start='2020-01-01'}),aR);
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);await p.keyboard.press('Alt+7');await W(p,300);
+ const r=await p.evaluate(A=>Studs.d.asg.filter(x=>x.sid===A).map(x=>[x.pid,x.rolled,x.prev||'']),A);
+ eq(r.filter(x=>!x[2]).map(x=>x[1]),[true,true],'الاثنتان صارتا مُسلَّمتين');eq(r.filter(x=>x[2]).map(x=>x[0]).sort(),[h2,await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items[3].id)].sort(),'خطتا المرحلة ٢ معًا');
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);eq(await p.evaluate(A=>Studs.d.asg.filter(x=>x.sid===A).length,A),4,'لا تتكرر');
+ /* خالد: الحفظ يقود: تنتهي المرحلة بانتهائه ولو لم تنتهِ المراجعة */
+ await p.evaluate(h1=>Curr.S.change(d=>Curr.M.setPhase(d,h1,1,true)),h1);
+ await assign(p,B,h1,old,{after:'next'});await assign(p,B,r1,fut,{after:'next'});
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);await p.keyboard.press('Alt+7');await W(p,300);
+ eq(await p.evaluate(B=>Studs.d.asg.filter(x=>x.sid===B).map(x=>x.pid).sort(),B),[h1,r1,h2,await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items[3].id)].sort(),'بدأت المرحلة ٢ والمراجعة لم تنتهِ');
+ noErr(p);await close(p)});
+
+await T('4.13 شاشة الفرع وخيارات الخطة: رقم المرحلة وخانة «تقود» حقول عادية تُحفظ فورًا، وسطر المراحل في الفرع، والرقم الخاطئ يُرفض',async()=>{const p=await page();
+ const [a,b,c]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,''],['الحزب ٥٨',3,'']]);
+ const fid=await p.evaluate(([a,b,c])=>{let f='';Curr.S.change(d=>{f=Curr.M.addFolder(d,null,'المستوى الأول',1);for(const x of [a,b,c])Curr.M.place(d,x,f)});return f},[a,b,c]);
+ await p.evaluate(f=>Curr.show(f),fid);await W(p,300);ok(!(await p.$('#c-phases')),'لا سطر مراحل ما دام الفرع متتاليًا');
+ const open=id=>p.evaluate(id=>{Curr.S.st.item=id;App.go('c-item')},id).then(()=>W(p,300));
+ await open(b);ok(await p.isVisible('#c-phCard'),'بطاقة المرحلة');ok((await txt(p,'#c-phH')).startsWith('المرحلة ٢ من ٣'),await txt(p,'#c-phH'));
+ await p.fill('#c-ph','٠');await W(p,100);eq(await p.evaluate(()=>Curr.d.f[Object.keys(Curr.d.f)[0]].items.map(x=>x.ph||0)),[0,0,0],'الرقم الخاطئ لا يُحفظ');
+ await p.fill('#c-ph','1');await W(p,200);eq(await p.evaluate(b=>Curr.phaseOf(b).ord,b),1);
+ await open(a);await p.fill('#c-ph','1');await W(p,200);ok((await txt(p,'#c-phH')).includes('تسير معها معًا'),await txt(p,'#c-phH'));
+ await p.check('#c-lead');await W(p,200);eq(await p.evaluate(a=>Curr.phaseOf(a).lead,a),[a]);
+ await p.evaluate(f=>Curr.show(f),fid);await W(p,300);ok((await txt(p,'#c-phases')).includes('المرحلة ١: خطتان معًا')&&(await txt(p,'#c-phases')).includes('المرحلة ٢: خطة واحدة'),await txt(p,'#c-phases'));
+ await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
+ eq(await p.evaluate(([a,b])=>[Curr.phaseOf(a).lead,Curr.phaseOf(b).pids.length],[a,b]),[[a],2],'بعد إعادة الفتح');noErr(p);await close(p)});
+
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

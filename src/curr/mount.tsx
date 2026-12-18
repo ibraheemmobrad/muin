@@ -51,9 +51,20 @@ const api = {
     S.refresh();
     const w = M.where(S.st.d, pid);
     if (!w) return null;
-    const L = M.itemsOf(S.st.d, w.parent);
-    for (let i = w.i + 1; i < L.length; i++) if (L[i].t === 'p') return L[i].id;
-    return null;
+    return M.nextPhase(S.st.d, pid)?.pids[0] ?? null;
+  },
+  /** المرحلة التالية لخطة: ترتيبها وعدد المراحل وخططها كلها */
+  nextPhase(pid: string) {
+    S.refresh();
+    const n = M.nextPhase(S.st.d, pid),
+      c = M.phaseOf(S.st.d, pid);
+    return n && c ? { ord: n.ord, total: c.total, pids: n.pids.slice() } : null;
+  },
+  /** مرحلة الخطة: رفيقاتها (بها هي) والتي تقود، وترتيبها وعدد المراحل */
+  phaseOf(pid: string) {
+    S.refresh();
+    const c = M.phaseOf(S.st.d, pid);
+    return c ? { ord: c.phase.ord, total: c.total, pids: c.phase.pids.slice(), lead: c.phase.lead.slice() } : null;
   },
   /** فرع «نسخ قديمة قبل الإسناد» في آخر المناهج، وتُنقل إليه الخطط pids. يعيد رقمه */
   oldBranch(pids: string[]) {

@@ -51,20 +51,46 @@ function studSmall(s: Stud) {
 }
 const asgSmall = (a: Asg) => {
   const i = S.info(a.id);
-  return statusSay(i) + (a.own ? ' نسخة خاصة به.' : '');
+  let after = '';
+  if (a.after === 'next' && a.pid && !a.rolled) {
+    const ps = S.phaseState(a);
+    if (ps?.nx) {
+      const who =
+        ps.nx.pids.length > 1 ? 'المرحلة ' + M.AR(ps.nx.ord) + ' (' + M.nPlans(ps.nx.pids.length) + ')' : 'التالية';
+      after =
+        i.status === 'done' && ps.wait.length
+          ? ' تنتظر ' + ps.wait.map(x => '«' + S.planName(x) + '»').join(' و') + ' لتبدأ ' + who + '.'
+          : ' بعدها: ' + who + '.';
+    }
+  }
+  return statusSay(i) + after + (a.own ? ' نسخة خاصة به.' : '');
 };
 
 /* ---------- أدوات ---------- */
 const afterOpts = (pid: string): Array<[M.After, string]> => {
-  const nx = S.C()?.nextOf(pid),
+  const nx = S.C()?.nextPhase(pid),
     nm = nx
-      ? S.P()
-          ?.metas()
-          .find(m => m.id === nx)?.name
+      ? nx.pids
+          .map(
+            id =>
+              '«' +
+              (S.P()
+                ?.metas()
+                .find(m => m.id === id)?.name || 'خطة') +
+              '»'
+          )
+          .join('، ')
       : '';
   return [
     ['none', 'لا شيء'],
-    ['next', nx ? 'تبدأ الخطة التالية في فرعها: «' + nm + '»' : 'تبدأ الخطة التالية في فرعها (لا خطة بعدها الآن)'],
+    [
+      'next',
+      nx
+        ? nx.pids.length > 1
+          ? 'تبدأ المرحلة ' + M.AR(nx.ord) + ' من فرعها (' + nm + ') بعد أن تنتهي مرحلتها'
+          : 'تبدأ الخطة التالية في فرعها: ' + nm
+        : 'تبدأ الخطة التالية في فرعها (لا خطة بعدها الآن)'
+    ],
     ['again', 'تُعاد من أولها مرة أخرى']
   ];
 };

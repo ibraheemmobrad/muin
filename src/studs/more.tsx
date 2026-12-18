@@ -126,24 +126,28 @@ function addSard(sid: string, name: string) {
   );
 }
 /** يُسند التالية في فرعها مباشرة: تبدأ بعد آخر درس (ولا تبدأ قبل اليوم)، بأيام دراسته نفسها */
-function assignNext(n: Need, pid: string) {
+function assignNext(n: Need, pids: string[]) {
   const api = S.P();
   if (!api || !n.last) return;
   const days = api.asg.days(n.last.id),
-    d0 = api.asg.defaults(pid),
     t = S.today(),
     from = n.lastDay ? api.asg.addDays(n.lastDay, 1) : t,
-    start = api.asg.studyFrom(from > t ? from : t, days);
+    start = api.asg.studyFrom(from > t ? from : t, days),
+    names: string[] = [];
   S.change(d => {
-    M.addAsg(d, {
-      sid: n.sid,
-      pid,
-      name: d0.name,
-      sched: { start, days, cal: d0.cal, inCal: d0.inCal, offL: [], off: [] },
-      prev: n.last!.id
-    });
+    for (const pid of pids) {
+      const d0 = api.asg.defaults(pid);
+      names.push(d0.name);
+      M.addAsg(d, {
+        sid: n.sid,
+        pid,
+        name: d0.name,
+        sched: { start, days, cal: d0.cal, inCal: d0.inCal, offL: [], off: [] },
+        prev: n.last!.id
+      });
+    }
   }, 'إسناد الخطط');
-  S.announce('أُسندت «' + d0.name + '» إلى ' + n.name + '، أول درس ' + say(start) + '.');
+  S.announce('أُسندت ' + names.map(x => '«' + x + '»').join(' و') + ' إلى ' + n.name + '، أول درس ' + say(start) + '.');
 }
 function UNeed() {
   useStuds();
@@ -158,19 +162,25 @@ function UNeed() {
           : 'كل الطلاب لهم خطط جارية لأكثر من أسبوع، أو تبدأ بعدها خطة أخرى.'}
       </p>
       {L.map((n, i) => {
-        const nx = n.last?.pid ? S.C()?.nextOf(n.last.pid) : null,
+        const nx = n.last?.pid ? S.C()?.nextPhase(n.last.pid) : null,
           nm = nx
-            ? S.P()
-                ?.metas()
-                .find(m => m.id === nx)?.name
+            ? nx.pids
+                .map(
+                  id =>
+                    S.P()
+                      ?.metas()
+                      .find(m => m.id === id)?.name || 'خطة'
+                )
+                .map(x => '«' + x + '»')
+                .join('، ')
             : '';
         return (
           <section className="card" key={n.sid} aria-labelledby={'u-nd' + i}>
             <h2 id={'u-nd' + i}>{n.name}</h2>
             <p className="hint">{n.why}</p>
             {nx && (
-              <button type="button" className="tonal block" id={'u-ndNext' + i} onClick={() => assignNext(n, nx)}>
-                {'أسند التالية: «' + nm + '»'}
+              <button type="button" className="tonal block" id={'u-ndNext' + i} onClick={() => assignNext(n, nx.pids)}>
+                {nx.pids.length > 1 ? 'أسند المرحلة ' + AR(nx.ord) + ': ' + nm : 'أسند التالية: ' + nm}
               </button>
             )}
             <div className="grid2">
