@@ -265,6 +265,17 @@ await T('4.7 طلاب السرد القدامى الذين ليسوا في قا�
  eq(await p.evaluate(()=>Sard.d.students.every(x=>x.sid&&Studs.stud(x.sid).name===x.name)),true,'كلهم مربوطون');
  ok(await p.$('#r-missC')===null,'تختفي البطاقة');noErr(p);await close(p)});
 
+await T('4.8 بعد الانتقال: خطط الطلاب القديمة تُميَّز باسم الطالب في «مناهج الحلقة» وتظهر بطاقة نقلها، وبطاقة «الطلاب» في الرئيسية، و«خذ الأسماء من قائمة الطلاب» في خطة لكل طالب',async()=>{const p=await page();const t=await today(p);
+ await p.evaluate(async()=>{await PlanCore.init();for(const w of ['أحمد','سالم']){await Plans.create({type:'split',portion:'الجزء ٣٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:w}];Plans.save()}});
+ await p.keyboard.press('Alt+4');await W(p,400);const rows=await lis(p,'#p-planList li');ok(rows.length===2&&rows.some(x=>x.includes('الطالب: أحمد'))&&rows.some(x=>x.includes('الطالب: سالم')),rows);
+ ok(await p.isVisible('#c-migCard'),'بطاقة النقل');ok((await txt(p,'#c-migH')).includes('خطتان في رأسها اسم طالب'),await txt(p,'#c-migH'));
+ await p.click('#c-migGo');eq(await cur(p),'u-mig');
+ await p.keyboard.press('Alt+1');await W(p,200);ok(await p.isVisible('#homeStuds'),'بطاقة الطلاب');await p.click('#homeStuds');eq(await cur(p),'u-list');
+ await studs(p,['خالد','يوسف']);await p.evaluate(()=>{Plans.open(Plans.metas()[0].id);App.go('p-export')});await W(p,300);
+ ok(await p.isVisible('#p-stFrom'),'الزر ظاهر مع وجود طلاب');await p.click('#p-stFrom');await W(p,200);
+ eq(await p.evaluate(()=>Plans.plan.studs.map(x=>x.n).sort()),['خالد','يوسف']);await hush(p);await p.click('#p-stFrom');await said(p,/^كل طلاب القائمة/);
+ eq(await p.evaluate(()=>Plans.plan.studs.length),2,'لا تكرار');noErr(p);await close(p)});
+
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

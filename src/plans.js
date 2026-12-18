@@ -2427,6 +2427,7 @@
       };
     });
     $('stNone').hidden = L.length > 0;
+    $('stFrom').hidden = !(window.Studs && window.Studs.d.list.length);
     if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
   }
   $('stAdd').onclick = () => {
@@ -2436,6 +2437,19 @@
     const i = plan.studs.length - 1;
     studUI('p-sn' + i);
     announce('أُضيف الطالب ' + A(i + 1) + '. اكتب اسمه، ثم مقرره إن كان غير مقرر هذه الخطة.');
+  };
+  /* أسماء قسم الطلاب في هذه القائمة: لا تُكتب مرتين */
+  $('stFrom').onclick = () => {
+    const U = window.Studs,
+      L = (plan.studs = plan.studs || []),
+      key = x => String(x || '').replace(/\s+/g, ' ').trim(),
+      have = new Set(L.map(x => key(x.n))),
+      add = (U ? U.d.list : []).map(x => x.name).filter(n => !have.has(key(n)));
+    if (!add.length) return announce('كل طلاب القائمة في هذه الخطة، أو لا طلاب في القائمة.');
+    for (const n of add) L.push({ n, p: '' });
+    save();
+    studUI('p-sn' + (L.length - add.length));
+    announce('أضفت ' + A(add.length) + ' من قائمة الطلاب. اكتب مقرر من يختلف مقرره.');
   };
   /** خطة الطالب: الخطة نفسها بمقرره، واسمه في سطر «اسم الطالب» من الرأس */
   function studPlan(x) {
@@ -5496,6 +5510,22 @@
     const s = (p.info || []).find(x => x && x.k === 'اسم الطالب' && String(x.v || '').trim());
     return s ? String(s.v).trim() : '';
   };
+  const whoCache = new Map();
+  function planWho(id) {
+    const m = idx.list.find(x => x.id === id);
+    if (!m) return '';
+    const c = whoCache.get(id);
+    if (c && c.upd === m.upd) return c.who;
+    let who = '';
+    try {
+      const o = J(LS.get(PK(id)));
+      who = o ? slipStud(o) : '';
+    } catch {
+      who = '';
+    }
+    whoCache.set(id, { upd: m.upd, who });
+    return who;
+  }
   /** اسم الخطة في القوائم: اسم الطالب ثم اسمها. وslipShort للإعلانات: اسم الطالب وحده إن كُتب */
   function slipWho(p) {
     const w = slipStud(p);
@@ -7221,9 +7251,9 @@
     $('vkMethG').hidden = !x.on;
     $('vkMethH').textContent =
       x.on && !mthUse(x.g).length
-        ? 'هذه الفئة بلا خطوات، فلن تُضاف صفحة ولا سطور. أضف خطوات من «طريقة الحفظ» في قائمة الخطط.'
+        ? 'هذه الفئة بلا خطوات، فلن تُضاف صفحة ولا سطور. أضف خطوات من «طريقة الحفظ» في «مناهج الحلقة».'
         : x.on
-          ? 'تُضاف صفحة أخيرة إلى البطاقة، وتذكير بالخطوات في آخر الرسالة. تعدّل الخطوات من «طريقة الحفظ» في قائمة الخطط.'
+          ? 'تُضاف صفحة أخيرة إلى البطاقة، وتذكير بالخطوات في آخر الرسالة. تعدّل الخطوات من «طريقة الحفظ» في «مناهج الحلقة».'
           : '';
   }
   /** ما تطلبه البطاقة والرسالة: الخطوات إن اختارها المعلّم لهذه الخطة وكان فيها ما يُكتب */
@@ -7282,7 +7312,7 @@
     $('prtMsg').value = prtText();
     $('prtGH').textContent = u.length
       ? nSteps(u.length) + ' في هذه الفئة.'
-      : 'هذه الفئة بلا خطوات، فلا رسالة لها. أضف خطوات من «طريقة الحفظ» في قائمة الخطط.';
+      : 'هذه الفئة بلا خطوات، فلا رسالة لها. أضف خطوات من «طريقة الحفظ» في «مناهج الحلقة».';
   }
   function prtVSay() {
     const v = prtVoice();
@@ -8283,6 +8313,8 @@
     },
     /** الخطط كما في القائمة (للمناهج والطلاب) */
     metas: () => idx.list.map(m => Object.assign({}, m)),
+    /** اسم الطالب المكتوب في رأس الخطة (للتمييز بين خطط تتشابه أسماؤها) */
+    who: planWho,
     ago,
     nLess,
     /** الإسناد: خطة الطالب وتواريخه ونسخته الخاصة (لقسم الطلاب) */

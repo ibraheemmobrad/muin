@@ -24,6 +24,7 @@ const ordF = (i: number) => ORDF[i] || AR(i + 1);
 interface PlansUi {
   open(id: string): boolean;
   nLess(n: number): string;
+  who?(id: string): string;
 }
 const P = () => (window as unknown as { Plans?: PlansUi }).Plans;
 /** ما يقوله «الطلاب» عن الخطة (يُضاف حين يتاح قسم الطلاب) */
@@ -56,8 +57,9 @@ function planSmall(id: string) {
   const m = S.meta(id),
     p = P();
   if (!m || !p) return '';
-  const s = studsOf(id);
-  return [p.nLess(m.n || 0), s, 'عُدّلت ' + ago(m.upd || 0)].filter(Boolean).join(' · ');
+  const s = studsOf(id),
+    who = p.who ? p.who(id) : '';
+  return [who ? 'الطالب: ' + who : '', p.nLess(m.n || 0), s, 'عُدّلت ' + ago(m.upd || 0)].filter(Boolean).join(' · ');
 }
 
 const Plus = () => (
@@ -170,6 +172,24 @@ function Tree({ fid, id }: { fid: string | null; id: string }) {
   );
 }
 
+/** كم خطة في رأسها اسم طالب ولم تُنقل إلى الطلاب (يُحسب مرة لكل تغيّر في الخطط: قراءة كل الخطط ليست رخيصة) */
+let migKey = '',
+  migN = 0;
+function copiesN(ms: Array<{ id: string; upd?: number }>): number {
+  const A = (window as unknown as { Plans?: { asg?: { mig?: { scan(): { n: number; undo: boolean } } } } }).Plans?.asg;
+  const k = ms.length + ':' + ms.reduce((a, m) => a + (m.upd || 0), 0);
+  if (k !== migKey) {
+    migKey = k;
+    try {
+      const r = A?.mig?.scan();
+      migN = r && !r.undo ? r.n : 0;
+    } catch {
+      migN = 0;
+    }
+  }
+  return migN;
+}
+
 /* ---------- الأعلى: داخل شاشة الخطط ---------- */
 function Root() {
   useCurr();
@@ -179,7 +199,8 @@ function Root() {
     nF = Object.keys(d.f).length,
     hasLvl = Object.values(d.f).some(f => f.lvl),
     lv = new Map(ms.map(m => [m.id, m.lvl || null])),
-    loose = d.root.filter(r => r.t === 'p' && lv.get(r.id)).length;
+    loose = d.root.filter(r => r.t === 'p' && lv.get(r.id)).length,
+    copies = copiesN(ms);
   const hint = !nP
     ? nF
       ? 'لا خطط بعد. افتح فرعًا واضغط «خطة جديدة هنا»، أو أنشئ الخطة من هنا.'
@@ -223,6 +244,24 @@ function Root() {
             }}
           >
             اجمع خطط المستويات في فروعها
+          </button>
+        </div>
+      )}
+      {copies > 0 && (
+        <div className="card" id="c-migCard">
+          <p className="hint" id="c-migH">
+            {'عندك ' +
+              nPlans(copies) +
+              ' في رأسها اسم طالب، وهي نسخ لكل طالب. انقلها إلى قسم الطلاب لتبقى خطة واحدة لكل مقرر، ويُسند إلى كل طالب خطته بتواريخه. تُعرض لك التغييرات قبل النقل، ولا يُحذف شيء حتى تؤكد.'}
+          </p>
+          <button
+            type="button"
+            className="tonal"
+            id="c-migGo"
+            aria-describedby="c-migH"
+            onClick={() => App.go('u-mig')}
+          >
+            اعرض ما سيتغير
           </button>
         </div>
       )}
