@@ -295,6 +295,16 @@ await T('4.10 للطالب الواحد أكثر من مجلس سرد (لكل م
  ok(await p.isVisible('#u-sSardAdd'),'زر إضافة مجلس آخر ظاهر');ok((await txt(p,'#u-sSardAdd')).includes('مجلسًا آخر'),await txt(p,'#u-sSardAdd'));
  noErr(p);await close(p)});
 
+await T('4.11 حذف طالب من «الطلاب»: تبقى مجالسه في السرد بلا ربط بالرقم، وإن عاد باسمه عادت إليه بلا تكرار',async()=>{const p=await page();
+ const [A]=await studs(p,['أحمد','سالم']);
+ await p.evaluate(a=>{Sard.S.add({name:'أحمد',level:'١',cur:'',est:'',sid:a});Sard.S.add({name:'أحمد',level:'٢',cur:'',est:'',sid:a})},A);
+ await p.evaluate(a=>Studs.showStud(a),A);await W(p,300);await p.click('#u-sdel');await p.click('#u-sdel');await W(p,300);
+ eq(await p.evaluate(()=>Studs.d.list.map(s=>s.name)),['سالم']);
+ eq(await p.evaluate(()=>Sard.d.students.map(x=>[x.name,x.sid||''])),[['أحمد',''],['أحمد','']],'المجلسان باقيان بلا رقم معلّق');
+ const B=(await studs(p,['أحمد']))[0];
+ eq(await p.evaluate(b=>({n:Sard.S.councils(b,'أحمد').length,open:Sard.S.inSard(b,'أحمد')}),B),{n:2,open:true},'عادت مجالسه باسمه');
+ noErr(p);await close(p)});
+
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

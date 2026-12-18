@@ -698,3 +698,17 @@ export function addMissing() {
   });
   return L.length;
 }
+
+/** حُذف طالب من «الطلاب»: تبقى مجالسه (مواعيد المعلّم)، لكن بلا ربط، فتتبع الاسم إن عاد */
+export function unlink(sid: string) {
+  if (!sid || !st.d.students.some(x => x.sid === sid)) return 0;
+  let n = 0;
+  change(d => {
+    for (const x of d.students)
+      if (x.sid === sid) {
+        x.sid = '';
+        n++;
+      }
+  });
+  return n;
+}
