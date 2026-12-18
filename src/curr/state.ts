@@ -131,7 +131,8 @@ export function levelFor(p: { id?: string; level?: unknown; from?: string; __tpl
   const short = r.short.trim(),
     nm = r.name.trim();
   /* الاسم المولَّد «المستوى …» يُترك للرسم يكتبه بالترتيب كما كان قبل المستويات */
-  return { n: r.ix, sfx: '', name: short || (nm === M.levelName(r.ix) ? '' : nm), key: r.look };
+  const name = short || (nm === M.levelName(r.ix) ? '' : nm);
+  return { n: r.ix, sfx: '', ...(name ? { name } : {}), ...(r.look ? { key: r.look } : {}) };
 }
 /** اسم الفرع كاملًا من الأعلى: «المستوى الأول، الحفظ» */
 export const placeOfFolder = (fid: string) =>

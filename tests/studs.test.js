@@ -354,7 +354,7 @@ await T('4.14 المستويات: ترحيل أرقام الفروع القدي�
  /* الاسم المولَّد يُترك للرسم، فتبقى شارات ما قبل المستويات كما كانت */
  const pid=(await mk(p,[['الحزب ٦٠',3,'']]))[0];
  await p.evaluate(pid=>Curr.S.change(d=>{Curr.M.place(d,pid,'fa')}),pid);
- eq(await p.evaluate(pid=>{const r=Curr.S.levelFor({id:pid});return [r.n,r.name,r.key]},pid),[3,'',''],'هوية المستوى القديم');
+ eq(await p.evaluate(pid=>{const r=Curr.S.levelFor({id:pid});return [r.n,r.name,r.key]},pid),[3,null,null],'هوية المستوى القديم');
  /* نظام ثانٍ بمستويات مسمّاة، ومقرر وهوية */
  await p.click('#c-addLad');await W(p,300);eq(await p.evaluate(()=>Curr.d.lad.length),2);ok(!!(await p.$('#c-ladName1')),'الاسم يظهر مع نظامين');
  await p.fill('#c-ladName1','التجويد');await W(p,150);

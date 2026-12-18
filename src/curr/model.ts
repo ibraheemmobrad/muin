@@ -211,6 +211,7 @@ const slot = (L: Ref[]) => {
 export function addFolder(d: Curr, parent: string | null, name: string, lvl: number | null = null, lv = ''): string {
   const id = 'f' + uid();
   d.f[id] = { id, name: name.trim(), lvl, lv, items: [] };
+  if (lvl && !lv) migrateLevels(d);
   const L = itemsOf(d, parent);
   L.splice(slot(L), 0, { t: 'f', id });
   return id;
