@@ -675,7 +675,9 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
     free = all.list,
     [v, setV] = useState('');
   if (!free.length) return null;
-  const grps = all.groups.map(g => ({ g, n: free.filter(x => x.grp === g.id) })).filter(x => x.n.length);
+  const grps = all.groups
+    .map(g => ({ g, n: free.filter(x => x.grp === g.id && !S.inSard(x.id, x.name)) }))
+    .filter(x => x.n.length);
   const go = () => {
     if (!v) {
       S.announce('اختر طالبًا أو مجموعة أولًا.');

@@ -228,7 +228,7 @@ await T('4.4 السرد من قائمة الطلاب: الطالب يملأ ال
  const last=await p.evaluate(B=>Plans.asg.info(Studs.d.asg.find(a=>a.sid===B).id).last,B);
  const est=await p.evaluate(()=>document.querySelector('#r-est-set')?.textContent||'');
  await p.click('#r-addGo');await W(p,300);const sv=await p.evaluate(B=>Sard.d.students.find(x=>x.name==='سالم'),B);ok(sv.sid===B&&sv.level==='١'&&sv.est>last,[sv,last]);
- await p.click('[data-go="r-add"]');eq(await p.$$eval('#r-from option',o=>o.map(x=>x.textContent)),['اختر','خالد'],'لا يبقى للاختيار إلا من ليس في السرد');
+ await p.click('[data-go="r-add"]');eq(await p.$$eval('#r-from option',o=>o.map(x=>x.textContent)),['اختر','أحمد (له مجلس قائم)','سالم (له مجلس قائم)','خالد'],'القائمة فيها كل الطلاب، ومن له مجلس قائم يُنبَّه عليه');
  await p.evaluate(()=>Sard.S.remove(Sard.d.students.find(x=>x.name==='سالم').id));await p.evaluate(()=>App.go('r-list'));await p.evaluate(()=>App.go('r-add'));
  const opts=await p.$$eval('#r-from option',o=>o.map(x=>x.textContent));ok(opts.some(x=>x==='كل طلاب «الصديق» (١)'),opts);
  await p.selectOption('#r-from',{label:'كل طلاب «الصديق» (١)'});await hush(p);await p.click('#r-fromGo');await said(p,/^أضفت ١ من طلاب المجموعة/);eq(await cur(p),'r-list');

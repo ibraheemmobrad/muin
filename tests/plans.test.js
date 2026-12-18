@@ -1056,9 +1056,9 @@ await T('2.30c بطاقة أسبوع لأكثر من خطة للطالب نفس�
    await Plans.create(g);Plans.plan.info=[{k:'اسم الطالب',v:n}];Plans.plan.sched=JSON.parse(JSON.stringify(S0));Plans.save();out.push(Plans.plan.id)}
   Plans.open(out[0]);return out});
  await go(p,'p-views');await pickView(p,'week');
- /* قبل الضمّ: بطاقة الخطة وحدها كما كانت، والخطط الأخرى تُعرض للاختيار */
+ /* قبل الضمّ: بطاقة الخطة وحدها كما كانت، وتُعرض للاختيار خطط الطالب نفسه فقط */
  let msg=await p.inputValue('#p-vkMsg');ok(!/ — خطة/.test(msg)&&/• .*: الدرس ١، /.test(msg),'قبل الضمّ: '+msg.slice(0,200));
- const L=await p.$$eval('#p-vkWith label',l=>l.map(x=>x.textContent.trim()));eq(L.length,3);eq(L.filter(t=>/\(نفس الطالب\)/.test(t)).length,2);ok(!/\(نفس الطالب\)/.test(L.find(t=>/سالم/.test(t))),JSON.stringify(L));ok(await p.isVisible('#p-vkWithAll'),'زر الضمّ');eq(await p.$$eval('#p-vkLabels input',i=>i.length),0,'لا أسماء قبل الضمّ');
+ const L=await p.$$eval('#p-vkWith label',l=>l.map(x=>x.textContent.trim()));eq(L.length,2,JSON.stringify(L));eq(L.filter(t=>/\(نفس الطالب\)/.test(t)).length,2);ok(!L.some(t=>/سالم/.test(t)),'لا خطط طالب آخر: '+JSON.stringify(L));ok(await p.isVisible('#p-vkWithAll'),'زر الضمّ');eq(await p.$$eval('#p-vkLabels input',i=>i.length),0,'لا أسماء قبل الضمّ');
  await p.selectOption('#p-vkWeek','0');
  /* ضمّ خطط الطالب: خطتان، وتصير الرسالة والبطاقة بكل الخطط */
  await hush(p);await p.click('#p-vkWithAll');await said(p,/^ضُمّت خطتان لهذا الطالب إلى البطاقة/);await vready(p);ok(!(await p.isVisible('#p-vkWithAll')),'زر الضمّ يختفي');
@@ -1171,14 +1171,14 @@ await T('2.38 بطاقة الأسبوع بخطوات الحفظ: صفحة أخي
  noErr(p);await close(p)});
 
 await T('2.39 ضمّ خطط الطالب إلى بطاقة الأسبوع بلوحة المفاتيح: التركيز يبقى على الخانة نفسها بعد كل إعادة بناء للقائمة',async()=>{const p=await page();
- const ids=[];for(const w of['أحمد','أحمد','سالم'])ids.push(await mkDated(p,GS('الجزء ٣٠',6),w,sunISO()));
+ const ids=[];for(const w of['أحمد','أحمد','أحمد'])ids.push(await mkDated(p,GS('الجزء ٣٠',6),w,sunISO()));
  await p.evaluate(i=>Plans.open(i),ids[0]);await go(p,'p-views');await pickView(p,'week');
  eq((await p.$$eval('#p-vkWith input',i=>i.map(x=>x.value))).sort(),[ids[1],ids[2]].sort());
  await hush(p);await p.focus('#p-vkWith input[value="'+ids[2]+'"]');await p.keyboard.press('Space');await said(p,/^ضُمّت «.+» إلى البطاقة\./);
  eq(await p.evaluate(()=>document.activeElement.value),ids[2],'بعد الضمّ التركيز على الخانة نفسها');ok(await p.evaluate(()=>document.activeElement.checked),'وهي مُعلَّمة');
  await hush(p);await p.keyboard.press('Space');await said(p,/^أُخرجت «.+» من البطاقة\./);eq(await p.evaluate(()=>document.activeElement.value),ids[2],'وبعد الإخراج كذلك');
  /* زر «ضمّ كل خطط هذا الطالب» يختفي بعد استعماله: يذهب التركيز إلى أول خانة بدل أن يضيع */
- await hush(p);await p.focus('#p-vkWithAll');await p.keyboard.press('Enter');await said(p,/^ضُمّت خطة واحدة لهذا الطالب إلى البطاقة\./);
+ await hush(p);await p.focus('#p-vkWithAll');await p.keyboard.press('Enter');await said(p,/^ضُمّت خطتان لهذا الطالب إلى البطاقة\./);
  ok(await p.evaluate(()=>{const a=document.activeElement;return a.type==='checkbox'&&document.getElementById('p-vkWith').contains(a)}),'التركيز على خانة في القائمة');ok(!(await p.isVisible('#p-vkWithAll')),'الزر اختفى');
  noErr(p);await close(p)});
 
