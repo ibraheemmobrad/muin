@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-BJTzwtn6.js"></script>
+  <script type="module" crossorigin src="./assets/index-CqpKDDDQ.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-BMnah3Lq.css">
 <link rel="preload" as="script" href="./assets/libs-121b3281.js">
 <link rel="preload" as="script" href="./assets/core-d36ee727.js">
@@ -24,10 +24,10 @@
 <link rel="preload" as="script" href="./assets/tj-more-914e09f8.js">
 <link rel="preload" as="script" href="./assets/plans-core-b002ba7a.js">
 <link rel="preload" as="script" href="./assets/plans-draw-683195f9.js">
-<link rel="preload" as="script" href="./assets/plans-56cdd1c0.js">
+<link rel="preload" as="script" href="./assets/plans-64d67e13.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
-<link rel="preload" as="script" href="./assets/exam-bfb68483.js">
-<link rel="preload" as="script" href="./assets/release-fc076ab6.js">
+<link rel="preload" as="script" href="./assets/exam-223ebc3a.js">
+<link rel="preload" as="script" href="./assets/release-45b89c0e.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -50,6 +50,7 @@
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="r-list" id="homeSard"><span class="ic" style="background:#0c6e7a" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span><b>مجالس السرد</b><small>الطلاب ومواعيدهم، ورسالة التعليمات وتصميمها، وبطاقة النتيجة بألوانك</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg></span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
+  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="u-list" id="homeStuds"><span class="ic" style="background:#2b5fa6" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></span><span><b>الطلاب وخططهم</b><small>قائمة واحدة، وأسند إلى كل طالب خطة من مناهج الحلقة بتواريخه</small></span></button></li>
   <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
  </ul>
  <h2 class="sec-title">تابع عملك</h2>
@@ -756,6 +757,8 @@
   <div id="p-stList" role="group" aria-labelledby="p-stH" aria-describedby="p-stHint"></div>
   <p class="hint" id="p-stNone">لا طلاب بعد.</p>
   <button type="button" class="alt" id="p-stAdd">أضف طالبًا</button>
+  <button type="button" class="alt" id="p-stFrom" hidden>خذ الأسماء من قائمة الطلاب</button>
+  <p class="hint" id="p-stAsg">هذه الطريقة لورقة تصنعها بسرعة. ولطلاب أسندت لهم هذه الخطة من قسم الطلاب، فخططهم بتواريخهم في ملف واحد من شاشة طلاب الخطة.</p>
   <fieldset class="opts two"><legend>النتيجة</legend><label class="opt"><input type="radio" name="pstout" value="pdf" checked> ملف PDF واحد</label><label class="opt"><input type="radio" name="pstout" value="zip"> صور في ملف مضغوط</label></fieldset>
   <button type="button" class="block" id="p-stGo">اصنع خطط الطلاب</button></div>
 </section>
@@ -1153,9 +1156,9 @@
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-914e09f8.js"></script>
 <script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-b002ba7a.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-683195f9.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-56cdd1c0.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-64d67e13.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
-<script type="text/plain" data-app data-part="exam" data-src="./assets/exam-bfb68483.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-fc076ab6.js"></script>
+<script type="text/plain" data-app data-part="exam" data-src="./assets/exam-223ebc3a.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-45b89c0e.js"></script>
 </body>
 </html>
