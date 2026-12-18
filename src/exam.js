@@ -36,7 +36,8 @@
   const nQ = n => C0(n, 'لا أسئلة', 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'),
     nM = n => C0(n, 'لا نماذج', 'نموذج واحد', 'نموذجان', 'نماذج', 'نموذجًا'),
     nX = n => C0(n, 'لا اختبارات', 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا'),
-    nPages = n => C0(n, 'لا صفحات', 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
+    nPages = n => C0(n, 'لا صفحات', 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة'),
+    nNames = n => C0(n, 'لا أسماء', 'اسمًا واحدًا', 'اسمين', 'أسماء', 'اسمًا');
   const chk = name => {
     const e = document.querySelector(`[name=${name}]:checked`);
     return e ? e.value : '';
@@ -1705,6 +1706,7 @@
       .join('\n');
     $('mN').value = ex.models.length;
     $('mName').value = M().name || '';
+    fromUI();
     ex.models.forEach((m, i) => {
       const li = document.createElement('li'),
         b = document.createElement('button');
@@ -1798,6 +1800,47 @@
         '، كلها نسخ من الأسئلة نفسها لأن الاختبار مكتوب باليد. عدّل أسئلة كل نموذج من القائمة، أو اصنع الأسئلة تلقائيًا لتختلف.'
     );
   }
+  /* الأسماء من قسم «الطلاب»: كلهم أو مجموعة منهم، مرتبة بالاسم */
+  const studsD = () => (window.Studs && window.Studs.d) || null;
+  const grpName = g => (g && g.name.trim()) || 'مجموعة بلا اسم';
+  function fromUI() {
+    const d = studsD(),
+      L = d ? d.list : [],
+      sel = $('mFrom'),
+      keep = sel.value;
+    $('mFromBox').hidden = !L.length;
+    sel.innerHTML = '';
+    if (!L.length) return;
+    const add = (v, t) => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = t;
+      sel.appendChild(o);
+    };
+    add('*', 'كل الطلاب (' + A(L.length) + ')');
+    for (const g of d.groups) {
+      const n = L.filter(s => s.grp === g.id).length;
+      if (n) add(g.id, grpName(g) + ' (' + A(n) + ')');
+    }
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  }
+  $('mFromGo').onclick = () => {
+    const d = studsD();
+    if (!d || !d.list.length) return;
+    const v = $('mFrom').value,
+      g = v === '*' ? null : d.groups.find(x => x.id === v),
+      L = d.list
+        .filter(s => v === '*' || s.grp === v)
+        .map(s => s.name)
+        .sort((a, b) => a.localeCompare(b, 'ar'));
+    $('mNames').value = L.join('\n');
+    announce(
+      'وضعت في الخانة ' +
+        nNames(L.length) +
+        (g ? ' من «' + grpName(g) + '»' : ' من قائمة الطلاب') +
+        '. اضغط «اصنع نموذجًا لكل طالب».'
+    );
+  };
   $('mGo').onclick = () => {
     const names = namesOf($('mNames').value);
     if (!names.length) {

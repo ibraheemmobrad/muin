@@ -574,7 +574,7 @@ await T('2.8h تعثّر الطلاب دفعة واحدة: الخطط المؤر
  await mkD('أحمد',true);await mkD('سالم',true);await mkD('يوسف',false);
  const st=()=>p.evaluate(()=>Object.fromEntries(Plans.load().list.map(m=>{const x=JSON.parse(Store.get('muin-plan-'+m.id)||'null')||null;return[m.id,x]})));
  const byWho=async()=>{const S=await st();return Object.fromEntries(Object.values(S).filter(Boolean).map(x=>[x.info[0].v,x]))};
- await go(p,'p-list');ok(await p.isVisible('[data-go=p-slips]'),'لا رابط في قائمة الخطط');await p.click('[data-go=p-slips]');await onScreen(p,'p-slips');
+ await go(p,'u-list');ok(await p.isVisible('#u-list [data-go=p-slips]'),'لا رابط في أدوات اليوم');await p.click('#u-list [data-go=p-slips]');await onScreen(p,'p-slips');
  let L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>[i.disabled,i.checked,i.parentElement.textContent.trim()]));eq(L.length,2,'الخطتان المؤرختان وحدهما');ok(L.every(x=>!x[0]&&!x[1]),JSON.stringify(L));ok(/أحمد/.test(L[0][2])&&/الدرس ١/.test(L[0][2])&&/سالم/.test(L[1][2]),JSON.stringify(L));
  ok(/خطة واحدة بلا تاريخ لأول درس/.test(await p.textContent('#p-slipsNone2')),await p.textContent('#p-slipsNone2'));ok(/الموافق/.test(await p.textContent('#p-slipsDateF-say')),'خانة اليوم');
  /* بلا تحديد: ينبّه ولا يغيّر */
@@ -702,7 +702,7 @@ await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، �
  const L=await p.evaluate(()=>Plans.load().list.map(x=>x.name));eq(L.length,2);ok(L.includes('خطة مراجعة محمد — المستوى الثامن'),L.join('، '));
  eq(await p.textContent('#homePlan'),'خطة مراجعة محمد — المستوى الثامن · ١٠ دروس');await p.click('#homePlanBtn');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة مراجعة محمد — المستوى الثامن');
  await go(p,'p-list');eq(await p.$$eval('#p-planList li',l=>l.length),2);ok(/^عندك خطتان\./.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
- await p.click('#p-planList li:nth-child(2) button');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة التثبيت — الحزب (٥١)');noErr(p);await close(p)});
+ await p.click('#p-planList li:nth-child(1) button');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة التثبيت — الحزب (٥١)');noErr(p);await close(p)});
 await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const idA=(await plan(p)).id;await mk(p,GS('المستوى ٨'));const idB=(await plan(p)).id;
  await go(p,'s-backup');ok(/ وخطتان /.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));const d=await download(p,'#bkSave');
  const z=await JSZip.loadAsync(fs.readFileSync(d.f));const all=(await Promise.all(Object.keys(z.files).filter(n=>!z.files[n].dir&&/\.json$/.test(n)).map(n=>z.file(n).async('string')))).join('\n');ok(all.includes('muin-plan-'+idA)&&all.includes('muin-plan-'+idB),'الخطط ليست في النسخة');
@@ -1261,9 +1261,9 @@ await T('2.42 فحص الاستعداد: بدايات عشوائية من درس
  ok(E.hard.length>=1&&E.hard.length<=5&&E.hard.every(x=>x.uniq),'خيار «صعب»: '+E.hard.length);
  /* الشاشة: لا خطة مؤرخة، ثم خطة مؤرخة وأخرى بلا تاريخ */
  await p.evaluate(async()=>{await PlanCore.init();await Plans.create({type:'split',portion:'الجزء ٢٩',n:6,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:'سالم'}];Plans.save()});
- await go(p,'p-list');await p.click('[data-go=p-ready]');await onScreen(p,'p-ready');ok(/^لا خطط فيها تاريخ أول درس/.test(await p.textContent('#p-rdyNone')),await p.textContent('#p-rdyNone'));eq(await p.$$eval('#p-rdyPick input',i=>i.length),0);
+ await go(p,'u-list');await p.click('#u-list [data-go=p-ready]');await onScreen(p,'p-ready');ok(/^لا خطط فيها تاريخ أول درس/.test(await p.textContent('#p-rdyNone')),await p.textContent('#p-rdyNone'));eq(await p.$$eval('#p-rdyPick input',i=>i.length),0);
  const id=await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);
- await go(p,'p-list');await p.click('[data-go=p-ready]');await onScreen(p,'p-ready');
+ await go(p,'u-list');await p.click('#u-list [data-go=p-ready]');await onScreen(p,'p-ready');
  const R=await p.$$eval('#p-rdyPick input',i=>i.map(x=>({v:x.value,dis:x.disabled,t:x.parentElement.textContent.trim()})));eq(R.length,1,'المؤرخة وحدها');eq([R[0].v,R[0].dis],[id,false]);ok(/أحمد/.test(R[0].t),R[0].t);
  eq(await p.textContent('#p-rdyNone'),'خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');
  await hush(p);await p.click('#p-rdyGo');await said(p,/^اختر الطالب أولًا من القائمة\./);eq(await p.evaluate(()=>document.activeElement.name),'rdyp','التركيز على أول خيار');eq(await p.$$eval('#p-rdyOut .card',c=>c.length),0);
@@ -1290,8 +1290,8 @@ await T('2.42 فحص الاستعداد: بدايات عشوائية من درس
  eq(await p.evaluate(([i,t])=>{const P=Plans.plan;return[Plans.ready.row(P,t),Plans.ready.row(P,'2001-01-01'),Plans.ready.row(P,'2100-01-01')]},[id,todayISO()]),[0,-1,-1],'درس اليوم الأول، وقبل البدء وبعد الانتهاء لا درس');
  noErr(p);await close(p)});
 
-await T('2.43 الشاشات الأربع الجديدة: روابطها في قائمة الخطط، ولا تمرير أفقي على الجوال، والأزرار والحقول بطول ٤٤ بكسل فأكثر، وفحص axe بالفاتح والداكن',async()=>{const bad=[];
- const q=await page();await go(q,'p-list');for(const s of['p-ready','p-method','p-parent','p-daily']){await q.click('[data-go='+s+']');await onScreen(q,s);ok((await q.textContent('#scrTitle')).trim().length>0,'عنوان '+s);await q.evaluate(()=>App.back());await onScreen(q,'p-list')}
+await T('2.43 الشاشات الأربع الجديدة: روابطها في المناهج وأدوات الطلاب، ولا تمرير أفقي على الجوال، والأزرار والحقول بطول ٤٤ بكسل فأكثر، وفحص axe بالفاتح والداكن',async()=>{const bad=[];
+ const q=await page();for(const s of['p-ready','p-method','p-parent','p-daily']){const at=/ready|daily/.test(s)?'u-list':'p-list';await go(q,at);await q.click('#'+at+' [data-go='+s+']');await onScreen(q,s);ok((await q.textContent('#scrTitle')).trim().length>0,'عنوان '+s);await q.evaluate(()=>App.back());await onScreen(q,at)}
  noErr(q);await close(q);
  for(const dark of[false,true]){const ctx=await browser.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light',acceptDownloads:true}),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.route(external,r=>r.abort());await p.goto(FILE);await ready(p);
   await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);await p.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});

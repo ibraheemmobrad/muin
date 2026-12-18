@@ -289,10 +289,10 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
   noErr(p);await close(p)}
  ok(!bad2.length,bad2.join(' | '))});
 
-await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+7 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
+await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
- for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
- ok(/أول اختبار أو مسابقة/.test(guide)&&/سبعة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
+ for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
+ ok(/أول اختبار أو مسابقة/.test(guide)&&/ثمانية أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
 const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣، ٥ أسئلة'},{name:'ربط بآيات طويلة',line:'اختبار الربط البقرة ١ إلى ١٠٠ ٨ أسئلة'},{name:'مسابقة منوعة',line:'مسابقة منوعة جزء عم ١٢ سؤالًا'},

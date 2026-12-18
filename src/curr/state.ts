@@ -115,7 +115,7 @@ export function placeNew(pid: string) {
 }
 /** خطة نُسخت: توضع النسخة بجانب أصلها */
 export function placeNear(pid: string, near: string) {
-  change(d => M.place(d, pid, M.parentOf(d, near)));
+  change(d => M.place(d, pid, M.parentOf(d, near), near));
 }
 export function dropPlan(pid: string) {
   change(d => M.drop(d, pid));

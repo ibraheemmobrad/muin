@@ -81,8 +81,9 @@ export function norm(o: unknown): Studs {
       groups.push({ id: g.id, name: str(g.name, 80) });
   const gids = new Set(groups.map(g => g.id));
   const list: Stud[] = [];
+  /* طالب بلا اسم (من بيانات تالفة) يُترك: لا يُصنع بلا اسم من الشاشات */
   for (const s of Array.isArray(src.list) ? src.list : [])
-    if (s && typeof s.id === 'string' && !list.some(x => x.id === s.id))
+    if (s && typeof s.id === 'string' && str(s.name, 80).trim() && !list.some(x => x.id === s.id))
       list.push({
         id: s.id,
         name: str(s.name, 80),

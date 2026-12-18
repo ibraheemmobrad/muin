@@ -6054,7 +6054,9 @@
       plan = p;
       p.sched.end = a.dead;
       const g = Object.assign({}, p.gen, { nBy: 'end' });
-      r = generate(g);
+      /* خطة صُنعت قبل «مقدار الدرس» لا تعرف «حتى آخر موعد»: عدد دروسها أيام الدراسة حتى الموعد */
+      if (g.where == null) g.n = dueDays();
+      r = g.n ? generate(g) : { error: 'آخر موعد قبل أول درس. اختر موعدًا بعده.' };
       if (!r.error) applyGen(p, g, r, 'replace');
     } finally {
       plan = keep;

@@ -146,8 +146,8 @@ await T('1.4 مقرأة البيت: أسرة لكل طالب بلا تكرار،
  await p.evaluate(()=>Maqraa.S.setTexts({homeLine:false}));d=await daily();ok(!d.some(x=>x.t.includes('مقرأة البيت')),'أُطفئ');noErr(p);await close(p)});
 
 /* ---------- ٢) الشاشات ---------- */
-await T('2.1 المجموعة بالشاشة: من قائمة الخطط إلى المقرأة، ومجموعة جديدة يُكتب اسمها، والطلاب من الخطط أو بأسمائهم بلا تكرار، والنقل والحذف لا يضيعان التركيز، والطريقة وما يُسمَّع وعدد المرات',async()=>{const p=await page();await setup(p);
- await p.evaluate(()=>App.go('p-list'));await p.click('[data-go=q-hub]');eq(await cur(p),'q-hub');eq(await txt(p,'#scrTitle'),'المِقرأة');ok((await txt(p,'#q-noGroups')).startsWith('لا مجموعات بعد'));
+await T('2.1 المجموعة بالشاشة: من أدوات الطلاب إلى المقرأة، ومجموعة جديدة يُكتب اسمها، والطلاب من الخطط أو بأسمائهم بلا تكرار، والنقل والحذف لا يضيعان التركيز، والطريقة وما يُسمَّع وعدد المرات',async()=>{const p=await page();await setup(p);
+ await p.evaluate(()=>App.go('u-list'));await p.click('#u-list [data-go=q-hub]');eq(await cur(p),'q-hub');eq(await txt(p,'#scrTitle'),'المِقرأة');ok((await txt(p,'#q-noGroups')).startsWith('لا مجموعات بعد'));
  await hush(p);await p.click('#q-addGroup');await said(p,/^أنشأت مجموعة ١\. اكتب اسمها، ثم أضف طلابها\.$/);eq(await cur(p),'q-group');eq(await focused(p),'q-gName');eq(await txt(p,'#scrTitle'),'مجموعة ١');
  await p.fill('#q-gName','مجموعة الفاروق');await p.waitForFunction(()=>document.getElementById('scrTitle').textContent==='مجموعة الفاروق');
  eq(await p.$$eval('#q-pick option',o=>o.map(x=>x.value)),['','أحمد','خالد','سالم']);

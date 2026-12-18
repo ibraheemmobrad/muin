@@ -483,7 +483,7 @@ function RAdd() {
         type="text"
         id="r-name"
         autoComplete="off"
-        list="u-names"
+        list="u-nameList"
         value={f.name}
         onChange={e => setF({ ...f, name: e.target.value })}
       />
@@ -696,7 +696,7 @@ function RStudent() {
           type="text"
           id="r-sName"
           autoComplete="off"
-          list="u-names"
+          list="u-nameList"
           value={s.name}
           onChange={e => set({ name: e.target.value })}
         />

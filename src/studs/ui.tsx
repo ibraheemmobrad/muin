@@ -217,14 +217,16 @@ function UAdd() {
             }
             let r = { added: [] as Stud[], dup: [] as string[] },
               gname = '';
+            let made = '';
             S.change(d2 => {
               let g = grp;
-              if (grp === '+') g = M.addGroup(d2, newG);
+              if (grp === '+') g = made = M.addGroup(d2, newG);
               gname = g ? M.groupName(d2, g) : '';
               r = M.addStuds(d2, names, g);
             }, 'الطلاب');
             setTxt('');
             setNewG('');
+            if (made) setGrp(made);
             App.back();
             S.announce(
               (r.added.length ? 'أُضيف ' + M.nStud(r.added.length) + (gname ? ' إلى «' + gname + '»' : '') + '.' : '') +
@@ -1117,11 +1119,11 @@ const SCREENS: Array<[string, () => ReactNode]> = [
   ['u-asg', UAsg],
   ['u-plan', UPlan]
 ];
-/** أسماء الطلاب تقترحها خانات الأسماء في الأقسام الأخرى (list="u-names") */
+/** أسماء الطلاب تقترحها خانات الأسماء في الأقسام الأخرى (list="u-nameList") */
 function Names() {
   useStuds();
   return createPortal(
-    <datalist id="u-names">
+    <datalist id="u-nameList">
       {S.st.d.list.map(s => (
         <option key={s.id} value={s.name} />
       ))}

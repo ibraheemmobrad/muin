@@ -141,12 +141,15 @@ function take(d: Curr, id: string): Ref | null {
   if (!w) return null;
   return itemsOf(d, w.parent).splice(w.i, 1)[0];
 }
-/** يضع الخطة في الفرع fid (أو الأعلى)، ويرفعها من مكانها إن كانت في غيره */
-export function place(d: Curr, pid: string, fid: string | null) {
+/** يضع الخطة في آخر الفرع fid (أو الأعلى)، أو بعد الخطة after إن كانت فيه، ويرفعها من مكانها إن كانت في غيره.
+    في الآخر لا في الأول: الخطط تُصنع بترتيبها، و«الخطة التالية في الفرع» هي التي بعدها */
+export function place(d: Curr, pid: string, fid: string | null, after = '') {
   if (fid && !d.f[fid]) fid = null;
   take(d, pid);
-  const L = itemsOf(d, fid);
-  L.splice(slot(L), 0, { t: 'p', id: pid });
+  const L = itemsOf(d, fid),
+    j = after ? L.findIndex(r => r.t === 'p' && r.id === after) : -1;
+  if (j >= 0) L.splice(j + 1, 0, { t: 'p', id: pid });
+  else L.push({ t: 'p', id: pid });
 }
 /** ينقل عنصرًا إلى فرع آخر. يعيد سبب التعذّر، أو '' إن نُقل */
 export function move(d: Curr, id: string, to: string | null): string {
