@@ -5,6 +5,10 @@
 export interface Ref {
   t: 'f' | 'p';
   id: string;
+  /** مرحلة الخطة في فرعها: الخطط بالرقم نفسه متوازية، والرقم الأكبر بعدها. بلا رقم: مرحلة بعد ما قبلها */
+  ph?: number;
+  /** الخطة التي تقود مرحلتها: تنتهي المرحلة بانتهائها وإن لم تنتهِ رفيقاتها */
+  lead?: boolean;
 }
 export interface Folder {
   id: string;
@@ -55,7 +59,13 @@ export function norm(o: unknown, planIds?: string[]): Curr {
       } else if (r.t === 'p') {
         if (seenP.has(r.id) || (known && !known.has(r.id))) continue;
         seenP.add(r.id);
-        out.push({ t: 'p', id: r.id });
+        const ph = Math.round(Number(r.ph));
+        out.push({
+          t: 'p',
+          id: r.id,
+          ...(ph >= 1 && ph <= 99 ? { ph } : {}),
+          ...(r.lead === true ? { lead: true } : {})
+        });
       }
     }
     return out;
@@ -219,4 +229,58 @@ export function groupByLevel(d: Curr, levelOfPlan: (pid: string) => number | nul
     d.f[fid].items.push(r);
   }
   return L.length;
+}
+
+/* ---------- مراحل الفرع: خطط متوازية في المرحلة الواحدة، ومراحل متتالية ---------- */
+export interface Phase {
+  /** ترتيب المرحلة من ١ */
+  ord: number;
+  pids: string[];
+  /** الخطط التي تقود المرحلة (إن لم تكن فكل خططها شرط) */
+  lead: string[];
+}
+/** مراحل الفرع بترتيبها. رقم المرحلة الفعلي لخطة بلا رقم هو رقم التي قبلها + ١، فالفرع القديم كله متتالٍ كما كان */
+export function phasesOf(d: Curr, fid: string | null): Phase[] {
+  const groups = new Map<number, Phase>();
+  let prev = 0;
+  for (const r of itemsOf(d, fid)) {
+    if (r.t !== 'p') continue;
+    const eff = r.ph ?? prev + 1;
+    prev = eff;
+    let g = groups.get(eff);
+    if (!g) groups.set(eff, (g = { ord: 0, pids: [], lead: [] }));
+    g.pids.push(r.id);
+    if (r.lead) g.lead.push(r.id);
+  }
+  const L = [...groups.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  L.forEach((g, i) => (g.ord = i + 1));
+  return L;
+}
+/** مرحلة الخطة في فرعها، وعدد مراحله */
+export function phaseOf(d: Curr, pid: string): { phase: Phase; total: number } | null {
+  const w = where(d, pid);
+  if (!w) return null;
+  const L = phasesOf(d, w.parent),
+    g = L.find(x => x.pids.includes(pid));
+  return g ? { phase: g, total: L.length } : null;
+}
+/** المرحلة التي بعد مرحلة الخطة، أو null إن كانت الأخيرة */
+export function nextPhase(d: Curr, pid: string): Phase | null {
+  const w = where(d, pid);
+  if (!w) return null;
+  const L = phasesOf(d, w.parent),
+    i = L.findIndex(x => x.pids.includes(pid));
+  return i >= 0 && i + 1 < L.length ? L[i + 1] : null;
+}
+/** يضبط رقم مرحلة الخطة (null: بلا رقم، تتبع ترتيبها) وهل تقود */
+export function setPhase(d: Curr, pid: string, ph: number | null, lead?: boolean) {
+  const w = where(d, pid);
+  if (!w) return;
+  const r = itemsOf(d, w.parent)[w.i];
+  if (ph == null) delete r.ph;
+  else r.ph = ph;
+  if (lead !== undefined) {
+    if (lead) r.lead = true;
+    else delete r.lead;
+  }
 }

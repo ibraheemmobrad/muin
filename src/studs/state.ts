@@ -84,6 +84,8 @@ export const P = (): PlansApi | null => (window as unknown as { Plans?: PlansApi
 interface CurrApi {
   plans(): Array<{ id: string; name: string; path: string; lvl: number | null }>;
   nextOf(pid: string): string | null;
+  nextPhase(pid: string): { ord: number; total: number; pids: string[] } | null;
+  phaseOf(pid: string): { ord: number; total: number; pids: string[]; lead: string[] } | null;
   placeOf(pid: string): string;
   levelOf(pid: string): number | null;
 }
@@ -169,53 +171,96 @@ export const today = () => P()?.asg.today() || new Date().toISOString().slice(0,
 /** اسم خطة الإسناد: اسمها الآن، وإلا اسمها يوم أُسندت */
 export const planName = (a: Asg) => info(a.id).name || a.name || 'خطة';
 
-/** ما بعد انتهاء الخطة: تبدأ الخطة التالية في فرعها، أو تُعاد من أولها. يُصنع حين ينتهي آخر درس */
+/** حال مرحلة إسناد في فرعها: خطط الطالب في المرحلة، وما ينتظر أن ينتهي منها، وآخر يوم دراسة، والمرحلة التي بعدها */
+export function phaseState(a: Asg) {
+  const Cu = C(),
+    ph = a.pid ? Cu?.phaseOf(a.pid) : null,
+    nx = a.pid ? Cu?.nextPhase(a.pid) : null;
+  if (!ph) return null;
+  const all = fresh().asg,
+    mine = ph.pids
+      .map(pid => all.filter(x => x.sid === a.sid && x.pid === pid).sort((p, q) => q.add - p.add)[0])
+      .filter((x): x is Asg => !!x),
+    leads = mine.filter(x => ph.lead.includes(x.pid || '')),
+    need = leads.length ? leads : mine,
+    wait = need.filter(x => info(x.id).status !== 'done'),
+    last = need
+      .map(x => info(x.id).last || '')
+      .filter(Boolean)
+      .sort()
+      .pop();
+  return { ph, nx, mine, wait, last: last || info(a.id).last || '' };
+}
+
+/** ما بعد انتهاء الخطة: تبدأ المرحلة التالية من فرعها (كل خططها معًا) بعد أن تنتهي المرحلة، أو تُعاد الخطة من أولها. يُصنع حين ينتهي آخر درس */
 export function roll(force = '') {
   const api = P();
   if (!api || restoring()) return 0;
   const t = today(),
-    todo = fresh().asg.filter(a => (force ? a.id === force : a.after !== 'none') && !a.rolled);
+    all = fresh().asg,
+    todo = all.filter(a => (force ? a.id === force : a.after !== 'none') && !a.rolled);
   if (!todo.length) return 0;
   const made: Asg[] = [],
-    done: string[] = [];
+    done: string[] = [],
+    seen = new Set<string>();
   for (const a of todo) {
     const i = info(a.id);
     if (!i.ok || i.status !== 'done' || !i.last) continue;
-    done.push(a.id);
-    const pid = force || a.after === 'next' ? (a.pid ? C()?.nextOf(a.pid) : null) : a.pid;
-    if (!pid) continue;
-    const old = (a.own ? api.asg.view(a.id)?.sched : a.sched) || {},
-      days = old.days && old.days.length ? old.days : [0, 1, 2, 3, 4],
-      /* بعد آخر درس مباشرة، ولا يبدأ قبل اليوم إن لم يُفتح التطبيق مدة */
-      from = api.asg.addDays(i.last, 1),
-      start = api.asg.studyFrom(from > t ? from : t, days),
-      offL = (old.offL || []).filter(x => (x.t || x.f) >= start).map(x => ({ ...x })),
-      d0 = api.asg.defaults(pid);
-    made.push({
-      id: 'a' + M.uid(),
-      sid: a.sid,
-      pid,
-      own: null,
-      name: d0.name,
-      sched: {
-        start,
-        days: days.slice(),
-        cal: old.cal || d0.cal,
-        inCal: old.inCal || d0.inCal,
-        offL,
-        off: api.asg.offOf(offL)
-      },
-      dead: '',
-      /* التالية تمشي في الفرع حتى آخره، والمُعادة مرة واحدة */
-      after: a.after === 'next' ? 'next' : 'none',
-      prev: a.id,
-      rolled: false,
-      add: Date.now()
-    });
+    let pids: string[] = [],
+      last = i.last;
+    if (force || a.after === 'next') {
+      const ps = a.pid ? phaseState(a) : null;
+      if (!ps || !ps.nx) {
+        done.push(a.id);
+        continue;
+      }
+      /* المرحلة لم تنتهِ بعد: يبقى الإسناد ينتظر، وتُسند التالية حين ينتهي آخر ما ينتظره */
+      if (ps.wait.length) continue;
+      const key = a.sid + '|' + ps.nx.pids.join(',');
+      done.push(...ps.mine.filter(x => !x.rolled && info(x.id).status === 'done').map(x => x.id), a.id);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      last = ps.last;
+      pids = ps.nx.pids.filter(pid => !all.some(x => x.sid === a.sid && x.pid === pid && info(x.id).status === 'run'));
+    } else {
+      done.push(a.id);
+      pids = a.pid ? [a.pid] : [];
+    }
+    for (const pid of pids) {
+      const old = (a.own ? api.asg.view(a.id)?.sched : a.sched) || {},
+        days = old.days && old.days.length ? old.days : [0, 1, 2, 3, 4],
+        /* بعد آخر درس مباشرة، ولا يبدأ قبل اليوم إن لم يُفتح التطبيق مدة */
+        from = api.asg.addDays(last, 1),
+        start = api.asg.studyFrom(from > t ? from : t, days),
+        offL = (old.offL || []).filter(x => (x.t || x.f) >= start).map(x => ({ ...x })),
+        d0 = api.asg.defaults(pid);
+      made.push({
+        id: 'a' + M.uid(),
+        sid: a.sid,
+        pid,
+        own: null,
+        name: d0.name,
+        sched: {
+          start,
+          days: days.slice(),
+          cal: old.cal || d0.cal,
+          inCal: old.inCal || d0.inCal,
+          offL,
+          off: api.asg.offOf(offL)
+        },
+        dead: '',
+        /* التالية تمشي في الفرع حتى آخره، والمُعادة مرة واحدة */
+        after: a.after === 'next' ? 'next' : 'none',
+        prev: a.id,
+        rolled: false,
+        add: Date.now()
+      });
+    }
   }
   if (!done.length) return 0;
+  const ids = new Set(done);
   change(d => {
-    for (const a of d.asg) if (done.includes(a.id)) a.rolled = true;
+    for (const a of d.asg) if (ids.has(a.id)) a.rolled = true;
     d.asg.push(...made);
   }, 'خطط الطلاب التالية');
   return made.length;
@@ -245,7 +290,7 @@ export function levelInfo(sid: string): LevelInfo | null {
   }
   return best;
 }
-/** يُسند الخطة التالية في فرع آخر خطة أتمّها الطالب، ويعيد ما يُقال له */
+/** يُسند المرحلة التالية في فرع آخر خطة أتمّها الطالب، ويعيد ما يُقال له */
 export function nextFor(sid: string): string {
   const L = levelInfo(sid);
   if (!L) return 'لا خطة له في مستوى.';
@@ -253,12 +298,13 @@ export function nextFor(sid: string): string {
   const a = asg(L.aid);
   if (!a || !a.pid) return 'خطته نسخة خاصة بلا خطة في المناهج.';
   if (a.rolled) return 'أُسندت له الخطة التالية من قبل.';
-  const nx = C()?.nextOf(a.pid);
-  if (!nx) return 'لا خطة بعد هذه في فرعها بالمناهج.';
-  if (!roll(a.id)) return 'تعذّر إسناد التالية.';
-  const nm =
+  const ps = phaseState(a);
+  if (!ps?.nx) return 'لا مرحلة بعد هذه في فرعها بالمناهج.';
+  const nm = (id: string | null) =>
     P()
       ?.metas()
-      .find(m => m.id === nx)?.name || 'الخطة التالية';
-  return 'أسندت له «' + nm + '» بعد آخر درس في خطته.';
+      .find(m => m.id === id)?.name || 'خطة';
+  if (ps.wait.length) return 'مرحلته لم تنتهِ: تنتظر ' + ps.wait.map(x => '«' + planName(x) + '»').join(' و') + '.';
+  if (!roll(a.id)) return 'تعذّر إسناد التالية.';
+  return 'أسندت له ' + ps.nx.pids.map(x => '«' + nm(x) + '»').join(' و') + ' بعد آخر درس في خطته.';
 }

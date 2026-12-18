@@ -283,6 +283,13 @@ function Root() {
 }
 
 /* ---------- الفرع المفتوح ---------- */
+/** ملخص مراحل الفرع: «المرحلة ١: خطتان معًا، ثم المرحلة ٢: خطة واحدة». فارغ إن لم يكن فيه إلا خطط متتالية بلا توازٍ */
+function phaseLine(fid: string | null): string {
+  const L = M.phasesOf(S.st.d, fid);
+  if (!L.some(g => g.pids.length > 1)) return '';
+  const nm = (g: M.Phase) => (g.pids.length > 1 ? nPlans(g.pids.length) + ' معًا' : 'خطة واحدة');
+  return 'مراحل الفرع: ' + L.map(g => 'المرحلة ' + AR(g.ord) + ': ' + nm(g)).join('، ثم ') + '.';
+}
 function Branch() {
   useCurr();
   const fid = S.cur();
@@ -308,6 +315,11 @@ function Branch() {
               ? ' خططه تأخذ هوية ' + M.levelName(lv) + ' من الفرع الذي فوقه.'
               : '')}
       </p>
+      {phaseLine(fid) && (
+        <p className="hint" style={{ margin: '0 8px 10px' }} id="c-phases">
+          {phaseLine(fid)}
+        </p>
+      )}
       <Tree fid={fid} id="c-items" />
       <ul className="list">
         <li>
@@ -470,6 +482,88 @@ function ItemScreen() {
             اتركه فارغًا إن لم يكن الفرع مستوى. وإن كتبته، تأخذ خطط الفرع وما تحته هوية المستوى وشارته، إلا خطة حدّدت
             مستواها بنفسها. ولا يتغير اسم الخطة.
           </p>
+        </div>
+      )}
+      {!isF && (
+        <div className="card" id="c-phCard">
+          <h2>المرحلة في الفرع</h2>
+          <p className="hint" id="c-phH">
+            {(() => {
+              const c = M.phaseOf(d, id);
+              if (!c) return '';
+              const mates = c.phase.pids.filter(x => x !== id).map(x => S.meta(x)?.name || 'خطة');
+              return (
+                'المرحلة ' +
+                AR(c.phase.ord) +
+                ' من ' +
+                AR(c.total) +
+                '. ' +
+                (mates.length
+                  ? 'تسير معها معًا: ' + mates.join('، ') + '.'
+                  : 'لا خطة معها في المرحلة، فتبدأ التي بعدها حين تنتهي.') +
+                (c.phase.lead.length
+                  ? ' المرحلة تنتهي بانتهاء ' +
+                    (c.phase.lead.includes(id) && c.phase.lead.length === 1 ? 'هذه الخطة' : 'خططها التي تقود') +
+                    '.'
+                  : '')
+              );
+            })()}
+          </p>
+          <label className="f" htmlFor="c-ph">
+            رقم المرحلة
+          </label>
+          <input
+            type="text"
+            id="c-ph"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-describedby="c-phHint"
+            defaultValue={r.ph ? AR(r.ph) : ''}
+            key={'ph' + id + (r.ph || 0)}
+            onChange={e => {
+              const v = e.target.value.trim(),
+                n = num(v);
+              if (v && !(n >= 1 && n <= 99 && n === Math.round(n))) {
+                S.announce('اكتب رقم المرحلة من ١ إلى ٩٩، أو اتركه فارغًا.');
+                return;
+              }
+              S.change(d2 => M.setPhase(d2, id, v ? n : null), 'مرحلة الخطة');
+              const c = M.phaseOf(S.st.d, id);
+              S.announce(
+                v
+                  ? 'المرحلة ' +
+                      AR(c?.phase.ord || n) +
+                      ' من ' +
+                      AR(c?.total || 1) +
+                      (c && c.phase.pids.length > 1 ? '، معها ' + nPlans(c.phase.pids.length - 1) + '.' : '.')
+                  : 'تتبع الخطة ترتيبها: مرحلة بعد ما قبلها.'
+              );
+            }}
+            onBlur={e => {
+              const ph = M.itemsOf(S.st.d, M.where(S.st.d, id)?.parent ?? null).find(x => x.id === id)?.ph;
+              e.target.value = ph ? AR(ph) : '';
+            }}
+          />
+          <p className="hint" id="c-phHint">
+            الخطط التي لها الرقم نفسه تسير معًا، والرقم الأكبر يأتي بعدها. اتركه فارغًا لتكون الخطة مرحلة بعد التي قبلها.
+          </p>
+          <label className="opt" htmlFor="c-lead">
+            <input
+              type="checkbox"
+              id="c-lead"
+              checked={!!r.lead}
+              onChange={e => {
+                const on = e.target.checked;
+                S.change(d2 => M.setPhase(d2, id, r.ph ?? null, on), 'خطة تقود');
+                S.announce(
+                  on
+                    ? 'صارت تقود مرحلتها: تنتهي المرحلة بانتهائها.'
+                    : 'لم تعد تقود: لا تنتهي المرحلة إلا بانتهاء كل خططها.'
+                );
+              }}
+            />{' '}
+            تقود مرحلتها: تنتهي المرحلة بانتهائها وإن لم تنتهِ الخطط التي معها
+          </label>
         </div>
       )}
       <div className="card">
