@@ -115,7 +115,7 @@ export const prepText = (n = st.d.prep) =>
           : n === 2
             ? 'يومين'
             : AR(n) + (n <= 10 ? ' أيام' : ' يومًا');
-export function add(o: { name: string; level: string; cur: string; est: string; sid?: string }) {
+export function add(o: { name: string; level: string; cur: string; est: string; sid?: string; lv?: string }) {
   const now = Date.now(),
     name = o.name.trim(),
     s: Student = {
@@ -133,6 +133,9 @@ export function add(o: { name: string; level: string; cur: string; est: string; 
       row: '',
       sch: '',
       note: '',
+      lv: o.lv ?? '',
+      tries: [],
+      steps: [],
       add: now,
       upd: now
     };
@@ -148,7 +151,7 @@ export function update(id: string, p: Partial<Student>) {
     if (!s) return;
     Object.assign(s, p);
     s.upd = Date.now();
-    if (p.date !== undefined && p.date && s.status === 'wait') s.status = 'set';
+    if (p.date !== undefined && p.status === undefined) s.status = M.settle(s);
     if (s.level.trim() && s.cur.trim() && (p.cur !== undefined || p.level !== undefined))
       d.levels[M.levelKey(s.level)] = s.cur.trim();
   });
@@ -191,20 +194,88 @@ export function bumpCount(k: 'm' | 'a', by: number) {
   if (hit && !was) announce(head + 'بلغ الحد: ' + hit + '. ألغِ المجلس، أو أكمل إن شئت.');
   else announce(head + countLine(now).replace(/^.*?النتيجة الآن: /, 'النتيجة الآن: '));
 }
+/** محاولة من حال المجلس الآن، تُحفظ في سجل محاولاته */
+const tryOf = (s: Student, res: M.Try['res'], why: string): M.Try => ({
+  id: M.uid(),
+  date: s.date,
+  time: s.time,
+  m: s.m,
+  a: s.a,
+  row: s.row,
+  sch: s.sch || st.d.scheme,
+  res,
+  why: why.trim().slice(0, 300),
+  at: Date.now()
+});
 export function finish() {
   const s = cur();
   if (!s) return;
-  update(s.id, { status: 'done', sch: s.sch || st.d.scheme, date: s.date || M.today() });
+  /* محاولة منتهية واحدة: إعادة الفتح ثم الإنهاء تحل محل السابقة */
+  update(s.id, {
+    status: 'done',
+    sch: s.sch || st.d.scheme,
+    date: s.date || M.today(),
+    tries: [...s.tries.filter(t => t.res !== 'done'), tryOf({ ...s, date: s.date || M.today() }, 'done', '')]
+  });
 }
-export function cancel() {
+/** كم مرة أُلغي مجلسه */
+export const cancels = (s: Student) => s.tries.filter(t => t.res === 'cancel').length;
+export function cancel(why = '') {
   const s = cur();
   if (!s) return;
-  update(s.id, { status: 'again', m: 0, a: 0, row: '', date: '', time: '' });
+  update(s.id, {
+    status: 'again',
+    m: 0,
+    a: 0,
+    row: '',
+    date: '',
+    time: '',
+    tries: [...s.tries, tryOf(s, 'cancel', why)].slice(-40)
+  });
+  const n = cancels(cur()!),
+    lim = st.d.maxTries;
   announce(
     'أُلغي مجلس ' +
       s.name +
-      '، وصار في «يحتاج موعدًا جديدًا». رسالة الإلغاء لولي الأمر جاهزة تحت هذا الزر. وحين تتفقان على موعد، اختره في «موعد المجلس المتفق عليه».'
+      '، وصار في «يحتاج موعدًا جديدًا». رسالة الإلغاء لولي الأمر جاهزة تحت هذا الزر. وحين تتفقان على موعد، اختره في «موعد المجلس المتفق عليه».' +
+      (lim && n >= lim ? ' تنبيه: هذا الإلغاء رقم ' + AR(n) + '، وقد بلغ الحد الذي ضبطته.' : '')
   );
+}
+export function dropTry(sid: string, tid: string) {
+  const s = st.d.students.find(x => x.id === sid);
+  if (s) update(sid, { tries: s.tries.filter(t => t.id !== tid) });
+}
+/* ---------- خطوات تجهيز المجلس ---------- */
+export const stepsLeft = (s: Student) => st.d.steps.filter(x => !s.steps.includes(x.id)).length;
+export function toggleStep(sid: string, id: string) {
+  const s = st.d.students.find(x => x.id === sid);
+  if (!s) return;
+  update(sid, { steps: s.steps.includes(id) ? s.steps.filter(x => x !== id) : [...s.steps, id] });
+}
+export function addStep(name: string) {
+  const n = name.trim();
+  if (!n) return false;
+  change(d => {
+    d.steps.push({ id: 'st' + M.uid(), name: n.slice(0, 80) });
+  });
+  return true;
+}
+export function renameStep(id: string, name: string) {
+  change(d => {
+    const x = d.steps.find(y => y.id === id);
+    if (x) x.name = name.slice(0, 80);
+  });
+}
+export function delStep(id: string) {
+  change(d => {
+    d.steps = d.steps.filter(x => x.id !== id);
+    for (const s of d.students) s.steps = s.steps.filter(x => x !== id);
+  });
+}
+export function setMaxTries(n: number) {
+  change(d => {
+    d.maxTries = Math.max(0, Math.min(20, Math.round(n) || 0));
+  });
 }
 
 /* ---------- سلّم النتائج ---------- */
@@ -621,6 +692,8 @@ export interface Fill {
   say: string;
   /** هل له خطة في مستوى */
   plan: boolean;
+  /** رقم المستوى في مناهج الحلقة */
+  lv: string;
 }
 /** ما تعرفه خطط الطالب: مستواه، ومقرره المحفوظ لهذا المستوى، وموعده التقديري بعد آخر درس */
 export function fillFor(sid: string): Fill | null {
@@ -629,12 +702,13 @@ export function fillFor(sid: string): Fill | null {
   if (!u || !s) return null;
   const L = u.levelInfo(sid),
     t = M.today(),
-    level = L ? AR(L.n) : '';
+    level = L ? L.sard : '';
   return {
     sid,
     name: s.name,
     level,
-    cur: level ? curFor(level) : '',
+    cur: level ? curFor(level) || L?.course.trim() || '' : '',
+    lv: L?.lid || '',
     est: L ? M.estimate(L.last > t ? L.last : t, st.d.prep, st.d.days) : estFor(),
     plan: !!L,
     say: L
@@ -645,7 +719,7 @@ export function fillFor(sid: string): Fill | null {
 /** يضيف الطالب إلى السرد بما في خططه */
 export function addFrom(sid: string) {
   const f = fillFor(sid);
-  return f ? add({ name: f.name, level: f.level, cur: f.cur, est: f.est, sid }) : null;
+  return f ? add({ name: f.name, level: f.level, cur: f.cur, est: f.est, sid, lv: f.lv }) : null;
 }
 /** من أتمّ مستواه أو يقارب (خلال أسبوعين) وليس في السرد */
 export function ready() {
@@ -656,7 +730,7 @@ export function ready() {
     if (inSard(x.id, x.name)) continue;
     const L = u!.levelInfo(x.id);
     /* مجلس هذا المستوى جرى من قبل: لا يُقترح مرة ثانية */
-    if (L && councils(x.id, x.name).some(c => M.levelKey(c.level) === M.levelKey(AR(L.n)))) continue;
+    if (L && councils(x.id, x.name).some(c => M.levelKey(c.level) === M.levelKey(L.sard))) continue;
     if (!L || (L.status === 'done' ? false : L.status === 'up' || days(t, L.last) > 14)) continue;
     const f = fillFor(x.id);
     if (f) out.push({ ...f, done: L.status === 'done', last: L.last });

@@ -243,7 +243,7 @@ const PlanDraw = (() => {
     if (!k) {
       const lv = lvOf(plan),
         n = (lv && lv.n) || autoN(plan) || 1;
-      k = KEYS[(n - 1) % KEYS.length];
+      k = lv && lv.key && LOOKS[lv.key] ? lv.key : KEYS[(n - 1) % KEYS.length];
     }
     const o = Object.assign({ key: k }, LOOKS[k]);
     o.soft = mix(o.paper, o.main, 0.075);
@@ -1181,6 +1181,11 @@ const PlanDraw = (() => {
   }
   function badgeTxt(plan) {
     const lv = lvOf(plan);
+    if (lv && lv.name) {
+      /* اسم المستوى كما كتبه المعلّم: «المستوى الثامن» يبقى سطرين، وغيره سطر واحد */
+      const m = String(lv.name).match(/^المستوى\s+(.+)$/);
+      return m ? ['المستوى', m[1]] : ['', lv.name];
+    }
     if (lv) return ['المستوى', PlanCore.ordinal(lv.n) + (lv.sfx ? ' ' + lv.sfx : '')];
     const u = plan.units || [];
     if (u.length === 1 && u[0][0] !== 'range')

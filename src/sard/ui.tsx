@@ -392,7 +392,13 @@ function RList() {
               <Item
                 id={'r-stu-' + s.id}
                 title={s.name}
-                small={[M.levelTitle(s.level), M.STATUS[s.status], s.status === 'done' ? resultWord(s) : M.whenText(s)]
+                small={[
+                  M.levelTitle(s.level),
+                  M.STATUS[s.status],
+                  s.status === 'done' ? resultWord(s) : M.whenText(s),
+                  S.cancels(s) ? 'أُلغي ' + AR(S.cancels(s)) + ' مرة' : '',
+                  s.status !== 'done' && S.stepsLeft(s) ? 'بقي من خطواته ' + AR(S.stepsLeft(s)) : ''
+                ]
                   .filter(Boolean)
                   .join('، ')}
                 onClick={() => openStudent(s.id)}
@@ -736,6 +742,7 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
 /* ---------- ملف الطالب والمجلس ---------- */
 function RStudent() {
   useSard();
+  const [why, setWhy] = useState('');
   const s = S.cur();
   if (!s) return null;
   const sc = M.schemeOf(S.st.d, s),
@@ -813,9 +820,33 @@ function RStudent() {
           {s.status === 'done' ? 'افتح بطاقة النتيجة' : 'انتهى المجلس: اصنع بطاقة النتيجة'}
         </button>
         {s.status !== 'done' && (
-          <button type="button" className="block danger" id="r-cancel" onClick={() => S.cancel()}>
-            ألغِ المجلس
-          </button>
+          <>
+            <label className="f" htmlFor="r-why">
+              سبب الإلغاء (اختياري)
+            </label>
+            <input
+              type="text"
+              id="r-why"
+              autoComplete="off"
+              aria-describedby="r-whyH"
+              value={why}
+              onChange={e => setWhy(e.target.value)}
+            />
+            <p className="hint" id="r-whyH">
+              يبقى مع المحاولة في سجل هذا المجلس.
+            </p>
+            <button
+              type="button"
+              className="block danger"
+              id="r-cancel"
+              onClick={() => {
+                S.cancel(why);
+                setWhy('');
+              }}
+            >
+              ألغِ المجلس
+            </button>
+          </>
         )}
         {s.status === 'done' && (
           <button
@@ -845,6 +876,55 @@ function RStudent() {
         )}
       </div>
       {s.status === 'again' && <Later s={s} />}
+      {S.st.d.steps.length > 0 && (
+        <>
+          <h2 className="sec-title" id="r-stepsH">
+            خطوات تجهيز المجلس
+          </h2>
+          <fieldset className="card" aria-labelledby="r-stepsH">
+            {S.st.d.steps.map(x => (
+              <Chk
+                key={x.id}
+                id={'r-step-' + x.id}
+                label={x.name || 'خطوة'}
+                on={s.steps.includes(x.id)}
+                set={() => S.toggleStep(s.id, x.id)}
+              />
+            ))}
+            <p className="hint" id="r-stepsLeft">
+              {S.stepsLeft(s)
+                ? 'بقي ' + AR(S.stepsLeft(s)) + ' من ' + AR(S.st.d.steps.length) + '.'
+                : 'أُنجزت كل الخطوات.'}
+            </p>
+          </fieldset>
+        </>
+      )}
+      {s.tries.length > 0 && (
+        <>
+          <h2 className="sec-title" id="r-triesH">
+            محاولات هذا المجلس
+          </h2>
+          <ol className="list card" id="r-tries" aria-labelledby="r-triesH">
+            {[...s.tries].reverse().map(t => (
+              <li key={t.id}>
+                <p>
+                  {(t.res === 'done' ? 'انتهت بنتيجة' : 'أُلغيت') +
+                    (t.date ? '، ' + M.dayText(t.date) : '') +
+                    (t.time ? '، ' + M.timeText(t.time) : '') +
+                    (t.res === 'cancel' ? '، أخطاء ' + AR(t.m) + ' وتنبيهات ' + AR(t.a) : '') +
+                    (t.why ? '. السبب: ' + t.why : '') +
+                    '.'}
+                </p>
+              </li>
+            ))}
+          </ol>
+          {S.st.d.maxTries > 0 && S.cancels(s) >= S.st.d.maxTries && (
+            <p className="hint" id="r-triesWarn" style={{ fontWeight: 700 }}>
+              {'أُلغي هذا المجلس ' + AR(S.cancels(s)) + ' مرات، وبلغ الحد الذي ضبطته.'}
+            </p>
+          )}
+        </>
+      )}
       <h2 className="sec-title" id="r-msgH">
         الرسائل والتصاميم
       </h2>
@@ -2039,7 +2119,67 @@ function RSet() {
           }
         />
       </div>
+      <div className="card">
+        <NumField
+          id="r-maxTries"
+          label="نبّهني إذا أُلغي المجلس هذا العدد من المرات"
+          value={d.maxTries}
+          onSet={n => S.setMaxTries(n ?? 0)}
+          hint="صفر: بلا تنبيه."
+        />
+      </div>
+      <StepsEditor />
     </>
+  );
+}
+function StepsEditor() {
+  useSard();
+  const [nw, setNw] = useState('');
+  const d = S.st.d;
+  return (
+    <fieldset className="card" id="r-stepsC">
+      <legend>خطوات تجهيز المجلس</legend>
+      <p className="hint" id="r-stepsCH">
+        تظهر لكل طالب خانات صغيرة بهذه الخطوات، وفي القائمة كم بقي منها.
+      </p>
+      {d.steps.map((x, i) => (
+        <div key={x.id}>
+          <label className="f" htmlFor={'r-stName' + i}>
+            {'الخطوة ' + AR(i + 1)}
+          </label>
+          <input
+            type="text"
+            id={'r-stName' + i}
+            autoComplete="off"
+            value={x.name}
+            onChange={e => S.renameStep(x.id, e.target.value)}
+          />
+          <Twice
+            id={'r-stDel' + i}
+            label={'احذف هذه الخطوة'}
+            sure="ستُحذف الخطوة من كل الطلاب."
+            onGo={() => S.delStep(x.id)}
+          />
+        </div>
+      ))}
+      <label className="f" htmlFor="r-stNew">
+        خطوة جديدة
+      </label>
+      <input type="text" id="r-stNew" autoComplete="off" value={nw} onChange={e => setNw(e.target.value)} />
+      <button
+        type="button"
+        className="block tonal"
+        id="r-stAdd"
+        onClick={() => {
+          if (S.addStep(nw)) {
+            setNw('');
+            S.announce('أضفت الخطوة.');
+          } else S.announce('اكتب اسم الخطوة أولًا.');
+        }}
+      >
+        أضف الخطوة
+      </button>
+    </fieldset>
   );
 }
 

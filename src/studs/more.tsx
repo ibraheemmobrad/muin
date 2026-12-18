@@ -10,7 +10,6 @@ import { DateBox, Twice, focusSoon, WD } from './bits';
 import { openStud, pickFor } from './nav';
 import { copy, share } from '../sard/state';
 import { nameKey } from './model';
-import { levelName } from '../curr/model';
 
 const AR = M.AR;
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
@@ -65,7 +64,7 @@ interface Need {
   /** آخر إسناد (للخطة التالية ولمجلس السرد) */
   last: M.Asg | null;
   lastDay: string;
-  lvl: number | null;
+  lvl: string | null;
 }
 function need(): Need[] {
   const d = S.st.d,
@@ -88,7 +87,7 @@ function need(): Need[] {
             : 'لا خطة مسندة إليه.',
         last: z ? z.a : null,
         lastDay: z?.i.last || '',
-        lvl: z && z.a.pid ? (S.C()?.levelOf(z.a.pid) ?? null) : null
+        lvl: z && z.a.pid ? (S.C()?.levelLabel(z.a.pid) ?? null) : null
       });
       continue;
     }
@@ -103,7 +102,7 @@ function need(): Need[] {
       why: 'آخر درس في خطته «' + S.planName(z.a) + '» ' + nDays(left) + '، ' + (z.i.lastSay || '') + '.',
       last: z.a,
       lastDay: z.i.last,
-      lvl: z.a.pid ? (S.C()?.levelOf(z.a.pid) ?? null) : null
+      lvl: z.a.pid ? (S.C()?.levelLabel(z.a.pid) ?? null) : null
     });
   }
   return out;
@@ -191,9 +190,9 @@ function UNeed() {
                 صفحته
               </button>
             </div>
-            {n.lvl != null && !inSard(n.sid, n.name) && (
+            {n.lvl && !inSard(n.sid, n.name) && (
               <button type="button" className="alt block" id={'u-ndSard' + i} onClick={() => addSard(n.sid, n.name)}>
-                {'أضفه إلى مجالس السرد: ' + levelName(n.lvl)}
+                {'أضفه إلى مجالس السرد: ' + n.lvl}
               </button>
             )}
           </section>
@@ -549,7 +548,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
     grps = (Mq?.d.groups || []).filter(g => g.members.some(m => same(m.name, name))),
     fam = (Mq?.d.fams || []).find(f => same(f.name, name));
   const lvl = (() => {
-    for (const a of M.asgOf(S.st.d, sid).reverse()) if (a.pid) return S.C()?.levelOf(a.pid) ?? null;
+    for (const a of M.asgOf(S.st.d, sid).reverse()) if (a.pid) return S.C()?.levelLabel(a.pid) ?? null;
     return null;
   })();
   return (
@@ -579,7 +578,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
       ))}
       {!sard.length && <p className="hint">ليس في مجالس السرد.</p>}
       <button type="button" className="alt" id="u-sSardAdd" onClick={() => addSard(sid, name)}>
-        {(sard.length ? 'أضف له مجلسًا آخر' : 'أضفه إلى مجالس السرد') + (lvl ? ': ' + levelName(lvl) : '')}
+        {(sard.length ? 'أضف له مجلسًا آخر' : 'أضفه إلى مجالس السرد') + (lvl ? ': ' + lvl : '')}
       </button>
       <p className="hint" id="u-sMq">
         {grps.length || fam
