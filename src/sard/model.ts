@@ -1,13 +1,11 @@
 // مجالس السرد: الطلاب الذين أتمّوا مستوى ومواعيدهم، وسلّم النتائج، ونصوص الرسائل، وشكل البطاقات.
 // كلها في مفتاح واحد. لا درجات ولا سجل: الطالب يبقى في القائمة حتى يحذفه المعلّم.
+import { natDigits } from '../data/digits';
 export const KEY = 'muin-sard';
 
 export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 /** الأرقام العربية والفارسية إلى لاتينية، لقراءة ما يكتبه المعلّم */
-export const LAT = (s: string) =>
-  String(s ?? '')
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0));
+export const LAT = (s: string) => natDigits(s);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const cnt = (n: number, one: string, two: string, few: string, many: string) =>
   n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;

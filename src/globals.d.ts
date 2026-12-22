@@ -107,3 +107,56 @@ declare const PlanCore: {
   surahR(s: number): [number, number];
   sname(s: number): string;
 };
+
+/** خطط التطبيق (src/plans.js، سكربت قديم): ما تقرؤه الأقسام الحديثة منه. الأنواع هنا لا تغيّر شيئًا في plans.js */
+interface PlansAsg {
+  view(
+    id: string
+  ): { name?: string; sched?: import('./studs/model').Sched | null; gen?: { type?: string } | null } | null;
+  info(id: string, iso?: string): import('./studs/state').Info;
+  open(id: string): boolean;
+  own(id: string): string;
+  unown(id: string): boolean;
+  sched(id: string, fn: (s: import('./studs/model').Sched) => void): boolean;
+  fit(id: string): { ok?: boolean; error?: string; n?: number; last?: string };
+  dropOwn(id: string): void;
+  defaults(pid: string): { days: number[]; cal: string; inCal: string; name: string; type: string };
+  lastIf(pid: string, start: string, days: number[]): string;
+  studyFrom(iso: string, days: number[]): string;
+  field(box: HTMLElement, o: import('./studs/state').DateOpts): (focus?: string) => void;
+  dateSay(iso: string, cal: string): string;
+  addDays(iso: string, n: number): string;
+  today(): string;
+  offOf(L: import('./studs/model').OffL[]): string[];
+  /** أيام دراسة خطة الطالب */
+  days(id: string): number[];
+}
+interface PlansFacade {
+  asg: PlansAsg;
+  open(id: string): boolean;
+  metas(): Array<{
+    id: string;
+    name: string;
+    n: number;
+    upd: number;
+    look?: string;
+    /** نسخة خاصة بطالب: لا تظهر في المناهج */
+    own?: string;
+    old?: number;
+    /** رقم مستوى الخطة نفسها إن حُدّد */
+    lvl?: number | null;
+  }>;
+  nLess(n: number): string;
+  who?(id: string): string;
+  /** المقرأة تقرأ دروس الأسبوع منه */
+  mq?: {
+    week(from: string, to: string): { who: string; items: import('./maqraa/model').Item[] }[];
+    students(): string[];
+    msg(): import('./maqraa/model').Msg;
+  };
+}
+
+interface Window {
+  /** خطط التطبيق: تُعرَّف حين يُحمَّل plans.js، فهي غائبة قبله وفي اختبارات العقد */
+  Plans?: PlansFacade;
+}

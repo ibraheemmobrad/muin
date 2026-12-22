@@ -3,6 +3,7 @@
 import * as M from './model';
 import type { Asg, Sched, Studs } from './model';
 import { Store } from '../data/store';
+import { isoLocal } from '../data/dates';
 import { announce } from '../design/state';
 export { announce };
 export const KEY = 'muin-studs';
@@ -54,33 +55,8 @@ export interface DateOpts {
   empty?: string;
   cal?: () => string;
 }
-interface AsgApi {
-  view(id: string): { name?: string; sched?: Sched | null; gen?: { type?: string } | null } | null;
-  info(id: string, iso?: string): Info;
-  open(id: string): boolean;
-  own(id: string): string;
-  unown(id: string): boolean;
-  sched(id: string, fn: (s: Sched) => void): boolean;
-  fit(id: string): { ok?: boolean; error?: string; n?: number; last?: string };
-  dropOwn(id: string): void;
-  defaults(pid: string): { days: number[]; cal: string; inCal: string; name: string; type: string };
-  lastIf(pid: string, start: string, days: number[]): string;
-  studyFrom(iso: string, days: number[]): string;
-  field(box: HTMLElement, o: DateOpts): (focus?: string) => void;
-  dateSay(iso: string, cal: string): string;
-  addDays(iso: string, n: number): string;
-  today(): string;
-  offOf(L: M.OffL[]): string[];
-  /** أيام دراسة خطة الطالب */
-  days(id: string): number[];
-}
-interface PlansApi {
-  asg: AsgApi;
-  open(id: string): boolean;
-  metas(): Array<{ id: string; name: string; n: number; own?: string; old?: number }>;
-  nLess(n: number): string;
-}
-export const P = (): PlansApi | null => (window as unknown as { Plans?: PlansApi }).Plans || null;
+export type PlansApi = PlansFacade;
+export const P = (): PlansApi | null => window.Plans || null;
 interface CurrApi {
   plans(): Array<{ id: string; name: string; path: string; lvl: number | null }>;
   nextOf(pid: string): string | null;
@@ -170,7 +146,7 @@ export function info(id: string): Info {
   }
   return i;
 }
-export const today = () => P()?.asg.today() || new Date().toISOString().slice(0, 10);
+export const today = () => P()?.asg.today() || isoLocal();
 /** اسم خطة الإسناد: اسمها الآن، وإلا اسمها يوم أُسندت */
 export const planName = (a: Asg) => info(a.id).name || a.name || 'خطة';
 

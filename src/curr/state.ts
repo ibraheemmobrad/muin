@@ -33,11 +33,7 @@ export interface Meta {
   /** رقم مستوى الخطة نفسها إن حُدّد */
   lvl?: number | null;
 }
-interface PlansApi {
-  metas(): Meta[];
-  open(id: string): boolean;
-}
-const P = (): PlansApi | null => (window as unknown as { Plans?: PlansApi }).Plans || null;
+const P = (): PlansFacade | null => window.Plans || null;
 
 export const st = {
   d: M.norm(null) as Curr,
