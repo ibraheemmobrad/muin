@@ -78,8 +78,8 @@ const App = (() => {
   function go(id, o = {}) {
     if (!q(id)) return;
     const s = q(id);
-    if (o.replace && stack.length > 1) stack.pop();
     remember();
+    if (o.replace && stack.length > 1) stack.pop();
     if (s.dataset.root != null) stack = grp(s.dataset.tab) === 'tools' && id !== 's-tools' ? ['s-tools', id] : [id];
     else if (stack[stack.length - 1] !== id) stack.push(id);
     try {
@@ -139,7 +139,7 @@ document.addEventListener('click', e => {
   if (b.dataset.go) {
     e.preventDefault();
     App.go(b.dataset.go);
-  } else if (b.hasAttribute('data-back')) App.back();
+  } else if (b.hasAttribute('data-back')) App.back({ keep: true });
   else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
 });
 document.getElementById('backBtn').onclick = () => App.back({ keep: true });
