@@ -137,7 +137,9 @@ function UList() {
           : 'لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «مناهج الحلقة».'}
       </p>
       <Mig />
-      <Tools />
+      <div className="u-tools">
+        <Tools />
+      </div>
       {n > 0 &&
         G.map(({ g, list }) =>
           list.length || g ? (
@@ -152,7 +154,13 @@ function UList() {
                 <ol className="list">
                   {list.map(s => (
                     <li key={s.id}>
-                      <Item icon="users" title={s.name} small={studSmall(s)} onClick={() => openStud(s.id)} />
+                      <Item
+                        icon="users"
+                        title={s.name}
+                        small={studSmall(s)}
+                        current={document.body.classList.contains('split') && S.st.sid === s.id}
+                        onClick={() => openStud(s.id, App.current() === 'u-stud')}
+                      />
                     </li>
                   ))}
                 </ol>
@@ -374,7 +382,12 @@ function UStud() {
   useStuds();
   const d = S.st.d,
     s = S.stud(S.st.sid);
-  if (!s) return null;
+  if (!s)
+    return (
+      <p className="hint pane-empty" style={{ margin: '0 8px' }}>
+        اختر طالبًا من القائمة لتظهر هنا خططه وبياناته.
+      </p>
+    );
   const L = M.asgOf(d, s.id),
     by = (st: string) => L.filter(a => (S.info(a.id).status || 'none') === st),
     run = by('run'),

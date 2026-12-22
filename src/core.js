@@ -19,9 +19,14 @@ const App = (() => {
   let stack = ['s-home'];
   const hooks = {},
     backs = {};
+  /* على الشاشة العريضة تظهر شاشتان معًا: القائمة ولوحة تفاصيلها (data-pane على القائمة، وdata-master على التفاصيل) */
+  const wideMq = window.matchMedia('(min-width: 900px)');
+  const paneOf = s => (wideMq.matches ? s.dataset.pane || s.dataset.master || '' : '');
   function show(id, focus = true) {
-    document.querySelectorAll('.screen').forEach(s => (s.hidden = s.id !== id));
-    const s = q(id);
+    const s = q(id),
+      pane = paneOf(s);
+    document.querySelectorAll('.screen').forEach(x => (x.hidden = x.id !== id && x.id !== pane));
+    document.body.classList.toggle('split', !!pane);
     document.body.dataset.screen = id;
     q('scrTitle').textContent = s.dataset.title;
     document.title = s.dataset.title === 'مُعين المعلّم' ? 'مُعين المعلّم' : s.dataset.title + ' — مُعين المعلّم';
@@ -84,6 +89,7 @@ const App = (() => {
     }
   }
   const current = () => stack[stack.length - 1];
+  wideMq.addEventListener('change', () => show(current(), false));
   return { go, back, tab, reveal, on, onBack, retitle, current, show };
 })();
 document.addEventListener('click', e => {

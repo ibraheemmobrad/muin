@@ -48,11 +48,20 @@ type ItemProps = {
   go?: string;
   id?: string;
   onClick?: () => void;
+  /** هو المحدد الآن (يُعلَن لقارئ الشاشة، ويلوّن السطر) */
+  current?: boolean;
 };
 /** سطر في قائمة: يفتح شاشة (go) أو ينفّذ شيئًا */
-export function Item({ icon, bg, title, small, smallId, go, id, onClick }: ItemProps) {
+export function Item({ icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
   return (
-    <button type="button" className="item" id={id} data-go={go} onClick={onClick}>
+    <button
+      type="button"
+      className="item"
+      id={id}
+      data-go={go}
+      onClick={onClick}
+      aria-current={current ? 'true' : undefined}
+    >
       {icon && (
         <span className="ic" aria-hidden="true" style={bg ? { background: bg, color: '#fff' } : undefined}>
           <Svg d={ICONS[icon]} />
