@@ -30,7 +30,7 @@ const ESCR=['e-hub','e-qs','e-q','e-gen','e-models','e-exam','e-head','e-cols','
 /* ===== ٢. الشاشات ===== */
 await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
- eq(await p.getAttribute('.tabbar button[data-tab=exams]','aria-current'),'page');
+ eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
  await p.click('#e-list .fab');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
  await p.click('.tabbar button[data-tab=home]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');

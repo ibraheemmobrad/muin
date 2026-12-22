@@ -10,8 +10,12 @@ const App = (() => {
     exams: 'e-list',
     sard: 'r-list',
     studs: 'u-list',
-    more: 's-more'
+    more: 's-more',
+    tools: 's-tools'
   };
+  /* الشريط السفلي أربعة أقسام: أقسام العمل الخمسة تحت «الأدوات» */
+  const GROUP = { design: 'tools', tajweed: 'tools', plans: 'tools', exams: 'tools', sard: 'tools' };
+  const grp = t => GROUP[t] || t;
   let stack = ['s-home'];
   const hooks = {},
     backs = {};
@@ -24,7 +28,7 @@ const App = (() => {
     q('backBtn').hidden = stack.length < 2;
     document
       .querySelectorAll('.tabbar button')
-      .forEach(b => b.setAttribute('aria-current', b.dataset.tab === s.dataset.tab ? 'page' : 'false'));
+      .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     window.scrollTo(0, 0);
     (hooks[id] || []).forEach(f => f());
     if (focus) q('scrTitle').focus({ preventScroll: true });
@@ -33,7 +37,7 @@ const App = (() => {
     if (!q(id)) return;
     const s = q(id);
     if (o.replace && stack.length > 1) stack.pop();
-    if (s.dataset.root != null) stack = [id];
+    if (s.dataset.root != null) stack = grp(s.dataset.tab) === 'tools' && id !== 's-tools' ? ['s-tools', id] : [id];
     else if (stack[stack.length - 1] !== id) stack.push(id);
     try {
       history.pushState({ s: id }, '');
@@ -97,7 +101,7 @@ window.addEventListener('popstate', () => {
 });
 /* Alt مع رقم القسم بترتيبه في الشريط السفلي */
 document.addEventListener('keydown', e => {
-  const tabs = [...document.querySelectorAll('.tabbar button[data-tab]')].map(b => b.dataset.tab);
+  const tabs = ['home', 'design', 'tajweed', 'plans', 'exams', 'sard', 'studs', 'more'];
   if (e.altKey && /^[1-9]$/.test(e.key) && tabs[e.key - 1]) {
     e.preventDefault();
     App.tab(tabs[e.key - 1]);

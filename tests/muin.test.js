@@ -197,7 +197,7 @@ await T('11.19 بيانات تصميم تالفة لا تكسر الصفحة: ف
 await T('11.20 حال العنصر الفارغ يُعلن بوضوح',async()=>{const p=await page();await fill(p,'signer','');await settle(p);ok((await state(p,'signer')).includes('فارغ'),await status(p))});
 // ---------- 12. «تصاميمي»: قائمة التصاميم، وملف التصميم، والنقل من الإصدار السابق، والهوية المشتركة، والنوافذ
 const cur=p=>p.evaluate(()=>App.current());
-const tabD=p=>p.click('.tabbar button[data-tab=design]');
+const tabD=p=>p.evaluate(()=>App.tab('design'));
 async function until(fn,ms,what){const end=Date.now()+ms;let v;while(Date.now()<end){v=await fn();if(v)return v;await new Promise(r=>setTimeout(r,150))}throw new Error('انتهت المهلة: '+what+(v!==undefined?' — '+JSON.stringify(v):''))}
 const said=(p,re)=>until(async()=>{const t=await status(p);return re.test(t)&&t},6000,'الإعلان '+re);
 async function win(ctx){const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/,r=>r.abort());await p.addInitScript(MOCK);await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});await p.waitForTimeout(300);return wrap(p)}

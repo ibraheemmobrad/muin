@@ -16,6 +16,7 @@ import { mountFinder } from '../tajweed/mount';
 import { mountMaqraa } from '../maqraa/mount';
 import { mountCurr } from '../curr/mount';
 import { mountStuds } from '../studs/mount';
+import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';
 
 declare global {
@@ -97,6 +98,7 @@ export async function boot() {
   ready.push(mountSard());
   ready.push(mountFinder());
   ready.push(mountMaqraa());
+  ready.push(mountToday());
   /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
   const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {

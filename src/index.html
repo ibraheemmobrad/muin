@@ -20,6 +20,7 @@
 <!-- ================= الرئيسية ================= -->
 <section class="screen" id="s-home" data-title="مُعين المعلّم" data-tab="home" data-root>
  <div class="hello"><h2>أهلًا بك</h2><p>ماذا تريد أن تصنع اليوم؟</p></div>
+ <div id="today-board"></div>
  <div class="card" id="bkRemind" hidden><h2>احفظ نسخة احتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="block" id="bkRemindBtn">احفظ نسخة احتياطية الآن</button></div>
  <ul class="tiles" aria-label="ابدأ تصميمًا">
   <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true">__I_award__</span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
@@ -41,6 +42,18 @@
  </ul>
  <ul class="list">
   <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true">__I_help__</span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span>__I_chev__</button></li>
+ </ul>
+</section>
+
+<!-- ================= الأدوات: مدخل واحد لأقسام العمل ================= -->
+<section class="screen" id="s-tools" data-title="الأدوات" data-tab="tools" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px" id="s-toolsH">اختر الأداة التي تعمل بها. ومن الطلاب تُسند إليهم الخطط، ومن «المزيد» الهوية والنسخ الاحتياطي.</p>
+ <ul class="list" aria-label="أدوات الحلقة">
+  <li><button class="item" data-go="p-list" id="toolPlans"><span class="ic" aria-hidden="true">__I_tree__</span><span class="tx"><b>الخطط والمناهج</b><small>المستويات والفروع والخطط التي تُسند للطلاب</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="e-list" id="toolExams"><span class="ic" aria-hidden="true">__I_quiz__</span><span class="tx"><b>الاختبارات</b><small>أسئلة من المصحف وورقة للطباعة ووضع الممتحن</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="r-list" id="toolSard"><span class="ic" aria-hidden="true">__I_sard__</span><span class="tx"><b>مجالس السرد</b><small>المواعيد والنتائج وبطاقاتها ورسائلها</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="t-lessons" id="toolTajweed"><span class="ic" aria-hidden="true">__I_video__</span><span class="tx"><b>دروس التجويد</b><small>شرائح وتسجيل ومكتشف الأمثلة</small></span>__I_chev__</button></li>
+  <li><button class="item" data-go="d-list" id="toolDesign"><span class="ic" aria-hidden="true">__I_brush__</span><span class="tx"><b>التصاميم والكتب</b><small>شهادات وبطاقات وخطابات وكتب الحلقة</small></span>__I_chev__</button></li>
  </ul>
 </section>
 
@@ -1042,7 +1055,7 @@
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة ثمانية أقسام: الرئيسية، والتصميم، والتجويد، والمناهج، والاختبارات، والسرد، والطلاب، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٨.</li>
+  <li>في أسفل الشاشة أربعة أقسام: اليوم، والطلاب، والأدوات، والمزيد. وفي «الأدوات» الخطط والاختبارات والسرد والتجويد والتصاميم. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع ١ لليوم، و٢ للتصميم، و٣ للتجويد، و٤ للمناهج، و٥ للاختبارات، و٦ للسرد، و٧ للطلاب، و٨ للمزيد.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -1121,13 +1134,9 @@
 </main>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <nav class="tabbar" aria-label="الأقسام">
- <button type="button" data-tab="home">__I_home__<span>الرئيسية</span></button>
- <button type="button" data-tab="design">__I_brush__<span>التصميم</span></button>
- <button type="button" data-tab="tajweed">__I_video__<span>التجويد</span></button>
- <button type="button" data-tab="plans">__I_tree__<span>المناهج</span></button>
- <button type="button" data-tab="exams">__I_quiz__<span>الاختبارات</span></button>
- <button type="button" data-tab="sard">__I_sard__<span>السرد</span></button>
+ <button type="button" data-tab="home">__I_home__<span>اليوم</span></button>
  <button type="button" data-tab="studs">__I_users__<span>الطلاب</span></button>
+ <button type="button" data-tab="tools">__I_sliders__<span>الأدوات</span></button>
  <button type="button" data-tab="more">__I_dots__<span>المزيد</span></button>
 </nav>
 </div>

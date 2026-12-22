@@ -32,7 +32,7 @@ async function done(p,id,m,a){await p.evaluate(id=>Sard.open(id)&&App.go('r-stud
 
 /* ---------- ١) التبويب والقائمة والإضافة والمواعيد ---------- */
 await T('1.1 تبويب «السرد»: Alt+6 يفتح «مجالس السرد» وهي تدعو لأول طالب، والتبويب معلَّم، وبلاطة الرئيسية تفتحها',async()=>{const p=await page();
- await p.keyboard.press('Alt+6');eq(await cur(p),'r-list');eq(await p.textContent('#scrTitle'),'مجالس السرد');eq(await p.getAttribute('.tabbar button[data-tab=sard]','aria-current'),'page');
+ await p.keyboard.press('Alt+6');eq(await cur(p),'r-list');eq(await p.textContent('#scrTitle'),'مجالس السرد');eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
  ok(/^لا طلاب بعد\. حين يُتمّ طالب مستوى، أضفه هنا/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));ok(!(await p.$('#r-students')),'قائمة طلاب وهي فارغة');
  await p.click('.tabbar button[data-tab=home]');await p.click('#homeSard');eq(await cur(p),'r-list');noErr(p);await close(p)});
 

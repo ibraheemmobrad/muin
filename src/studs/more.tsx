@@ -57,7 +57,7 @@ export function MoreTools() {
 }
 
 /* ---------- من يحتاج خطة؟ ---------- */
-interface Need {
+export interface Need {
   sid: string;
   name: string;
   why: string;
@@ -66,7 +66,7 @@ interface Need {
   lastDay: string;
   lvl: string | null;
 }
-function need(): Need[] {
+export function need(): Need[] {
   const d = S.st.d,
     t = S.today(),
     out: Need[] = [];
