@@ -59,6 +59,20 @@ await T('3.3 شريط التبويب ثابت أسفل الشاشة، والمح
 await T('3.4 الحاسوب (١٢٨٠): شريط جانبي على اليمين بأربعة أقسام، ومحتوى أعرض، ولا تمرير أفقي',async()=>{const p=await page({vp:{width:1280,height:900}});const r=await p.evaluate(()=>{const a=document.querySelector('.app').getBoundingClientRect(),t=document.querySelector('.tabbar').getBoundingClientRect(),bs=[...document.querySelectorAll('.tabbar button')].map(b=>b.getBoundingClientRect());return{w:a.width,tw:t.width,tr:t.right,tb:t.bottom,vh:innerHeight,col:bs.every(b=>Math.abs(b.left-bs[0].left)<2),h:bs.every(b=>b.height>=44),sx:document.documentElement.scrollWidth>innerWidth}});
  ok(r.w>=1000&&r.w<=1120,'عرض التطبيق '+r.w);ok(r.tw>=180&&r.tw<=230,'عرض الشريط '+r.tw);ok(r.col,'الأزرار في عمود');ok(r.h,'ارتفاع الأزرار');ok(r.tb<=r.vh+1,'الشريط داخل الشاشة');ok(!r.sx,'تمرير أفقي');
  ok(await p.$eval('.tabbar',e=>getComputedStyle(e).position)==='fixed','الشريط ثابت');await p.click('.tabbar button[data-tab=tools]');ok(await p.evaluate(()=>App.current())==='s-tools','ينتقل')});
+await T('3.5 الطلاب على الحاسوب: القائمة ولوحة التفاصيل معًا، والاختيار لا يكدّس الرجوع، وتضيق إلى شاشة واحدة',async()=>{const p=await page({vp:{width:1280,height:900}});
+ await p.evaluate(()=>{Studs.ensure(['أحمد','سالم','خالد']);App.tab('studs')});await p.waitForTimeout(400);
+ const vis=()=>p.evaluate(()=>[...document.querySelectorAll('.screen:not([hidden])')].map(s=>s.id));
+ eq(await vis(),['u-list','u-stud']);ok(await p.evaluate(()=>document.body.classList.contains('split')),'كلاس split');
+ ok((await p.textContent('#u-stud')).includes('اختر طالبًا'),'لوحة التفاصيل فارغة قبل الاختيار');
+ await p.click('#u-list ol .item >> nth=0');await p.waitForTimeout(300);
+ const nm=async()=>p.evaluate(()=>({t:scrTitle.textContent,c:[...document.querySelectorAll('#u-list .item[aria-current=true] b')].map(b=>b.textContent),f:document.activeElement.id}));
+ let r=await nm();eq(r.c.length,1,'محدد واحد');eq(r.t,r.c[0],'العنوان اسم المحدد');eq(r.f,'scrTitle','التركيز على عنوان التفاصيل');
+ await p.click('#u-list ol .item >> nth=2');await p.waitForTimeout(300);r=await nm();eq(r.c.length,1);eq(r.t,r.c[0]);
+ eq(await vis(),['u-list','u-stud']);eq(await cur(p),'u-stud');
+ await p.click('#backBtn');eq(await cur(p),'u-list','رجوع واحد يكفي بعد اختيارين');eq(await vis(),['u-list','u-stud']);
+ await p.setViewportSize({width:600,height:900});await p.waitForTimeout(300);eq(await vis(),['u-list'],'على الضيق شاشة واحدة');ok(!(await p.evaluate(()=>document.body.classList.contains('split'))),'لا split على الضيق');
+ await p.click('#u-list ol .item >> nth=1');await p.waitForTimeout(300);eq(await vis(),['u-stud'],'على الضيق يفتح الطالب وحده');
+ await p.click('#backBtn');eq(await vis(),['u-list'])});
 // التجويد بأسلوب الجوال
 await T('4.1 قائمة الشرائح فيها صور مصغرة، واختيار شريحة يفتح تحريرها بعنوان رقمها',async()=>{const p=await page();await hub(p);await p.waitForTimeout(800);
  const n=await p.$$eval('#t-slides img',im=>im.filter(i=>i.src.startsWith('data:image')).length);ok(n===5,'المصغرات '+n);await p.click('#t-slides li:nth-child(3) button');ok(await cur(p)==='t-slide','');ok(await p.textContent('#scrTitle')==='الشريحة ٣ من ٥',await p.textContent('#scrTitle'))});

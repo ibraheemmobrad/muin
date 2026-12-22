@@ -3,6 +3,7 @@ import * as S from './state';
 
 export function openStud(sid: string, replace = false) {
   S.st.sid = sid;
+  S.bump();
   const s = S.stud(sid);
   App.retitle('u-stud', s ? s.name : 'الطالب');
   if (replace) App.go('u-stud', { replace: true });

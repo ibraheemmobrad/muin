@@ -1361,3 +1361,48 @@ button:active:not(:disabled) {
     outline-offset: -4px;
   }
 }
+
+/* الطلاب على الشاشة العريضة: القائمة وبجانبها لوحة تفاصيل الطالب */
+@media (min-width: 900px) {
+  body.split #main {
+    display: grid;
+    grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    padding: 0 14px;
+  }
+  body.split #main > .screen {
+    max-width: none;
+    margin: 0;
+    padding: 14px 0 8px;
+  }
+  body.split #u-list {
+    position: sticky;
+    top: 70px;
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding-inline: 2px;
+  }
+  body.split #u-list .grid2 {
+    order: 3;
+    margin: 0 0 12px !important;
+  }
+  body.split #u-list .fab {
+    order: 4;
+    position: sticky;
+    bottom: 8px;
+    inset-inline-start: auto;
+    justify-content: center;
+    box-shadow: none;
+    margin-bottom: 14px;
+  }
+  body.split #u-list .u-tools {
+    order: 5;
+  }
+  body.split #u-stud .pane-empty {
+    padding: 40px 12px;
+    text-align: center;
+  }
+}
