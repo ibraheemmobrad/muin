@@ -78,7 +78,7 @@ function Board() {
       {A.length > 0 && (
         <>
           <h3 className="sec-title" id="td-sardH">
-            مجالس السرد
+            مجالس السرد <span className="pill">{A.length}</span>
           </h3>
           <ul className="list" id="td-sard" aria-labelledby="td-sardH">
             {A.map(r => (
@@ -97,7 +97,7 @@ function Board() {
       {B.length > 0 && (
         <>
           <h3 className="sec-title" id="td-planH">
-            خطط تحتاج إسنادًا
+            خطط تحتاج إسنادًا <span className="pill">{B.length}</span>
           </h3>
           <ul className="list" id="td-plan" aria-labelledby="td-planH">
             {B.slice(0, 5).map(r => (
