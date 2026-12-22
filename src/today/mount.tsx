@@ -1,0 +1,142 @@
+// لوحة «اليوم» في الشاشة الرئيسية: ما يحتاج انتباهك الآن، من مجالس السرد وخطط الطلاب، بلا بيانات جديدة تُحفظ.
+// تقرأ من قسمَي السرد والطلاب كما هما، وتفتح شاشاتهما. إن غاب أحدهما لا يتعطل الآخر.
+import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
+import { flushSync } from 'react-dom';
+import { useEffect, useReducer } from 'react';
+import { Store } from '../data/store';
+
+interface Row {
+  key: string;
+  who: string;
+  line: string;
+  warn: boolean;
+  go: () => void;
+}
+
+/** مجالس السرد التي فات موعدها أو هي اليوم أو غدًا */
+export function sardRows(): Row[] {
+  const R = window.Sard;
+  if (!R) return [];
+  const M = R.M;
+  const out: Array<Row & { n: number }> = [];
+  for (const s of R.d.students) {
+    if (s.status === 'done' || !s.date) continue;
+    const n = M.daysTo(s.date);
+    if (!(n <= 1)) continue;
+    out.push({
+      key: 'sd' + s.id,
+      n,
+      who: s.name,
+      warn: n < 0,
+      line:
+        n < 0
+          ? 'فات موعد مجلسه، ' + M.whenText(s) + '. أدخل نتيجته أو حدّد موعدًا جديدًا.'
+          : (n === 0 ? 'اليوم' : 'غدًا') + '، ' + M.whenText(s),
+      go: () => {
+        R.open(s.id);
+        App.go('r-student');
+      }
+    });
+  }
+  return out.sort((a, b) => a.n - b.n).map(({ n: _n, ...r }) => r);
+}
+
+/** طلاب بلا خطة جارية أو تنتهي خطتهم قريبًا */
+export function planRows(): Row[] {
+  const U = window.Studs;
+  if (!U) return [];
+  return U.needs().map(n => ({
+    key: 'nd' + n.sid,
+    who: n.name,
+    line: n.why,
+    warn: false,
+    go: () => U.showStud(n.sid)
+  }));
+}
+
+function Board() {
+  const [, tick] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    Store.on(() => tick());
+    App.on('s-home', tick);
+    /* التغيير داخل التطبيق يُعلَن من القسمين نفسيهما، لا من المخزن */
+    const offs = [window.Sard?.S.subscribe(tick), window.Studs?.subscribe(tick)];
+    return () => offs.forEach(f => f?.());
+  }, []);
+  const A = sardRows(),
+    B = planRows(),
+    day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '';
+  return (
+    <section className="card" id="td-card" aria-labelledby="td-h">
+      <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
+      {!A.length && !B.length && (
+        <p className="hint" id="td-empty">
+          لا شيء عاجل اليوم: لا مجلس سرد قريب، ولا طالب يحتاج خطة.
+        </p>
+      )}
+      {A.length > 0 && (
+        <>
+          <h3 className="sec-title" id="td-sardH">
+            مجالس السرد
+          </h3>
+          <ul className="list" id="td-sard" aria-labelledby="td-sardH">
+            {A.map(r => (
+              <li key={r.key}>
+                <button type="button" className="item" onClick={r.go}>
+                  <span className="tx">
+                    <b>{r.who}</b>
+                    <small style={r.warn ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.line}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {B.length > 0 && (
+        <>
+          <h3 className="sec-title" id="td-planH">
+            خطط تحتاج إسنادًا
+          </h3>
+          <ul className="list" id="td-plan" aria-labelledby="td-planH">
+            {B.slice(0, 5).map(r => (
+              <li key={r.key}>
+                <button type="button" className="item" onClick={r.go}>
+                  <span className="tx">
+                    <b>{r.who}</b>
+                    <small>{r.line}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {B.length > 5 && (
+            <button type="button" className="alt block" id="td-more" onClick={() => App.go('u-need')}>
+              {'وبقي ' + (B.length - 5) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+            </button>
+          )}
+        </>
+      )}
+      <div className="grid2">
+        <button type="button" className="tonal" id="td-daily" onClick={() => App.go('p-daily')}>
+          رسالة اليوم
+        </button>
+        <button type="button" className="tonal" id="td-soon" onClick={() => App.go('r-soon')}>
+          مجالس الغد
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function mountToday() {
+  const at = document.getElementById('today-board');
+  if (!at) return Promise.resolve();
+  const host = document.createElement('div');
+  host.hidden = true;
+  document.body.append(host);
+  const root = createRoot(host);
+  flushSync(() => root.render(createPortal(<Board />, at, 'today')));
+  return Promise.resolve();
+}

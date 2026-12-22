@@ -253,7 +253,7 @@ await T('1.18 الدرس المُعاد بعد تعثّر الطالب: لا ي�
  eq(VD(D),[],'التنازلي سليم');eq(VD([D[0],D[1],cp(D[1]),D[2],...D.slice(3)]),[],'التنازلي مع إعادة');
  const badD=VD([D[0],D[1],{a:D[1].a,b:D[1].b-1},D[2],...D.slice(3)]);ok(badD.length>0,'التنازلي يكتشف ما ليس إعادة صريحة: '+JSON.stringify(badD))});
 await T('2.1 قسم الخطط فارغًا: يدعو لأول خطة، و«خطة جديدة» تفتح سطر الطلب والتركيز فيه، وكل شاشات الخطة بلا خطة تعيد إليه',async()=>{const p=await page();
- await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
+ await p.evaluate(()=>App.tab('plans'));eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
  ok(/^لا خطط بعد/.test(await p.textContent('#homePlan')),'الرئيسية');eq(await p.getAttribute('#homePlanBtn','data-go'),'p-new');
  await p.click('#p-list .fab');eq(await cur(p),'p-new');await p.waitForTimeout(150);eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
  for(const s of ['p-hub','p-rows','p-row','p-gen','p-head','p-cols','p-col','p-sched','p-text','p-look','p-export','p-file']){await go(p,s);eq(await cur(p),'p-new',s)}

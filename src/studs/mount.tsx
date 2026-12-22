@@ -6,6 +6,7 @@ import * as M from './model';
 import type { Asg } from './model';
 import { StudsApp, openStud, showStud, setMig } from './ui';
 import { MigApp, MigCard, resetScan } from './mig';
+import { need } from './more';
 
 /** ما يتيحه القسم للخطط (plans.js) وللمناهج وبقية الأقسام */
 const api = {
@@ -18,6 +19,10 @@ const api = {
     const a = S.asg(id);
     return a ? (JSON.parse(JSON.stringify(a)) as Asg) : null;
   },
+  /** من يحتاج خطة أو تنتهي خطته قريبًا (للوحة «اليوم») */
+  /** يُستدعى f كلما تغيّرت بيانات الطلاب (للوحة «اليوم») */
+  subscribe: (f: () => void) => S.subscribe(f),
+  needs: () => need().map(n => ({ sid: n.sid, name: n.name, why: n.why })),
   stud: (sid: string) => S.stud(sid),
   nameOf: (sid: string) => S.nameOf(sid),
   byName: (name: string) => M.byName(S.st.d, name),

@@ -698,7 +698,7 @@ body[data-screen='e-exam'] .status {
   transform: translateX(-50%);
   width: min(680px, 100%);
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--tabh) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
@@ -716,7 +716,7 @@ body[data-screen='e-exam'] .status {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: clamp(9.5px, 2.6vw, 12.5px);
+  font-size: clamp(12px, 3.4vw, 14.5px);
   font-weight: 600;
   padding: 4px 0;
   letter-spacing: -0.3px;

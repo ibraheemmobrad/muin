@@ -50,9 +50,9 @@ await T('1.1 المناهج: فروع بأي عمق، والمستوى من أق
  eq(r.bad,{root:['f:x','p:a','f:y','p:b'],lvl:null,xi:0,yi:0},'التالف');noErr(p);await close(p)});
 
 await T('1.2 المناهج بالشاشات: التبويب «مناهج الحلقة»، و«ضع الخطط في فروع المستويات»، والدخول إلى الفرع ومكانه، وفرع داخل فرع والتركيز على اسمه، والرجوع، والنقل والترتيب، والخطة الجديدة في الفرع المفتوح تأخذ هويته',async()=>{const p=await page();
- await p.click('.tabbar button[data-tab=plans]');eq(await cur(p),'p-list');eq(await txt(p,'#scrTitle'),'مناهج الحلقة');
+ await p.evaluate(()=>App.tab('plans'));eq(await cur(p),'p-list');eq(await txt(p,'#scrTitle'),'مناهج الحلقة');
  await p.evaluate(async()=>{await PlanCore.init();for(const [por,l] of [['الحزب ٦٠',1],['الحزب ٥٩',1],['الحزب ٥٨',2]]){await Plans.create({type:'split',portion:por,n:5,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.level={n:l,sfx:''};Plans.save()}});
- await p.click('.tabbar button[data-tab=home]');await p.click('.tabbar button[data-tab=plans]');ok((await txt(p,'#p-listHint')).startsWith('عندك ٣ خطط.'),await txt(p,'#p-listHint'));
+ await p.click('.tabbar button[data-tab=home]');await p.evaluate(()=>App.tab('plans'));ok((await txt(p,'#p-listHint')).startsWith('عندك ٣ خطط.'),await txt(p,'#p-listHint'));
  await hush(p);await p.click('#c-byLvl');await said(p,/^وُضعت ٣ خطط في فروع المستويات: المستوى الأول، المستوى الثاني\.$/);
  const top=await lis(p,'#p-planList > li');ok(top.length===2&&top[0].startsWith('المستوى الأول خطتان')&&top[1].startsWith('المستوى الثاني خطة واحدة'),top);
  await p.click('#p-planList > li:first-child .item');eq(await cur(p),'c-branch');eq(await txt(p,'#scrTitle'),'المستوى الأول');eq(await txt(p,'#c-path'),'في: مناهج الحلقة. فيه خطتان. هذا الفرع المستوى الأول، فتأخذ خططه هويته.');
@@ -97,7 +97,7 @@ await T('2.2 الإسناد من صفحة الطالب ومن المجموعة: 
  eq(await p.evaluate(()=>Plans.metas().length),2,'لا نسخ');
  await p.evaluate(p2=>Plans.open(p2),p2);await p.evaluate(()=>App.go('p-hub'));await W(p,300);ok((await txt(p,'#p-studsSub')).includes('٣'),await txt(p,'#p-studsSub'));
  await p.click('#p-studsGo');eq(await cur(p),'u-plan');eq((await lis(p,'#u-pList li')).length,3);
- await p.click('.tabbar button[data-tab=plans]');const tree=await lis(p,'#p-planList > li');ok(tree.some(x=>x.includes('الحزب (٥٩)')&&x.includes('مسندة إلى ٣ طلاب')),tree);noErr(p);await close(p)});
+ await p.evaluate(()=>App.tab('plans'));const tree=await lis(p,'#p-planList > li');ok(tree.some(x=>x.includes('الحزب (٥٩)')&&x.includes('مسندة إلى ٣ طلاب')),tree);noErr(p);await close(p)});
 
 await T('2.3 التعديل: تعديل خطة المنهج يصل طلابها المرتبطين، وتغيير التواريخ من خطة الطالب له وحده، وتعديل دروسه يصنع نسخته الخاصة ولا يصلها المنهج، و«ارجع إلى خطة المنهج»',async()=>{const p=await page();const t=await today(p);
  const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B]=await studs(p,['أحمد','خالد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);

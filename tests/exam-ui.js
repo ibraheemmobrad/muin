@@ -30,7 +30,7 @@ const ESCR=['e-hub','e-qs','e-q','e-gen','e-models','e-exam','e-head','e-cols','
 /* ===== ٢. الشاشات ===== */
 await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
- eq(await p.getAttribute('.tabbar button[data-tab=exams]','aria-current'),'page');
+ eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
  await p.click('#e-list .fab');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
  await p.click('.tabbar button[data-tab=home]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
@@ -250,7 +250,7 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
  const p2=await page();await go(p2,'e-new');await hush(p2);await p2.setInputFiles('#e-fFile',d.f);ok(/^فُتح الاختبار «اختبار — الحزب \(٥٣\)» وأُضيف إلى اختباراتك: ٥ أسئلة\.$/.test(await said(p2,/^فُتح/)),'');eq(await cur(p2),'e-hub');eq((await ex(p2)).models[0].qs,o.exam.models[0].qs);await close(p2);
  await hush(p);await p.setInputFiles('#e-fFile',d.f);await said(p,/^فُتح الاختبار/);ok((await ex(p)).id!==id0,'المعرّف نفسه');eq(await p.evaluate(()=>Exams.load().list.length),2);
  const fp=path.join(FX,'plan.json'),fr=path.join(FX,'x.json');fs.writeFileSync(fp,JSON.stringify({app:'muin',kind:'plan',v:1,plan:{}}));fs.writeFileSync(fr,'{"a":1}');
- await hush(p);await p.setInputFiles('#e-fFile',fp);await said(p,/^هذا ملف خطة، وليس اختبارًا\. افتحه من قسم الخطط\.$/);await hush(p);await p.setInputFiles('#e-fFile',fr);await said(p,/^هذا الملف ليس ملف اختبار من مُعين المعلّم\.$/);eq(await p.evaluate(()=>Exams.load().list.length),2);
+ await hush(p);await p.setInputFiles('#e-fFile',fp);await said(p,/^هذا ملف خطة، وليس اختبارًا\. افتحه من «مناهج الحلقة»\.$/);await hush(p);await p.setInputFiles('#e-fFile',fr);await said(p,/^هذا الملف ليس ملف اختبار من مُعين المعلّم\.$/);eq(await p.evaluate(()=>Exams.load().list.length),2);
  await go(p,'e-file');await p.fill('#e-fname','اختبار أحمد الشهري');await p.waitForTimeout(500);await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار أحمد الشهري');
  await go(p,'e-head');await p.fill('#e-title','عنوان آخر');await p.waitForTimeout(450);eq((await ex(p)).name,'اختبار أحمد الشهري','الاسم المكتوب تغيّر مع العنوان');
  await go(p,'e-file');await hush(p);await p.click('#e-fDup');await said(p,/^نُسخ الاختبار، وأنت الآن في النسخة: اختبار أحمد الشهري \(نسخة\)\./);eq(await p.evaluate(()=>Exams.load().list.length),3);
@@ -292,7 +292,7 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
 await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
  for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
- ok(/أول اختبار أو مسابقة/.test(guide)&&/ثمانية أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
+ ok(/أول اختبار أو مسابقة/.test(guide)&&/أربعة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
 const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣، ٥ أسئلة'},{name:'ربط بآيات طويلة',line:'اختبار الربط البقرة ١ إلى ١٠٠ ٨ أسئلة'},{name:'مسابقة منوعة',line:'مسابقة منوعة جزء عم ١٢ سؤالًا'},
