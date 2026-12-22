@@ -8150,6 +8150,7 @@
       box.append(card);
     });
     $('dlGroupBox').hidden = !dlE.length;
+    $('dlJump').hidden = !dlE.length;
     $('dlSum').textContent = dlSum();
     dlFill();
   }
@@ -8187,6 +8188,12 @@
   }
   R['p-daily'] = dlUI;
   App.on('p-daily', dlUI);
+  /* أول ما يفتح الشاشة يسمع كم رسالة عنده، وبزر واحد يصل إلى الرسائل دون المرور بخانات النص */
+  App.on('p-daily', () => setTimeout(() => announce($('dlSum').textContent), 400));
+  $('dlJump').onclick = () => {
+    const t = $('dlMsg-0');
+    if (t) t.focus();
+  };
   const dlDay = n => {
     const t = new Date();
     t.setDate(t.getDate() + n);
