@@ -105,7 +105,9 @@ function Board() {
                 <button type="button" className="item" onClick={r.go}>
                   <span className="tx">
                     <b>{r.who}</b>
-                    <small>{r.line}</small>
+                    <small>
+                      <span className="pill warn">{r.line}</span>
+                    </small>
                   </span>
                 </button>
               </li>

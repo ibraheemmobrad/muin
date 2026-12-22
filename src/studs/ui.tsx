@@ -49,6 +49,9 @@ function studSmall(s: Stud) {
   if (up.length) return up.map(x => S.planName(x.a) + (x.i.firstSay ? ': تبدأ ' + x.i.firstSay : '')).join('، ');
   return L.length ? 'انتهت خططه، ولا خطة جارية' : 'لا خطة مسندة';
 }
+/** «لا خطة مسندة» شارةً بنصها، فتتميّز الصفوف التي تحتاج انتباهًا عن غيرها */
+const studPill = (t: string) =>
+  t === 'لا خطة مسندة' || t.startsWith('انتهت خططه') ? <span className="pill warn">{t}</span> : t;
 const asgSmall = (a: Asg) => {
   const i = S.info(a.id);
   let after = '';
@@ -157,7 +160,7 @@ function UList() {
                       <Item
                         icon="users"
                         title={s.name}
-                        small={studSmall(s)}
+                        small={studPill(studSmall(s))}
                         current={document.body.classList.contains('split') && S.st.sid === s.id}
                         onClick={() => openStud(s.id, App.current() === 'u-stud')}
                       />

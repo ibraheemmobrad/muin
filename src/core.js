@@ -16,6 +16,127 @@ const App = (() => {
   /* الشريط السفلي أربعة أقسام: أقسام العمل الخمسة تحت «الأدوات» */
   const GROUP = { design: 'tools', tajweed: 'tools', plans: 'tools', exams: 'tools', sard: 'tools' };
   const grp = t => GROUP[t] || t;
+  /* مساحات العمل: شاشات كانت متتابعة تظهر الآن تبويبات في شريط واحد تحت الرأس (المحرر الموحّد).
+     كل شاشة تبقى بمعرّفها، والانتقال بين التبويبات لا يضيف خطوة إلى «رجوع». ما بعد الاسم: شاشات فرعية تُعدّ من التبويب نفسه */
+  const WS = [
+    [
+      'الاختبار',
+      [
+        ['e-hub', 'نظرة'],
+        ['e-qs', 'الأسئلة', 'e-q'],
+        ['e-gen', 'توليد'],
+        ['e-models', 'النماذج'],
+        ['e-head', 'الرأس'],
+        ['e-cols', 'الأعمدة', 'e-col'],
+        ['e-look', 'الشكل'],
+        ['e-text', 'نصًا'],
+        ['e-export', 'تنزيل'],
+        ['e-file', 'الملف']
+      ]
+    ],
+    [
+      'الخطة',
+      [
+        ['p-hub', 'نظرة'],
+        ['p-rows', 'الصفوف', 'p-row'],
+        ['p-amts', 'المقادير'],
+        ['p-gen', 'توليد'],
+        ['p-head', 'الرأس'],
+        ['p-cols', 'الأعمدة', 'p-col'],
+        ['p-sched', 'التواريخ'],
+        ['p-text', 'نصًا'],
+        ['p-look', 'الشكل'],
+        ['p-export', 'تنزيل'],
+        ['p-views', 'تصاميم'],
+        ['p-file', 'الملف']
+      ]
+    ],
+    [
+      'التصميم',
+      [
+        ['d-hub', 'نظرة'],
+        ['d-ai', 'صِف'],
+        ['d-content', 'المحتوى'],
+        ['d-look', 'الشكل'],
+        ['d-edit', 'العناصر'],
+        ['d-eye', 'العين'],
+        ['d-file', 'الملف']
+      ]
+    ],
+    [
+      'الكتاب',
+      [
+        ['b-hub', 'نظرة'],
+        ['b-info', 'البيانات'],
+        ['b-front', 'الأول'],
+        ['b-lessons', 'الدروس', 'b-lesson'],
+        ['b-tpl', 'النموذج'],
+        ['b-look', 'الشكل'],
+        ['b-pages', 'الصفحات'],
+        ['b-file', 'الملف']
+      ]
+    ],
+    [
+      'درس التجويد',
+      [
+        ['t-hub', 'نظرة'],
+        ['t-add', 'الشرائح', 't-slide'],
+        ['t-seq', 'الظهور'],
+        ['t-settings', 'الاسم'],
+        ['t-bulk', 'التسجيلات'],
+        ['t-export', 'تصدير'],
+        ['t-outs', 'مخرجات'],
+        ['t-series', 'السلسلة'],
+        ['t-file', 'الملف']
+      ]
+    ],
+    [
+      'إعدادات السرد',
+      [
+        ['r-set', 'الأيام'],
+        ['r-scheme', 'السلّم'],
+        ['r-texts', 'النصوص'],
+        ['r-ins', 'التعليمات'],
+        ['r-appt', 'الموعد'],
+        ['r-soon', 'الغد']
+      ]
+    ],
+    [
+      'إدارة الحلقة',
+      [
+        ['u-add', 'إضافة'],
+        ['u-groups', 'المجموعات'],
+        ['u-need', 'بلا خطة'],
+        ['u-off', 'الغياب'],
+        ['u-hol', 'الإجازات'],
+        ['u-mig', 'نقل الخطط']
+      ]
+    ],
+    [
+      'متابعة الطلاب',
+      [
+        ['p-daily', 'رسالة اليوم'],
+        ['p-ready', 'الاستعداد'],
+        ['p-slips', 'التعثّر'],
+        ['q-hub', 'المِقرأة', 'q-group', 'q-pairs', 'q-home', 'q-texts', 'q-card']
+      ]
+    ],
+    [
+      'المزيد',
+      [
+        ['s-more', 'المزيد'],
+        ['s-id', 'هويتي'],
+        ['s-backup', 'النسخ'],
+        ['s-guide', 'كيف أبدأ'],
+        ['s-about', 'عن التطبيق']
+      ]
+    ]
+  ];
+  const wsOf = id => {
+    for (const [n, tabs] of WS)
+      for (const t of tabs) if (t[0] === id || t.slice(2).includes(id)) return { n, tabs, cur: t[0] };
+    return null;
+  };
   let stack = ['s-home'];
   const hooks = {},
     backs = {};
@@ -35,8 +156,49 @@ const App = (() => {
       .querySelectorAll('.tabbar button')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     window.scrollTo(0, 0);
+    ws(id);
     (hooks[id] || []).forEach(f => f());
     if (focus) q('scrTitle').focus({ preventScroll: true });
+  }
+  /* شريط التبويبات: يُرسم مرة لكل مساحة ثم يُحدَّث التبويب الحالي فقط، فلا يضيع التركيز */
+  let wsName = '';
+  function ws(id) {
+    const nav = q('ws'),
+      w = wsOf(id);
+    if (!w) {
+      nav.hidden = true;
+      wsName = '';
+      return;
+    }
+    if (wsName !== w.n) {
+      wsName = w.n;
+      nav.setAttribute('aria-label', 'أقسام ' + w.n);
+      nav.querySelector('ul').replaceChildren(
+        ...w.tabs.map(t => {
+          const li = document.createElement('li'),
+            b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.ws = t[0];
+          b.textContent = t[1];
+          const full = q(t[0]);
+          if (full) b.title = full.dataset.title;
+          li.append(b);
+          return li;
+        })
+      );
+    }
+    nav.hidden = false;
+    nav.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.ws === w.cur;
+      if (on) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+      if (on) {
+        const u = nav.querySelector('ul'),
+          r = b.getBoundingClientRect(),
+          c = u.getBoundingClientRect();
+        u.scrollLeft += r.left + r.width / 2 - (c.left + c.width / 2);
+      }
+    });
   }
   function go(id, o = {}) {
     if (!q(id)) return;
@@ -100,6 +262,15 @@ document.addEventListener('click', e => {
     App.go(b.dataset.go);
   } else if (b.hasAttribute('data-back')) App.back();
   else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
+});
+document.getElementById('ws').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ws]');
+  if (!b || b.getAttribute('aria-current') === 'page') return;
+  App.go(b.dataset.ws, { replace: true, focus: false });
+  b.focus({ preventScroll: true });
+  const t = document.getElementById('wsNote');
+  t.textContent = '';
+  setTimeout(() => (t.textContent = document.getElementById('scrTitle').textContent), 50);
 });
 document.getElementById('backBtn').onclick = () => App.back();
 window.addEventListener('popstate', () => {
