@@ -1091,12 +1091,18 @@ details.card button {
    طبقة فوق ما سبق: لا يتغير ترتيب الشاشات ولا نصوصها ولا أحجام اللمس.
    ========================================================================= */
 :root {
-  --bg: light-dark(#f4f6f3, #0c1311);
-  --surface: light-dark(#ffffff, #16211d);
-  --surface2: light-dark(#f1f4f0, #1d2a25);
-  --line: light-dark(#dde3dc, #2a3832);
-  --r: 16px;
-  --shadow: 0 1px 2px rgb(0 0 0/0.04);
+  --bg: light-dark(#f4f5f9, #0d0e13);
+  --surface: light-dark(#ffffff, #14151c);
+  --surface2: light-dark(#eef0f6, #1b1d26);
+  --ink: light-dark(#14161d, #f1f2f6);
+  --mute: light-dark(#585d6c, #9b9eab);
+  --main: light-dark(#0f5a43, #6cc9a3);
+  --onmain: light-dark(#ffffff, #0a1512);
+  --tint: color-mix(in srgb, var(--main) 13%, var(--surface));
+  --line: light-dark(#dde1ea, #272a35);
+  --focus: light-dark(#b8521a, #ffb36b);
+  --r: 22px;
+  --shadow: none;
 }
 .app {
   background: var(--bg);
@@ -1218,17 +1224,39 @@ select:focus {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
 }
-/* الشريط السفلي: اللون الأساسي يدل على الحالي */
+/* الشريط السفلي: صندوق مستدير عائم، والقسم الحالي بخلفية أغمق ولون أساسي */
 .tabbar {
-  border-top: 1px solid var(--line);
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: min(656px, calc(100% - 24px));
+  height: var(--tabh);
+  padding-bottom: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   box-shadow: none;
+  overflow: hidden;
 }
 .tabbar button {
-  border-radius: 0;
   border: 0;
+  border-radius: 0;
+}
+.tabbar button[aria-current='page'] {
+  background: var(--bg);
 }
 .tabbar button[aria-current='page'] svg {
-  background: color-mix(in srgb, var(--main) 14%, transparent);
+  background: transparent;
+}
+/* شاشة «الأدوات»: بطاقات بشبكة من عمودين */
+#s-tools .tile .ic {
+  background: var(--surface2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+#s-tools .tile:hover,
+#s-tools .tile:focus-visible {
+  border-color: var(--main);
+}
+#s-tools .tiles li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 /* الشاشات العريضة: شريط جانبي على اليمين، ومحتوى أعرض */
 @media (min-width: 900px) {
@@ -1255,8 +1283,10 @@ select:focus {
     gap: 6px;
     align-content: start;
     background: var(--surface);
-    border-top: 0;
+    border: 0;
     border-left: 1px solid var(--line);
+    border-radius: 0;
+    overflow: visible;
   }
   .tabbar button {
     flex-direction: row;
@@ -1274,10 +1304,60 @@ select:focus {
     height: 24px;
   }
   .tabbar button[aria-current='page'] {
-    background: var(--main);
-    color: var(--onmain);
+    background: color-mix(in srgb, var(--main) 14%, var(--surface));
+    color: var(--main);
+    border-radius: 12px;
   }
   .tabbar button[aria-current='page'] svg {
     background: transparent;
+  }
+}
+
+/* لمسات تفاعلية ذكية: ضغطة محسوسة، وتمرير بالفأرة فقط، ودعم التباين العالي وألوان النظام */
+.tile,
+.item,
+button {
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.tile:active,
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  #s-tools .tile:hover .ic {
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--main) 40%, var(--line));
+    color: var(--main);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .item,
+  button {
+    transition: none;
+  }
+  .tile:active,
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: light-dark(#7d8493, #8a90a0);
+  }
+}
+@media (forced-colors: active) {
+  .card,
+  .list,
+  .tile,
+  .tabbar {
+    border: 1px solid CanvasText;
+  }
+  .tabbar button[aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
   }
 }
