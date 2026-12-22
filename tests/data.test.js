@@ -235,6 +235,18 @@ await T('6.4 تعذّر فتح المخزن بعد النقل: لا يُعمل �
  eq(await heard(p,/^تنبيه/),'تنبيه: تعذّر فتح مخزن بيانات التطبيق، فلن يُحفظ ما تعدّله الآن، وقد لا تظهر آخر تعديلاتك. أغلق التطبيق وافتحه من جديد.');eq(await mode(p),'memory');
  await mkPlan(p,'الحزب ٥');eq(JSON.parse((await lsAll(p))['muin-plans']).list.length,0,'كُتب في النسخة القديمة');noErr(p)});
 
+await T('7.1 نص JSON تالف لا يُمحى بصمت: تُحفظ منه نسخة قبل أن يُكتب فوقه، ويُقال ذلك مرة، وتدخل النسخة الاحتياطية',async()=>{const ctx=await context();const p=await open(ctx);
+ await p.evaluate(async()=>{Store.set('muin-sard','{"v":1,"students":[{"id":"a"');await Store.flush()});
+ await p.reload();await ready(p);
+ await p.evaluate(()=>{Store.set('muin-sard',JSON.stringify({v:1,students:[]}),'مجالس السرد');Store.set('muin-sard',JSON.stringify({v:1,students:[],upd:2}),'مجالس السرد')});
+ await heard(p,/نص تالف/);
+ const o=await p.evaluate(async()=>{await Store.flush();return{q:Store.get('muin-corrupt-muin-sard'),cur:Store.get('muin-sard'),keys:Store.keys().filter(k=>/^muin-corrupt-/.test(k))}});
+ eq(o.q,'{"v":1,"students":[{"id":"a"','النسخة');ok(JSON.parse(o.cur).upd===2,'الجديد لم يُحفظ');eq(o.keys,['muin-corrupt-muin-sard']);
+ eq((await said(p,/نص تالف/)).length,1,'تكرر الإعلان');
+ const r=await raw(p);eq(r.kv['muin-corrupt-muin-sard'],'{"v":1,"students":[{"id":"a"','في القاعدة');
+ await p.evaluate(()=>{Store.set('muin-apptheme','dark');Store.set('muin-apptheme','light');Store.set('muin-sard',JSON.stringify({v:1,students:[],upd:3}),'x')});
+ eq(await p.evaluate(()=>Store.keys().filter(k=>/^muin-corrupt-/.test(k))),['muin-corrupt-muin-sard'],'نسخ زائدة');noErr(p)});
+
 await browser.close();const pass=results.filter(r=>r[0]==='✅').length,fail=results.filter(r=>r[0]==='❌').length,skip=results.filter(r=>r[0]==='⚠️').length;
 const md=`# نتائج اختبارات طبقة البيانات${SITE?' (الرابط المثبت)':''}\n\nنجح ${pass} وفشل ${fail}${skip?` وتُرك ${skip}`:''} — المدة ${Math.round((Date.now()-t0)/1000)} ثانية\n\n`+results.map(r=>`- ${r[0]} ${r[1]}${r[2]?' — '+r[2]:''}`).join('\n')+'\n';
 fs.writeFileSync(resFile('data'),md);console.log('\n'+md);process.exit(fail?1:0)})();

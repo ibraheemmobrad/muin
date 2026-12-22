@@ -74,7 +74,7 @@ interface PlansMq {
   students(): string[];
   msg(): M.Msg;
 }
-const mq = (): PlansMq | null => (window as unknown as { Plans?: { mq?: PlansMq } }).Plans?.mq || null;
+const mq = (): PlansMq | null => window.Plans?.mq || null;
 const clean = (t: string) => t.replace(/\s+/g, ' ').trim();
 /* تُقرأ الخطط مرة لكل أسبوع، ويُعاد قراؤها كلما فُتحت شاشة من شاشات المقرأة (فقد تغيّرت خطة بينها) */
 let cache: { w: string; map: Map<string, Item[]> } | null = null;

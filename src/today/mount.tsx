@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { flushSync } from 'react-dom';
 import { useEffect, useReducer } from 'react';
 import { Store } from '../data/store';
+import { onDayChange } from '../data/dates';
 
 interface Row {
   key: string;
@@ -58,10 +59,14 @@ export function planRows(): Row[] {
 function Board() {
   const [, tick] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
-    Store.on(() => tick());
     App.on('s-home', tick);
-    /* التغيير داخل التطبيق يُعلَن من القسمين نفسيهما، لا من المخزن */
-    const offs = [window.Sard?.S.subscribe(tick), window.Studs?.subscribe(tick)];
+    /* التغيير داخل التطبيق يُعلَن من القسمين نفسيهما، لا من المخزن. ومرور منتصف الليل يغيّر «اليوم» */
+    const offs = [
+      Store.on(() => tick()),
+      onDayChange(tick),
+      window.Sard?.S.subscribe(tick),
+      window.Studs?.subscribe(tick)
+    ];
     return () => offs.forEach(f => f?.());
   }, []);
   const A = sardRows(),

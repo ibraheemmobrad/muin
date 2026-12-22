@@ -72,6 +72,16 @@ function runParts(): Promise<void> {
   });
 }
 
+/** يشغّل بدء قسم حديث: خطؤه (متزامنًا كان أو وعدًا مرفوضًا) يصير رفضًا يُعلَن في النهاية،
+ *  فلا يمنع إلقاؤه أقسامًا بعده من أن تبدأ، ولا يمنع أن يُعلَن التطبيق جاهزًا */
+function part(mount: () => Promise<unknown> | unknown): Promise<unknown> {
+  try {
+    return Promise.resolve(mount());
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
+
 export async function boot() {
   /* الملف الواحد: تُحفظ الصفحة كما وصلت (فيها الأقسام والمكتبات نصوصًا) */
   if (document.querySelector('script[data-part]:not([data-src])'))
@@ -91,14 +101,14 @@ export async function boot() {
   const ready = (window.__ready = window.__ready || []);
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
-  ready.push(mountCurr());
-  ready.push(mountStuds());
-  ready.push(mountDesign());
-  ready.push(mountBooks());
-  ready.push(mountSard());
-  ready.push(mountFinder());
-  ready.push(mountMaqraa());
-  ready.push(mountToday());
+  ready.push(part(mountCurr));
+  ready.push(part(mountStuds));
+  ready.push(part(mountDesign));
+  ready.push(part(mountBooks));
+  ready.push(part(mountSard));
+  ready.push(part(mountFinder));
+  ready.push(part(mountMaqraa));
+  ready.push(part(mountToday));
   /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
   const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {
@@ -114,9 +124,21 @@ export async function boot() {
       });
   /* مرة واحدة: ما كان قبل «الطلاب» ينتقل وحده، ويُقال للمعلّم ما نُقل */
   if (o.mode !== 'memory' && Store.get('muin-moved') !== '1') {
-    const said = autoMove();
-    Store.set('muin-moved', '1', 'نقل البيانات القديمة');
-    if (said) sayWhenReady(said + '.');
+    /* إن تعذّر النقل لا تُوسَم الخطوة منتهية، فتُعاد في الفتح التالي، ولا يمنع هذا أن يُعلَن التطبيق جاهزًا */
+    try {
+      const said = autoMove();
+      Store.set('muin-moved', '1', 'نقل البيانات القديمة');
+      if (said) sayWhenReady(said + '.');
+    } catch (e) {
+      const done = (e as { said?: string }).said;
+      sayWhenReady(
+        (done ? done + '. ' : '') +
+          'تعذّر إكمال نقل البيانات القديمة، وبياناتك كما هي لا تضيع، وسيُعاد النقل عند الفتح التالي.'
+      );
+      setTimeout(() => {
+        throw e;
+      });
+    }
   }
   document.body.dataset.ready = '1';
 }

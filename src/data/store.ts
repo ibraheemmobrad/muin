@@ -15,6 +15,7 @@
 //   memory  لا حفظ أصلًا (متصفح يمنع التخزين، أو تعذّر فتح القاعدة بعد النقل): يُنبَّه المعلّم.
 import { KV, MEDIA, META, done, req, isFull } from './idb';
 import { APP_KEY, MIRROR, type MediaRec } from './kinds';
+import { CORRUPT, formatOf, validJson } from './keys';
 import { say } from './say';
 
 export type Mode = 'idb' | 'local' | 'memory';
@@ -154,8 +155,27 @@ function get(k: string): string | null {
   return v === undefined ? null : v;
 }
 
+/** نص JSON تالف في مفتاح يُكتب فوقه الآن: القسم قرأه فارغًا، فكان سيمحو التالف دون أثر. تُحفظ نسخة منه أولًا
+ *  (muin-corrupt-<المفتاح>، وهي تدخل النسخ الاحتياطية)، ويُقال للمعلّم مرة لكل مفتاح في الجلسة */
+const quarantined = new Set<string>();
+function guard(k: string, v: string, what?: string) {
+  if (formatOf(k) !== 'json') return;
+  const old = st.mode === 'local' ? ls.get(k) : mem.get(k);
+  if (old == null || old === '' || old === v || validJson(old)) return;
+  const q = CORRUPT + k;
+  if (get(q) !== old) set(q, old, 'نسخة النص التالف');
+  if (quarantined.has(k)) return;
+  quarantined.add(k);
+  say(
+    'وُجد في ' +
+      (what || 'بيانات التطبيق') +
+      ' نص تالف تعذّرت قراءته، فحُفظت منه نسخة قبل أن يُكتب فوقه، ولا تضيع. اطلب المساعدة في استرجاعها إن احتجت إليها.'
+  );
+}
+
 function set(k: string, v: string, what?: string): boolean {
   v = String(v);
+  guard(k, v, what);
   if (st.mode === 'local') {
     try {
       ls.set(k, v);

@@ -177,6 +177,18 @@ await T('3.1 نقل الخطط التي في رأسها اسم طالب: الع�
  eq(await p.evaluate(()=>[Plans.metas().length,Object.keys(Curr.d.f).length,Studs.d.asg.length]),[2,0,3]);ok(!(await p.$('#u-migH')),'لا بطاقة بعد التأكيد');noErr(p);await close(p)});
 
 /* ---------- ٤) الربط ببقية الأقسام ---------- */
+await T('3.2b فشل النقل التلقائي لا يُوسَم منتهيًا: يُقال ذلك، ويبقى التطبيق جاهزًا وبياناته كما هي، ويُعاد النقل في الفتح التالي فينجح',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+ await ctx.addInitScript(`(()=>{let real;Object.defineProperty(window,'Plans',{configurable:true,get(){return real},set(v){real=v;try{if(localStorage.getItem('__failmig')&&v&&v.asg&&v.asg.mig){v.asg.mig.scan=()=>{throw new Error('فشل مقصود في الاختبار')}}}catch(e){}}})})()`);
+ let p=await page({ctx});const t=await today(p);
+ await p.evaluate(async t=>{await PlanCore.init();await Plans.create({type:'split',portion:'الحزب ٦٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});const P=Plans.plan;P.info=[{k:'اسم الطالب',v:'أحمد'}];P.sched={start:t,days:[0,1,2,3,4,5,6],cal:'greg'};Plans.save();Store.set('muin-moved','');await Store.flush();localStorage.setItem('__failmig','1')},t);
+ p.errors.length=0;await p.reload();await p.waitForSelector('body[data-ready]');await W(p,1500);
+ const a=await p.evaluate(()=>({moved:Store.get('muin-moved'),asg:Studs.d.asg.length,plans:Plans.metas().length,said:document.getElementById('status').textContent}));
+ ok(a.moved!=='1','وُسم منتهيًا');eq(a.asg,0);eq(a.plans,1,'الخطة');ok(/تعذّر إكمال نقل/.test(a.said),a.said);
+ ok(p.errors.length===1&&/فشل مقصود/.test(p.errors[0]),'الخطأ لا يضيع: '+p.errors.join('|'));
+ await p.evaluate(()=>localStorage.removeItem('__failmig'));p.errors.length=0;await p.reload();await p.waitForSelector('body[data-ready]');await W(p,500);
+ eq(await p.evaluate(()=>[Store.get('muin-moved'),Studs.d.asg.length]),['1',1],'لم يُعَد النقل');noErr(p);await ctx.close()});
+
 await T('3.2 النقل التلقائي مرة واحدة: بيانات قبل «الطلاب» (خطط بأسماء الطلاب وطلاب سرد خارج القائمة) تنتقل وحدها عند الفتح، ويُقال ما نُقل، ولا يتكرر، والتراجع باقٍ',async()=>{
  const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});let p=await page({ctx});const t=await today(p);
  await p.evaluate(async t=>{await PlanCore.init();

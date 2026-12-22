@@ -44,8 +44,10 @@ export function autoMove(): string {
       const r = A.run();
       if (r.ok) out.push('نقلت ' + AR(r.plans || 0) + ' من خططك إلى الطلاب (والتراجع عن النقل في قائمة الطلاب)');
     }
-  } catch {
-    /* لا يمنع فشل النقل فتح التطبيق: تبقى بطاقة «خططك الحالية» يدويًا */
+  } catch (e) {
+    /* لا يمنع فشل النقل فتح التطبيق، ولا يُوسَم منتهيًا (فيُعاد في الفتح التالي): يرمي ما حدث مع ما أُنجز قبله */
+    resetScan();
+    throw Object.assign(e instanceof Error ? e : new Error(String(e)), { said: out.join('، ') });
   }
   resetScan();
   return out.join('، ');
