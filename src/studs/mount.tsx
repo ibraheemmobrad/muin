@@ -7,6 +7,7 @@ import type { Asg } from './model';
 import { StudsApp, openStud, showStud, setMig } from './ui';
 import { MigApp, MigCard, resetScan } from './mig';
 import { need } from './more';
+import { focusSoon } from './bits';
 
 /** ما يتيحه القسم للخطط (plans.js) وللمناهج وبقية الأقسام */
 const api = {
@@ -106,6 +107,8 @@ function wire() {
     S.roll();
     S.bump();
   });
+  /* شاشة بحقل واحد يُكتب فيه: يبدأ التركيز فيه، كما في «خطة جديدة» و«اختبار جديد» */
+  App.on('u-add', () => focusSoon('u-names'));
   App.on('u-stud', () => {
     const s = S.stud(S.st.sid);
     if (!s) {

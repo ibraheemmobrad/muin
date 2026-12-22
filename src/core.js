@@ -150,6 +150,43 @@ const App = (() => {
   let stack = ['s-home'];
   const hooks = {},
     backs = {};
+  /* ما ضغطه المعلّم قبل أن يغادر الشاشة: يرجع إليه التركيز حين يرجع، فلا يضيع مكانه في قائمة طويلة.
+     الأزرار في بعض الجوالات لا تأخذ التركيز بالضغط، فيُلتقط الضغط نفسه */
+  const mem = {},
+    FOCUSABLE = 'button,a[href],input,select,textarea,summary,[role=button],[tabindex="0"]';
+  let trig = null;
+  document.addEventListener(
+    'click',
+    e => {
+      const t = e.target && e.target.closest && e.target.closest(FOCUSABLE);
+      trig = t ? { el: t, at: Date.now() } : null;
+    },
+    true
+  );
+  const here = () => q(stack[stack.length - 1]);
+  function remember() {
+    const s = here();
+    if (!s) return;
+    const a = document.activeElement,
+      t = trig && Date.now() - trig.at < 2000 ? trig.el : null,
+      el = t && s.contains(t) ? t : a && a !== q('scrTitle') && s.contains(a) ? a : null;
+    if (!el) return delete mem[s.id];
+    const all = [...s.querySelectorAll(FOCUSABLE)];
+    mem[s.id] = { el, id: el.id, i: all.indexOf(el), n: all.length };
+  }
+  /** يعيد التركيز إلى ما غادر منه المعلّم إن بقي، وإلا إلى عنوان الشاشة */
+  function restore(id) {
+    const m = mem[id],
+      s = q(id);
+    delete mem[id];
+    let el = m && (m.el.isConnected && s.contains(m.el) ? m.el : m.id && s.querySelector('#' + CSS.escape(m.id)));
+    if (m && !el) {
+      const all = [...s.querySelectorAll(FOCUSABLE)];
+      if (all.length === m.n) el = all[m.i];
+    }
+    if (el && el.getClientRects().length && !el.disabled) el.focus();
+    else q('scrTitle').focus({ preventScroll: true });
+  }
   /* على الشاشة العريضة تظهر شاشتان معًا: القائمة ولوحة تفاصيلها (data-pane على القائمة، وdata-master على التفاصيل) */
   const wideMq = window.matchMedia('(min-width: 900px)');
   const paneOf = s => (wideMq.matches ? s.dataset.pane || s.dataset.master || '' : '');
@@ -213,6 +250,7 @@ const App = (() => {
   function go(id, o = {}) {
     if (!q(id)) return;
     const s = q(id);
+    remember();
     if (o.replace && stack.length > 1) stack.pop();
     if (s.dataset.root != null) stack = grp(s.dataset.tab) === 'tools' && id !== 's-tools' ? ['s-tools', id] : [id];
     else if (stack[stack.length - 1] !== id) stack.push(id);
@@ -222,12 +260,15 @@ const App = (() => {
     show(id, o.focus !== false);
   }
   /* شاشة تتنقل داخلها (فروع المناهج): «رجوع» يصعد فيها درجة قبل أن يخرج منها */
-  function back() {
+  /* o.keep: رجوع بيد المعلّم (زر أو Esc أو رجوع الجوال): يعود التركيز إلى مكانه. أما الرجوع بعد عملية فيذهب إلى العنوان ومعه إعلان النتيجة */
+  function back(o = {}) {
     const h = backs[stack[stack.length - 1]];
     if (h && h()) return true;
     if (stack.length < 2) return false;
     stack.pop();
-    show(stack[stack.length - 1]);
+    const to = stack[stack.length - 1];
+    show(to, !o.keep);
+    if (o.keep && current() === to) restore(to);
     return true;
   }
   function tab(t) {
@@ -270,7 +311,7 @@ document.addEventListener('click', e => {
   if (b.dataset.go) {
     e.preventDefault();
     App.go(b.dataset.go);
-  } else if (b.hasAttribute('data-back')) App.back();
+  } else if (b.hasAttribute('data-back')) App.back({ keep: true });
   else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
 });
 document.getElementById('ws').addEventListener('click', e => {
@@ -282,9 +323,9 @@ document.getElementById('ws').addEventListener('click', e => {
   t.textContent = '';
   setTimeout(() => (t.textContent = document.getElementById('scrTitle').textContent), 50);
 });
-document.getElementById('backBtn').onclick = () => App.back();
+document.getElementById('backBtn').onclick = () => App.back({ keep: true });
 window.addEventListener('popstate', () => {
-  App.back();
+  App.back({ keep: true });
 });
 /* Alt مع رقم القسم بترتيبه في الشريط السفلي */
 document.addEventListener('keydown', e => {
@@ -296,7 +337,7 @@ document.addEventListener('keydown', e => {
     (e.altKey && e.key === 'ArrowLeft') ||
     (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))
   ) {
-    if (App.back()) e.preventDefault();
+    if (App.back({ keep: true })) e.preventDefault();
   }
 });
 

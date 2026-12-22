@@ -66,14 +66,22 @@ function Board() {
   }, []);
   const A = sardRows(),
     B = planRows(),
-    day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '';
+    day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
+    noStuds = !!window.Studs && !window.Studs.all().list.length;
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
       {!A.length && !B.length && (
         <p className="hint" id="td-empty">
-          لا شيء عاجل اليوم: لا مجلس سرد قريب، ولا طالب يحتاج خطة.
+          {noStuds
+            ? 'لا شيء عاجل اليوم، ولا طلاب بعد. اكتب أسماء طلابك مرة واحدة، ثم أسند لكل طالب خطته.'
+            : 'لا شيء عاجل اليوم: لا مجلس سرد قريب، ولا طالب يحتاج خطة.'}
         </p>
+      )}
+      {noStuds && (
+        <button type="button" className="block" id="td-addStuds" onClick={() => App.go('u-add')}>
+          أضف طلابك
+        </button>
       )}
       {A.length > 0 && (
         <>

@@ -205,6 +205,32 @@ function UAdd() {
   const [grp, setGrp] = useState('');
   const [newG, setNewG] = useState('');
   const names = M.parseNames(txt);
+  const save = () => {
+    if (!names.length) {
+      S.announce('اكتب اسم طالب واحد على الأقل.');
+      focusSoon('u-names');
+      return;
+    }
+    let r = { added: [] as Stud[], dup: [] as string[] },
+      gname = '';
+    let made = '';
+    S.change(d2 => {
+      let g = grp;
+      if (grp === '+') g = made = M.addGroup(d2, newG);
+      gname = g ? M.groupName(d2, g) : '';
+      r = M.addStuds(d2, names, g);
+    }, 'الطلاب');
+    setTxt('');
+    setNewG('');
+    if (made) setGrp(made);
+    App.back();
+    S.announce(
+      (r.added.length ? 'أُضيف ' + M.nStud(r.added.length) + (gname ? ' إلى «' + gname + '»' : '') + '.' : '') +
+        (r.dup.length
+          ? ' لم أضف ' + M.andJoin(r.dup) + ': ' + (r.dup.length === 1 ? 'اسمه' : 'أسماؤهم') + ' في القائمة.'
+          : '')
+    );
+  };
   return (
     <>
       <div className="card">
@@ -216,10 +242,16 @@ function UAdd() {
           rows={8}
           value={txt}
           onChange={e => setTxt(e.target.value)}
+          onKeyDown={e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              save();
+            }
+          }}
           aria-describedby="u-namesH"
         />
         <p className="hint" id="u-namesH">
-          {'كل اسم في سطر، أو بينها فواصل. يُحذف الترقيم من أول السطر. ' +
+          {'كل اسم في سطر، أو بينها فواصل. يُحذف الترقيم من أول السطر. وبـ Ctrl مع Enter تضيفهم دون أن تنتقل إلى الزر. ' +
             (names.length ? 'فيها ' + M.nStud(names.length) + '.' : '')}
         </p>
         <label className="f" htmlFor="u-addGrp">
@@ -242,37 +274,7 @@ function UAdd() {
             <input type="text" id="u-addNewG" autoComplete="off" value={newG} onChange={e => setNewG(e.target.value)} />
           </>
         )}
-        <button
-          type="button"
-          className="block"
-          id="u-addSave"
-          onClick={() => {
-            if (!names.length) {
-              S.announce('اكتب اسم طالب واحد على الأقل.');
-              focusSoon('u-names');
-              return;
-            }
-            let r = { added: [] as Stud[], dup: [] as string[] },
-              gname = '';
-            let made = '';
-            S.change(d2 => {
-              let g = grp;
-              if (grp === '+') g = made = M.addGroup(d2, newG);
-              gname = g ? M.groupName(d2, g) : '';
-              r = M.addStuds(d2, names, g);
-            }, 'الطلاب');
-            setTxt('');
-            setNewG('');
-            if (made) setGrp(made);
-            App.back();
-            S.announce(
-              (r.added.length ? 'أُضيف ' + M.nStud(r.added.length) + (gname ? ' إلى «' + gname + '»' : '') + '.' : '') +
-                (r.dup.length
-                  ? ' لم أضف ' + M.andJoin(r.dup) + ': ' + (r.dup.length === 1 ? 'اسمه' : 'أسماؤهم') + ' في القائمة.'
-                  : '')
-            );
-          }}
-        >
+        <button type="button" className="block" id="u-addSave" onClick={save}>
           أضف
         </button>
       </div>
@@ -624,6 +626,23 @@ function UNew() {
         <fieldset className="card" id="u-newWho">
           <legend>{'الطلاب (' + AR(D.sel.length) + ' محدد)'}</legend>
           {!d.list.length && <p className="hint">لا طلاب في القائمة بعد. أضفهم من تبويب «الطلاب».</p>}
+          {d.list.length > 1 && (
+            <button
+              type="button"
+              className="alt block"
+              id="u-nAll"
+              onClick={() => {
+                const all = d.list.length === D.sel.length;
+                toggle(
+                  d.list.map(s => s.id),
+                  !all
+                );
+                S.announce(all ? 'ألغيت تحديد الطلاب.' : 'حدّدت كل الطلاب: ' + AR(d.list.length) + '.');
+              }}
+            >
+              {d.list.length === D.sel.length ? 'ألغِ تحديد الكل' : 'حدّد كل الطلاب'}
+            </button>
+          )}
           {G.map(({ g, list }) =>
             list.length ? (
               <div key={g ? g.id : '-'} role="group" aria-label={g ? g.name.trim() || 'مجموعة بلا اسم' : 'بلا مجموعة'}>

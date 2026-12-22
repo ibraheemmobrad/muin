@@ -151,6 +151,8 @@ export function newDesign(k: Kind) {
   S.create(k);
   App.go('d-hub');
   S.announce('تصميم جديد: ' + E.TYPES[k].label + '. ابدأ بالمحتوى، ثم راجع وصمّم.');
+  /* أول ما يفعله بعد التصميم الجديد: المحتوى. فيقف التركيز عليه بدل أن يمرّ بنوع التصميم وأزراره */
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('d-goContent')?.focus()));
 }
 
 /* ---------- «تصاميمي» ---------- */
@@ -281,7 +283,7 @@ function Hub() {
       </div>
       <ul className="list">
         <li>
-          <Item go="d-content" icon="edit" title="المحتوى" small="العنوان والأسماء والنص والتاريخ" />
+          <Item id="d-goContent" go="d-content" icon="edit" title="المحتوى" small="العنوان والأسماء والنص والتاريخ" />
         </li>
         <li id="aiSec" hidden={!st.caps.sample}>
           <Item go="d-ai" icon="spark" title="صِف ما تريد وأنا أصوغه" small="اكتب أو أمْلِ طلبك بكلماتك" />

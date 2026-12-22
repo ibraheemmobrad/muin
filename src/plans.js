@@ -3,9 +3,11 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById('p-' + id);
-  let annT;
+  let annT,
+    annN = 0;
   function announce(m) {
     const s = document.getElementById('status');
+    annN++;
     clearTimeout(annT);
     s.textContent = '';
     annT = setTimeout(() => {
@@ -8150,6 +8152,7 @@
       box.append(card);
     });
     $('dlGroupBox').hidden = !dlE.length;
+    $('dlJump').hidden = !dlE.length;
     $('dlSum').textContent = dlSum();
     dlFill();
   }
@@ -8187,6 +8190,16 @@
   }
   R['p-daily'] = dlUI;
   App.on('p-daily', dlUI);
+  /* أول ما يفتح الشاشة يسمع كم رسالة عنده، وبزر واحد يصل إلى الرسائل دون المرور بخانات النص */
+  App.on('p-daily', () => {
+    const n = annN;
+    /* إن قال التطبيق شيئًا في هذه اللحظة (نسخ سريع مثلًا) فلا يمحوه هذا الملخص */
+    setTimeout(() => annN === n && announce($('dlSum').textContent), 400);
+  });
+  $('dlJump').onclick = () => {
+    const t = $('dlMsg-0');
+    if (t) t.focus();
+  };
   const dlDay = n => {
     const t = new Date();
     t.setDate(t.getDate() + n);
