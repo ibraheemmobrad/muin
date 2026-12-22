@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-46ieHCcd.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BMnah3Lq.css">
+  <script type="module" crossorigin src="./assets/index-Ecm2pBH4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D9I0dyK1.css">
 <link rel="preload" as="script" href="./assets/libs-121b3281.js">
-<link rel="preload" as="script" href="./assets/core-d36ee727.js">
+<link rel="preload" as="script" href="./assets/core-1272cd04.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
 <link rel="preload" as="script" href="./assets/tj-render-e79170dd.js">
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
@@ -27,7 +27,7 @@
 <link rel="preload" as="script" href="./assets/plans-252c165e.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
 <link rel="preload" as="script" href="./assets/exam-223ebc3a.js">
-<link rel="preload" as="script" href="./assets/release-5dfce66d.js">
+<link rel="preload" as="script" href="./assets/release-88a6519e.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -41,6 +41,7 @@
 <!-- ================= الرئيسية ================= -->
 <section class="screen" id="s-home" data-title="مُعين المعلّم" data-tab="home" data-root>
  <div class="hello"><h2>أهلًا بك</h2><p>ماذا تريد أن تصنع اليوم؟</p></div>
+ <div id="today-board"></div>
  <div class="card" id="bkRemind" hidden><h2>احفظ نسخة احتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="block" id="bkRemindBtn">احفظ نسخة احتياطية الآن</button></div>
  <ul class="tiles" aria-label="ابدأ تصميمًا">
   <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
@@ -62,6 +63,18 @@
  </ul>
  <ul class="list">
   <li><button class="item" data-go="s-guide"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 014.9.6c0 1.7-2.5 2.2-2.5 4"/><circle cx="12" cy="17.2" r=".9" fill="currentColor"/></svg></span><span class="tx"><b>كيف أبدأ</b><small>دليل قصير ودرس نموذجي تجرّب عليه</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+ </ul>
+</section>
+
+<!-- ================= الأدوات: مدخل واحد لأقسام العمل ================= -->
+<section class="screen" id="s-tools" data-title="الأدوات" data-tab="tools" data-root hidden>
+ <p class="hint" style="margin:0 8px 10px" id="s-toolsH">اختر الأداة التي تعمل بها. ومن الطلاب تُسند إليهم الخطط، ومن «المزيد» الهوية والنسخ الاحتياطي.</p>
+ <ul class="list" aria-label="أدوات الحلقة">
+  <li><button class="item" data-go="p-list" id="toolPlans"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg></span><span class="tx"><b>الخطط والمناهج</b><small>المستويات والفروع والخطط التي تُسند للطلاب</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button class="item" data-go="e-list" id="toolExams"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg></span><span class="tx"><b>الاختبارات</b><small>أسئلة من المصحف وورقة للطباعة ووضع الممتحن</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button class="item" data-go="r-list" id="toolSard"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span class="tx"><b>مجالس السرد</b><small>المواعيد والنتائج وبطاقاتها ورسائلها</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button class="item" data-go="t-lessons" id="toolTajweed"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span class="tx"><b>دروس التجويد</b><small>شرائح وتسجيل ومكتشف الأمثلة</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+  <li><button class="item" data-go="d-list" id="toolDesign"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg></span><span class="tx"><b>التصاميم والكتب</b><small>شهادات وبطاقات وخطابات وكتب الحلقة</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
  </ul>
 </section>
 
@@ -1063,7 +1076,7 @@
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة ثمانية أقسام: الرئيسية، والتصميم، والتجويد، والمناهج، والاختبارات، والسرد، والطلاب، والمزيد. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع الأرقام من ١ إلى ٨.</li>
+  <li>في أسفل الشاشة أربعة أقسام: اليوم، والطلاب، والأدوات، والمزيد. وفي «الأدوات» الخطط والاختبارات والسرد والتجويد والتصاميم. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع ١ لليوم، و٢ للتصميم، و٣ للتجويد، و٤ للمناهج، و٥ للاختبارات، و٦ للسرد، و٧ للطلاب، و٨ للمزيد.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
@@ -1142,18 +1155,14 @@
 </main>
 <p id="status" class="status" role="status" aria-live="polite"></p>
 <nav class="tabbar" aria-label="الأقسام">
- <button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>الرئيسية</span></button>
- <button type="button" data-tab="design"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></svg><span>التصميم</span></button>
- <button type="button" data-tab="tajweed"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>التجويد</span></button>
- <button type="button" data-tab="plans"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span>المناهج</span></button>
- <button type="button" data-tab="exams"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2.2 2.2 4.8-4.8"/></svg><span>الاختبارات</span></button>
- <button type="button" data-tab="sard"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg><span>السرد</span></button>
+ <button type="button" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>اليوم</span></button>
  <button type="button" data-tab="studs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15.5 14.2A5.5 5.5 0 0121.5 20"/></svg><span>الطلاب</span></button>
+ <button type="button" data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>الأدوات</span></button>
  <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg><span>المزيد</span></button>
 </nav>
 </div>
 <script type="text/plain" data-app data-part="libs" data-src="./assets/libs-121b3281.js"></script>
-<script type="text/plain" data-app data-part="core" data-src="./assets/core-d36ee727.js"></script>
+<script type="text/plain" data-app data-part="core" data-src="./assets/core-1272cd04.js"></script>
 <script type="text/plain" data-app data-part="quran" data-src="./assets/quran-d8587e33.js"></script>
 <script type="text/plain" data-app data-part="tj-render" data-src="./assets/tj-render-e79170dd.js"></script>
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
@@ -1164,6 +1173,6 @@
 <script type="text/plain" data-app data-part="plans" data-src="./assets/plans-252c165e.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-223ebc3a.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-5dfce66d.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-88a6519e.js"></script>
 </body>
 </html>
