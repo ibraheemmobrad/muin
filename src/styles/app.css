@@ -1405,18 +1405,21 @@ details.card button {
   }
 }
 @media (min-width: 900px) {
-  .screen > .card.preview {
+  #e-hub > .card.preview,
+  #p-hub > .card.preview {
     display: grid;
     grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
     column-gap: var(--s5);
     align-items: start;
     align-content: start;
   }
-  .card.preview > canvas {
+  #e-hub > .card.preview > canvas,
+  #p-hub > .card.preview > canvas {
     grid-column: 1;
     grid-row: 1 / span 8;
   }
-  .card.preview > :not(canvas) {
+  #e-hub > .card.preview > :not(canvas),
+  #p-hub > .card.preview > :not(canvas) {
     grid-column: 2;
   }
 }
