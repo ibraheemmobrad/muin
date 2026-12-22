@@ -205,7 +205,7 @@ const legacyPage=async(v1,d1)=>{const ctx=await browser.newContext({viewport:{wi
 await T('12.1 أول فتح: في «تصاميمي» شهادة واحدة مفتوحة، وتبويب التصميم يفتح القائمة بعنوانها، والقائمة تذكر النوع ولمن ومتى عُدّل',async()=>{const p=await page();
  const r=await p.evaluate(()=>({n:Designs.list.length,type:Designs.cur&&Designs.cur.type,idx:JSON.parse(Store.get('muin-designs')),keys:Store.keys().filter(k=>/^muin-design-/.test(k)).length}));
  ok(r.n===1&&r.type==='certificate'&&r.keys===1&&r.idx.cur===r.idx.list[0].id,JSON.stringify(r));
- await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='تصاميمي',await p.textContent('#scrTitle'));ok(await p.isHidden('#backBtn'),'زر الرجوع في القائمة');
+ await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='تصاميمي',await p.textContent('#scrTitle'));ok(await p.isVisible('#backBtn'),'زر الرجوع من القائمة إلى «الأدوات»');
  ok(/^عندك تصميم واحد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));
  const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===1&&/^شهادة تقدير/.test(it[0])&&/باسم عبدالله محمد/.test(it[0])&&/عُدّل الآن/.test(it[0]),it.join('|'));
  ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='تصاميمي'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
