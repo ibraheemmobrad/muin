@@ -42,7 +42,7 @@ await T('1.2 إضافة طالب: الاسم أولًا، والموعد الت�
  eq(await p.inputValue('#r-est'),want,'الموعد التقديري');ok((await p.textContent('#r-estH')).startsWith('أقرب يوم مجلس (الجمعة والسبت) بعد أسبوع من اليوم: '),await p.textContent('#r-estH'));
  await p.fill('#r-name','عبدالله محمد');await p.fill('#r-level','٨');ok((await p.textContent('#r-levelH')).endsWith('سيُكتب: المستوى الثامن.'),await p.textContent('#r-levelH'));
  await p.fill('#r-cur','من سورة الملك إلى سورة الناس');await hush(p);await p.click('#r-addGo');
- await said(p,/^أضفت عبدالله محمد، المستوى الثامن\. موعده التقديري (الجمعة|السبت) [٠-٩]+ [؀-ۿ]+\. وأضفته إلى قائمة الطلاب\. افتحه من القائمة/);eq(await cur(p),'r-list');
+ await said(p,/^أضفت عبدالله محمد، المستوى الثامن\. موعده التقديري (الجمعة|السبت) [٠-٩]+ [؀-ۿ]+( [٠-٩]+)?\. وأضفته إلى قائمة الطلاب\. افتحه من القائمة/);eq(await cur(p),'r-list');
  const id=await p.evaluate(()=>Sard.d.students[0].id);eq(await focused(p),'r-stu-'+id,'التركيز على الطالب الجديد');
  ok(/^عندك طالب واحد بموعد تقديري\. أقرب موعد: عبدالله محمد، تقديريًا /.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));
  ok(/^المستوى الثامن، ينتظر موعده، تقديريًا /.test(await p.textContent('#r-stu-'+id+' small')),await p.textContent('#r-stu-'+id+' small'));
