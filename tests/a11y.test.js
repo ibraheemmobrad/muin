@@ -408,6 +408,10 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await T(
     '7.2 نافذة التأكيد: Esc ورجوع الجوال إلغاء ويبقى في الشاشة، والتأكيد true، والانتقال بعده لا يختلط بالرجوع',
     async () => {
+      await p.evaluate(() => {
+        window.__fills = 0;
+        App.on('s-more', () => window.__fills++);
+      });
       for (const [n, f] of [
         ['Esc', () => p.keyboard.press('Escape')],
         ['رجوع الجوال', () => p.evaluate(() => history.back())]
@@ -421,6 +425,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         ok((await cur()) === 's-more', n + ' ' + (await cur()));
         ok((await foc()).id === 'selfBtn', n + ' التركيز ' + (await foc()).id);
       }
+      /* كانت الشاشة تُملأ من جديد بعد الجواب، فيُحذف من بيانات لم تعد معروضة ويضيع الحذف وقد أُعلن */
+      ok((await p.evaluate(() => window.__fills)) === 0, 'الشاشة تحت السؤال مُلئت من جديد');
       await p.evaluate(() => {
         window.ask({ title: 'احذف؟', yes: 'احذف' }).then(v => v && App.go('u-list'));
       });

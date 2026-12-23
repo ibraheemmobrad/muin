@@ -130,7 +130,8 @@ const App = (() => {
       bar = document.querySelector('.appbar').offsetHeight;
     if (y < bar || y > window.innerHeight / 2) window.scrollBy(0, y - bar - 8);
   }
-  function show(id, focus = true) {
+  /** still: ما تحت نافذة لا تغيّر شيئًا (data-still) لا يُملأ من جديد: ملؤه يُبطل ما كان الإجراء ينتظر الجواب ليعمل عليه */
+  function show(id, focus = true, still = false) {
     const base = under(),
       page = pageOf(base),
       s = q(page),
@@ -153,9 +154,13 @@ const App = (() => {
     if (fresh && Date.now() - saidAt > 1500) status.textContent = '';
     shown = page;
     /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
-    const run = [
-      ...new Set([fresh || id === page ? page : '', first, id === base ? '' : fresh ? base : '', id])
-    ].filter(Boolean);
+    const run = still
+      ? []
+      : isDlg(id) && !fresh
+        ? [id]
+        : [...new Set([fresh || id === page ? page : '', first, id === base ? '' : fresh ? base : '', id])].filter(
+            Boolean
+          );
     for (const x of run) {
       if (current() !== id) return;
       (hooks[x] || []).forEach(f => f());
@@ -214,7 +219,7 @@ const App = (() => {
     if (stack.length < 2) return false;
     const from = stack.pop(),
       to = current();
-    show(to, !o.keep);
+    show(to, !o.keep, isDlg(from) && q(from).hasAttribute('data-still'));
     if (!o.keep || current() !== to) return true;
     /* قسم طُوي: إلى رأسه. وغيره: إلى ما فُتح منه */
     if (partOf(from) === to && !isCtx(from)) headOf(from).focus();

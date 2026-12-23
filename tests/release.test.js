@@ -235,7 +235,7 @@ await T('3.1 «عن التطبيق»: رقم الإصدار وتاريخ الب�
 
 await T('3.2 «المزيد»: الهوية فالنسخ الاحتياطي فالدليل فعن التطبيق، ولا بطاقة قديمة مكررة، ولا تثبيت ولا تحديث في الملف المحلي',async()=>{const p=await page();await more(p);
  const items=await p.$$eval('#s-more .part-h button>span:first-child,#s-more .list .tx b',a=>a.map(x=>x.textContent.trim()));const want=['هويتي','النسخ الاحتياطي','كيف أبدأ','عن التطبيق'],idx=want.map(w=>items.indexOf(w));ok(idx.every((x,i)=>x>=0&&(i===0||x>idx[i-1])),items);
- const h2=await p.$$eval('#s-more h2',a=>a.map(x=>x.textContent.trim()));ok(!h2.includes('عن التطبيق'),h2);if(SITEURL){ok(await p.isVisible('#instCard'),'لا بطاقة تدل على الرابط');ok(await p.$eval('#instTxt a',a=>a.href)===SITEURL,'رابط البطاقة')}else ok(await p.isHidden('#instCard'),'بطاقة التثبيت ظاهرة');ok(await p.isHidden('#updList'),'زر التحديث ظاهر');ok(await p.isVisible('#selfBtn'),'حفظ نسخة');ok(!p.net.length,p.net.join(' '));await close(p)});
+ const h2=await p.$$eval('#s-more h2',a=>a.map(x=>x.textContent.trim()));ok(!h2.includes('عن التطبيق'),h2);if(SITEURL){ok(await p.isVisible('#instCard'),'لا بطاقة تدل على الرابط');ok(await p.$eval('#instTxt a',a=>a.href)===SITEURL,'رابط البطاقة')}else ok(await p.isHidden('#instCard'),'بطاقة التثبيت ظاهرة');ok(await p.isHidden('#updList'),'زر التحديث ظاهر');await p.click('#selfF > summary');ok(await p.isVisible('#selfBtn'),'حفظ نسخة');ok(!p.net.length,p.net.join(' '));await close(p)});
 
 // ٤) التطبيق المستقل: الموقع والتثبيت والعمل دون إنترنت والتحديث
 const png=f=>{const b=fs.readFileSync(f);return b.slice(1,4).toString()==='PNG'?[b.readUInt32BE(16),b.readUInt32BE(20)]:null};
@@ -305,7 +305,7 @@ await T('4.6 في الملف المحلي: إن كان للتطبيق رابط �
  await p.evaluate(()=>{REL.ver.site='https://example.github.io/muin/';REL.instUI()});ok(await p.isVisible('#instCard'),'لم تظهر');const a=await p.$eval('#instTxt a',a=>({t:a.textContent,h:a.href}));ok(a.t==='example.github.io/muin'&&a.h==='https://example.github.io/muin/',a);
  await p.click('#s-more [data-go=s-about]');ok(await p.isVisible('#abSite'),'لا رابط في «عن التطبيق»');ok((await p.textContent('#abSite')).includes('example.github.io/muin'),await p.textContent('#abSite'));ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
-await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المستقل يحفظ الملف الواحد كاملًا يعمل وحده دون بيان ولا عامل خدمة، وتبقى نسخته في الجهاز لما بعد انقطاع الإنترنت',async()=>{const S=await serve();const{ctx,p}=await hosted();let f;try{await p.goto(S.base);await ready(p);await swReady(p);await more(p);
+await T('4.7 «احتفظ بالتطبيق عندك» من الرابط المستقل يحفظ الملف الواحد كاملًا يعمل وحده دون بيان ولا عامل خدمة، وتبقى نسخته في الجهاز لما بعد انقطاع الإنترنت',async()=>{const S=await serve();const{ctx,p}=await hosted();let f;try{await p.goto(S.base);await ready(p);await swReady(p);await more(p);await p.click('#selfF > summary');
  const[d]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#selfBtn')]);f=path.join(FX,'copy-from-site.html');await d.saveAs(f);
  /* المرة الثانية دون إنترنت: من آخر نسخة نُزّلت */
  await S.stop();await hush(p);const[d2]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#selfBtn')]);const f2=path.join(FX,'copy-offline.html');await d2.saveAs(f2);

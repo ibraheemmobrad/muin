@@ -34,8 +34,8 @@ await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدع
  eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
  await p.click('#e-list .fab');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
- await p.click('.tabbar button[data-tab=home]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
- await p.click('.tabbar button[data-tab=home]');await p.click('.tile[data-go=e-new]');eq(await cur(p),'e-new');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=tools]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
+ await p.click('.tabbar button[data-tab=tools]');await p.click('.tile[data-go=e-new]');eq(await cur(p),'e-new');noErr(p);await close(p)});
 
 await T('2.2 سطر واحد يصنع الاختبار: «اختبار الحزب ٥٣، ٥ أسئلة» يفتح شاشة الاختبار بخمسة أسئلة «اقرأ» موزعة على أخماس الحزب بالأسطر، ويُعلَن أولها، ويظهر في القائمة والرئيسية',async()=>{const p=await page();await go(p,'e-new');
  await p.fill('#e-quick','اختبار الحزب ٥٣، ٥ أسئلة');await hush(p);await p.press('#e-quick','Enter');
@@ -50,7 +50,7 @@ await T('2.2 سطر واحد يصنع الاختبار: «اختبار الحز�
  ok(/^٥ أسئلة، اقرأ من: «/.test(await p.textContent('#e-qsSub')),await p.textContent('#e-qsSub'));ok(/الدرجة/.test(await p.textContent('#e-colsSub')),await p.textContent('#e-colsSub'));
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['اختبار — الحزب (٥٣)']);ok(/^٥ أسئلة · عُدّل الآن$/.test(await p.textContent('#e-examList small')),await p.textContent('#e-examList small'));
  ok(/^عندك اختبار واحد\./.test(await p.textContent('#e-listHint')),'');await p.click('#e-examList button');eq(await cur(p),'e-hub');
- await p.click('.tabbar button[data-tab=home]');eq(await p.textContent('#homeExam'),'اختبار — الحزب (٥٣) · ٥ أسئلة');await p.click('#homeExamBtn');eq(await cur(p),'e-hub');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=tools]');eq(await p.textContent('#homeExam'),'اختبار — الحزب (٥٣) · ٥ أسئلة');await p.click('#homeExamBtn');eq(await cur(p),'e-hub');noErr(p);await close(p)});
 
 await T('2.3 فهم سطر الطلب: الأنواع بترتيب ورودها، والمسابقة بعدّادها، والنماذج بلا آية مشتركة، والصعوبة بطول البداية، والمقدار، والمقرران معًا، والأخطاء المفهومة',async()=>{const p=await page();
  const r=await p.evaluate(async()=>{const out={};const mk=async l=>{const r=await Exams.create(l);if(r.error)return{error:r.error};const x=Exams.exam;
@@ -290,10 +290,10 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
   noErr(p);await close(p)}
  ok(!bad2.length,bad2.join(' | '))});
 
-await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
+await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
- for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
- ok(/أول اختبار أو مسابقة/.test(guide)&&/أربعة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
+ for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*الإعدادات/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
+ ok(/أول اختبار أو مسابقة/.test(guide)&&/خمسة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
 const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣، ٥ أسئلة'},{name:'ربط بآيات طويلة',line:'اختبار الربط البقرة ١ إلى ١٠٠ ٨ أسئلة'},{name:'مسابقة منوعة',line:'مسابقة منوعة جزء عم ١٢ سؤالًا'},

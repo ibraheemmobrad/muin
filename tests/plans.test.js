@@ -900,7 +900,7 @@ const SCHED={start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',offL:[{f:'2026-12-3
 const vready=(p,v)=>p.waitForFunction(v=>document.body.dataset.viewReady===v,v||'1',{timeout:60000});
 const pickView=async(p,k)=>{await p.check('input[name=pvk][value='+k+']');await vready(p)};
 await T('2.30 تصاميم من الخطة: الشاشة من قائمة الخطة، وبلا تاريخ لا تقويم ولا أسبوع (والرسالة تقول ما يلزم) وتبقى الخريطة، وكل تصميم يُعاين ويوصف بلا تنبيهات',async()=>{const p=await page();
- await mk(p,GS('المستوى ٨',20));await go(p,'p-hub');await p.click('[data-go=p-views]');await p.waitForTimeout(200);eq(await cur(p),'p-views');
+ await mk(p,GS('المستوى ٨',20));await go(p,'p-hub');await p.click('#p-hub [data-go=p-export]');await p.click('#p-views-h');await p.waitForTimeout(200);eq(await cur(p),'p-views');
  await p.waitForFunction(()=>document.body.dataset.viewReady);ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')),'رسالة التاريخ');ok(await p.isDisabled('#p-vkPdf')&&await p.isDisabled('#p-vkDesc'),'الأزرار معطّلة');ok(!(await p.isVisible('#p-vkCv')),'لا معاينة');
  await p.check('input[name=pvk][value=week]');await vready(p,'err');ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')));ok(await p.isVisible('#p-vkWeekBox'));ok(!(await p.inputValue('#p-vkMsg')),'لا رسالة بلا تواريخ');
  await hush(p);await p.click('#p-vkCopy');await said(p,/^لا رسالة لتنسخها بعد/);await hush(p);await p.click('#p-vkShare');await said(p,/^لا رسالة لتشاركها بعد/);
@@ -1497,7 +1497,7 @@ await T('3.4 النص الطويل لا يخرج عن خانته دون تنبي
  noErr(p);await close(p)});
 await T('3.5 الوصف المسموع يصف الصفحة كما هي: الهوية والإطار والخلفية والخطوط، والرأس، والجدول بأعمدته، وارتفاع الصف بالسنتيمتر، ومواضع الإنجاز',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));
  const d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)});
- ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: البسملة، ثم شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
+ ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
  ok(/ثم جدول من ١٧ صفًا، أعمدته من اليمين: .+\. ارتفاع الصف نحو [٠-٩]+٫?[٠-٩]* سم/.test(d),d);ok(/الإنجاز مكتوب في الصفوف ٥ و١٠ و١٥ و١٧\./.test(d),d);ok(/عمود «الملاحظات» عرضه نحو [٠-٩٫]+ سم، وفيه خطوط منقّطة للكتابة باليد/.test(d),d);
  noErr(p);await close(p)});
 
