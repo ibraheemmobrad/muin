@@ -7716,7 +7716,7 @@
   App.on('p-daily', () => {
     const n = annN;
     /* إن قال التطبيق شيئًا في هذه اللحظة (نسخ سريع مثلًا) فلا يمحوه هذا الملخص */
-    setTimeout(() => annN === n && announce($('dlSum').textContent), 400);
+    setTimeout(() => annN === n && App.current() === 'p-daily' && announce($('dlSum').textContent), 400);
   });
   const dlDay = n => {
     const t = new Date();

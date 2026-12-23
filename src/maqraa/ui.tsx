@@ -514,7 +514,7 @@ function QPairs() {
                 {u.length === 1 ? (
                   absentBox(u[0])
                 ) : (
-                  <Fold title="الغياب والتثبيت" hint="والشريك الآخر">
+                  <Fold title="الغياب والتثبيت" hint="والشريك الآخر" of={M.andList(u.map(name))}>
                     {u.slice(1).map(id => sel(u, id))}
                     {u.map(id => absentBox(id))}
                     {u.length === 2 && (
@@ -539,6 +539,7 @@ function QPairs() {
                 )}
                 <button type="button" className="tonal block" id={'q-pc-' + i} onClick={() => openCard('pair', i)}>
                   {u.length === 1 ? 'بطاقة الطالب' : 'بطاقة الزوج'}
+                  <span className="sr">{': ' + M.andList(u.map(name))}</span>
                 </button>
               </li>
             ))}

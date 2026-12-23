@@ -1174,7 +1174,7 @@ function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
       <SecFields e={e} />
       <details className="fold bk-more">
         <summary>
-          <span>خيارات القسم</span>
+          <span>{'خيارات القسم ' + AR(i + 1)}</span>
           <small>{e.slot ? 'النقل والحذف' : 'العنوان والتحويل والنقل والحذف'}</small>
         </summary>
         <div className="fold-body">
