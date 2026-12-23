@@ -30,7 +30,7 @@ const EXC = FX('ia-exceptions.json'); // {height:{id:{max,why}}, sections:{id:{m
 const ROOTS = new Set(['s-home', 'u-list', 'p-list', 's-tools', 's-more']);
 const TABS = ['اليوم', 'الطلاب', 'المناهج', 'الأعمال', 'الإعدادات'];
 const now = scan();
-const dest = now.screens.filter(s => !now.parts.some(([id]) => id === s));
+const dest = now.screens.filter(s => !now.parts.some(([id]) => id === s) && !now.modals.includes(s));
 let measured = null; // يُقاس مرة واحدة
 
 (async () => {
