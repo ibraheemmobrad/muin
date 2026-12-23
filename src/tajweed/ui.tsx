@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import * as F from './finder';
 import * as S from './state';
+import { Fold } from '../ui/fold';
 import { copy, share } from '../data/share';
 
 const AR = F.AR;
@@ -82,6 +83,16 @@ function Choose() {
   const surahs = Array.from({ length: 114 }, (_, i) => i + 1);
   const { g1, g2 } = S.range();
   const nexts = has('next') ? F.nextOptions(f, p.rule, g1, g2) : [];
+  /* ما ضُيّقت به النتائج يُقرأ مع اسم القسم وهو مطويّ، فلا يخفى سبب نقصها */
+  const on = [
+    has('next') && p.next && F.nextLabel(p.rule, p.next),
+    has('src') && { '': '', n: 'النون وحدها', t: 'التنوين وحده' }[p.src],
+    has('where') && { '': '', one: 'في كلمة واحدة', two: 'بين كلمتين' }[p.where],
+    has('wasl') && { '': '', al: 'في ال التعريف', other: 'في غير ال التعريف' }[p.wasl],
+    has('jalala') && p.jalala && 'مع لفظ الجلالة',
+    has('next') && p.perLetter && 'مثال واحد لكل حرف',
+    p.short && 'القصيرة أولًا'
+  ].filter(Boolean);
   return (
     <>
       <div className="card">
@@ -162,8 +173,7 @@ function Choose() {
           </>
         )}
       </fieldset>
-      <fieldset className="card">
-        <legend>تضييق النتائج وترتيبها</legend>
+      <Fold id="t-fMore" title="تضييق النتائج وترتيبها" hint={on.length ? on.join('، ') : 'كل المواضع'}>
         {has('next') && (
           <>
             <label htmlFor="t-fNext">{R.fl || 'الحرف'}</label>
@@ -258,7 +268,7 @@ function Choose() {
             </option>
           ))}
         </select>
-      </fieldset>
+      </Fold>
     </>
   );
 }
