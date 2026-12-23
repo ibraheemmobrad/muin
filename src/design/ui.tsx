@@ -8,6 +8,7 @@ import * as M from './model';
 import * as S from './state';
 import { Item } from '../ui/item';
 import { Fold } from '../ui/fold';
+import { Danger } from '../ui/danger';
 import { AR, cnt } from '../lib/ar';
 import { ago } from '../lib/date';
 import type { Kind } from './engine';
@@ -539,7 +540,7 @@ function Content() {
 function Ai() {
   const st = useStudio();
   return (
-    <div className="card">
+    <div className="card" id="aiSec">
       <label className="f" htmlFor="desc">
         اكتب أو أمْلِ طلبك بكلماتك
       </label>
@@ -899,8 +900,6 @@ function Eye() {
 /* ---------- ملف التصميم: اسمه والنسخ والحذف ---------- */
 function File() {
   const st = useStudio(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     d = st.d;
   if (!d) return null;
   const auto = d.f.title.trim() || E.TYPES[d.type].label;
@@ -911,14 +910,6 @@ function File() {
     S.announce('نُسخ التصميم، وأنت الآن في النسخة: ' + S.nameNow() + '.');
   };
   const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف التصميم «' + S.nameNow() + '». اضغط الزر مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
     const nm = S.remove();
     App.go('d-list');
     S.announce('حُذف التصميم «' + nm + '».');
@@ -951,9 +942,13 @@ function File() {
         </li>
       </ul>
       <div className="card">
-        <button type="button" className="block danger" id="d-fDel" onClick={del}>
-          {sure ? 'تأكيد: احذف التصميم نهائيًا' : 'احذف التصميم'}
-        </button>
+        <Danger
+          id="d-fDel"
+          label="احذف التصميم"
+          title={'احذف التصميم «' + S.nameNow() + '»؟'}
+          sure="لا رجعة في حذفه."
+          onGo={del}
+        />
       </div>
     </>
   );

@@ -226,7 +226,7 @@ await T('12.3 لكل تصميم شكله وتعديلات عناصره ومحت�
  await p.reload();await p.waitForSelector('body[data-ready]');await p.waitForTimeout(400);ok(await p.inputValue('#names')==='سعد','لم يُفتح آخر تصميم');ok(await p.isChecked('input[name=style][value=heritage]'),'');
  /* القائمة بترتيب آخر تعديل، والفتح وحده لا يغيّره: الثاني (عُدّل نمطه آخرًا) أولها */
  await tabD(p);ok(/^شهادة تقدير.*باسم عبدالله محمد/.test(await p.textContent('#d-designList li:first-child')),await p.textContent('#d-designList li:first-child'));await p.click('#d-designList li:first-child button');await settle(p);ok(await p.isChecked('input[name=style][value=calm]'),'نمط الثاني بعد إعادة الفتح');ok(!p.errors.length,p.errors.join('|'))});
-await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة وعنوان الشاشة والرئيسية، والنسخ مستقل ويُفتح، والحذف بضغطتين يعود إلى القائمة ويُعلن',async()=>{const p=await page();
+await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة وعنوان الشاشة والرئيسية، والنسخ مستقل ويُفتح، والحذف بتأكيد يعود إلى القائمة ويُعلن',async()=>{const p=await page();
  ok(await p.textContent('#d-fnameHint')==='إن تركته فارغًا سُمّي بعنوانه: «شهادة تقدير».',await p.textContent('#d-fnameHint'));
  await p.fill('#d-fname','شهادات الحفل');await settle(p);ok(await p.$eval('#d-hub',e=>e.dataset.title)==='شهادات الحفل','عنوان شاشة التصميم');ok(await p.textContent('#homeDoc')==='شهادة تقدير: شهادات الحفل',await p.textContent('#homeDoc'));
  const id1=await p.evaluate(()=>Designs.cur.id);ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).name,id1)==='شهادات الحفل','الاسم لم يُحفظ');
@@ -235,11 +235,11 @@ await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة
  ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).f.title,id1)==='شهادة تقدير','تغيّر الأصل بتعديل النسخة');
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع بعد النسخ');ok((await p.$$('#d-designList li')).length===2,'');
  await p.click('#d-designList li:first-child button');await p.evaluate(()=>App.go('d-file'));await status(p);
- await p.click('#d-fDel');ok(await p.textContent('#d-fDel')==='تأكيد: احذف التصميم نهائيًا',await p.textContent('#d-fDel'));await said(p,/^سيُحذف التصميم «شهادات الحفل \(نسخة\)»\. اضغط الزر مرة أخرى للتأكيد\.$/);ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف بضغطة واحدة');
- await p.click('#d-fDel');ok(await cur(p)==='d-list',await cur(p));await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
+ await p.click('#d-fDel');ok(await p.textContent('#s-askT')==='احذف التصميم «شهادات الحفل (نسخة)»؟',await p.textContent('#s-askT'));ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف قبل التأكيد');
+ await p.click('#s-askYes');await until(async()=>await cur(p)==='d-list',5000,'لم يعد إلى القائمة');await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
  const r=await p.evaluate(id=>({n:Designs.list.length,doc:Store.get('muin-design-'+id),idx:JSON.parse(Store.get('muin-designs')).list.map(e=>e.id)}),id2);ok(r.n===1&&r.doc===null&&r.idx.join()===id1,JSON.stringify(r));ok(!p.errors.length,p.errors.join('|'))});
 await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقولان إنه لا تصاميم، وشاشات التصميم تعود إلى القائمة، ولا يعود مثال بعد إعادة الفتح، ثم يُبدأ تصميم جديد',async()=>{const p=await page();
- await p.click('#d-fDel');await p.click('#d-fDel');await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
+ await p.click('#d-fDel');await p.click('#s-askYes');await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
  ok(/^لا تصاميم بعد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));ok(!(await p.$('#d-designList')),'القائمة الفارغة ظاهرة');ok(await p.textContent('#homeDoc')==='لا تصاميم بعد',await p.textContent('#homeDoc'));
  ok(await p.evaluate(()=>JSON.parse(Store.get('muin-designs')).list.length===0&&!Store.keys().some(k=>/^muin-design-(?!v1$)/.test(k))),'في المخزن');
  for(const s of['d-hub','d-look','d-file']){await p.evaluate(s=>App.go(s),s);ok(await cur(p)==='d-list','فُتحت '+s+' بلا تصميم')}
@@ -266,7 +266,7 @@ await T('12.8 نافذتان: تعديل التصميم المفتوح يصل ا
  await fill(a,'title','عنوان من الأولى');await until(async()=>await b.inputValue('#title')==='عنوان من الأولى',5000,'التعديل في الثانية');
  await tabD(a);await a.click('#d-new-letter');await until(async()=>(await b.evaluate(()=>Designs.list.length))===2,5000,'التصميم الجديد في الثانية');ok(await b.evaluate(()=>Designs.cur.id)===id,'تغيّر المفتوح في الثانية');
  await b.evaluate(()=>App.go('d-list'));await until(async()=>(await b.$$('#d-designList li')).length===2,3000,'قائمة الثانية');await b.evaluate(()=>App.go('d-hub'));
- await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await a.click('#d-fDel');await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
+ await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await a.click('#s-askYes');await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
  await until(async()=>await cur(b)==='d-list',5000,'الثانية لم تعد إلى القائمة');await said(b,/^حُذف هذا التصميم في نافذة أخرى\.$/);ok(await b.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'');
  await b.evaluate(()=>Store.flush());await a.reload();await a.waitForSelector('body[data-ready]');ok(await a.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'بعد إعادة الفتح');ok(!a.errors.length&&!b.errors.length,a.errors.concat(b.errors).join('|'))});
 // ---------- 13. مجالس السرد: بطاقة الموعد وبطاقة الاجتياز، بحقول يسمّيها المعلّم وسطر لكل طالب

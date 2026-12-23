@@ -194,9 +194,9 @@ await T('4.2 حذف درس يحذف معه تسجيلاته التي لا يشي
  const ids=await p.evaluate(async([w1,w2])=>{const wav=b=>new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'audio/wav'});if(await attach(lesson.slides[0],wav(w1),'أ.wav')!==true)throw new Error('أ');save();const a=lesson.slides[0].audio.id,L1=lesson.id;
   document.getElementById('t-dupLesson').click();if(await attach(lesson.slides[1],wav(w2),'ب.wav')!==true)throw new Error('ب');save();await Store.flush();return{a,b:lesson.slides[1].audio.id,L1,L2:lesson.id}},[W1,W2]);
  ok(ids.L1!==ids.L2&&ids.a!==ids.b,ids);let db=await raw(p);ok(db.media[ids.a]&&db.media[ids.b]&&db.kv['ts-lesson-'+ids.L2],'قبل الحذف');
- await p.evaluate(()=>{const b=document.getElementById('t-delLesson');b.click();b.click()});await heard(p,/^حُذف الدرس/);await p.evaluate(()=>Store.flush());
+ await p.evaluate(()=>{const b=document.getElementById('t-delLesson');b.click();document.getElementById('s-askYes').click()});await heard(p,/^حُذف الدرس/);await p.evaluate(()=>Store.flush());
  db=await raw(p);ok(!db.media[ids.b],'بقي تسجيل الدرس المحذوف');ok(db.media[ids.a],'حُذف تسجيل يشير إليه درس آخر');ok(!db.kv['ts-lesson-'+ids.L2],'بقي الدرس');eq(JSON.parse(db.kv['ts-lessons-v2']).list.map(m=>m.id),[ids.L1],'الفهرس');
- await p.evaluate(()=>{window.__ann.length=0;const b=document.getElementById('t-delLesson');b.click();b.click()});await heard(p,/^حُذف الدرس «/);await p.evaluate(()=>Store.flush());ok(!(await raw(p)).media[ids.a],'بقي تسجيل الدرس الأخير');noErr(p)});
+ await p.evaluate(()=>{window.__ann.length=0;const b=document.getElementById('t-delLesson');b.click();document.getElementById('s-askYes').click()});await heard(p,/^حُذف الدرس «/);await p.evaluate(()=>Store.flush());ok(!(await raw(p)).media[ids.a],'بقي تسجيل الدرس الأخير');noErr(p)});
 
 // ---------- ٥. الإغلاق المفاجئ ----------
 await T('5.1 آخر تعديل قبل إغلاق النافذة مباشرة يُحفظ',async()=>{const ctx=await context();let p=await open(ctx);await mkPlan(p,'الحزب ٣');

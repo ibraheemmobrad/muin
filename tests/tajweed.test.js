@@ -50,7 +50,7 @@ await T('2.4 لكل حقل اسم مقروء مطابق لحقول النمط',a
 await T('2.5 المعاينة لها وصف نصي يذكر المحتوى',async()=>{const p=await page();await p.click('#slides li:nth-child(4) button');await p.waitForTimeout(300);const l=await p.getAttribute('#cv','aria-label');ok(/اختبار سريع/.test(l)&&/إظهار/.test(l)&&/مَنْ آمَنَ/.test(l),l)});
 await T('2.6 اختيار شريحة يُعلَن، والاختصار Alt+PageDown ينتقل',async()=>{const p=await page();await p.click('#slides li:nth-child(2) button');await waitStatus(p,/الشريحة ٢ من ٥/);await p.keyboard.press('Alt+PageDown');await waitStatus(p,/الشريحة ٣ من ٥/);
  ok(await p.getAttribute('#slides li:nth-child(3) button','aria-current')==='true','aria-current')});
-await T('2.7 لوحة المفاتيح تصل إلى أزرار كل شاشة',async()=>{const p=await page();const need={'t-hub':['t-playAll','t-slides','fab'],'t-slide':['t-layout','t-audioPick','t-recBtn','t-descBtn','t-nextSlide'],'t-bulk':['t-bulkPick'],'t-export':['t-vidBtn','t-pptBtn'],'t-file':['t-saveProj','t-openPick','t-txtIn']};const miss=[];
+await T('2.7 لوحة المفاتيح تصل إلى أزرار كل شاشة',async()=>{const p=await page();const need={'t-hub':['t-playAll','t-slides','t-add-h'],'t-slide':['t-layout','t-audioPick','t-recBtn','t-descBtn','t-nextSlide'],'t-bulk':['t-bulkPick'],'t-export':['t-vidBtn','t-pptBtn'],'t-file':['t-saveProj','t-openPick','t-txtIn']};const miss=[];
  for(const [sc,ids] of Object.entries(need)){await p.evaluate(s=>App.go(s),sc);const seen=new Set();for(let i=0;i<70;i++){await p.keyboard.press('Tab');seen.add(await p.evaluate(()=>{const a=document.activeElement;return a.id||(a.classList.contains('fab')?'fab':a.closest('ol')&&a.closest('ol').id)||''}))}
   ids.forEach(x=>{if(!seen.has(x))miss.push(sc+':'+x)})}ok(!miss.length,'لم يصل إلى: '+miss)});
 await T('2.8 «صف الشريحة» يذكر الخطوات والمدة والفحص',async()=>{const p=await page();await p.click('#slides li:nth-child(4) button');await p.click('#descBtn');const s=await waitStatus(p,/الفحص/);ok(/خطوات الإظهار: ٢/.test(s)&&/مدتها في الفيديو/.test(s),s)});
@@ -136,7 +136,7 @@ await T('8.3 كتابة الدرس نصًا ثم إنشاؤه من النص يع
 await T('8.4 إنشاء الشرائح من نص مكتوب يدويًا مع أسطر متعددة وملاحظات',async()=>{const p=await page();await p.evaluate(()=>document.querySelectorAll('#t-slide details')[0].open=true);
  await p.fill('#txt','# غلاف الدرس\nالعنوان: الإدغام\n\n# أهداف الدرس\nالعنوان: الأهداف\nالنص: أن يعرف الطالب الإدغام\nأن يطبقه\nملاحظات: ابدأ بسؤال\n\n# نمط غير موجود\nالعنوان: س\n\n#الواجب\nالنص: تلاوة سورة');await p.click('#txtIn');const s=await waitStatus(p,/أُنشئت/);
  const r=await p.evaluate(()=>lesson.slides.map(s=>s.layout+'|'+(s.vals.body||'')+'|'+s.notes).join('#'));ok(r==='غلاف الدرس||#أهداف الدرس|أن يعرف الطالب الإدغام\nأن يطبقه|ابدأ بسؤال#الواجب|تلاوة سورة|',r);ok(/نمط غير موجود/.test(s),s)});
-await T('8.5 «درس جديد» من قائمة الدروس لا يمسح الدرس الحالي',async()=>{const p=await page();await p.evaluate(()=>App.go('t-lessons'));await p.click('#t-lessons .fab');ok(await p.evaluate(()=>App.current())==='t-new','');
+await T('8.5 «درس جديد» من قائمة الدروس لا يمسح الدرس الحالي',async()=>{const p=await page();await p.evaluate(()=>App.go('t-lessons'));await p.click('#t-new-h');ok(await p.evaluate(()=>App.current())==='t-new','');
  await p.fill('#newName','الإدغام');await p.check('input[name=nstart][value=cover]');await p.click('#create');ok(await p.$$eval('#slides li',l=>l.length)===1,'');ok(await p.evaluate(()=>App.current())==='t-hub','الشاشة');
  await p.evaluate(()=>App.go('t-lessons'));ok(await p.$$eval('#lessonList li',l=>l.length)===2,'الدرس القديم اختفى')});
 // ---------- ٩. التنزيل داخل Claude وخارجه، ونسخة الأداة
@@ -149,7 +149,7 @@ await T('9.5 التشغيل التجريبي للدرس يتنقل بين الش
 
 // ---------- ١٠. مكتبة الدروس
 const goLessons=p=>p.evaluate(()=>App.go('t-lessons'));
-async function newLesson(p,name,o={}){await goLessons(p);await p.click('#t-lessons .fab');await p.fill('#newName',name);if(o.world)await p.check(`input[name=nworld][value=${o.world}]`);if(o.cover)await p.check('input[name=nstart][value=cover]');await p.click('#create');await waitStatus(p,/أُنشئ الدرس/)}
+async function newLesson(p,name,o={}){await goLessons(p);await p.click('#t-new-h');await p.fill('#newName',name);if(o.world)await p.check(`input[name=nworld][value=${o.world}]`);if(o.cover)await p.check('input[name=nstart][value=cover]');await p.click('#create');await waitStatus(p,/أُنشئ الدرس/)}
 await T('10.1 إنشاء درس جديد بالاسم والعالم وهيكل جاهز، ويُعلَن ويفتح على شرائحه',async()=>{const p=await page();await newLesson(p,'الإدغام بغنة',{world:'teens'});
  const r=await p.evaluate(()=>({n:lesson.slides.length,w:lesson.world,t:lesson.slides[0].vals.title,h:document.getElementById('scrTitle').textContent,c:App.current()}));ok(r.n===9&&r.w==='teens'&&r.t==='الإدغام بغنة'&&r.c==='t-hub'&&r.h==='الإدغام بغنة',JSON.stringify(r));
  await p.click('#backBtn');ok(await p.evaluate(()=>App.current())==='t-lessons','الرجوع إلى قائمة الدروس');ok(/درسان/.test(await p.textContent('#lessonCount')),'')});
@@ -159,8 +159,8 @@ await T('10.2 كل درس يُحفظ وحده، ويبقى بعد إعادة ا�
  await goLessons(p);const b=await p.evaluate(()=>[...document.querySelectorAll('#t-lessonList button')].findIndex(x=>/درس ب/.test(x.textContent)));await p.click(`#lessonList li:nth-child(${b+1}) button`);ok(await p.evaluate(()=>lesson.slides[0].vals.sub)==='سطر ب','لم يُحفظ');await ctx.close()});
 await T('10.3 الدرس المفتوح معلَّم في القائمة، ووصف كل درس يذكر شرائحه',async()=>{const p=await page();await newLesson(p,'ج',{cover:1});await goLessons(p);const r=await p.$$eval('#t-lessonList button',b=>b.map(x=>[x.getAttribute('aria-current'),x.textContent]));
  ok(r.filter(x=>x[0]==='true').length===1&&/^ج/.test(r.find(x=>x[0]==='true')[1]),JSON.stringify(r));ok(r.some(x=>/٥ شرائح/.test(x[1])),'')});
-await T('10.4 حذف الدرس يحتاج ضغطتين، ويفتح درسًا آخر',async()=>{const p=await page();await newLesson(p,'سيُحذف');await p.evaluate(()=>App.go('t-file'));await p.click('#delLesson');await waitStatus(p,/للتأكيد/);ok(await p.evaluate(()=>lib.list.length)===2,'حُذف من أول ضغطة');
- await p.click('#delLesson');await waitStatus(p,/حُذف الدرس «سيُحذف»/);const r=await p.evaluate(()=>({n:lib.list.length,name:lesson.name,c:App.current()}));ok(r.n===1&&/أحكام النون/.test(r.name)&&r.c==='t-lessons',JSON.stringify(r))});
+await T('10.4 حذف الدرس يحتاج تأكيدًا، ويفتح درسًا آخر',async()=>{const p=await page();await newLesson(p,'سيُحذف');await p.evaluate(()=>App.go('t-file'));await p.click('#delLesson');ok(await p.isVisible('#s-askYes'),'لا نافذة تأكيد');ok(await p.evaluate(()=>lib.list.length)===2,'حُذف قبل التأكيد');
+ await p.click('#s-askYes');await waitStatus(p,/حُذف الدرس «سيُحذف»/);const r=await p.evaluate(()=>({n:lib.list.length,name:lesson.name,c:App.current()}));ok(r.n===1&&/أحكام النون/.test(r.name)&&r.c==='t-lessons',JSON.stringify(r))});
 await T('10.5 نسخ الدرس يصنع درسًا مستقلًا',async()=>{const p=await page();await p.evaluate(()=>App.go('t-file'));await p.click('#dupLesson');await waitStatus(p,/نُسخ الدرس/);await p.evaluate(()=>{lesson.slides.pop();save()});
  const r=await p.evaluate(()=>lib.list.map(m=>m.n).sort().join());ok(r==='4,5',r)});
 await T('10.6 درس محفوظ بالصيغة القديمة ينتقل إلى المكتبة دون ضياع',async()=>{const ctx=await browser.newContext();await ctx.addInitScript(()=>{if(!localStorage.getItem('ts-lessons-v2'))localStorage.setItem('ts-lesson-v1',JSON.stringify({v:1,name:'درس قديم',world:'youth',palette:'sand',defDur:6,slides:[{layout:'غلاف الدرس',vals:{title:'قديم'}}]}))});

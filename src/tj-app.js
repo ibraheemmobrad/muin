@@ -2994,7 +2994,7 @@ $('create').onclick = () => {
   switchTo(l);
   App.go('t-hub', { replace: true });
   announce(
-    `أُنشئ الدرس «${name || 'درس بلا اسم'}» ${sk ? 'بهيكل من ' + cnt(l.slides.length, 'شريحة', 'شريحتين', 'شرائح', 'شريحة') + ' تملؤها' : 'بشريحة غلاف'}. اختر شريحة لتحريرها، أو أضف شريحة بزر «شريحة جديدة».`
+    `أُنشئ الدرس «${name || 'درس بلا اسم'}» ${sk ? 'بهيكل من ' + cnt(l.slides.length, 'شريحة', 'شريحتين', 'شرائح', 'شريحة') + ' تملؤها' : 'بشريحة غلاف'}. اختر شريحة لتحريرها، أو أضف شريحة من «أضف شريحة».`
   );
 };
 $('dupLesson').onclick = () => {
@@ -3006,21 +3006,15 @@ $('dupLesson').onclick = () => {
   App.go('t-hub', { replace: true });
   announce('نُسخ الدرس، وأنت الآن في النسخة: «' + l.name + '».');
 };
-let delArm = 0;
 $('delLesson').onclick = () => {
-  const b = $('delLesson'),
-    nm = lesson.name || 'درس بلا اسم';
-  if (Date.now() - delArm > 8000) {
-    delArm = Date.now();
-    b.textContent = 'اضغط مرة أخرى لتأكيد حذف «' + nm + '»';
-    announce('للتأكيد اضغط زر الحذف مرة أخرى. حذف الدرس لا يمكن التراجع عنه.');
-    setTimeout(() => {
-      if (Date.now() - delArm >= 8000) b.textContent = 'احذف هذا الدرس';
-    }, 8100);
-    return;
-  }
-  delArm = 0;
-  b.textContent = 'احذف هذا الدرس';
+  const nm = lesson.name || 'درس بلا اسم';
+  window.askThen(
+    $('delLesson'),
+    { title: 'احذف الدرس «' + nm + '»؟', text: 'يُحذف بشرائحه وتسجيلاته، ولا رجعة في ذلك.', yes: 'احذف الدرس' },
+    () => delLesson(nm)
+  );
+};
+function delLesson(nm) {
   /* الدرس وفهرس الدروس ووسائطه التي لا يشير إليها غيره تُحذف معًا في معاملة واحدة */
   const keep = new Set();
   Store.keys().forEach(k => {
@@ -3054,7 +3048,7 @@ $('delLesson').onclick = () => {
       '». ' +
       (next ? 'الدرس المفتوح الآن «' + (l.name || 'درس بلا اسم') + '».' : 'بدأ درس جديد فارغ.')
   );
-};
+}
 /* نص الدرس */
 const R_LBL = Object.fromEntries(Object.entries(LBL).map(([k, v]) => [v, k]));
 function toText() {
