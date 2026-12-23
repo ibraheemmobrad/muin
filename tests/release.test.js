@@ -109,7 +109,7 @@ await T('1.4 الاستعادة مع الإبقاء: الأحدث من كل در
  const f=await mkZip({'backup.json':META({lessons:3}),'storage.json':JSON.stringify(bst)});
  await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/^نسخة محفوظة قبل ساعتين، في .+\. فيها ٣ دروس وتصميم واحد ولا ملفات وسائط، والهوية\./.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
  await reloadBy(p,'#bkMerge');const msg=await said(p,/^اكتملت الاستعادة/);
- ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، وأُضيف تصميم واحد، ولا ملفات وسائط. ولم يؤخذ من النسخة: الإعدادات؛ فعندك مثلها هنا، وبقي ما عندك كما هو. إن أردت ما في النسخة فأعد الاستعادة واختر «استبدل كل ما عندي بما في النسخة».',msg);
+ ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، وأُضيف تصميم واحد، ولا ملفات وسائط.',msg);
  const r=await p.evaluate(()=>{const g=k=>Store.get(k),t=id=>JSON.parse(g('ts-lesson-'+id)).slides[0].vals.title;return{ids:lib.list.map(m=>m.id).sort().join(','),cur:lesson.id,t1:t('L1'),t2:t('L2'),t3:t('L3'),t4:t('L4'),
   id:JSON.parse(g('muin-id')),logo:g('muin-id-logo'),ser:JSON.parse(g('ts-series')).map(s=>s.id+':'+s.name).join('|'),v1:JSON.parse(g('muin-v1')),theme:g('muin-apptheme'),signer:document.getElementById('signer').value,org:document.getElementById('org').value,ds:Designs.list.map(e=>e.type+':'+e.title)}});
  ok(r.ids==='L1,L2,L3,L4',r.ids);ok(r.cur==='L4','الدرس المفتوح تغيّر: '+r.cur);ok(r.t1==='أحدث في النسخة',r.t1);ok(r.t2==='أحدث عندي',r.t2);ok(r.t3==='جديد من النسخة',r.t3);ok(r.t4==='ليس في النسخة',r.t4);
