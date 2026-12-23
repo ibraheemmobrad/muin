@@ -508,6 +508,34 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       ok((await foc()).id === 'scrTitle', 'في الشاشة التالية ' + (await foc()).id);
     }
   );
+  await T('5.6 «تحقق من التحديث» يقول نتيجته ويكتبها تحته (سقط عمله مرة في دمج فصار زرًا صامتًا)', async () => {
+    await enter('s-more');
+    await p.focus('#updCheck');
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() =>
+      /لا تتحدّث بنفسها|أحدث إصدار|تعذّر|لا اتصال/.test(document.getElementById('status').textContent)
+    );
+    const r = await p.evaluate(() => ['updSub', 'status'].map(i => document.getElementById(i).textContent));
+    ok(r[0] && r[0] === r[1], r.join(' / '));
+    ok((await foc()).id === 'updCheck', 'التركيز ' + (await foc()).id);
+  });
+  await T('5.7 كل زر في index.html له من يعمل به في الشيفرة', async () => {
+    const root = path.resolve(__dirname, '../src'),
+      code = fs
+        .readdirSync(root, { recursive: true })
+        .filter(f => /\.(js|tsx?)$/.test(f))
+        .map(f => fs.readFileSync(path.join(root, f), 'utf8'))
+        .join('\n');
+    const bad = [];
+    for (const [, a] of fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<button\b([^>]*)>/g)) {
+      if (/\sdata-(go|back|tab|new|tpl|etpl)\b/.test(a)) continue;
+      const id = (a.match(/\bid="([^"]+)"/) || [])[1];
+      if (!id) bad.push(a.trim());
+      else if (![id, id.replace(/^[a-z]-/, '')].some(n => new RegExp('[\'"`#]' + n + '[\'"`\\s]').test(code)))
+        bad.push(id);
+    }
+    none(bad);
+  });
   await browser.close();
 
   await T('6.1 داكن: axe بلا مخالفة تباين في الوجهات', async () => {
