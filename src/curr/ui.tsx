@@ -6,6 +6,7 @@ import * as M from './model';
 import * as S from './state';
 import type { Ref } from './model';
 import { Item } from '../ui/item';
+import { natDigits } from '../data/digits';
 import { C0 } from '../lib/ar';
 import { ago } from '../lib/date';
 import { ICONS } from '../../tools/ui-icons.mts';
@@ -14,8 +15,8 @@ const AR = M.AR;
 const useCurr = () => useSyncExternalStore(S.subscribe, S.version);
 const focusSoon = (id: string) =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
-/** أرقام عربية أو هندية إلى رقم */
-const num = (v: string) => Number(v.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim());
+/** رقم من نص: بأرقام عربية أو فارسية أو لاتينية */
+const num = (v: string) => Number(natDigits(v).trim());
 export const nPlans = (n: number) => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة');
 export const nFolders = (n: number) => C0(n, 'لا فروع', 'فرع واحد', 'فرعان', 'فروع', 'فرعًا');
 const ORDF = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];

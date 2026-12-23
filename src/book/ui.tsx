@@ -9,6 +9,7 @@ import * as S from './state';
 import type { Book, Lesson, Sec, SecKind } from './model';
 import { Mic } from '../design/ui';
 import { Item } from '../ui/item';
+import { natDigits } from '../data/digits';
 import { AR } from '../lib/ar';
 import { ago } from '../lib/date';
 
@@ -668,10 +669,7 @@ function QuranEd({ e }: { e: Ed }) {
     );
   };
   const num = (k: 'a' | 'b', v: string) => {
-    const n = parseInt(
-      v.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))),
-      10
-    );
+    const n = parseInt(natDigits(v), 10);
     S.setSec(e.lid, s.id, { [k]: isFinite(n) && n > 0 ? Math.min(n, 286) : 0 }, 'q' + k + s.id);
     force(x => x + 1);
   };
