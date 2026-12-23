@@ -1037,9 +1037,12 @@
     }
     const n = qs.length;
     const num = qs.slice(0, qi + 1).filter(x => !x.head).length;
-    $('qTitle').textContent = q.head
-      ? 'عنوان فاصل (' + A(qi + 1) + ' من ' + A(n) + ')'
-      : 'السؤال ' + A(num) + ' من ' + A(nOf(qs)) + (ex.models.length > 1 ? ' — ' + modelName(M(), ex.mi) : '');
+    App.retitle(
+      'e-q',
+      q.head
+        ? 'عنوان فاصل (' + A(qi + 1) + ' من ' + A(n) + ')'
+        : 'السؤال ' + A(num) + ' من ' + A(nOf(qs)) + (ex.models.length > 1 ? ' — ' + modelName(M(), ex.mi) : '')
+    );
     $('qPrev').disabled = qi === 0;
     $('qNext').disabled = qi >= n - 1;
     $('qUp').disabled = qi === 0;
@@ -2289,7 +2292,7 @@
       App.go('e-cols', { replace: true });
       return;
     }
-    $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c);
+    App.retitle('e-col', 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c));
     $('colDesc').textContent = ECOLD[c.t] || '';
     $('colN').value = c.name || '';
     $('colN').placeholder = ECOL[c.t] || '';
@@ -2304,7 +2307,7 @@
     e => {
       const c = ex.cols[ci];
       c.name = e.value.trim() || undefined;
-      $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c);
+      App.retitle('e-col', 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c));
     },
     'تسمية العمود'
   );

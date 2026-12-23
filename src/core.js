@@ -162,6 +162,13 @@ const App = (() => {
     }
     if (current() !== id) return;
     if (id === base && id !== page) toHead(headOf(id));
+    /* قسم فُتح برابط من وجهة أخرى: التركيز على رأسه، ويُقال معه اسم وجهته مرة، ما لم يُعلَن شيء غيره */
+    if (id === base && id !== page && fresh && focus) {
+      const was = status.textContent;
+      setTimeout(() => {
+        if (current() === id && status.textContent === was) status.textContent = 'في «' + s.dataset.title + '».';
+      }, 250);
+    }
     if (focus) titleOf(id).focus({ preventScroll: true });
   }
   function go(id, o = {}) {
