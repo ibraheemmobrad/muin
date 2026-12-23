@@ -812,7 +812,7 @@ const REL = (() => {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (had) {
         el('updList').hidden = false;
-        announce('وصل تحديث جديد للتطبيق. يعمل حين تعيد فتحه، أو اضغط «حدّث التطبيق الآن» في قسم المزيد.');
+        /* الإعلان وشريط التحديث من src/pwa/update.ts */
       }
       had = true;
     });
