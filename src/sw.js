@@ -12,9 +12,9 @@ const V = '__BUILD__',
 const hashed = u => u.includes('/assets/');
 const ours = k => k.startsWith('muin-') && k !== PC;
 
-/* ما لا يمنع التثبيت إن تعذّر تنزيله: الخطوط ومكتبات التصدير. يُعاد جلبها بعد التفعيل وعند أول طلب، فلا يضيع
+/* ما لا يمنع التثبيت إن تعذّر تنزيله: مكتبات التصدير وحدها. الخطوط شرط (خط المصحف إن غاب عُرض النص بخط بديل). يُعاد جلبها بعد التفعيل وعند أول طلب، فلا يضيع
    إصدار جديد كامل بسبب خط واحد على شبكة ضعيفة */
-const optional = u => /\.(woff2|ttf)$/.test(u) || /\/(jszip|jspdf|pptx|mp4|webm)-[0-9a-f]+\.js$/.test(u);
+const optional = u => /\/(jszip|jspdf|pptx|mp4|webm)-[0-9a-f]+\.js$/.test(u);
 /* تنزيل بحدّ أقصى للتوازي (الجوال والشبكة الضعيفة)، ومحاولة ثانية لكل ملف */
 async function pool(items, n, fn) {
   let i = 0;
@@ -95,6 +95,8 @@ self.addEventListener('activate', e => {
 
 /* الصفحة تسأل عن الإصدار الذي يعمل (لشاشة «عن التطبيق» والتحقق) */
 self.addEventListener('message', e => {
+  /* الصفحة عادت إلى المقدمة: يكمل ما لم يكتمل من المكتبات */
+  if (e.data && e.data.type === 'complete') e.waitUntil(complete().catch(() => {}));
   if (e.data && e.data.type === 'version' && e.source) e.source.postMessage({ type: 'version', v: V });
 });
 

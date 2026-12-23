@@ -6,7 +6,7 @@
 // وزر «حدّث الآن» يحفظ ما لم يُحفظ ثم يعيد التحميل، وزر «لاحقًا». والواجهة تستعمل window.MuinUpdate للتحقق اليدوي.
 import './update.css';
 import { say } from '../data/say';
-import { Store } from '../data/store';
+import { Store, onSaved } from '../data/store';
 
 export type CheckResult = 'new' | 'same' | 'offline' | 'unsupported' | 'error';
 
@@ -111,7 +111,7 @@ function showBar() {
     snoozed = true;
     b.remove();
     bar = null;
-    say('سيبقى الإصدار الجديد جاهزًا، ويعمل عند إعادة فتح التطبيق أو من «المزيد».');
+    say('سيبقى الإصدار الجديد جاهزًا، ويعمل عند إعادة فتح التطبيق أو من «الإعدادات».');
   };
   b.append(p, go, later);
   document.body.append(b);
@@ -146,6 +146,14 @@ export function startUpdates() {
     if (r && r.waiting && had) gotNew();
   });
   addEventListener('online', maybeCheck);
+  /* يكمل المخزن ما لم يكتمل من مكتبات التصدير عند العودة إلى التطبيق */
+  const complete = () => navigator.serviceWorker.controller?.postMessage({ type: 'complete' });
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && complete());
+  setTimeout(complete, 20000);
+  /* بعد أول حفظ فعلي: يُطلب ألا يحذف المتصفح بيانات المعلّم (لا نافذة من التطبيق، والمتصفح يقرر) */
+  onSaved(() => {
+    if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') maybeCheck();
   });
