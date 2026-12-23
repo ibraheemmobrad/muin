@@ -7,6 +7,7 @@ import { useEffect, useReducer } from 'react';
 import { Store } from '../data/store';
 import { onDayChange } from '../data/dates';
 import { AR } from '../lib/ar';
+import { Item } from '../ui/item';
 
 interface Row {
   key: string;
@@ -179,18 +180,16 @@ function Board() {
           فحص الاستعداد
         </button>
       </div>
-      {last && (
-        <ul className="list" aria-label="آخر عمل">
+      <ul className="list" aria-label="متابعة ودليل">
+        {last && (
           <li>
-            <button type="button" className="item" id="td-last" onClick={() => App.go(last.go)}>
-              <span className="tx">
-                <b>{'أكمل ' + last.what}</b>
-                <small>{last.name}</small>
-              </span>
-            </button>
+            <Item id="td-last" title={'أكمل ' + last.what} small={last.name} onClick={() => App.go(last.go)} />
           </li>
-        </ul>
-      )}
+        )}
+        <li>
+          <Item id="td-guide" title="كيف أبدأ" small="دليل قصير ودرس نموذجي تجرّب عليه" go="s-guide" />
+        </li>
+      </ul>
     </section>
   );
 }
