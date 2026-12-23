@@ -859,6 +859,7 @@ const REL = (() => {
   function about() {
     el('abVer').textContent = `الإصدار ${vAr()}${VER.date ? '، بتاريخ ' + dateAr(VER.date) : ''}.`;
     el('abSub').textContent = 'الإصدار ' + vAr();
+    if (!el('updSub').textContent) el('updSub').textContent = 'عندك الإصدار ' + vAr();
     const s = el('abSite');
     if (VER.site) {
       s.hidden = false;
@@ -911,6 +912,27 @@ const REL = (() => {
   el('updBtn').onclick = () => {
     flush();
     location.reload();
+  };
+  /* التحقق اليدوي من التحديث: النتيجة تُعلن دائمًا وتبقى مكتوبة تحت الزر */
+  el('updCheck').onclick = async () => {
+    const b = el('updCheck'),
+      put = t => {
+        el('updSub').textContent = t;
+        announce(t);
+      };
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    b.setAttribute('aria-disabled', 'true');
+    put('جارٍ التحقق…');
+    const r = window.MuinUpdate ? await window.MuinUpdate.check().catch(() => 'error') : 'unsupported';
+    b.removeAttribute('aria-disabled');
+    put(
+      {
+        new: 'وصل إصدار جديد. اضغط «حدّث التطبيق الآن» في أعلى الإعدادات.',
+        same: 'عندك أحدث إصدار.',
+        offline: 'لا اتصال بالإنترنت الآن. أعد المحاولة حين تتصل.',
+        unsupported: 'هذه النسخة لا تتحدّث بنفسها. افتح التطبيق من رابطه المثبت لتصلك التحديثات.'
+      }[r] || 'تعذّر التحقق الآن. أعد المحاولة بعد قليل.'
+    );
   };
   App.on('s-home', remind);
   measure();

@@ -9,13 +9,6 @@
 }
 .screen {
   padding: var(--s3);
-  animation: in 0.15s ease-out;
-}
-/* شفافية وحدها: الإزاحة تحرّك الزر العائم مع الشاشة */
-@keyframes in {
-  from {
-    opacity: 0.5;
-  }
 }
 .skip {
   position: absolute;
