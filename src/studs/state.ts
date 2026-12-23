@@ -144,8 +144,18 @@ export function info(id: string): Info {
     }
     /* لا يُحفظ الفشل: قد يكون لأن الخطط لم تُحمَّل بعد عند الإقلاع، فيبقى «بلا تاريخ» وهو غير صحيح حتى يُفتح الطالب */
     if (i.ok) infos.set(id, i);
+    else retryAfterCore();
   }
   return i;
+}
+/** عند الإقلاع تُحسب حال الإسناد قبل أن تُحمَّل بيانات المصحف فتفشل، ولا شيء يعيد الرسم بعد التحميل: نحمّلها مرة ونعيد الرسم (مرة واحدة فقط، فلا حلقة إن كان الفشل حقيقيًّا) */
+let coreRetried = false;
+function retryAfterCore() {
+  if (coreRetried) return;
+  coreRetried = true;
+  Promise.resolve(typeof PlanCore !== 'undefined' ? PlanCore.init() : null)
+    .then(() => bump())
+    .catch(() => {});
 }
 export const today = () => P()?.asg.today() || isoLocal();
 /** اسم خطة الإسناد: اسمها الآن، وإلا اسمها يوم أُسندت */

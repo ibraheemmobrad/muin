@@ -443,7 +443,8 @@ await T('4.17 «رسالة اليوم» لا تعدّ خطط المنهج غير
 await T('4.18 بعد إعادة فتح التطبيق: خطة الطالب المؤرّخة لا توصف «بلا تاريخ بدء» (لا يُحفظ فشل الحال عند الإقلاع)', async()=>{const p=await page();
  const [pid]=await mk(p,[['الحزب ٦٠',5,'']]);const [sid]=await studs(p,['فلان']);await assign(p,sid,pid,await today(p));await W(p,1200);
  await p.reload();await p.waitForSelector('body[data-ready]',{timeout:60000});
- const why=await p.evaluate(()=>Studs.needs().map(n=>n.why));ok(!why.some(w=>/بلا تاريخ/.test(w)),why);
+ try{await p.waitForFunction(()=>{const t=document.querySelector('#s-home').innerText;return /آخر درس في خطته/.test(t)&&!/بلا تاريخ بدء/.test(t)},null,{timeout:10000})}
+ catch(e){throw new Error('لوحة اليوم بقيت: '+(await p.evaluate(()=>document.querySelector('#s-home').innerText.replace(/\s+/g,' ').slice(0,200))))}
  eq(await p.evaluate(()=>Plans.asg.info(Studs.d.asg[0].id).status),'run');noErr(p);await close(p)});
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
