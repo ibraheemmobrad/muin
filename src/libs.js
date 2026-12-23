@@ -16,7 +16,13 @@ const Libs = (() => {
         const fail = () => {
           delete pending[k];
           s.remove();
-          no(new Error('تعذّر تحميل مكتبة ' + k));
+          no(
+            new Error(
+              navigator.onLine === false
+                ? 'أداة التصدير «' + k + '» لم تكتمل على هذا الجهاز بعد. اتصل بالإنترنت مرة واحدة ثم أعد المحاولة.'
+                : 'تعذّر تحميل أداة التصدير «' + k + '». أعد المحاولة.'
+            )
+          );
         };
         const done = () => (window[lib.global] ? ok() : fail());
         if (!lib.src) {
