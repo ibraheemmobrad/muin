@@ -1,0 +1,148 @@
+/* الأساس: العناصر نفسها، والمسافات بين المتتابعات */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: var(--w) var(--t-base) / 1.65 var(--ui);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+/* المخفي مخفي مهما كان عرض عنصره */
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+h3,
+h4,
+b,
+strong {
+  font-weight: var(--w-b);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+fieldset,
+legend,
+ul,
+ol {
+  margin: 0;
+}
+h2 {
+  font-size: var(--t-lg);
+  line-height: 1.4;
+}
+h3,
+h4 {
+  font-size: var(--t-base);
+  line-height: 1.5;
+}
+a {
+  color: var(--main);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+}
+legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  font-weight: var(--w-b);
+}
+label {
+  font-weight: var(--w-b);
+}
+canvas {
+  max-width: 100%;
+}
+progress {
+  width: 100%;
+  height: var(--s4);
+  accent-color: var(--main);
+}
+kbd {
+  font-family: inherit;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  padding: 0 var(--s2);
+  background: var(--surface2);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* لقارئ الشاشة وحده */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* المسافات: الأب يضعها بـgap، فلا يترك المخفي أثرًا ولا تتراكم هوامش.
+   الشاشة وما يلفّ محتواها: ١٢ بين كل كتلتين */
+.screen,
+.screen > div:not([class]),
+.part-b {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.screen > div:not([class]):empty {
+  display: none;
+}
+/* داخل الكتلة: ٨ بين الحقل واسمه وتلميحه، ويُزاد قبل اسم كل حقل ليظهر أنه بداية جديدة */
+.card,
+.card div:not([class]),
+.fold-body,
+.fold-body div:not([class]),
+.part-b div:not([class]),
+.modal-b,
+.unit,
+.datef,
+.r-date,
+.q-fs,
+.grid2 > div,
+.grid3 > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+:is(.card, .fold-body, .modal-b, .part-b, .unit)
+  > :is(label, fieldset, h2, h3, h4, .grid2, .grid3, .row):not(:first-child) {
+  margin-top: var(--s2);
+}
+/* نص ثانوي */
+.hint,
+.more {
+  color: var(--mute);
+  line-height: 1.6;
+}
+.hint {
+  font-size: var(--t-sm);
+}
+.screen > :is(.hint, .more) {
+  padding-inline: var(--s1);
+}
+/* نص يُقرأ: قوائم وفقرات */
+.prose :is(ul, ol),
+ol.plain {
+  padding-inline-start: var(--s5);
+  line-height: 1.8;
+}
+.prose ol {
+  list-style-type: arabic-indic;
+}
+.prose li + li {
+  margin-top: var(--s2);
+}

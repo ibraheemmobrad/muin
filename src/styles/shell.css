@@ -1,0 +1,238 @@
+/* الإطار: الصفحة، الرأس، شريط التنقل، الزر العائم، الإعلان */
+.app {
+  max-width: 680px;
+  min-height: 100vh;
+  margin: 0 auto;
+  position: relative;
+  overflow-x: clip;
+  padding-bottom: calc(var(--tabh) + var(--s6) + env(safe-area-inset-bottom));
+}
+.screen {
+  padding: var(--s3);
+  animation: in 0.15s ease-out;
+}
+/* شفافية وحدها: الإزاحة تحرّك الزر العائم مع الشاشة */
+@keyframes in {
+  from {
+    opacity: 0.5;
+  }
+}
+.skip {
+  position: absolute;
+  right: var(--s2);
+  top: -80px;
+  z-index: 50;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-sm);
+  background: var(--focus);
+  color: var(--onfocus);
+}
+.skip:focus {
+  top: var(--s2);
+}
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 60px;
+  padding: max(var(--s1), env(safe-area-inset-top)) var(--s2) var(--s1);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.appbar h1 {
+  flex: 1;
+  padding: 0 var(--s2);
+  font-size: var(--t-lg);
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--r-sm);
+}
+.appbar h1:focus:not(:focus-visible) {
+  outline: none;
+}
+.appbar h1:focus-visible {
+  outline-offset: 0;
+}
+/* الشريط السفلي: صندوق عائم. حوله هالة بلون الصفحة، فلا يظهر المحتوى مقطوعًا تحته */
+.tabbar {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+  width: min(656px, calc(100% - 2 * var(--s3)));
+  height: var(--tabh);
+  margin-inline: auto;
+  padding: var(--s1);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  box-shadow: 0 var(--s3) 0 var(--s3) var(--bg);
+}
+.tabbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--mute);
+  /* لا يكبر مع خط الجهاز: خمسة أسماء في عرض ثابت */
+  font-size: clamp(12.5px, 3.6vw, 14px);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.tabbar svg {
+  width: 24px;
+  height: 24px;
+}
+.tabbar button:hover {
+  background: var(--surface2);
+}
+.tabbar button[aria-current='page'] {
+  color: var(--main);
+  background: var(--tint);
+}
+.tabbar button:focus-visible {
+  outline-offset: -3px;
+}
+.fab {
+  position: fixed;
+  z-index: 15;
+  bottom: calc(var(--tabh) + var(--s5) + env(safe-area-inset-bottom));
+  inset-inline-start: max(var(--s4), calc(50vw - 340px + var(--s4)));
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s5);
+  box-shadow: var(--pop);
+}
+.fab svg {
+  width: 24px;
+  height: 24px;
+}
+/* آخر سطر يصعد فوق الزر العائم */
+.screen:has(> .fab:not([hidden])) {
+  padding-bottom: calc(56px + var(--s5));
+}
+/* الإعلان: يبقى في متناول قارئ الشاشة وإن اختفى بصريًا */
+.status {
+  position: fixed;
+  z-index: 25;
+  inset-inline: 0;
+  bottom: calc(var(--tabh) + var(--s5) + env(safe-area-inset-bottom));
+  width: min(640px, calc(100% - 2 * var(--s3)));
+  max-height: 30vh;
+  overflow: auto;
+  margin: 0 auto;
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--main);
+  border-radius: var(--r-md);
+  font-weight: var(--w-b);
+  box-shadow: var(--pop);
+}
+.status:is(:empty, .gone),
+body[data-screen='e-exam'] .status {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+/* العريض: التنقل شريط جانبي، والمحتوى عمود واحد يُقرأ من أعلى إلى أسفل كما يُسمع */
+@media (min-width: 900px) {
+  .app {
+    max-width: 1120px;
+    padding-right: var(--side);
+    padding-bottom: var(--s6);
+  }
+  .appbar {
+    padding-inline: var(--s5);
+  }
+  .screen {
+    max-width: 760px;
+    margin: 0 auto;
+    padding-top: var(--s5);
+  }
+  .screen > button:not(.fab) {
+    align-self: flex-start;
+    width: auto;
+  }
+  .tabbar {
+    inset: 0 max(0px, calc((100vw - 1120px) / 2)) 0 auto;
+    width: var(--side);
+    height: auto;
+    margin: 0;
+    padding: var(--s4) var(--s3);
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: min-content;
+    gap: var(--s1);
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .tabbar button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--s3);
+    height: auto;
+    padding: var(--s2) var(--s3);
+    font-size: var(--t-base);
+  }
+  .fab {
+    bottom: var(--s5);
+    inset-inline-start: calc(max(0px, (100vw - 1120px) / 2) + var(--side) + var(--s5));
+  }
+  .status {
+    bottom: var(--s5);
+    inset-inline-start: var(--side);
+  }
+  /* القائمة وبجانبها تفاصيل المختار منها */
+  body.split #main {
+    display: grid;
+    grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+    gap: var(--s4);
+    align-items: start;
+    padding: 0 var(--s4);
+  }
+  body.split #main > .screen {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-inline: 0;
+  }
+  body.split #main > [data-pane] {
+    position: sticky;
+    top: 60px;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  body.split #main > [data-pane] > .fab {
+    position: sticky;
+    inset-inline: 0;
+    justify-content: center;
+  }
+  .pane-empty {
+    padding: var(--s6) var(--s3);
+    text-align: center;
+  }
+}
