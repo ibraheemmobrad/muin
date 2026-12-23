@@ -1,4 +1,4 @@
-// شاشات «مناهج الحلقة»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
+// شاشات «المناهج»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
 // التنقل بالفتح: يُفتح الفرع فتظهر محتوياته وفوقها مكانه، و«رجوع» يصعد درجة.
 import { host } from '../ui/part';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -40,7 +40,7 @@ export const itemName = (r: Ref) => (r.t === 'f' ? folderName(r.id) : S.meta(r.i
 /** عنوان الفرع المفتوح */
 export const branchTitle = () => {
   const c = S.cur();
-  return c ? folderName(c) : 'مناهج الحلقة';
+  return c ? folderName(c) : 'المناهج';
 };
 function folderSmall(id: string) {
   const f = S.st.d.f[id],
@@ -60,19 +60,6 @@ function planSmall(id: string) {
     who = p.who ? p.who(id) : '';
   return [who ? 'الطالب: ' + who : '', p.nLess(m.n || 0), s, 'عُدّلت ' + ago(m.upd || 0)].filter(Boolean).join(' · ');
 }
-
-const Plus = () => (
-  <svg
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    dangerouslySetInnerHTML={{ __html: ICONS.plus }}
-  />
-);
 
 /* ---------- التنقل ---------- */
 /** يفتح الفرع fid (من أي مكان)، فيصير هو المعروض */
@@ -163,7 +150,7 @@ function Tree({ fid, id }: { fid: string | null; id: string }) {
   const L = M.itemsOf(S.st.d, fid);
   if (!L.length) return null;
   return (
-    <ol className="list" id={id} aria-label={fid ? folderName(fid) : 'مناهج الحلقة'}>
+    <ol className="list" id={id} aria-label={fid ? folderName(fid) : 'المناهج'}>
       {L.map(r => (
         <Row key={r.t + r.id} r={r} />
       ))}
@@ -211,16 +198,17 @@ function Root() {
       (nF ? '' : ' ولترتيبها في فروع اضغط «فرع جديد»، ثم انقل إليه الخطط من «خيارات» كل خطة.');
   return (
     <>
+      <div className="grid2">
+        <button type="button" id="p-newBtn" onClick={() => newPlanHere(null)}>
+          خطة جديدة
+        </button>
+        <button type="button" className="tonal" id="c-newF" onClick={() => newFolder(null)}>
+          فرع جديد
+        </button>
+      </div>
       <p className="hint" id="p-listHint">
         {hint}
       </p>
-      <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
-        {d.lad.some(l => l.levels.length)
-          ? 'المستويات: ' +
-            nLevels(d.lad.reduce((n, l) => n + l.levels.length, 0)) +
-            (d.lad.length > 1 ? ' في ' + AR(d.lad.length) + ' أنظمة' : '')
-          : 'المستويات: أضف أول مستوى'}
-      </button>
       {!hasLvl && loose >= 2 && (
         <div className="card" id="c-lvlCard">
           <p className="hint" id="c-lvlH">
@@ -272,11 +260,12 @@ function Root() {
         </div>
       )}
       <Tree fid={null} id="p-planList" />
-      <button type="button" className="tonal" id="c-newF" onClick={() => newFolder(null)}>
-        فرع جديد
-      </button>
-      <button type="button" className="fab" id="p-newBtn" onClick={() => newPlanHere(null)}>
-        <Plus /> خطة جديدة
+      <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
+        {d.lad.some(l => l.levels.length)
+          ? 'المستويات: ' +
+            nLevels(d.lad.reduce((n, l) => n + l.levels.length, 0)) +
+            (d.lad.length > 1 ? ' في ' + AR(d.lad.length) + ' أنظمة' : '')
+          : 'المستويات: أضف أول مستوى'}
       </button>
     </>
   );
@@ -301,9 +290,17 @@ function Branch() {
     up = M.folderLevel(S.st.d, fid);
   return (
     <>
+      <div className="grid2">
+        <button type="button" id="c-newP" onClick={() => newPlanHere(fid)}>
+          خطة جديدة هنا
+        </button>
+        <button type="button" className="tonal" id="c-newF2" onClick={() => newFolder(fid)}>
+          فرع جديد داخله
+        </button>
+      </div>
       <p className="hint" id="c-path">
         {'في: ' +
-          ['مناهج الحلقة', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
+          ['المناهج', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
           '. ' +
           (c.plans || c.folders
             ? 'فيه ' +
@@ -336,12 +333,6 @@ function Branch() {
           />
         </li>
       </ul>
-      <button type="button" className="tonal" id="c-newF2" onClick={() => newFolder(fid)}>
-        فرع جديد داخله
-      </button>
-      <button type="button" className="fab" id="c-newP" onClick={() => newPlanHere(fid)}>
-        <Plus /> خطة جديدة هنا
-      </button>
     </>
   );
 }
@@ -363,7 +354,7 @@ function ItemScreen() {
     isF = r.t === 'f',
     f = isF ? d.f[id] : null,
     L = M.itemsOf(d, w.parent),
-    here = w.parent ? folderName(w.parent) : 'مناهج الحلقة',
+    here = w.parent ? folderName(w.parent) : 'المناهج',
     targets = M.allFolders(d).filter(x => x.f.id !== w.parent && !(isF && M.within(d, x.f.id, id)));
   const shiftBy = (by: -2 | -1 | 1 | 2) => {
     let j = -1;
@@ -568,7 +559,7 @@ function ItemScreen() {
         </label>
         <select id="c-to" value={to} onChange={e => setTo(e.target.value)}>
           <option value="">اختر الفرع</option>
-          {w.parent && <option value="~">الأعلى: مناهج الحلقة</option>}
+          {w.parent && <option value="~">الأعلى: المناهج</option>}
           {targets.map(x => (
             <option key={x.f.id} value={x.f.id}>
               {'— '.repeat(x.depth) + (x.f.name.trim() || 'فرع بلا اسم')}
@@ -591,7 +582,7 @@ function ItemScreen() {
               err = M.move(d2, id, dest);
             });
             setTo('');
-            S.announce(err || 'نُقل إلى «' + (dest ? folderName(dest) : 'مناهج الحلقة') + '».');
+            S.announce(err || 'نُقل إلى «' + (dest ? folderName(dest) : 'المناهج') + '».');
           }}
         >
           انقل

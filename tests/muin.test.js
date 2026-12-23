@@ -31,7 +31,7 @@ const fill=(p,id,v)=>p.fill('#'+id,v);
 (async()=>{browser=await chromium.launch();
 // ---------- 1. التحميل والأساسيات
 await T('1.1 الصفحة تفتح دون أخطاء برمجية',async()=>{const p=await page();ok(!p.errors.length,p.errors.join('|'));ok(await p.$$eval('#gal canvas',c=>c.length)===1,'لا توجد معاينة')});
-await T('1.2 الصفحة تعمل دون خدمات Claude (بلا mock)',async()=>{const p=await page({nomock:1});ok(!p.errors.length,p.errors.join('|'));ok(await p.isHidden('#aiSec'),'قسم الصياغة ظاهر رغم عدم توفره')});
+await T('1.2 الصفحة تعمل دون خدمات Claude (بلا mock)',async()=>{const p=await page({nomock:1});ok(!p.errors.length,p.errors.join('|'));ok(await p.isHidden('#d-ai-h'),'قسم الصياغة ظاهر رغم عدم توفره')});
 await T('1.3 اللغة والاتجاه عربي RTL',async()=>{const p=await page();ok(await p.evaluate(()=>document.documentElement.lang==='ar'&&document.dir==='rtl'),'lang/dir')});
 await T('1.4 التاريخ الهجري يُملأ تلقائيًا',async()=>{const p=await page();ok(/\d|[٠-٩]/.test(await p.inputValue('#date')),'التاريخ فارغ')});
 // ---------- 2. سهولة الوصول
@@ -106,7 +106,7 @@ await T('6.13 التصدير يعمل والشبكة مقطوعة تمامًا (
 // ---------- 7. الصياغة الذكية
 const withSample=async(fnSrc,extra='')=>{const ctx=await browser.newContext({viewport:{width:1300,height:1000}});const pg=await ctx.newPage();pg.errors=[];pg.on('pageerror',e=>pg.errors.push(e.message));await pg.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/,r=>r.abort());await pg.addInitScript(MOCK+`;window.__m.sample=${fnSrc};${extra}`);await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');await pg.waitForTimeout(400);return wrap(pg)};
 await T('7.1 الصياغة تملأ الحقول وتغيّر النوع',async()=>{const p=await withSample('()=>({type:"letter",title:"تنبيه بالغياب",intro:"المكرّم ولي أمر الطالب",names:["خالد","سعد"],body:"السلام عليكم\\n\\nنود إفادتكم",org:"",signer:""})');
- ok(await p.isVisible('#aiSec'),'قسم الصياغة مخفي');await fill(p,'desc','خطاب غياب لخالد وسعد');await p.click('#aiBtn');await p.waitForTimeout(900);
+ ok(await p.isVisible('#d-ai-h'),'قسم الصياغة مخفي');await fill(p,'desc','خطاب غياب لخالد وسعد');await p.click('#aiBtn');await p.waitForTimeout(900);
  ok(await p.isChecked('input[value=letter]'),'النوع');ok(await p.inputValue('#names')==='خالد\nسعد','الأسماء');ok(await p.$$eval('#gal canvas',c=>c.length)===2,'العدد');ok((await status(p)).includes('تمت الصياغة'),'')});
 await T('7.2 الصياغة: وصف فارغ يطلب الكتابة',async()=>{const p=await withSample('()=>({})');await p.click('#aiBtn');await p.waitForTimeout(200);ok((await status(p)).includes('اكتب'),'')});
 await T('7.3 الصياغة: نتيجة غير سليمة لا تكسر الصفحة',async()=>{const p=await withSample('()=>null');await fill(p,'desc','x');await p.click('#aiBtn');await p.waitForTimeout(400);ok((await status(p)).includes('تعذّر'),await status(p));ok(!await p.isDisabled('#aiBtn'),'')});
@@ -207,10 +207,10 @@ const legacyPage=async(v1,d1)=>{const ctx=await browser.newContext({viewport:{wi
 await T('12.1 أول فتح: في «تصاميمي» شهادة واحدة مفتوحة، وتبويب التصميم يفتح القائمة بعنوانها، والقائمة تذكر النوع ولمن ومتى عُدّل',async()=>{const p=await page();
  const r=await p.evaluate(()=>({n:Designs.list.length,type:Designs.cur&&Designs.cur.type,idx:JSON.parse(Store.get('muin-designs')),keys:Store.keys().filter(k=>/^muin-design-/.test(k)).length}));
  ok(r.n===1&&r.type==='certificate'&&r.keys===1&&r.idx.cur===r.idx.list[0].id,JSON.stringify(r));
- await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='تصاميمي',await p.textContent('#scrTitle'));ok(await p.isVisible('#backBtn'),'زر الرجوع من القائمة إلى «الأدوات»');
+ await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='التصاميم والكتب',await p.textContent('#scrTitle'));ok(await p.isVisible('#backBtn'),'زر الرجوع من القائمة إلى «الأدوات»');
  ok(/^عندك تصميم واحد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));
  const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===1&&/^شهادة تقدير/.test(it[0])&&/باسم عبدالله محمد/.test(it[0])&&/عُدّل الآن/.test(it[0]),it.join('|'));
- ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='تصاميمي'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
+ ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='التصاميم والكتب'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
  await p.click('#d-designList li:first-child button');ok(await cur(p)==='d-hub',await cur(p));ok(await p.textContent('#scrTitle')==='شهادة تقدير',await p.textContent('#scrTitle'));
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع إلى القائمة');ok(!p.errors.length,p.errors.join('|'))});
 await T('12.2 تصميم جديد من القائمة: يُنشأ بنوعه ومحتواه الافتراضي ويُفتح ويُعلن، ويظهر أولًا، والسابق باقٍ كما هو',async()=>{const p=await page();await fill(p,'title','شهادة الحافظ');await settle(p);const first=await p.evaluate(()=>Designs.cur.id);
