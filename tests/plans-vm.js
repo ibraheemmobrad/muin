@@ -1,4 +1,4 @@
-// يشغّل قسم الخطط كله (quran وplans-core وplans-draw وplans) في node دون متصفح: الصفحة عناصر صمّاء، والمخزن خريطة.
+// يشغّل قسم الخطط كله (quran ومحرّك الخطط وplans-draw وplans) في node دون متصفح: الصفحة عناصر صمّاء، والمخزن خريطة.
 // الغاية منطق الخطط (التواريخ والتعثّر والإسناد والملء والنص) عبر window.Plans كما تراه بقية الأقسام، لا الشاشات.
 const fs = require('fs'),
   path = require('path'),
@@ -69,7 +69,11 @@ async function load(o = {}) {
   ctx.__d = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'vendor/quran/hafs.json.gz'))).toString();
   run('data', 'const __o = JSON.parse(__d); Q.index(__o); Q.data = __o; Q.load = async () => {};');
   if (o.before) await o.before(ctx);
-  for (const p of ['plans-core', 'plans-draw', 'plans']) run('src/' + p + '.js');
+  /* المحرّك وحدات TypeScript: يُجمع سكربتًا واحدًا ليعمل داخل السياق نفسه، كما يضعه boot.ts قبل الأقسام */
+  const { build } = require('rolldown');
+  const b = await build({ input: path.join(ROOT, 'src/plans/core/index.ts'), write: false, logLevel: 'silent', output: { format: 'iife', name: '__core' } });
+  run('src/plans/core', b.output[0].code + '\nglobalThis.PlanCore = __core.PlanCore;');
+  for (const p of ['plans-draw', 'plans']) run('src/' + p + '.js');
   await run('init', 'PlanCore.init()');
   return { Plans: w.Plans, Store, window: w, keys, run: s => run('test', s) };
 }

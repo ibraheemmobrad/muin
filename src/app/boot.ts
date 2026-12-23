@@ -18,6 +18,7 @@ import { mountCurr } from '../curr/mount';
 import { mountStuds } from '../studs/mount';
 import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';
+import { PlanCore } from '../plans/core/index';
 
 declare global {
   interface Window {
@@ -98,6 +99,7 @@ export async function boot() {
   window.Store = Store;
   window.Media = Media;
   window.sayWhenReady = m => sayWhenReady(m);
+  globalThis.PlanCore = PlanCore;
   const ready = (window.__ready = window.__ready || []);
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
