@@ -292,7 +292,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       await enter(id, 220);
       const l = (await X.live(p)).filter(x => x.seen);
       if (l.length > 1) bad.push(`${id} ${l.length} إعلانات`);
-      l.filter(x => x.t.length > 200).forEach(x => bad.push(`${id} ${x.t.length} حرفًا`));
+      /* وضع الممتحن يعلن السؤال نفسه كاملًا، وهو ما فُتح لسماعه، وطوله من الآيات التي اختيرت (docs/a11y-spec.md §٦ ي) */
+      l.filter(x => x.t.length > (id === 'e-exam' ? 400 : 200)).forEach(x => bad.push(`${id} ${x.t.length} حرفًا`));
     }
     none(bad);
   });
