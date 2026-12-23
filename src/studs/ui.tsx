@@ -699,49 +699,6 @@ function UNew() {
           cal={cal}
         />
       </div>
-      <Days
-        id="u-nDays"
-        value={D.days}
-        onPick={v => {
-          D.days = v;
-          redraw();
-          const l = lastOf();
-          S.announce(
-            'أيام الدراسة: ' +
-              v.map(x => WD[x]).join('، ') +
-              '.' +
-              (l ? ' وتنتهي ' + api.asg.dateSay(l, cal()) + '.' : '') +
-              lateSay()
-          );
-        }}
-      />
-      <div className="card">
-        <DateBox
-          id="u-nDead"
-          label="آخر موعد"
-          key={'d' + key}
-          get={() => D.dead}
-          set={v => {
-            D.dead = v;
-            redraw();
-            return lateSay().trim();
-          }}
-          init={() => lastOf() || api.asg.today()}
-          opt
-          empty="لم يُحدَّد. اتركه إن لم يكن للخطة موعد تنتهي قبله."
-          cal={cal}
-        />
-      </div>
-      <Radios
-        name="u-nAfter"
-        legend="بعد انتهاء الخطة"
-        value={D.after}
-        opts={afterOpts(nw.pid)}
-        onPick={v => {
-          D.after = v;
-          redraw();
-        }}
-      />
       <p className="hint" style={{ margin: '0 8px 10px' }} id="u-nSay">
         {(last ? 'ستنتهي ' + api.asg.dateSay(last, cal()) + '.' : '') + lateSay()}
       </p>
@@ -749,7 +706,8 @@ function UNew() {
         type="button"
         className="block"
         id="u-nGo"
-        style={{ margin: '0 4px 90px' }}
+        aria-describedby="u-nSay"
+        style={{ margin: '0 4px 14px' }}
         onClick={() => {
           const sids = nw.multi ? D.sel : nw.sids;
           if (!sids.length) {
@@ -802,6 +760,59 @@ function UNew() {
       >
         أسند
       </button>
+      <Fold
+        id="u-nMore"
+        title="أيام الدراسة وآخر موعد وما بعدها"
+        hint={
+          D.days.map(x => WD[x]).join('، ') +
+          (D.dead ? '، وآخر موعد ' + api.asg.dateSay(D.dead, cal()) : '') +
+          (D.after === 'next' ? '، ثم الخطة التالية' : D.after === 'again' ? '، ثم تُعاد' : '')
+        }
+      >
+        <Days
+          id="u-nDays"
+          value={D.days}
+          onPick={v => {
+            D.days = v;
+            redraw();
+            const l = lastOf();
+            S.announce(
+              'أيام الدراسة: ' +
+                v.map(x => WD[x]).join('، ') +
+                '.' +
+                (l ? ' وتنتهي ' + api.asg.dateSay(l, cal()) + '.' : '') +
+                lateSay()
+            );
+          }}
+        />
+        <div className="card">
+          <DateBox
+            id="u-nDead"
+            label="آخر موعد"
+            key={'d' + key}
+            get={() => D.dead}
+            set={v => {
+              D.dead = v;
+              redraw();
+              return lateSay().trim();
+            }}
+            init={() => lastOf() || api.asg.today()}
+            opt
+            empty="لم يُحدَّد. اتركه إن لم يكن للخطة موعد تنتهي قبله."
+            cal={cal}
+          />
+        </div>
+        <Radios
+          name="u-nAfter"
+          legend="بعد انتهاء الخطة"
+          value={D.after}
+          opts={afterOpts(nw.pid)}
+          onPick={v => {
+            D.after = v;
+            redraw();
+          }}
+        />
+      </Fold>
     </>
   );
 }

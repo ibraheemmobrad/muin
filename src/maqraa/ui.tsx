@@ -106,12 +106,7 @@ function WeekSelect({ id }: { id: string }) {
 function Msg({ id, title, text, what }: { id: string; title: string; text: string; what: string }) {
   const val = () => (document.getElementById(id) as HTMLTextAreaElement | null)?.value || '';
   return (
-    <details className="card q-msg" id={id + '-d'}>
-      <summary id={id + '-t'}>{title}</summary>
-      <label className="f" htmlFor={id}>
-        {title}
-      </label>
-      <textarea id={id} rows={9} defaultValue={text} key={text} />
+    <div className="q-msg" role="group" aria-label={title}>
       <div className="grid2">
         <button
           type="button"
@@ -123,13 +118,22 @@ function Msg({ id, title, text, what }: { id: string; title: string; text: strin
             )
           }
         >
-          انسخ الرسالة
+          {'انسخ ' + what}
         </button>
         <button type="button" className="tonal" id={id + '-s'} onClick={() => void S.share([], val(), what)}>
-          شارك الرسالة
+          {'شارك ' + what}
         </button>
       </div>
-    </details>
+      <details className="fold" id={id + '-d'}>
+        <summary id={id + '-t'}>{'اقرأ أو عدّل ' + title}</summary>
+        <div className="fold-body">
+          <label className="f" htmlFor={id}>
+            {title}
+          </label>
+          <textarea id={id} rows={9} defaultValue={text} key={text} />
+        </div>
+      </details>
+    </div>
   );
 }
 function openGroup(id: string) {
@@ -546,6 +550,15 @@ function QPairs() {
             {U.map((u, i) => (
               <li key={u.join('-')} className="card">
                 <h3 id={'q-uT-' + i}>{AR(i + 1) + '. ' + M.andList(u.map(name))}</h3>
+                {u.map(id => (
+                  <Msg
+                    key={id}
+                    id={'q-m-' + id}
+                    title={'رسالة ولي ' + name(id)}
+                    text={S.peerMsg(g, id, u)}
+                    what={'رسالة ولي ' + name(id)}
+                  />
+                ))}
                 {sel(u, u[0])}
                 {u.length === 1 ? (
                   absentBox(u[0])
@@ -617,23 +630,11 @@ function QPairs() {
       {U.length > 0 && (
         <>
           <h2 className="sec-title" id="q-msgH">
-            رسائل الأولياء
+            رسالة المجموعة
           </h2>
           <p className="hint" style={{ margin: '0 8px 10px' }}>
-            لكل طالب رسالة لوليه فيها شريكه وما يسمّعه كل منهما، ورسالة واحدة لمجموعة الأولياء. تتجدد حين تغيّر شيئًا، فعدّل
-            الرسالة بعد ذلك كما تشاء.
+            رسالة كل ولي مع زوجه أعلاه، وهذه واحدة للجميع. تتجدد الرسائل حين تغيّر شيئًا، فعدّلها بعد ذلك كما تشاء.
           </p>
-          {U.flatMap(u =>
-            u.map(id => (
-              <Msg
-                key={id}
-                id={'q-m-' + id}
-                title={'رسالة ولي ' + name(id)}
-                text={S.peerMsg(g, id, u)}
-                what={'رسالة ولي ' + name(id)}
-              />
-            ))
-          )}
           <Msg id="q-gm" title="رسالة واحدة لمجموعة الأولياء" text={S.groupMsg(g)} what="رسالة المجموعة" />
         </>
       )}
