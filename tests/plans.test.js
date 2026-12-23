@@ -1120,7 +1120,7 @@ await T('2.37 طريقة الحفظ: خطوات كل فئة حقول عادية 
  await hush(p);await p.click('#p-mtRm-0-0');eq(await sure(p,1),'احذف الخطوة ١ من فئة «الصف الأول»؟');eq((await mthStore(p)).groups[0].steps.length,4,'«إلغاء» لا يحذف');
  await p.click('#p-mtRm-0-0');await sure(p);await said(p,/^حُذفت الخطوة ١ من فئة «الصف الأول»\. بقي في الفئة ٣ خطوات\.$/);
  eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الاستماع للدرس','الترديد غيبًا','القراءة نظرًا بصوت منخفض']);eq(await focusId(p),'p-mtT-0-0');
- for(let i=0;i<3;i++){await p.click('#p-mtRm-0-0');await p.click('#p-mtRm-0-0')}
+ for(let i=0;i<3;i++){await p.click('#p-mtRm-0-0');await sure(p)}
  eq((await mthStore(p)).groups[0].steps.length,0);eq(await focusId(p),'p-mtAdd-0','بعد حذف آخر خطوة يبقى التركيز على «أضف خطوة»');
  /* الفئات: إضافة، ونسخ بخطواتها، وحذف بضغطتين، ولا حذف لآخر فئة */
  ok(await p.isDisabled('#p-mtDel-0'),'لا حذف لآخر فئة');
