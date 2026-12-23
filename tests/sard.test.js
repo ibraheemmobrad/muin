@@ -317,7 +317,7 @@ await T('8.1 بنية المجلس: الإلغاء يحفظ محاولته بس�
  eq(await p.evaluate(id=>Sard.d.students.find(s=>s.id===id).tries.map(t=>t.res),id),['cancel','cancel','done'],'محاولة منتهية واحدة');
  await p.evaluate(()=>App.go('r-set'));await p.fill('#r-stName0','أرسلتُ المقرر');await p.fill('#r-stNew','اتصلتُ بالولي');await p.click('#r-stAdd');await W(p,150);
  eq(await p.evaluate(()=>Sard.d.steps.map(x=>x.name)),['أرسلتُ المقرر','اتفقتُ على الموعد','أرسلتُ التذكير','أرسلتُ البطاقة','اتصلتُ بالولي']);
- await p.click('#r-stDel1');await p.click('#r-stDel1');await W(p,200);eq(await p.evaluate(id=>[Sard.d.steps.length,Sard.d.students.find(s=>s.id===id).steps],id),[4,['st1']],'حذف الخطوة');
+ await p.click('#r-stDel1');await sure(p);await W(p,200);eq(await p.evaluate(id=>[Sard.d.steps.length,Sard.d.students.find(s=>s.id===id).steps],id),[4,['st1']],'حذف الخطوة');
  await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
  eq(await p.evaluate(id=>{const s=Sard.d.students.find(x=>x.id===id);return [s.tries.length,s.steps,Sard.d.maxTries]},id),[3,['st1'],2],'بعد إعادة الفتح');noErr(p);await close(p)});
 
