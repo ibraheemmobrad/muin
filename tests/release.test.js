@@ -235,7 +235,7 @@ await T('3.1 «عن التطبيق»: رقم الإصدار وتاريخ الب�
 
 await T('3.2 «المزيد»: الهوية فالنسخ الاحتياطي فالدليل فعن التطبيق، ولا بطاقة قديمة مكررة، ولا تثبيت ولا تحديث في الملف المحلي',async()=>{const p=await page();await more(p);
  const items=await p.$$eval('#s-more .part-h button>span:first-child,#s-more .list .tx b',a=>a.map(x=>x.textContent.trim()));const want=['هويتي','النسخ الاحتياطي','كيف أبدأ','عن التطبيق'],idx=want.map(w=>items.indexOf(w));ok(idx.every((x,i)=>x>=0&&(i===0||x>idx[i-1])),items);
- const h2=await p.$$eval('#s-more h2',a=>a.map(x=>x.textContent.trim()));ok(!h2.includes('عن التطبيق'),h2);if(SITEURL){ok(await p.isVisible('#instCard'),'لا بطاقة تدل على الرابط');ok(await p.$eval('#instTxt a',a=>a.href)===SITEURL,'رابط البطاقة')}else ok(await p.isHidden('#instCard'),'بطاقة التثبيت ظاهرة');ok(await p.isHidden('#updList'),'زر التحديث ظاهر');ok(await p.isVisible('#selfBtn'),'حفظ نسخة');ok(!p.net.length,p.net.join(' '));await close(p)});
+ const h2=await p.$$eval('#s-more h2',a=>a.map(x=>x.textContent.trim()));ok(!h2.includes('عن التطبيق'),h2);if(SITEURL){ok(await p.isVisible('#instCard'),'لا بطاقة تدل على الرابط');ok(await p.$eval('#instTxt a',a=>a.href)===SITEURL,'رابط البطاقة')}else ok(await p.isHidden('#instCard'),'بطاقة التثبيت ظاهرة');ok(await p.isHidden('#updList'),'زر التحديث ظاهر');await p.evaluate(()=>{document.getElementById('selfF').open=true});ok(await p.isVisible('#selfBtn'),'حفظ نسخة');ok(!p.net.length,p.net.join(' '));await close(p)});
 
 // ٤) التطبيق المستقل: الموقع والتثبيت والعمل دون إنترنت والتحديث
 const png=f=>{const b=fs.readFileSync(f);return b.slice(1,4).toString()==='PNG'?[b.readUInt32BE(16),b.readUInt32BE(20)]:null};

@@ -1311,7 +1311,7 @@ document.addEventListener('keydown', e => {
     go(cur + (e.key === 'PageDown' ? 1 : -1));
   }
 });
-$('prevSlide').onclick = () => go(cur - 1);
+$('prevSlide').onclick = () => (go(cur - 1), $('prevSlide').disabled && $('nextSlide').focus());
 $('nextSlide').onclick = () => go(cur + 1);
 async function setPic(f) {
   if (!f) return;

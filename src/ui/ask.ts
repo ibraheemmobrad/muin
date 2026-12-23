@@ -26,6 +26,8 @@ export function mountAsk() {
   d.id = ID;
   d.className = 'modal';
   d.dataset.title = 'تأكيد';
+  /* السؤال لا يغيّر الشاشة تحته، فلا تُملأ من جديد (core.js) */
+  d.dataset.still = '';
   d.setAttribute('role', 'alertdialog');
   d.setAttribute('aria-labelledby', ID + 'T');
   d.setAttribute('aria-describedby', ID + 'P');

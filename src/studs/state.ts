@@ -212,7 +212,8 @@ export function roll(force = '') {
       /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً. ولا ما أسنده المعلّم بموعد قادم: فالموعد اختياره */
       pids = ps.nx.pids.filter(
         pid =>
-          !ps.ph.pids.includes(pid) && !all.some(x => x.sid === a.sid && x.pid === pid && /^(run|up)$/.test(info(x.id).status || ''))
+          !ps.ph.pids.includes(pid) &&
+          !all.some(x => x.sid === a.sid && x.pid === pid && /^(run|up)$/.test(info(x.id).status || ''))
       );
     } else {
       done.push(a.id);
