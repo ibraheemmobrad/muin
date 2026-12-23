@@ -1,5 +1,6 @@
 // اختبارات استوديو دروس التجويد — تشغيل: npm run build && node tests/run.js
 // تحتاج playwright (مثبّت مسبقًا) و ffprobe لفحص الفيديو
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const JSZip=require('../node_modules/jszip');const {wrap,FILE,external}=require('./lib');
 const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
@@ -159,8 +160,8 @@ await T('10.2 كل درس يُحفظ وحده، ويبقى بعد إعادة ا�
  await goLessons(p);const b=await p.evaluate(()=>[...document.querySelectorAll('#t-lessonList button')].findIndex(x=>/درس ب/.test(x.textContent)));await p.click(`#lessonList li:nth-child(${b+1}) button`);ok(await p.evaluate(()=>lesson.slides[0].vals.sub)==='سطر ب','لم يُحفظ');await ctx.close()});
 await T('10.3 الدرس المفتوح معلَّم في القائمة، ووصف كل درس يذكر شرائحه',async()=>{const p=await page();await newLesson(p,'ج',{cover:1});await goLessons(p);const r=await p.$$eval('#t-lessonList button',b=>b.map(x=>[x.getAttribute('aria-current'),x.textContent]));
  ok(r.filter(x=>x[0]==='true').length===1&&/^ج/.test(r.find(x=>x[0]==='true')[1]),JSON.stringify(r));ok(r.some(x=>/٥ شرائح/.test(x[1])),'')});
-await T('10.4 حذف الدرس يحتاج ضغطتين، ويفتح درسًا آخر',async()=>{const p=await page();await newLesson(p,'سيُحذف');await p.evaluate(()=>App.go('t-file'));await p.click('#delLesson');await waitStatus(p,/للتأكيد/);ok(await p.evaluate(()=>lib.list.length)===2,'حُذف من أول ضغطة');
- await p.click('#delLesson');await waitStatus(p,/حُذف الدرس «سيُحذف»/);const r=await p.evaluate(()=>({n:lib.list.length,name:lesson.name,c:App.current()}));ok(r.n===1&&/أحكام النون/.test(r.name)&&r.c==='t-lessons',JSON.stringify(r))});
+await T('10.4 حذف الدرس يسأل في نافذة، ويفتح درسًا آخر',async()=>{const p=await page();await newLesson(p,'سيُحذف');await p.evaluate(()=>App.go('t-file'));await p.click('#delLesson');ok(/سيُحذف/.test(await sure(p,1)),'السؤال');ok(await p.evaluate(()=>lib.list.length)===2,'حُذف بعد «إلغاء»');
+ await p.click('#delLesson');await sure(p);await waitStatus(p,/حُذف الدرس «سيُحذف»/);const r=await p.evaluate(()=>({n:lib.list.length,name:lesson.name,c:App.current()}));ok(r.n===1&&/أحكام النون/.test(r.name)&&r.c==='t-lessons',JSON.stringify(r))});
 await T('10.5 نسخ الدرس يصنع درسًا مستقلًا',async()=>{const p=await page();await p.evaluate(()=>App.go('t-file'));await p.click('#dupLesson');await waitStatus(p,/نُسخ الدرس/);await p.evaluate(()=>{lesson.slides.pop();save()});
  const r=await p.evaluate(()=>lib.list.map(m=>m.n).sort().join());ok(r==='4,5',r)});
 await T('10.6 درس محفوظ بالصيغة القديمة ينتقل إلى المكتبة دون ضياع',async()=>{const ctx=await browser.newContext();await ctx.addInitScript(()=>{if(!localStorage.getItem('ts-lessons-v2'))localStorage.setItem('ts-lesson-v1',JSON.stringify({v:1,name:'درس قديم',world:'youth',palette:'sand',defDur:6,slides:[{layout:'غلاف الدرس',vals:{title:'قديم'}}]}))});

@@ -142,7 +142,8 @@ const REL = (() => {
   async function backup() {
     if (busy) return false;
     busy = true;
-    const btns = ['bkSave', 'bkRemindBtn'].map(el).filter(Boolean);
+    const btns = ['bkSave', 'bkRemindBtn'].map(el).filter(Boolean),
+      from = btns.find(b => b === document.activeElement);
     btns.forEach(b => (b.disabled = true));
     let ok = false;
     try {
@@ -216,6 +217,8 @@ const REL = (() => {
       busy = false;
       btns.forEach(b => (b.disabled = false));
       refresh();
+      /* الزر المعطّل يفقد تركيزه */
+      if (from && document.activeElement === document.body && from.checkVisibility()) from.focus();
     }
     return ok;
   }
@@ -235,10 +238,6 @@ const REL = (() => {
   function resetInfo() {
     pend = null;
     el('bkInfo').hidden = true;
-    const b = el('bkReplace');
-    b.dataset.sure = '';
-    /* 2: تعذّر حفظ نسخة مما عنده قبل الاستبدال، وعليه أن يؤكد ثانيةً */
-    b.textContent = 'استبدل كل ما عندي بما في النسخة';
   }
   async function pick(f) {
     resetInfo();
@@ -285,13 +284,15 @@ const REL = (() => {
   async function apply(mode) {
     if (!pend) return;
     const { z, meta, store, media } = pend;
-    const rb = el('bkReplace');
-    if (mode === 'replace' && !rb.dataset.sure) {
-      rb.dataset.sure = '1';
-      rb.textContent = 'تأكيد: احذف ما عندي واستبدله بالنسخة';
-      announce('سيُحذف كل ما في التطبيق الآن ويُستبدل بما في النسخة. اضغط الزر نفسه مرة أخرى للتأكيد، أو اضغط «إلغاء».');
+    if (
+      mode === 'replace' &&
+      !(await window.ask({
+        title: 'احذف كل ما عندك واستبدله بالنسخة؟',
+        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبل ذلك نسخة تلقائية مما عندك.',
+        yes: 'احذف ما عندي واستبدله'
+      }))
+    )
       return;
-    }
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
       announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
@@ -300,18 +301,24 @@ const REL = (() => {
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
     /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
-    if (mode === 'replace' && rb.dataset.sure !== '2')
+    let kept = false;
+    if (mode === 'replace')
       try {
         await Snap.take();
+        kept = true;
       } catch (e) {
         bs.forEach(b => (b.disabled = false));
-        rb.dataset.sure = '2';
-        rb.textContent = 'استبدل بلا نسخة مما عندي، ولا رجعة';
-        rb.focus();
-        announce(
-          'لم يتغير شيء. تعذّر حفظ نسخة تلقائية مما عندك الآن، فإن استبدلته لم يمكن استرجاعه. احفظ نسخة احتياطية أولًا، أو اضغط الزر نفسه للاستبدال بلا نسخة، أو اضغط «إلغاء».'
-        );
-        return;
+        if (
+          !(await window.ask({
+            title: 'تعذّر حفظ نسخة مما عندك. استبدله بلا نسخة؟',
+            text: 'لم يتغير شيء بعد. إن استبدلته الآن لم يمكن استرجاع ما عندك. الأسلم أن تلغي وتحفظ نسخة احتياطية أولًا.',
+            yes: 'استبدل بلا نسخة، ولا رجعة'
+          }))
+        ) {
+          announce('لم يتغير شيء.');
+          return;
+        }
+        bs.forEach(b => (b.disabled = true));
       }
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
@@ -529,7 +536,7 @@ const REL = (() => {
       /* ما لا يُدمج لأن عنده هنا مثله: يُقال صراحةً، فلا يُظن أنه عاد */
       if (left.size)
         msg += ` ولم يؤخذ من النسخة: ${[...left].join('، و')}؛ فعندك مثلها هنا، وبقي ما عندك كما هو. إن أردت ما في النسخة فأعد الاستعادة واختر «استبدل كل ما عندي بما في النسخة».`;
-      else if (mode === 'replace' && rb.dataset.sure !== '2') msg += ' وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.';
+      else if (kept) msg += ' وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.';
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
       await Store.flush();
