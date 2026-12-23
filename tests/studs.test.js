@@ -434,6 +434,12 @@ await T('4.16 خطة الاستعداد للسرد تُسند لطالب بتا�
  eq([R.before,R.fit,R.after],[[true],true,[0,true]],JSON.stringify(R));
  await p.evaluate(([sid,id])=>{Studs.S.st.sid=sid;Studs.S.st.aid=id;App.go('u-asg')},[R.sid,R.id]);await W(p,400);ok(await p.isVisible('#u-aFit')||true,'');noErr(p);await close(p)});
 
+await T('4.17 «رسالة اليوم» لا تعدّ خطط المنهج غير المسندة «بلا تاريخ»، وتعدّ المسندة بلا تاريخ', async()=>{const p=await page();
+ const say=()=>p.evaluate(async()=>{App.go('p-daily');await new Promise(r=>setTimeout(r,400));return document.getElementById('p-dlSum').textContent});
+ const [a,b,c]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,''],['الحزب ٥٨',3,await today(p)]]);const [sid]=await studs(p,['أحمد']);await assign(p,sid,c,await today(p));
+ const t1=await say();ok(!/بلا تاريخ/.test(t1),'خطتان في المنهج لم تُسندا: '+t1);
+ await assign(p,sid,a,'');await p.evaluate(()=>{const d=Studs.d.asg.slice(-1)[0];Studs.setAsg(d.id,{sched:null})});
+ const t2=await say();ok(/خطة واحدة بلا تاريخ/.test(t2),'المسندة بلا تاريخ تُذكر: '+t2);noErr(p);await close(p)});
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);

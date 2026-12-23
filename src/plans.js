@@ -6354,7 +6354,8 @@
     loadIdx();
     const S = STU();
     if (S) S.roll();
-    const A = asgAll(),
+    const hasStuds = !!(S && S.all && S.all().list.length),
+      A = asgAll(),
       used = new Set(A.map(a => a.pid).filter(Boolean)),
       /* الإسناد المنتهي يبقى شهرًا بعد آخر درس، ثم لا يظهر في شاشات اليوم */
       old = addDays(isoOf(new Date()), -30);
@@ -6365,7 +6366,9 @@
         if (!x) return null;
         const p = x === plan ? x : norm(x);
         /* خطة المنهج المسندة لا تظهر بنفسها (تظهر خطط طلابها)، إلا خطة قديمة باسم طالب */
-        return used.has(m.id) && !slipStud(p) ? null : p;
+        if (used.has(m.id) && !slipStud(p)) return null;
+        /* مع وجود طلاب: خطة في المنهج لم تُسند لأحد ولا اسم طالب فيها ولا تاريخ ليست خطة أحد، فلا تُعدّ «بلا تاريخ» */
+        return hasStuds && !used.has(m.id) && !slipStud(p) && !(p.sched && p.sched.start) ? null : p;
       })
       .filter(Boolean);
     A.forEach(a => {
