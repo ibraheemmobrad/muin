@@ -1510,8 +1510,11 @@
     $('colsSub').textContent = vis.map(colName).join('، ');
     $('schedSub').textContent =
       plan.sched && plan.sched.start
-        ? 'يبدأ في ' + PlanDraw.dateTxt(new Date(plan.sched.start + 'T12:00:00'), plan.sched)
-        : 'بلا تواريخ';
+        ? 'من ' + PlanDraw.dateTxt(dOf(plan.sched.start), plan.sched) + lastSay()
+        : tplN(plan.id) && !(plan.__asg || plan.own)
+          ? /* خطة منهج مسندة: لا يُقال «بلا تواريخ» ولطلابها تواريخهم */
+            'لكل طالب تواريخه في خطته'
+          : 'بلا تواريخ';
     $('lookSub').textContent =
       T.n +
       ((plan.look.id || 'auto') === 'auto' ? ' (تلقائي حسب ' + (plan.level ? 'المستوى' : 'المقرر') + ')' : '') +
@@ -1563,6 +1566,13 @@
     const S = window.Studs;
     return S && pid ? S.d.asg.filter(a => a.pid === pid).length : 0;
   };
+  /** «إلى» وتاريخ آخر درس، إن كان في الخطة ما يُؤرَّخ */
+  function lastSay() {
+    const n = plan.rows.filter(r => !r.head).length,
+      D = n ? PlanDraw.schedule(plan, n) : null,
+      d = D && D[n - 1];
+    return d ? ' إلى ' + PlanDraw.dateTxt(d, plan.sched) : '';
+  }
   function hubAsg() {
     const aid = plan.__asg || plan.own || '',
       S = window.Studs,
@@ -2683,7 +2693,12 @@
     const n = plan.rows.length,
       box = $('rowFields');
     box.innerHTML = '';
-    $('rowTitle').textContent = (r.head ? 'عنوان فاصل' : 'الصف ' + A(ri + 1)) + ' من ' + A(n);
+    App.retitle(
+      'p-row',
+      (r.head ? 'عنوان فاصل، ' + A(ri + 1) : (plan.rows.some(x => x.k || x.head) ? 'الصف ' : 'الدرس ') + A(ri + 1)) +
+        ' من ' +
+        A(n)
+    );
     rowSum();
     $('rowPrev').disabled = ri === 0;
     $('rowNext').disabled = ri >= n - 1;
@@ -4956,7 +4971,7 @@
       App.go('p-cols', { replace: true });
       return;
     }
-    $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(plan.cols.length) + ': ' + colName(c);
+    App.retitle('p-col', 'العمود ' + A(ci + 1) + ' من ' + A(plan.cols.length) + ': ' + colName(c));
     $('colDesc').textContent = COLD[c.t];
     $('colN').value = c.name || '';
     $('colN').placeholder = PlanDraw.COLN[c.t];
@@ -4971,7 +4986,7 @@
     e => {
       const c = plan.cols[ci];
       c.name = e.value.trim() || undefined;
-      $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(plan.cols.length) + ': ' + colName(c);
+      App.retitle('p-col', 'العمود ' + A(ci + 1) + ' من ' + A(plan.cols.length) + ': ' + colName(c));
     },
     'تسمية العمود'
   );
