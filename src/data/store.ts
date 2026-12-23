@@ -141,8 +141,12 @@ const localAt = new Map<string, number>();
 const keyRev = new Map<string, number>();
 let baseRev = 0;
 
+/** يزيد مع كل تغيير في النصوص، من هذه النافذة أو من غيرها: ما حُسب منها يصلح ما دام الرقم نفسه (Store.gen) */
+let gen = 0;
+
 /** يملأ الذاكرة عند البدء. rev: ختم آخر تعديل في القاعدة حين قُرئت */
 export function hydrate(kv: Map<string, string>, rev = 0) {
+  gen++;
   mem.clear();
   for (const [k, v] of kv) mem.set(k, v);
   keyRev.clear();
@@ -175,6 +179,7 @@ function guard(k: string, v: string, what?: string) {
 
 function set(k: string, v: string, what?: string): boolean {
   v = String(v);
+  gen++;
   guard(k, v, what);
   if (st.mode === 'local') {
     try {
@@ -208,6 +213,7 @@ function set(k: string, v: string, what?: string): boolean {
 }
 
 function remove(k: string) {
+  gen++;
   if (st.mode === 'local') {
     ls.del(k);
     bad.delete(k);
@@ -410,6 +416,7 @@ export interface Batch {
   clearMedia?: boolean;
 }
 async function commit(b: Batch): Promise<number> {
+  gen++;
   const kv = Object.entries(b.kv || {}),
     md = Object.entries(b.media || {});
   if (st.mode === 'idb' && st.db) {
@@ -457,6 +464,7 @@ async function commit(b: Batch): Promise<number> {
           /* للعرض فقط */
         }
     }
+    gen++;
     if (b.clearMedia) cache.clear();
     for (const [id, r] of md) {
       if (r == null) cache.delete(id);
@@ -508,6 +516,7 @@ export function post(m: Msg) {
   }
 }
 function emit(c: Change) {
+  gen++;
   if (!c.keys.length && !c.media.length) return;
   for (const f of listeners)
     try {
@@ -825,6 +834,10 @@ export const Store = {
   /** حدّ localStorage المعروف (وضع local): ٥ ميغابايت */
   LIMIT: 5 * 1048576,
   full: isFull,
+  /** رقم حال النصوص الآن (انظر gen) */
+  get gen(): number {
+    return gen;
+  },
   get mode(): Mode {
     return st.mode;
   },
