@@ -123,8 +123,21 @@
   width: 24px;
   height: 24px;
 }
+/* داخل قسم مفتوح يأخذ مكانه في السياق، ولا يطفو زر الوجهة فوق قسم مفتوح */
+.part-b .fab,
+.has-open .fab {
+  position: static;
+  width: 100%;
+  min-height: var(--tap);
+  justify-content: center;
+  box-shadow: none;
+}
+/* الصفحة لا تُمرَّر تحت النافذة */
+body.modal-open {
+  overflow: hidden;
+}
 /* آخر سطر يصعد فوق الزر العائم */
-.screen:has(> .fab:not([hidden])) {
+.screen:not(.has-open):has(> .fab:not([hidden]), > .host > .fab:not([hidden])) {
   padding-bottom: calc(56px + var(--s5));
 }
 /* الإعلان: يبقى في متناول قارئ الشاشة وإن اختفى بصريًا */
@@ -172,7 +185,7 @@ body[data-screen='e-exam'] .status {
     margin: 0 auto;
     padding-top: var(--s5);
   }
-  .screen > button:not(.fab) {
+  :is(.screen, .host) > button:not(.fab) {
     align-self: flex-start;
     width: auto;
   }
@@ -226,7 +239,7 @@ body[data-screen='e-exam'] .status {
     max-height: calc(100vh - 60px);
     overflow-y: auto;
   }
-  body.split #main > [data-pane] > .fab {
+  body.split #main > [data-pane] > .host > .fab {
     position: sticky;
     inset-inline: 0;
     justify-content: center;

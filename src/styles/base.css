@@ -92,13 +92,15 @@ kbd {
 /* المسافات: الأب يضعها بـgap، فلا يترك المخفي أثرًا ولا تتراكم هوامش.
    الشاشة وما يلفّ محتواها: ١٢ بين كل كتلتين */
 .screen,
-.screen > div:not([class]),
-.part-b {
+.host,
+.part-b,
+.screen :is(div, section):not([class]) {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
 }
-.screen > div:not([class]):empty {
+.host:empty,
+.screen :is(div, section):not([class]):empty {
   display: none;
 }
 /* داخل الكتلة: ٨ بين الحقل واسمه وتلميحه، ويُزاد قبل اسم كل حقل ليظهر أنه بداية جديدة */
@@ -131,7 +133,7 @@ kbd {
 .hint {
   font-size: var(--t-sm);
 }
-.screen > :is(.hint, .more) {
+:is(.screen, .host) > :is(.hint, .more) {
   padding-inline: var(--s1);
 }
 /* نص يُقرأ: قوائم وفقرات */

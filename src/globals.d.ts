@@ -10,7 +10,11 @@ declare const Libs: {
 declare const App: {
   go(id: string, o?: { replace?: boolean; focus?: boolean }): void;
   /** يعيد false إن لم يكن قبلها شاشة */
-  back(): boolean;
+  back(o?: { keep?: boolean }): boolean;
+  /** يطوي قسمًا مفتوحًا ويبقى في وجهته */
+  close(id: string): boolean;
+  /** رأس القسم: سطر حاله، وإخفاؤه حين لا يصلح (انظر PartHead في src/ui/part.tsx) */
+  head(id: string, o: { say?: string; off?: boolean }): void;
   tab(t: string): void;
   /** يُظهر الشاشة التي فيها العنصر */
   reveal(el: Element): void;

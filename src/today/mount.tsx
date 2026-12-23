@@ -135,10 +135,16 @@ function Board() {
       )}
       <div className="grid2">
         <button type="button" className="tonal" id="td-daily" onClick={() => App.go('p-daily')}>
-          رسالة اليوم
+          رسائل أولياء الأمور
         </button>
         <button type="button" className="tonal" id="td-soon" onClick={() => App.go('r-soon')}>
           مجالس الغد
+        </button>
+        <button type="button" className="tonal" id="td-slips" onClick={() => App.go('p-slips')}>
+          الغياب والإجازات والتعثّر
+        </button>
+        <button type="button" className="tonal" id="td-ready" onClick={() => App.go('p-ready')}>
+          فحص الاستعداد
         </button>
       </div>
     </section>

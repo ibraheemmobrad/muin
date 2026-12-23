@@ -300,3 +300,9 @@ fieldset.card > legend {
   min-width: var(--tap);
   padding-inline: var(--s2);
 }
+
+/* غلاف يخفي ما بداخله ولا يدخل في التخطيط */
+#p-studsLi,
+#t-hlRow {
+  display: contents;
+}
