@@ -14,8 +14,8 @@ LOCK=${LOCK:-/tmp/claude-0/s/619859337782/scratchpad/team/test.lock}
 SUF=""; [ "$APP" = site ] && SUF="-site"
 mkdir -p tests/.logs; LOG="tests/.logs/$S$SUF.log"
 run() { # $1=ONLY أو فارغ ، $2=ملف السجل
-  # keys بلا متصفح: بلا قفل
-  L=(flock -w "${WAIT:-600}" "$LOCK"); { [ "$S" = keys ] || { [ "$S" = parity ] && [[ "$1" == 1* ]]; }; } && L=()
+  # keys وarch وplans-core وplans-logic بلا متصفح: بلا قفل
+  L=(flock -w "${WAIT:-600}" "$LOCK"); { [[ "$S" =~ ^(keys|arch|plans-core|plans-logic)$ ]] || { [ "$S" = parity ] && [[ "$1" == 1* ]]; }; } && L=()
   ONLY="$1" "${L[@]}" timeout "${TMAX:-295}" node "tests/$S.test.js" > "$2" 2>&1; echo $?
 }
 fails() { grep -E '^- ❌' "$1" | sed -E 's/^- ❌ //'; }

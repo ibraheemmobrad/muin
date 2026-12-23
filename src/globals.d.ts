@@ -93,20 +93,19 @@ declare const Q: {
   get(s: number, a1: number, a2?: number): Array<{ s: number; a: number; u: string; i: number }>;
   count(s: number): number;
   surahName(n: number): string;
+  /** رقم السورة من اسمها المكتوب، أو ٠ */
+  surahOf(name: string): number;
   /** بعد التحميل: الآيات بالعثماني (u) وأول آية من كل سورة في المصحف كله (start) */
   data: { u: string[]; i: string[]; start: number[] } | null;
 };
 
-/** مواضع المصحف وصفحاته (src/plans-core.js) */
-declare const PlanCore: {
-  init(): Promise<void>;
-  ready(): boolean;
-  /** الصفحة والسطر الذي تبدأ فيه الآية a وتنتهي فيه الآية b (أرقام في المصحف كله) */
-  where(a: number, b: number): { from: { p: number; l: number }; to: { p: number; l: number } };
-  juzR(j: number): [number, number];
-  surahR(s: number): [number, number];
-  sname(s: number): string;
-};
+/** أرقام النص بالعربية، وأرقامه بالإنجليزية، وتوحيد كتابة الأسماء (src/quran.js) */
+declare const QAR: (n: number | string) => string;
+declare const QNAT: (s: string) => string;
+declare const qn: (s: string) => string;
+
+/** محرّك الخطط (src/plans/core): يضعه src/app/boot.ts في الاسم العام قبل الأقسام القديمة */
+declare var PlanCore: typeof import('./plans/core/index').PlanCore;
 
 /** خطط التطبيق (src/plans.js، سكربت قديم): ما تقرؤه الأقسام الحديثة منه. الأنواع هنا لا تغيّر شيئًا في plans.js */
 interface PlansAsg {
