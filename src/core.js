@@ -290,8 +290,28 @@ const App = (() => {
       d = d.parentElement && d.parentElement.closest('details.fold:not([open])')
     )
       d.open = true;
-    return nativeFocus.call(this, o);
+    /* «قدّم» في أول القائمة و«أخّر» في آخرها يتعطلان بعد ضغطهما: التركيز إلى جاره في صفّه */
+    const to =
+      this.disabled && [...this.parentElement.children].find(x => x.matches('button:not([disabled])') && !x.hidden);
+    return nativeFocus.call(to || this, o);
   };
+  /* زر يتعطل وهو يعمل (تنزيل، تصدير) يفقد تركيزه: يعود إليه حين يُفعَّل، إن لم ينتقل المعلّم إلى غيره */
+  let held = null,
+    lastOn = null;
+  document.addEventListener('focusin', e => {
+    lastOn = e.target;
+    held = null;
+  });
+  new MutationObserver(ms => {
+    for (const { target: b } of ms) {
+      if (b.disabled && b === lastOn) held = b;
+      else if (!b.disabled && b === held) {
+        held = null;
+        const a = document.activeElement;
+        if ((!a || a === document.body) && b.checkVisibility()) b.focus({ preventScroll: true });
+      }
+    }
+  }).observe(document.body, { subtree: true, attributeFilter: ['disabled'] });
   function on(id, f) {
     (hooks[id] = hooks[id] || []).push(f);
   }

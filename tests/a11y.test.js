@@ -462,6 +462,32 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     ok(r[0] === 'ج' && r[1] === 'أ' && (await foc()).id === 'scrTitle', r.join(' ثم '));
     await p.evaluate(() => document.getElementById('x-rows').remove());
   });
+  await T('7.4 زر يتعطل بعد ضغطه: مؤقتًا يعود إليه التركيز، وعند حدّ القائمة ينتقل إلى جاره', async () => {
+    await enter('s-guide');
+    await p.evaluate(() => {
+      const d = document.createElement('div');
+      d.id = 'x-dis';
+      d.innerHTML = '<button id="x-a">أ</button><button id="x-b">ب</button>';
+      document.getElementById('s-guide').prepend(d);
+    });
+    const dis = (id, v) => p.evaluate(([id, v]) => void (document.getElementById(id).disabled = v), [id, v]);
+    await p.focus('#x-a');
+    await dis('x-a', true);
+    await wait(150);
+    await dis('x-a', false);
+    await wait(100);
+    ok((await foc()).id === 'x-a', 'بعد التفعيل ' + (await foc()).id);
+    await dis('x-a', true);
+    await wait(100);
+    await p.focus('#x-b');
+    await dis('x-a', false);
+    await wait(100);
+    ok((await foc()).id === 'x-b', 'خُطف التركيز ممن انتقل ' + (await foc()).id);
+    await dis('x-a', true);
+    await p.evaluate(() => document.getElementById('x-a').focus());
+    ok((await foc()).id === 'x-b', 'الجار ' + (await foc()).id);
+    await p.evaluate(() => document.getElementById('x-dis').remove());
+  });
   await browser.close();
 
   await T('6.1 داكن: axe بلا مخالفة تباين في الوجهات', async () => {
