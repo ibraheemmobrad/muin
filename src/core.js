@@ -2,152 +2,35 @@
 'use strict';
 const App = (() => {
   const q = id => document.getElementById(id);
+  /* جذر كل قسم. أسماء الأقسام كما في data-tab، وما ليس له تبويب سفلي يُفتح من جذر تبويبه (PARENT) */
   const roots = {
     home: 's-home',
-    design: 'd-list',
-    tajweed: 't-lessons',
-    plans: 'p-list',
-    exams: 'e-list',
-    sard: 'r-list',
     studs: 'u-list',
+    plans: 'p-list',
+    tools: 's-tools',
     more: 's-more',
-    tools: 's-tools'
+    sard: 'r-list',
+    exams: 'e-list',
+    tajweed: 't-lessons',
+    design: 'd-list'
   };
-  /* الشريط السفلي أربعة أقسام: أقسام العمل الخمسة تحت «الأدوات» */
-  const GROUP = { design: 'tools', tajweed: 'tools', plans: 'tools', exams: 'tools', sard: 'tools' };
-  const grp = t => GROUP[t] || t;
-  /* مساحات العمل: شاشات كانت متتابعة تظهر الآن تبويبات في شريط واحد تحت الرأس (المحرر الموحّد).
-     كل شاشة تبقى بمعرّفها، والانتقال بين التبويبات لا يضيف خطوة إلى «رجوع». ما بعد الاسم: شاشات فرعية تُعدّ من التبويب نفسه */
-  const WS = [
-    [
-      'الاختبار',
-      [
-        ['e-hub', 'نظرة'],
-        ['e-qs', 'الأسئلة', 'e-q'],
-        ['e-gen', 'توليد'],
-        ['e-models', 'النماذج'],
-        ['e-head', 'الرأس'],
-        ['e-cols', 'الأعمدة', 'e-col'],
-        ['e-look', 'الشكل'],
-        ['e-text', 'نصًا'],
-        ['e-export', 'تنزيل'],
-        ['e-file', 'الملف']
-      ]
-    ],
-    [
-      'الخطة',
-      [
-        ['p-hub', 'نظرة'],
-        ['p-rows', 'الصفوف', 'p-row'],
-        ['p-amts', 'المقادير'],
-        ['p-gen', 'توليد'],
-        ['p-head', 'الرأس'],
-        ['p-cols', 'الأعمدة', 'p-col'],
-        ['p-sched', 'التواريخ'],
-        ['p-text', 'نصًا'],
-        ['p-look', 'الشكل'],
-        ['p-export', 'تنزيل'],
-        ['p-views', 'تصاميم'],
-        ['p-file', 'الملف']
-      ]
-    ],
-    [
-      'التصميم',
-      [
-        ['d-hub', 'نظرة'],
-        ['d-ai', 'صِف'],
-        ['d-content', 'المحتوى'],
-        ['d-look', 'الشكل'],
-        ['d-edit', 'العناصر'],
-        ['d-eye', 'العين'],
-        ['d-file', 'الملف']
-      ]
-    ],
-    [
-      'الكتاب',
-      [
-        ['b-hub', 'نظرة'],
-        ['b-info', 'البيانات'],
-        ['b-front', 'الأول'],
-        ['b-lessons', 'الدروس', 'b-lesson'],
-        ['b-tpl', 'النموذج'],
-        ['b-look', 'الشكل'],
-        ['b-pages', 'الصفحات'],
-        ['b-file', 'الملف']
-      ]
-    ],
-    [
-      'درس التجويد',
-      [
-        ['t-hub', 'نظرة'],
-        ['t-add', 'الشرائح', 't-slide'],
-        ['t-seq', 'الظهور'],
-        ['t-settings', 'الاسم'],
-        ['t-bulk', 'التسجيلات'],
-        ['t-export', 'تصدير'],
-        ['t-outs', 'مخرجات'],
-        ['t-series', 'السلسلة'],
-        ['t-file', 'الملف']
-      ]
-    ],
-    [
-      'مجالس السرد',
-      [
-        ['r-list', 'الطلاب', 'r-add', 'r-student', 'r-card'],
-        ['r-soon', 'الغد'],
-        ['r-set', 'الأيام'],
-        ['r-scheme', 'السلّم'],
-        ['r-texts', 'النصوص'],
-        ['r-ins', 'التعليمات'],
-        ['r-appt', 'الموعد']
-      ]
-    ],
-    [
-      'مناهج الحلقة',
-      [
-        ['p-list', 'المناهج', 'c-branch', 'c-item'],
-        ['c-lvls', 'المستويات', 'c-lved'],
-        ['p-method', 'طريقة الحفظ'],
-        ['p-parent', 'رسالة الولي']
-      ]
-    ],
-    [
-      'إدارة الحلقة',
-      [
-        ['u-add', 'إضافة'],
-        ['u-groups', 'المجموعات'],
-        ['u-need', 'بلا خطة'],
-        ['u-off', 'الغياب'],
-        ['u-hol', 'الإجازات'],
-        ['u-mig', 'نقل الخطط']
-      ]
-    ],
-    [
-      'متابعة الطلاب',
-      [
-        ['p-daily', 'رسالة اليوم'],
-        ['p-ready', 'الاستعداد'],
-        ['p-slips', 'التعثّر'],
-        ['q-hub', 'المِقرأة', 'q-group', 'q-pairs', 'q-home', 'q-texts', 'q-card']
-      ]
-    ],
-    [
-      'المزيد',
-      [
-        ['s-more', 'المزيد'],
-        ['s-id', 'هويتي'],
-        ['s-backup', 'النسخ'],
-        ['s-guide', 'كيف أبدأ'],
-        ['s-about', 'عن التطبيق']
-      ]
-    ]
-  ];
-  const wsOf = id => {
-    for (const [n, tabs] of WS)
-      for (const t of tabs) if (t[0] === id || t.slice(2).includes(id)) return { n, tabs, cur: t[0] };
-    return null;
-  };
-  let stack = ['s-home'];
+  /* الشريط السفلي خمسة: اليوم والطلاب والمناهج والأعمال والإعدادات */
+  const PARENT = { sard: 'studs', exams: 'tools', tajweed: 'tools', design: 'tools' };
+  const grp = t => PARENT[t] || t;
+  /* ثلاثة أصناف (docs/ARCHITECTURE.md):
+     وجهة: .screen، شاشة كاملة لها عنوان.
+     قسم: .part داخل وجهته (data-part-of)، بمعرّف الشاشة القديمة. رأسه زر يوسّعه ويطويه، ولا يُفتح في الوجهة إلا قسم واحد.
+          وdata-ctx: قسم لا معنى له بلا سياق (صف، سؤال…)، فلا يظهر رأسه إلا وهو مفتوح.
+          وdata-open: عمل الوجهة الأساسي، يبدأ مفتوحًا ما لم يُفتح غيره أو يطوِه المعلّم، وليس خطوة في «رجوع».
+     نافذة: dialog.modal فوق أي وجهة.
+     الثلاثة تُفتح بـgo، وcurrent تعيد أعمق ما فُتح. فالمكدّس معرّفات، وفيه القسم بعد وجهته إن فُتح منها */
+  const partOf = id => (q(id) && q(id).dataset.partOf) || '',
+    isDlg = id => !!q(id) && q(id).tagName === 'DIALOG',
+    headOf = id => q(id).querySelector('.part-h > button'),
+    pageOf = id => partOf(id) || id,
+    isCtx = id => q(id).hasAttribute('data-ctx');
+  let stack = ['s-home'],
+    shown = 's-home';
   const hooks = {},
     backs = {};
   /* ما ضغطه المعلّم قبل أن يغادر الشاشة: يرجع إليه التركيز حين يرجع، فلا يضيع مكانه في قائمة طويلة.
@@ -174,7 +57,9 @@ const App = (() => {
     const all = [...s.querySelectorAll(FOCUSABLE)];
     mem[s.id] = { el, id: el.id, i: all.indexOf(el), n: all.length };
   }
-  /** يعيد التركيز إلى ما غادر منه المعلّم إن بقي، وإلا إلى عنوان الشاشة */
+  /** عنوان ما فُتح: رأس القسم، أو عنوان النافذة، أو عنوان الوجهة */
+  const titleOf = id => (partOf(id) ? headOf(id) : isDlg(id) ? q(id + 'T') : q('scrTitle'));
+  /** يعيد التركيز إلى ما غادر منه المعلّم إن بقي، وإلا إلى العنوان */
   function restore(id) {
     const m = mem[id],
       s = q(id);
@@ -185,79 +70,128 @@ const App = (() => {
       if (all.length === m.n) el = all[m.i];
     }
     if (el && el.getClientRects().length && !el.disabled) el.focus();
-    else q('scrTitle').focus({ preventScroll: true });
+    else titleOf(id).focus({ preventScroll: true });
   }
   /* على الشاشة العريضة تظهر شاشتان معًا: القائمة ولوحة تفاصيلها (data-pane على القائمة، وdata-master على التفاصيل) */
   const wideMq = window.matchMedia('(min-width: 900px)');
   const paneOf = s => (wideMq.matches ? s.dataset.pane || s.dataset.master || '' : '');
+  /* وجهات طوى المعلّم قسمها المفتوح ابتداءً: يبقى مطويًّا حتى يغادرها */
+  const folded = new Set();
+  const openIn = page => {
+    const d = folded.has(page.id) ? null : page.querySelector('.part[data-open]');
+    return d ? d.id : '';
+  };
+  /** الوجهة التي تحت النوافذ المفتوحة، والقسم المفتوح فيها */
+  function under() {
+    let i = stack.length - 1;
+    while (i > 0 && isDlg(stack[i])) i--;
+    return isDlg(stack[i]) ? 's-home' : stack[i];
+  }
+  /** يفتح القسم id في وجهته ويطوي إخوته. وبلا id يطويها كلها */
+  function parts(page, id) {
+    page.querySelectorAll('.part').forEach(x => {
+      const on = x.id === id,
+        b = headOf(x.id);
+      b.setAttribute('aria-expanded', String(on));
+      q(x.id + 'B').hidden = !on;
+      if (isCtx(x.id)) b.parentElement.hidden = !on;
+    });
+    page.classList.toggle('has-open', !!id);
+  }
+  const status = q('status'),
+    statusHome = status.nextSibling;
+  /** النوافذ: تبقى المفتوحة في المكدّس وتُغلق غيرها. ما وراء النافذة معزول عن قارئ الشاشة، ومعه منطقة الإعلان، فتنتقل إلى داخلها */
+  function dialogs(id) {
+    document.querySelectorAll('dialog.modal[open]').forEach(d => {
+      if (d.id !== id) d.close();
+    });
+    const d = isDlg(id) ? q(id) : null;
+    if (d) {
+      if (!d.open) d.showModal();
+      if (status.parentElement !== d) d.append(status);
+    } else if (status.parentElement !== statusHome.parentElement) statusHome.before(status);
+    document.body.classList.toggle('modal-open', !!d);
+  }
+  const docTitle = (id, page) =>
+    (id !== page ? q(id).dataset.title + ' — ' : '') +
+    (page === 's-home' ? '' : q(page).dataset.title + ' — ') +
+    'مُعين المعلّم';
+  /** يمرّر حتى يظهر رأس القسم تحت شريط العنوان، إن لم يكن ظاهرًا في نصف الشاشة الأعلى */
+  function toHead(b) {
+    const y = b.getBoundingClientRect().top,
+      bar = document.querySelector('.appbar').offsetHeight;
+    if (y < bar || y > window.innerHeight / 2) window.scrollBy(0, y - bar - 8);
+  }
   function show(id, focus = true) {
-    const s = q(id),
-      pane = paneOf(s);
-    document.querySelectorAll('.screen').forEach(x => (x.hidden = x.id !== id && x.id !== pane));
+    const base = under(),
+      page = pageOf(base),
+      s = q(page),
+      pane = paneOf(s),
+      fresh = shown !== page;
+    dialogs(id);
+    document.querySelectorAll('.screen').forEach(x => (x.hidden = x.id !== page && x.id !== pane));
+    if (fresh) folded.clear();
+    const first = base === page ? openIn(s) : '';
+    parts(s, base === page ? first : base);
     document.body.classList.toggle('split', !!pane);
     document.body.dataset.screen = id;
     q('scrTitle').textContent = s.dataset.title;
-    document.title = s.dataset.title === 'مُعين المعلّم' ? 'مُعين المعلّم' : s.dataset.title + ' — مُعين المعلّم';
+    document.title = docTitle(id, page);
     q('backBtn').hidden = stack.length < 2;
     document
       .querySelectorAll('.tabbar button')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
-    window.scrollTo(0, 0);
-    ws(id);
-    (hooks[id] || []).forEach(f => f());
-    if (focus) q('scrTitle').focus({ preventScroll: true });
-  }
-  /* شريط التبويبات: يُرسم مرة لكل مساحة ثم يُحدَّث التبويب الحالي فقط، فلا يضيع التركيز */
-  let wsName = '';
-  function ws(id) {
-    const nav = q('ws'),
-      w = wsOf(id);
-    if (!w) {
-      nav.hidden = true;
-      wsName = '';
-      return;
+    if (fresh) window.scrollTo(0, 0);
+    shown = page;
+    /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
+    const run = [
+      ...new Set([fresh || id === page ? page : '', first, id === base ? '' : fresh ? base : '', id])
+    ].filter(Boolean);
+    for (const x of run) {
+      if (current() !== id) return;
+      (hooks[x] || []).forEach(f => f());
     }
-    if (wsName !== w.n) {
-      wsName = w.n;
-      nav.setAttribute('aria-label', 'أقسام ' + w.n);
-      nav.querySelector('ul').replaceChildren(
-        ...w.tabs.map(t => {
-          const li = document.createElement('li'),
-            b = document.createElement('button');
-          b.type = 'button';
-          b.dataset.ws = t[0];
-          b.textContent = t[1];
-          const full = q(t[0]);
-          if (full) b.title = full.dataset.title;
-          li.append(b);
-          return li;
-        })
-      );
-    }
-    nav.hidden = false;
-    nav.querySelectorAll('button').forEach(b => {
-      const on = b.dataset.ws === w.cur;
-      if (on) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-      if (on) {
-        const u = nav.querySelector('ul'),
-          r = b.getBoundingClientRect(),
-          c = u.getBoundingClientRect();
-        u.scrollLeft += r.left + r.width / 2 - (c.left + c.width / 2);
-      }
-    });
+    if (current() !== id) return;
+    if (id === base && id !== page) toHead(headOf(id));
+    if (focus) titleOf(id).focus({ preventScroll: true });
   }
   function go(id, o = {}) {
     if (!q(id)) return;
-    const s = q(id);
+    const s = q(id),
+      page = pageOf(id);
     remember();
     if (o.replace && stack.length > 1) stack.pop();
-    if (s.dataset.root != null) stack = grp(s.dataset.tab) === 'tools' && id !== 's-tools' ? ['s-tools', id] : [id];
-    else if (stack[stack.length - 1] !== id) stack.push(id);
+    if (s.dataset.root != null) {
+      const up = PARENT[s.dataset.tab];
+      stack = up ? [roots[up], id] : [id];
+    } else if (current() !== id) {
+      /* قسم سياقي يُفتح من أخيه (العمود من «الأعمدة»): «رجوع» منه إلى أخيه.
+         وغيره: ما كان مفتوحًا فوق وجهته يُطوى، فلا تتراكم خطوات «رجوع» */
+      const inCtx = id !== page && isCtx(id) && pageOf(current()) === page && !isCtx(current());
+      if (!inCtx && !isDlg(id)) {
+        const i = Math.max(stack.lastIndexOf(id), stack.lastIndexOf(page));
+        if (i >= 0) stack.length = i + 1;
+        else if (partOf(current()) === page) stack.pop();
+      }
+      if (current() !== id) stack.push(id);
+    }
     try {
       history.pushState({ s: id }, '');
     } catch (e) {}
     show(id, o.focus !== false);
+  }
+  /** يطوي القسم المفتوح ويبقى في وجهته، والتركيز على رأسه (أو على ما فُتح منه إن كان سياقيًا) */
+  function close(id) {
+    const page = pageOf(id);
+    folded.add(page);
+    if (current() === page) show(page, false);
+    else if (stack[stack.length - 2] === page || isCtx(id)) return back({ keep: true });
+    else {
+      stack[stack.length - 1] = page;
+      show(page, false);
+    }
+    headOf(id).focus({ preventScroll: true });
+    return true;
   }
   /* شاشة تتنقل داخلها (فروع المناهج): «رجوع» يصعد فيها درجة قبل أن يخرج منها */
   /* o.keep: رجوع بيد المعلّم (زر أو Esc أو رجوع الجوال): يعود التركيز إلى مكانه. أما الرجوع بعد عملية فيذهب إلى العنوان ومعه إعلان النتيجة */
@@ -265,10 +199,13 @@ const App = (() => {
     const h = backs[stack[stack.length - 1]];
     if (h && h()) return true;
     if (stack.length < 2) return false;
-    stack.pop();
-    const to = stack[stack.length - 1];
+    const from = stack.pop(),
+      to = current();
     show(to, !o.keep);
-    if (o.keep && current() === to) restore(to);
+    if (!o.keep || current() !== to) return true;
+    /* قسم طُوي: إلى رأسه. وغيره: إلى ما فُتح منه */
+    if (partOf(from) === to && !isCtx(from)) headOf(from).focus();
+    else restore(to);
     return true;
   }
   function tab(t) {
@@ -283,13 +220,22 @@ const App = (() => {
       d = d.parentElement && d.parentElement.closest('details:not([open])')
     )
       d.open = true;
-    const s = el && el.closest && el.closest('.screen');
-    if (s && s.hidden) {
+    const s = el && el.closest && el.closest('.screen'),
+      p = el && el.closest && el.closest('.part-b'),
+      d = el && el.closest && el.closest('dialog.modal');
+    if (d && !d.open) return go(d.id, { focus: false });
+    if (!s) return;
+    const id = p && p.hidden ? p.parentElement.id : s.id;
+    if (!s.hidden && !(p && p.hidden)) return;
+    if (s.hidden) {
       const root = roots[s.dataset.tab];
-      if (s.dataset.root != null) stack = [s.id];
-      else stack = [root, s.id];
-      show(s.id, false);
+      stack = s.dataset.root != null || root === s.id ? [s.id] : [root, s.id];
     }
+    if (id !== s.id) {
+      if (partOf(current())) stack.pop();
+      stack.push(id);
+    }
+    show(id, false);
   }
   /* أي تركيز برمجي على حقل داخل قسم مطويّ (خطأ في إدخال، أو إجراء متابعة) يفتح القسم أولًا فلا يضيع التركيز */
   const nativeFocus = HTMLElement.prototype.focus;
@@ -310,44 +256,78 @@ const App = (() => {
   function onBack(id, f) {
     backs[id] = f;
   }
-  /** عنوان الشاشة: يتغير في الصفحة، وفي رأسها إن كانت هي الظاهرة */
+  /** عنوان الوجهة أو القسم أو النافذة: يتغير في رأسه، وفي عنوان الصفحة إن كان ظاهرًا */
   function retitle(id, t) {
     const s = q(id);
     if (!s || s.dataset.title === t) return;
     s.dataset.title = t;
-    if (current() === id) {
-      q('scrTitle').textContent = t;
-      document.title = t + ' — مُعين المعلّم';
+    if (partOf(id)) headOf(id).firstElementChild.textContent = t;
+    else if (isDlg(id)) q(id + 'T').textContent = t;
+    const page = pageOf(under());
+    if (page === id) q('scrTitle').textContent = t;
+    if (page === id || current() === id) document.title = docTitle(current(), page);
+  }
+  /** رأس القسم كما تراه وجهته: say سطر الحال، وoff يخفي الرأس حين لا يصلح القسم (ويبقى ظاهرًا وهو مفتوح) */
+  function head(id, o) {
+    const b = headOf(id);
+    if (o.say != null) {
+      let sm = b.querySelector('small');
+      if (!sm) b.append((sm = document.createElement('small')));
+      if (sm.textContent !== o.say) sm.textContent = o.say;
+    }
+    if (o.off != null) {
+      q(id).toggleAttribute('data-ctx', !!o.off);
+      b.parentElement.hidden = !!o.off && b.getAttribute('aria-expanded') !== 'true';
     }
   }
   const current = () => stack[stack.length - 1];
   wideMq.addEventListener('change', () => show(current(), false));
-  return { go, back, tab, reveal, on, onBack, retitle, current, show };
+  /* النافذة: Esc وزر الرجوع والنقر خارجها كلها «رجوع» */
+  document.querySelectorAll('dialog.modal').forEach(d => {
+    d.addEventListener('cancel', e => {
+      e.preventDefault();
+      if (current() === d.id) back({ keep: true });
+    });
+    /* متصفح يغلقها بنفسه (زر الرجوع في أندرويد أحيانًا) */
+    d.addEventListener('close', () => {
+      if (current() === d.id) back({ keep: true });
+    });
+    d.addEventListener('mousedown', e => {
+      if (e.target === d) back({ keep: true });
+    });
+  });
+  return { go, back, close, tab, reveal, on, onBack, retitle, head, current, show };
 })();
+/* رأس القسم يفتحه أو يطويه. حاله قبل الضغطة تُلتقط أولًا، فقد يفتحه معالجٌ خاص به (طلاب الخطة) قبل أن تصل الضغطة إلى هنا */
+let wasOpen = false;
+document.addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest('.part-h > button');
+    wasOpen = !!b && b.getAttribute('aria-expanded') === 'true';
+  },
+  true
+);
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-back],[data-tab]');
-  if (!b || (b.closest('.screen') && b.hasAttribute('data-tab') && !b.closest('.tabbar'))) return;
-  if (b.dataset.go) {
+  const b = e.target.closest('[data-go],[data-back],[data-tab],.part-h > button');
+  if (!b) return;
+  if (b.matches('.part-h > button')) {
+    if (wasOpen) App.close(b.closest('.part').id);
+    else if (b.dataset.go) App.go(b.dataset.go);
+  } else if (b.dataset.go) {
     e.preventDefault();
     App.go(b.dataset.go);
   } else if (b.hasAttribute('data-back')) App.back({ keep: true });
   else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
 });
-document.getElementById('ws').addEventListener('click', e => {
-  const b = e.target.closest('button[data-ws]');
-  if (!b || b.getAttribute('aria-current') === 'page') return;
-  App.go(b.dataset.ws, { replace: true, focus: false });
-  b.focus({ preventScroll: true });
-  const t = document.getElementById('wsNote');
-  t.textContent = '';
-  setTimeout(() => (t.textContent = document.getElementById('scrTitle').textContent), 50);
-});
 document.getElementById('backBtn').onclick = () => App.back({ keep: true });
 window.addEventListener('popstate', () => {
   App.back({ keep: true });
 });
-/* Alt مع رقم القسم بترتيبه في الشريط السفلي */
+/* Alt+١ إلى Alt+٨: كما كانت قبل جمع الشاشات، فهي عادة في اليد. لا تُعاد بترتيب الشريط */
 document.addEventListener('keydown', e => {
+  /* في النافذة يغلق Esc النافذة وحدها (cancel)، ولا تعمل الاختصارات خلفها */
+  if (document.body.classList.contains('modal-open')) return;
   const tabs = ['home', 'design', 'tajweed', 'plans', 'exams', 'sard', 'studs', 'more'];
   if (e.altKey && /^[1-9]$/.test(e.key) && tabs[e.key - 1]) {
     e.preventDefault();

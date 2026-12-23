@@ -1,5 +1,6 @@
 // شاشات تبويب التصميم. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal)، فيبقى التنقل بين الشاشات كما هو
 // في بقية التطبيق (App.go)، وتبقى معرّفات الأزرار والحقول كما كانت.
+import { host, PartHead } from '../ui/part';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as E from './engine';
@@ -115,21 +116,6 @@ function List() {
           ))}
         </ol>
       )}
-      <h2 className="sec-title" id="d-booksH">
-        كتب الحلقة
-      </h2>
-      <ul className="list" aria-labelledby="d-booksH">
-        <li>
-          <Item
-            id="d-books"
-            go="b-list"
-            icon="book"
-            bg="#0f5e46"
-            title="كتبي"
-            small="كتب ومناهج بإطارات وألوان: حفظ ومتون وأحاديث وأذكار وأنشطة"
-          />
-        </li>
-      </ul>
       <h2 className="sec-title" id="d-newH">
         تصميم جديد
       </h2>
@@ -179,6 +165,7 @@ function Hub() {
   if (!d) return null;
   return (
     <>
+      <PartHead id="d-ai" off={!st.caps.sample} />
       <fieldset className="card">
         <legend>نوع المستند</legend>
         <div className="opts two" id="types">
@@ -212,22 +199,7 @@ function Hub() {
       </div>
       <ul className="list">
         <li>
-          <Item id="d-goContent" go="d-content" icon="edit" title="المحتوى" small="العنوان والأسماء والنص والتاريخ" />
-        </li>
-        <li id="aiSec" hidden={!st.caps.sample}>
-          <Item go="d-ai" icon="spark" title="صِف ما تريد وأنا أصوغه" small="اكتب أو أمْلِ طلبك بكلماتك" />
-        </li>
-        <li>
           <Item go="d-look" icon="palette" title="الشكل والألوان" small={lookSub(d.look)} smallId="lookSub" />
-        </li>
-        <li>
-          <Item go="d-edit" icon="move" title="تعديل العناصر" small="كبّر وحرّك وغيّر خط أي عنصر" />
-        </li>
-        <li>
-          <Item go="d-eye" icon="eye" title="عين التصميم" small="افحص التصميم واسمع وصفه" />
-        </li>
-        <li>
-          <Item go="d-file" icon="folder" title="ملف التصميم" small="اسمه في قائمتك، والنسخ والحذف" />
         </li>
       </ul>
       <div className="card">
@@ -994,7 +966,7 @@ export function DesignApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>
