@@ -1,0 +1,9088 @@
+{
+ "note": "جرد main عند التجميد: معرّفات عناصر التحكم والشاشات. لا يُعدَّل يدويًا.",
+ "screens": [
+  "s-home",
+  "s-tools",
+  "d-list",
+  "d-hub",
+  "d-content",
+  "d-ai",
+  "d-look",
+  "d-edit",
+  "d-eye",
+  "d-file",
+  "r-list",
+  "r-add",
+  "r-student",
+  "r-card",
+  "r-ins",
+  "r-scheme",
+  "r-texts",
+  "r-set",
+  "r-soon",
+  "r-appt",
+  "b-list",
+  "b-hub",
+  "b-info",
+  "b-front",
+  "b-lessons",
+  "b-lesson",
+  "b-tpl",
+  "b-look",
+  "b-pages",
+  "b-file",
+  "t-lessons",
+  "t-find",
+  "t-new",
+  "t-hub",
+  "t-add",
+  "t-slide",
+  "t-seq",
+  "t-quran",
+  "t-hl",
+  "t-settings",
+  "t-bulk",
+  "t-export",
+  "t-outs",
+  "t-series",
+  "s-id",
+  "t-file",
+  "p-list",
+  "c-branch",
+  "c-item",
+  "c-lvls",
+  "c-lved",
+  "p-new",
+  "p-hub",
+  "p-slip",
+  "p-slips",
+  "p-method",
+  "p-parent",
+  "p-ready",
+  "p-daily",
+  "q-hub",
+  "q-group",
+  "q-pairs",
+  "q-home",
+  "q-texts",
+  "q-card",
+  "u-list",
+  "u-add",
+  "u-groups",
+  "u-stud",
+  "u-pick",
+  "u-new",
+  "u-asg",
+  "u-plan",
+  "u-mig",
+  "u-need",
+  "u-off",
+  "u-hol",
+  "p-rows",
+  "p-row",
+  "p-amts",
+  "p-gen",
+  "p-head",
+  "p-cols",
+  "p-col",
+  "p-sched",
+  "p-text",
+  "p-look",
+  "p-export",
+  "p-views",
+  "p-file",
+  "e-list",
+  "e-new",
+  "e-hub",
+  "e-qs",
+  "e-q",
+  "e-gen",
+  "e-models",
+  "e-exam",
+  "e-head",
+  "e-cols",
+  "e-col",
+  "e-text",
+  "e-look",
+  "e-export",
+  "e-file",
+  "s-more",
+  "s-backup",
+  "s-guide",
+  "s-about"
+ ],
+ "ids": {
+  "b-listHint": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-books": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-newH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-new-": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-docxNew": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-docxNewH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utplH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utpl-": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utplDel-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-sum": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-sumBtn": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-undo": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-pdf": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-pdfLight": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-imgs": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-booklet": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-bookletH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-prog": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-f": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-ffields": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-ffieldsH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fintro": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fintroH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-l-": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lmvu-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lmvd-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-unitsOn": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-uh-": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-ut-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-umvu-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-umvd-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-addLesson": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-docxAdd": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-docxAddH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-tsay-": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-tfile-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-qsay-": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-sconv-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-scopy-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-scopyGo-": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-sec-": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lt": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lwhere": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lsay": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-addSec": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-prevL": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-nextL": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-newL": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-copyTo": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-copyLesson": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-addSlot": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-applyTpl": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utplName": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utplSave": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-utplH2": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lookId": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-lookH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-tf": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-bf": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-newPage": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-header": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-psum": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-probH": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fname": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fnameHint": {
+   "kind": "other",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fDup": {
+   "kind": "component",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "b-fDel": {
+   "kind": "control",
+   "files": [
+    "src/book/ui.tsx"
+   ]
+  },
+  "p-listHint": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlsGo": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlCard": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-byLvl": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-migCard": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-migH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-migGo": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "p-planList": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-newF": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "p-newBtn": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-path": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-phases": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-items": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-set": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-newF2": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-newP": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-itemH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-open": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-name": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvSel": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlHint": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlsGo2": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-phCard": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-phH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-ph": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-phHint": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lead": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-upto": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-uptoH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-to": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-moveGo": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-up": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-down": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-top": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-end": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-del": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvlsH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvFirst": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-ladH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-ladName": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-addLv": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-delLad": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-addLad": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvName": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvShort": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvShortH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvLook": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvCourse": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvCourseH": {
+   "kind": "other",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvUp": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvDown": {
+   "kind": "control",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "c-lvDel": {
+   "kind": "component",
+   "files": [
+    "src/curr/ui.tsx"
+   ]
+  },
+  "d-listHint": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-designList": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-booksH": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-books": {
+   "kind": "component",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-newH": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-new-": {
+   "kind": "component",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "gal": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "types": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "warn": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sumBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "ttsBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-goContent": {
+   "kind": "component",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "aiSec": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "dl": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "pngBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "pdfBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "pptBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardMode": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardEach": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardAll": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardRows": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-sardRows": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardHear": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-fields": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "fl": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "fv": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "fieldAdd": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sardUndo": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-grades": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "gn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "gc": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "gt": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "gradeAdd": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "l-title": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "title": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "l-intro": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "intro": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "l-names": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "names": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-names": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "l-body": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "body": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "slides": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-sl": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "date": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "signer": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "org": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-ident": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "desc": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "aiBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "styles": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "sd-": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "styleDesc": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "themes": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "tf": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "bf": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "decor": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-decor": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "varBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "vars": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "cmdBox": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "cmd": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "cmdBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "h-el": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elSel": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elFont": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elColor": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elAlign": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elState": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elHide": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "elReset": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "undoBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "redoBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "resetAll": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "eyeOut": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "checkBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "layoutBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "eyeAi": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "descBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "critBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "askQ": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "askBtn": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "eyeTts": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-fname": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-fnameHint": {
+   "kind": "other",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-fDup": {
+   "kind": "component",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "d-fDel": {
+   "kind": "control",
+   "files": [
+    "src/design/ui.tsx"
+   ]
+  },
+  "backBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "scrTitle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "ws": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "wsNote": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "main": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-home": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "today-board": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkRemind": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkRemindTxt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkRemindBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeNew": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeSard": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeStuds": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeDoc": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeLesson": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homePlanBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homePlan": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeExamBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "homeExam": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-tools": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-toolsH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "toolPlans": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "toolExams": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "toolSard": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "toolTajweed": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "toolDesign": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-content": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-ai": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-look": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-edit": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-eye": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "d-file": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-add": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-student": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-card": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-ins": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-scheme": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-texts": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-set": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-soon": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "r-appt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-info": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-front": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-lessons": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-lesson": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-tpl": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-look": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-pages": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "b-file": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lessons": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lessonCount": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-findOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lessonList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-find": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-new": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-newName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-newWorld": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-newStart": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-skelHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-create": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lessonName": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lessonInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-playAll": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hSlides": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-slidesHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-slides": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-worldSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-add": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-addList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-slide": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-cv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-stopPlay": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-stepInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-stepPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-stepNext": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-descBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-edit": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-layout": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fields": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-audioInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-audioPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-audioFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-recBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-playBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-rmAudio": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-seqSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlRow": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-notes": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hArr": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-upBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-downBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-dupBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-delBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-undoBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-prevSlide": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-nextSlide": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-seq": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-seqSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-reveal": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-revealHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hUnits": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-units": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-timeF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hStepsT": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-tmHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-stepsBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-tapHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-tapTimes": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-tapNow": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-tapStop": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-dur": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-resetSeq": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-quran": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qFor": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qqh": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qq": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qNum": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qAppend": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hQres": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qMsg": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-qRes": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hl": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlcv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hHlList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlForm": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlFormT": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlPreset": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlFieldW": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlField": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlKind": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlAyah": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlWord": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlOcc": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlWordn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlLetters": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlHar": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlTan": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlMark": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlMore": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlNext": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlCross": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlNextHar": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlPos": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlIn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlScope": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlStyle": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlColor": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlRes": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hlCancel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-settings": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-lname": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-worlds": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-palette": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-defdur": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-sfx": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxCard": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxStyle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxMineBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxMineSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxPickReveal": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxPickRepeat": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxClearMine": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxTicks": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxVol": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxTry": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-fxTryRep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-bulk": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-bulkFrom": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-bulkPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-bulkFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-export": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-exportInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-vorient": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serIOW": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serIO": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serIOL": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-vq": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-vidBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-vidCancel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-prog": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-pmode": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-psteps": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-pptBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-pngBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-zipBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-outs": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsShuffle": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsPdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsKey": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsText": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-wsOut": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-ytBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-ytOut": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-ytCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-ytSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-clipsInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-clOrient": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-clTitle": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-clipsBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-clProg": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-series": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serSel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serNW": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-hSerList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serForm": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serFormT": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serTotal": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serIntro": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serOutro": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serTag": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serCancel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serMkIntro": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-serMkOutro": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-id": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idOrg": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idLogo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idLogoPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idLogoRm": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idSig": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idSigPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idSigRm": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idDocs": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idWm": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idPos": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-file": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-saveProj": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-openPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-openFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-dupLesson": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-delLesson": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-txtHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-txt": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-txtOut": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "t-txtIn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "c-root": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-toolsH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "c-branch": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "c-item": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "c-lvls": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "c-lved": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-new": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-newWhere": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-quick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-quickHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-quickGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-tplH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-openFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-myTplH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-myTpl": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-asgNote": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-name": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-info": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-descBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-pdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-undo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-descOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amtsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-headSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-schedSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-studsLi": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-studsGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-studsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lookSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-hubCardLi": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-hubCard": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slip": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipSay": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipToday": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipRep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipDays": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipPost": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipDaysH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipSplit": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipWord": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipWordH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipUndo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slips": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsDate": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsPick": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsPicked": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsAll": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsNone": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsRep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsDays": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsPost": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsUndo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsLogH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsLog": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-slipsNone2": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-method": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mtHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mtGroups": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mtAddG": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-parent": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtG": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtGH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtIntro": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtClose": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtMsg": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtMsgH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtVoice": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtVSay": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtRec": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtFileH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtPlay": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtVShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-prtDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ready": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyDate": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyPick": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyDiff": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyAmt": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyUnit": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyOutH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdyOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdySlip": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-daily": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlJump": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlDate": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlToday": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlTomorrow": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlGroupBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlGroupH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlGroup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlGCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlGShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlTextBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlSteps": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlAsk": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlAskH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-dlClose": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-group": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-pairs": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-home": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-texts": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "q-card": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-add": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-groups": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-stud": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-pick": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-new": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-asg": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-plan": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-mig": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-need": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-off": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "u-hol": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rows": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addRev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addTest": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addHead": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-undo2": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addRow": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-row": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowTitle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowLoc": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowFields": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowNext": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowUp": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowDown": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowDup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowIns": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowUndo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rowDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amts": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amSet": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amUndo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amUnpin": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amCfg": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amStep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amRule": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amMain": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amAdvF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amAdvH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amAdvN": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amAdvHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amAdv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amListH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-amList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gen": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genType": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProf": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfSel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genPor": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-portion": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-porHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-porOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gOrder": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gOrderH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ordF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-pordS": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ordS": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ordR": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ordHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gMadd": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mUnit": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mSegs": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mSegsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mReseg": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mHalves": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mGrowBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mGrowH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mProf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mRulesH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mRulesHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mRules": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mRulesNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mRuleAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mCap": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mMin": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mCapHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-mMinHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gSard": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdStartBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdEndBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdDays": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdTaper": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdTaperHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdFinal": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-rdInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gSplit": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sNBy": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sNBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sNEnd": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sAmtBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sAmtH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sBaseBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sBase": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sBaseHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sWhere": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sChosenOpt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sStepBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sStep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sChosenBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sChosen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sChosenHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sChosenSug": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sStartBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sStartH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sSur": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sRub": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sW": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sWHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gAmount": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aU": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStartBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStartH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aSur": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aRub": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aW": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aWHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStepsH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStepsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aSteps": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStepsNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aStepAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aDaysH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aDaysHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-aDays": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gCombo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbNear": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbNearHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbFar": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbFarU": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbFarHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbBase": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cbBaseHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lText": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gWeave": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wRv": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wRvHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wNBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wDayBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wDay": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wWBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-wTest": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gDates": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gDatesH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gDatesOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gDatesGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gMs": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-genGoAm": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfSaveH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-gProfDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-head": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-title": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sub": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-subHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lvl": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lvlS": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lvlHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-infoH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-infoHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-infoList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-infoNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-infoAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-foot": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-bism": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-badge": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ident": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cols": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colType": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-ms": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-col": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colTitle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colDesc": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colHide": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colR": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colL": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-colDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-sched": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-inCal": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-startBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-endBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-endHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-days": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-cal": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-offH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-offList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-offNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-offAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-schedOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addDate": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-addDay": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-text": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-textHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-textArea": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-textApply": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-textCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-textErr": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-look": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lookF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lookSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-looks": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-look-more": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-lines": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-export": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-xPdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-xPng": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-xDocx": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-xCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-xShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-bHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-bUnits": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-bOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-bGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stNone": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stFrom": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stAsg": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-stGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-views": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWeekBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWeekH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWith": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWithHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWithAll": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkLabels": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWeekOnly": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkWeek": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMeth": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMethOn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMethG": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMethSel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMethH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkClose": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMsg": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMsgHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMonthOnly": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMonth": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMoCols": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkMoSign": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkName": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkPrevF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkCv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkDesc": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkDescOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkPdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-vkPng": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-file": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fname": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fDup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-tplSaveH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-tplName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-tplSaveHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-tplSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "p-fDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-list": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-listHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-examList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-new": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-quick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-quickHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-quickGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-tplH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-openFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-hub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-name": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-info": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-cv": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-descBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-pdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-undo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-descOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-start": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-modelsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-headSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colsSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lookSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qs": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qsModelBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qsModel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-addHead": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-undo2": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-addQ": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-q": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qTitle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qShow": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qSay": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAns": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qBody": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qType": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfHead": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qHead": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qHeadHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfPos": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qPos": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qPosHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfW": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qW": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qWm": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qWp": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qWHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfSurah": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qSurah": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfDir": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfAmt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAmtL": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAmt": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAmtXBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAmtX": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qAmtXHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qX": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfFree": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qQ": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qA": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qfNote": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qNote": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qCells": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qCellBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qNext": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qUndo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qMoreF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qRep": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qDup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qUp": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qDown": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-qDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gen": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gPor": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gPorHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gPorOut": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gTypes": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gDirBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gDiffF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gMinW": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gMinWHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAmtF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAmt": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAmtXBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAmtX": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAmt2": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gCross": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gFirst": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gAvoid": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gModF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gModels": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gModelsHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-gGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-models": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mFromBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mFrom": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mFromGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mNames": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mNGo": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mListH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mDup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-mDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-exam": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xModel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xTime": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xStage": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xNum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xQ": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xRef": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xA": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xClock": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xSay": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xMine": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xMineH": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xMineL": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xPrev": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xNext": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xRepeat": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xAns": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xShow": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xRefBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xClockBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xFull": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xSmaller": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xBigger": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-head": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-title": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-sub": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-subHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lvl": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lvlS": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lvlHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-infoT": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-infoHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-foot": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-bism": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-badge": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-ident": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-cols": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colType": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colName": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colAdd": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-col": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colTitle": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colDesc": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colN": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colShow": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colR": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colL": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-colDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-text": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-textHint": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-textArea": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-textApply": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-textCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-textErr": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-look": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lookF": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lookSum": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-looks": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-look-more": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-lines": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-export": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xWhichBox": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xWhichCur": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xPdf": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xPng": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xDocx": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xWithAns": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xCopy": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-xShare": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-file": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fname": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fDup": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fOpen": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "e-fDel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-more": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "updList": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "updBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "appTheme": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-idSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "abSub": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "instCard": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "instTxt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "instBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "selfBtn": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-backup": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkStat": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkSave": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkPick": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkFile": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkInfo": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkInfoTxt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkMerge": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkReplace": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkCancel": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkPersistTxt": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkPersist": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkUse": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "bkText": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-guide": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "guideSample": {
+   "kind": "control",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "s-about": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "abVer": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "abSite": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "abSrc": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "status": {
+   "kind": "other",
+   "files": [
+    "src/index.html"
+   ]
+  },
+  "lib-…": {
+   "kind": "other",
+   "files": [
+    "src/libs.js"
+   ]
+  },
+  "q-hubHint": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-week": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-gH": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-g-": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-noGroups": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-addGroup": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-homeGo": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-textsGo": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-goPairs": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-gName": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-mH": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-mHint": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-mn-": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-mu-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-md-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-mx-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-addF": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pick": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pickH": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pickGo": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pickAll": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-newName": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-newGo": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-whatF": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-gTimes": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-gDel": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-ps-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pa-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pHint": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pWeek": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-uH": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-uT-": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pl-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pc-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-pReset": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-msgH": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-m-": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-gm": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fT-": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fWho-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fN-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-hm-": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-hc-": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fx-": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-hHint": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-hWeek": {
+   "kind": "component",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fPick": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fPickGo": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fName": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-fNameGo": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-whoList": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-hLine": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-tRules": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-tAsk": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-tHome": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-tReset": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cHint": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cColor": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cCv": {
+   "kind": "other",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cSay": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cShare": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "q-cSave": {
+   "kind": "control",
+   "files": [
+    "src/maqraa/ui.tsx"
+   ]
+  },
+  "p-amt' +\n        i +\n        '": {
+   "kind": "other",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "r-listHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-grpC": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-grp": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-students": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stu-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rdyH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ready": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rdy-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-linkC": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-linkH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-linkGo": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-missC": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-missH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-missGo": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-addBtn": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-soonBtn": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schBtn": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-textsBtn": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-setBtn": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-allIns": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-name": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-level": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-levelH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cur": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-curH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-est": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-addGo": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-fromC": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-from": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-fromH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-fromGo": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stuHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-majH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-count": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-mPlus": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-aPlus": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-mMinus": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-aMinus": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-limit": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-row": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rowH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-finish": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cancelBox": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-why": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-whyH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cancel": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-reopen": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-next": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stepsH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-step-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stepsLeft": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-triesH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-tries": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-triesWarn": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-msgH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-toIns": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-toAppt": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-toCard": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-data": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sName": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sLevel": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sCur": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sEst": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sDate": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sTime": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sDateH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sStatus": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-note": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-noteH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-del": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-laterBox": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-laterText": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-laterH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-laterShare": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-laterCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardCv": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardSay": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardShare": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardSave": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardText": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardTextH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-lookF": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-showM": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-showA": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-showHijri": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-showTeacher": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-showOrg": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cardTitle": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insText": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insTextH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insShareText": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insPrev": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insCv": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insSay": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insShare": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insSave": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insEdit": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insLook": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insColor": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-insTitle": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ss-": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ag-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-sd-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-cf-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ap-": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-op-": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-nd-": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-soonHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-soonDay": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotsH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slots": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotsLine": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotDel-": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotT": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotAdd": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-slotCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-dayH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-soonNone": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-againH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apCv": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apSay": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apShare": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apSave": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apText": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apTextH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-alookF": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apColor": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apTitle": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apHijri": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apTeacher": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-apOrg": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schHint": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schPick": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rw": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rc": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rm0": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rm1": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ra0": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-ra1": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rp": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rmsg": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rup": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rdn": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rdel": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-rowAdd": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-limM": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-limA": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schCheck": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schName": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schCopy": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schCopyH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schSave": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-schDel": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-day": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-prep": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-maxTries": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stepsC": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stepsCH": {
+   "kind": "other",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stName": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stDel": {
+   "kind": "component",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stNew": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "r-stAdd": {
+   "kind": "control",
+   "files": [
+    "src/sard/ui.tsx"
+   ]
+  },
+  "u-migDoneC": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migDoneH": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migDone": {
+   "kind": "component",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migUndo": {
+   "kind": "component",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migC": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migH": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migGo1": {
+   "kind": "control",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migSum": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migLH": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migL": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migNames": {
+   "kind": "other",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-migGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/mig.tsx"
+   ]
+  },
+  "u-needH": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-nd": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-ndNext": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-ndPick": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-ndOpen": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-ndSard": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-offWho": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-offH": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-offF": {
+   "kind": "component",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-offT": {
+   "kind": "component",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-offGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-holH": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-holL": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-hName": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-hF": {
+   "kind": "component",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-hT": {
+   "kind": "component",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-hAdd": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-aMsgC": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-aMsg": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-aMsgH": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-aMsgCopy": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-aMsgShare": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-pExpC": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-pExpH": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-pPdf": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-pZip": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-sExtra": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-sSard-": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-sSardAdd": {
+   "kind": "control",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-sMq": {
+   "kind": "other",
+   "files": [
+    "src/studs/more.tsx"
+   ]
+  },
+  "u-toolsH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-hint": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-gh-": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-grpGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-bulkGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-addGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-names": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-namesH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-addGrp": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-addNewG": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-addSave": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-grpH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-gn": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-gs": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-gAsg": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-gDel": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-grpNew": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-studH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-assign": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-run": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-up": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-done": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-bad": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-sname": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-sgrp": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-sdel": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-pickH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-pickQ": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-newH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-newWho": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nAll": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nStart": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nDays": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nDead": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nSay": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nGo": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOpen": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aViews": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aStart": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aF1": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aDays": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOff": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOffH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOffF": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOffT": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOffAdd": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aDeadC": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aDead": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aSardHint": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aLate": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aFit": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aF2": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aTplC": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aTplH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aUnown": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aOwn": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aTpl": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aF3": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-aDel": {
+   "kind": "component",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-planH": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-pAssign": {
+   "kind": "control",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-pList": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "u-nameList": {
+   "kind": "other",
+   "files": [
+    "src/studs/ui.tsx"
+   ]
+  },
+  "t-fRule": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fRuleH": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fS1": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fS2": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fJuz": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fNext": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fJal": {
+   "kind": "component",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fPer": {
+   "kind": "component",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fShort": {
+   "kind": "component",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fMax": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fd-": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fs-": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fIns-": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fCp-": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fEx-": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fH": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fSum": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fNum": {
+   "kind": "component",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fApp": {
+   "kind": "component",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fCopy": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fShare": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fList": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fOdd": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fExH": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fRest": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fFor": {
+   "kind": "other",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-fGo": {
+   "kind": "control",
+   "files": [
+    "src/tajweed/ui.tsx"
+   ]
+  },
+  "t-picInfo": {
+   "kind": "other",
+   "files": [
+    "src/tj-app.js"
+   ]
+  },
+  "t-picPick": {
+   "kind": "control",
+   "files": [
+    "src/tj-app.js"
+   ]
+  },
+  "t-picRm": {
+   "kind": "control",
+   "files": [
+    "src/tj-app.js"
+   ]
+  },
+  "t-picFile": {
+   "kind": "control",
+   "files": [
+    "src/tj-app.js"
+   ]
+  },
+  "td-card": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-h": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-empty": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-addStuds": {
+   "kind": "control",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-sardH": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-sard": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-planH": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-plan": {
+   "kind": "other",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-more": {
+   "kind": "control",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-daily": {
+   "kind": "control",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  },
+  "td-soon": {
+   "kind": "control",
+   "files": [
+    "src/today/mount.tsx"
+   ]
+  }
+ },
+ "prefixes": {
+  "p-sn": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-sp": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-sd": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-as": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-rt": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-rk": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-rd": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-ik": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-iv": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  },
+  "p-id": {
+   "kind": "control",
+   "files": [
+    "src/plans.js"
+   ]
+  }
+ }
+}
