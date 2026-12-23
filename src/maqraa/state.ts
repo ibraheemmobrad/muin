@@ -3,8 +3,10 @@
 import * as M from './model';
 import type { Family, Group, Item, Maqraa } from './model';
 import { Store } from '../data/store';
-import { announce } from '../design/state';
-export { copy, share, saveFiles } from '../sard/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
+import { findName } from '../lib/names';
+export { copy, share, saveFiles } from '../data/share';
 export { announce };
 const AR = M.AR;
 export const KEY = 'muin-maqraa';
@@ -36,7 +38,6 @@ export const st = {
 };
 
 /* ---------- القراءة والحفظ ---------- */
-const restoring = () => !!window.__restoring;
 function read() {
   try {
     return M.norm(JSON.parse(Store.get(KEY) || 'null'));
@@ -90,8 +91,14 @@ export function itemsOf(name: string, w = st.w): Item[] {
     for (const e of P.week(w, M.addDays(w, 6))) map.set(clean(e.who), e.items);
     cache = { w, map };
   }
-  return cache.map.get(clean(name)) || [];
+  const own = cache.map.get(clean(name));
+  if (own) return own;
+  /* كُتب الاسم هنا بهمزة أو تشكيل غير ما في الخطة: يُربط إن لم يلتبس بغيره */
+  const who = findName(name, planStudents(), memberNames());
+  return (who && cache.map.get(who)) || [];
 }
+/** كل الأسماء المكتوبة في المقرأة: أعضاء المجموعات والأسر */
+const memberNames = () => [...st.d.groups.flatMap(g => g.members.map(m => m.name)), ...st.d.fams.map(f => f.name)];
 /** أسماء الطلاب في رؤوس الخطط */
 export const planStudents = () => (mq() ? mq()!.students() : []);
 export const msg = (): M.Msg => (mq() ? mq()!.msg() : { open: 'السلام عليكم ورحمة الله وبركاته', close: '' });
@@ -244,7 +251,12 @@ export const pairMsg = (g: Group, u: string[]) => M.pairText(g, st.w, u, st.d.te
 /** سطر «رسالة اليوم» لطالب في مقرأة البيت، إن فعّله المعلّم */
 export function dailyLine(who: string) {
   if (!st.d.texts.homeLine) return '';
-  const f = st.d.fams.find(x => clean(x.name) === clean(who));
+  const nm = findName(
+      who,
+      st.d.fams.map(x => x.name),
+      planStudents()
+    ),
+    f = nm && st.d.fams.find(x => clean(x.name) === nm);
   return f ? M.dailyLine(f) : '';
 }
 /** وصف المجموعة في القائمة */
