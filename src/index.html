@@ -24,11 +24,11 @@
 </section>
 
 <section class="screen" id="p-daily" data-title="رسائل أولياء الأمور" data-tab="home" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
+ <p class="hint" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
  <button type="button" class="tonal block" id="p-dlJump" hidden>انتقل إلى الرسائل</button>
  <div id="p-dlDate"></div>
- <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
- <p class="hint" id="p-dlSum" style="margin:0 8px 10px"></p>
+ <div class="grid2"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
+ <p class="hint" id="p-dlSum"></p>
  <div id="p-dlList"></div>
  <details class="fold" id="p-dlGroupBox" hidden><summary><span>رسالة واحدة لمجموعة أولياء الأمور</span><small>أسماء الطلاب ودروسهم</small></summary><div class="fold-body">
   <p class="hint" id="p-dlGroupH">فيها أسماء الطلاب ودروسهم، فاستعملها في مجموعة أولياء أمور حلقتك وحدها.</p>
@@ -42,12 +42,11 @@
   <p class="hint" id="p-dlAskH">مثل: رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات. اتركه فارغًا إن لم تطلب شيئًا.</p>
   <label for="p-dlClose">نهاية الرسالة</label><input type="text" id="p-dlClose" autocomplete="off">
   <p class="hint">البداية والنهاية هما نفسهما في رسالة بطاقة الأسبوع. وتتجدد الرسائل أدناه حين تغيّر شيئًا هنا، فعدّل كل رسالة بعد ذلك كما تشاء.</p></div></details>
- <div style="height:90px"></div>
 <div class="parts">
 <section class="part" id="p-parent" data-part-of="p-daily" data-title="رسالة خطوات الحفظ، مكتوبة وصوتية">
 <h2 class="part-h"><button type="button" id="p-parent-h" data-go="p-parent" aria-expanded="false" aria-controls="p-parentB"><span>رسالة خطوات الحفظ، مكتوبة وصوتية</span></button></h2>
 <div class="part-b" id="p-parentB" hidden>
- <p class="hint" style="margin:0 8px 10px">رسالة لأولياء الأمور فيها خطوات الحفظ التي ينفذها الطالب كل يوم، ومعها رسالة صوتية قصيرة منك. تعدّل الخطوات من «طريقة الحفظ» في قائمة الخطط.</p>
+ <p class="hint">رسالة لأولياء الأمور فيها خطوات الحفظ التي ينفذها الطالب كل يوم، ومعها رسالة صوتية قصيرة منك. تعدّل الخطوات من «طريقة الحفظ» في قائمة الخطط.</p>
  <div class="card"><h2>الرسالة المكتوبة</h2>
   <label for="p-prtG">فئة الطلاب</label><select id="p-prtG" aria-describedby="p-prtGH"></select>
   <p class="hint" id="p-prtGH"></p>
@@ -64,18 +63,17 @@
   <p class="hint" id="p-prtFileH">أكبر حجم لملف الصوت ٢ ميغابايت.</p>
   <div class="grid2"><button type="button" class="alt" id="p-prtPlay">استمع إلى الرسالة</button><button type="button" class="alt" id="p-prtVShare">شارك الرسالة الصوتية</button></div>
   <button type="button" class="alt" id="p-prtDel">احذف الرسالة الصوتية</button></div></details>
- <div style="height:90px"></div>
 </div>
 </section>
 </div>
 </section>
 
 <section class="screen" id="p-slips" data-title="الغياب والإجازات والتعثّر" data-tab="home" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-slipsHint"></p>
+ <p class="hint" id="p-slipsHint"></p>
  <div id="p-slipsDate"></div>
  <fieldset class="opts one" id="p-slipsPick"><legend>خطط هذا اليوم</legend></fieldset>
- <p class="hint" id="p-slipsPicked" style="margin:0 8px 8px"></p>
- <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-slipsAll">حدّد الكل</button><button type="button" class="alt" id="p-slipsNone">ألغِ التحديد</button></div>
+ <p class="hint" id="p-slipsPicked"></p>
+ <div class="grid2"><button type="button" class="alt" id="p-slipsAll">حدّد الكل</button><button type="button" class="alt" id="p-slipsNone">ألغِ التحديد</button></div>
  <div class="card"><h2>ماذا حدث للمحدّدين؟</h2>
   <button type="button" class="tonal" id="p-slipsRep">أعد درس هذا اليوم</button>
   <p class="hint">يُنسخ درس هذا اليوم بعده في كل خطة محدّدة، فيعيده الطالب في أول يوم دراسة بعده.</p>
@@ -83,10 +81,10 @@
   <input type="text" id="p-slipsDays" inputmode="numeric" autocomplete="off" value="1">
   <button type="button" class="tonal" id="p-slipsPost">أجّل من هذا اليوم</button>
   <p class="hint">يتحرك درس هذا اليوم وما بعده في كل خطة محدّدة. يصلح لغياب طالب، ولإجازة طارئة للحلقة كلها: حدّد الكل ثم أجّل.</p></div>
- <button type="button" class="alt" id="p-slipsUndo" style="margin:4px 4px 10px">تراجع عن آخر تعديل في هذه الشاشة</button>
+ <button type="button" class="alt" id="p-slipsUndo">تراجع عن آخر تعديل في هذه الشاشة</button>
  <h2 class="sec-title" id="p-slipsLogH">ما تغيّر</h2>
- <ul class="list" id="p-slipsLog" aria-labelledby="p-slipsLogH" style="margin-bottom:90px"></ul>
- <p class="hint" id="p-slipsNone2" style="margin:0 8px 90px" hidden></p>
+ <ul class="list" id="p-slipsLog" aria-labelledby="p-slipsLogH"></ul>
+ <p class="hint" id="p-slipsNone2" hidden></p>
 <div class="parts">
 <section class="part" id="u-off" data-part-of="p-slips" data-title="غياب لعدد من الطلاب">
 <h2 class="part-h"><button type="button" id="u-off-h" data-go="u-off" aria-expanded="false" aria-controls="u-offB"><span>غياب لعدد من الطلاب</span><small id="u-off-say"></small></button></h2>
@@ -100,20 +98,19 @@
 </section>
 
 <section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="home" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
+ <p class="hint" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
  <div id="p-rdyDate"></div>
  <fieldset class="opts one" id="p-rdyPick"><legend>الطالب ودرسه في هذا اليوم</legend></fieldset>
- <p class="hint" id="p-rdyNone" style="margin:0 8px 10px" hidden></p>
+ <p class="hint" id="p-rdyNone" hidden></p>
  <div class="card"><h2>إعدادات الفحص</h2>
   <label for="p-rdyN">عدد البدايات</label><input type="text" id="p-rdyN" inputmode="numeric" autocomplete="off">
   <label for="p-rdyDiff">طول البداية التي تُقرأ للطالب</label><select id="p-rdyDiff"><option value="easy">سهل: خمس كلمات على الأقل</option><option value="medium">متوسط: ثلاث كلمات على الأقل</option><option value="hard">صعب: أقصر ما يميّز الموضع</option></select>
   <label for="p-rdyAmt">كم يقرأ الطالب بعد البداية</label><input type="text" id="p-rdyAmt" inputmode="numeric" autocomplete="off">
   <label for="p-rdyUnit">وحدة المقدار</label><select id="p-rdyUnit"><option value="line">أسطر</option><option value="ayah">آيات</option></select></div>
- <button type="button" class="tonal" id="p-rdyGo" style="margin:4px 4px 10px">اقترح بدايات من الدرس</button>
+ <button type="button" class="tonal" id="p-rdyGo">اقترح بدايات من الدرس</button>
  <h2 class="sec-title" id="p-rdyOutH" tabindex="-1" hidden>البدايات المقترحة</h2>
  <div id="p-rdyOut" aria-labelledby="p-rdyOutH"></div>
- <button type="button" class="alt" id="p-rdySlip" style="margin:4px 4px 10px" hidden>الطالب غير مستعد: افتح «تعثّر الطالب»</button>
- <div style="height:90px"></div>
+ <button type="button" class="alt" id="p-rdySlip" hidden>الطالب غير مستعد: افتح «تعثّر الطالب»</button>
 </section>
 
 
@@ -236,9 +233,9 @@
 <section class="part" id="p-method" data-part-of="p-list" data-title="طريقة الحفظ">
 <h2 class="part-h"><button type="button" id="p-method-h" data-go="p-method" aria-expanded="false" aria-controls="p-methodB"><span>طريقة الحفظ</span></button></h2>
 <div class="part-b" id="p-methodB" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-mtHint">لكل فئة عمرية خطواتها، ولكل خطوة اسم وعدد مرات، مثل «القراءة نظرًا» ٥ مرات. تظهر الخطوات في صفحة أخيرة من بطاقة الأسبوع فيها مربعات لكل خطوة في كل يوم، وفي رسالة الأسبوع، وفي «رسالة الولي». ما فيها الآن اقتراح، فعدّله أو احذفه كما تشاء.</p>
+ <p class="hint" id="p-mtHint">لكل فئة عمرية خطواتها، ولكل خطوة اسم وعدد مرات، مثل «القراءة نظرًا» ٥ مرات. تظهر الخطوات في صفحة أخيرة من بطاقة الأسبوع فيها مربعات لكل خطوة في كل يوم، وفي رسالة الأسبوع، وفي «رسالة الولي». ما فيها الآن اقتراح، فعدّله أو احذفه كما تشاء.</p>
  <div id="p-mtGroups"></div>
- <button type="button" class="alt" id="p-mtAddG" style="margin:4px 4px 90px">أضف فئة عمرية</button>
+ <button type="button" class="alt" id="p-mtAddG">أضف فئة عمرية</button>
 </div>
 </section>
 </div>
@@ -259,7 +256,7 @@
 </section>
 
 <section class="screen" id="p-new" data-title="خطة جديدة" data-tab="plans" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-newWhere" hidden></p>
+ <p class="hint" id="p-newWhere" hidden></p>
  <div class="card"><h2>اكتب الخطة في سطر</h2>
   <label for="p-quick">الخطة المطلوبة</label>
   <input type="text" id="p-quick" autocomplete="off" placeholder="مثل: تثبيت الحزب ٥٣" aria-describedby="p-quickHint">
@@ -281,7 +278,7 @@
 </section>
 
 <section class="screen" id="p-hub" data-title="الخطة" data-tab="plans" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-asgNote" hidden></p>
+ <p class="hint" id="p-asgNote" hidden></p>
  <div class="card preview"><h2 id="p-name"></h2><p id="p-info"></p>
   <canvas id="p-cv" width="827" height="1170" role="img" aria-label="معاينة الخطة"></canvas>
   <div class="grid3"><button type="button" class="tonal" id="p-descBtn">صفها وافحصها</button><button type="button" class="tonal" id="p-pdf">نزّل PDF</button><button type="button" class="tonal" id="p-undo">تراجع</button></div>
@@ -325,7 +322,7 @@
 <section class="part" id="p-slip" data-part-of="p-hub" data-title="تعثّر الطالب">
 <h2 class="part-h"><button type="button" id="p-slip-h" data-go="p-slip" aria-expanded="false" aria-controls="p-slipB"><span>تعثّر الطالب</span></button></h2>
 <div class="part-b" id="p-slipB" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-slipSub"></p>
+ <p class="hint" id="p-slipSub"></p>
  <div class="card"><h2>الصف</h2>
   <label for="p-slipN">رقم الصف</label>
   <input type="text" id="p-slipN" inputmode="numeric" autocomplete="off" aria-describedby="p-slipSay">
@@ -344,8 +341,8 @@
   <label for="p-slipWord">كلمة تُكتب في ملاحظات الدرس المُعاد</label>
   <input type="text" id="p-slipWord" autocomplete="off" aria-describedby="p-slipWordH">
   <p class="hint" id="p-slipWordH">اتركها فارغة إن لم تردّ كتابة شيء. تُكتب في عمود الملاحظات فقط إن كان فارغًا في هذا الصف.</p></div>
- <button type="button" class="alt" id="p-slipUndo" style="margin:4px 4px 10px">تراجع عن آخر تعديل</button>
- <p class="hint" id="p-slipOut" style="margin:0 8px 90px"></p>
+ <button type="button" class="alt" id="p-slipUndo">تراجع عن آخر تعديل</button>
+ <p class="hint" id="p-slipOut"></p>
 </div>
 </section>
 <section class="part" id="p-file" data-part-of="p-hub" data-title="الاسم والنسخ والحذف والقالب">
@@ -368,10 +365,10 @@
 </section>
 
 <section class="screen" id="p-rows" data-title="دروس الخطة" data-tab="plans" hidden>
- <p class="hint" style="margin:0 8px 10px" id="p-rowsHint"></p>
+ <p class="hint" id="p-rowsHint"></p>
  <ol class="list" id="p-rowList" aria-label="صفوف الخطة" aria-describedby="p-rowsHint"></ol>
- <div class="grid2" style="margin:12px 4px 0"><button type="button" class="tonal" id="p-addRev">أضف صف مراجعة</button><button type="button" class="tonal" id="p-addTest">أضف صف اختبار</button></div>
- <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="p-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="p-undo2">تراجع</button></div>
+ <div class="grid2"><button type="button" class="tonal" id="p-addRev">أضف صف مراجعة</button><button type="button" class="tonal" id="p-addTest">أضف صف اختبار</button></div>
+ <div class="grid2"><button type="button" class="tonal" id="p-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="p-undo2">تراجع</button></div>
  <button type="button" class="fab" id="p-addRow">__I_plus__ صف جديد</button>
 <div class="parts">
 <section class="part" id="p-row" data-part-of="p-rows" data-title="الدرس" data-ctx>
@@ -549,7 +546,7 @@
 <section class="part" id="p-cols" data-part-of="p-look" data-title="الأعمدة">
 <h2 class="part-h"><button type="button" id="p-cols-h" data-go="p-cols" aria-expanded="false" aria-controls="p-colsB"><span>الأعمدة</span><small id="p-colsSub"></small></button></h2>
 <div class="part-b" id="p-colsB" hidden>
- <p class="hint" style="margin:0 8px 10px">الأعمدة بترتيبها من اليمين. اختر عمودًا لتعديله أو نقله أو حذفه.</p>
+ <p class="hint">الأعمدة بترتيبها من اليمين. اختر عمودًا لتعديله أو نقله أو حذفه.</p>
  <ol class="list" id="p-colList" aria-label="الأعمدة"></ol>
  <div class="card"><h2>أضف عمودًا</h2><label for="p-colType">نوع العمود</label><select id="p-colType">
   <option value="text">نص تكتبه، أو فارغ للكتابة باليد</option><option value="check">مربع للتأشير</option><option value="num">رقم الدرس</option><option value="from">من</option><option value="to">إلى</option><option value="range">المقطع في خانة واحدة</option><option value="amount">المقدار بالصفحات أو الآيات</option><option value="pct">الإنجاز بالنسبة</option><option value="date">التاريخ</option><option value="day">اليوم</option></select>
@@ -653,12 +650,12 @@
  </ul>
  <h2 class="sec-title" id="homeNewH">ابدأ جديدًا</h2>
  <ul class="tiles compact" id="homeNew" aria-labelledby="homeNewH">
-  <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true">__I_award__</span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
-  <li><button class="tile" data-new="card"><span class="ic" style="background:#c0841a" aria-hidden="true">__I_star__</span><span><b>بطاقة تشجيع</b><small>مربعة للواتساب</small></span></button></li>
-  <li><button class="tile" data-new="letter"><span class="ic" style="background:#1d4e7a" aria-hidden="true">__I_mail__</span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
-  <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
-  <li class="wide-li"><button class="tile" data-go="t-new"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
-  <li class="wide-li"><button class="tile" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true">__I_quiz__</span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
+  <li><button class="tile" data-new="certificate"><span class="ic" aria-hidden="true">__I_award__</span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
+  <li><button class="tile" data-new="card"><span class="ic" aria-hidden="true">__I_star__</span><span><b>بطاقة تشجيع</b><small>مربعة للواتساب</small></span></button></li>
+  <li><button class="tile" data-new="letter"><span class="ic" aria-hidden="true">__I_mail__</span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
+  <li><button class="tile" data-new="slides"><span class="ic" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="t-new"><span class="ic" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="e-new"><span class="ic" aria-hidden="true">__I_quiz__</span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
  </ul>
 </section>
 
@@ -684,7 +681,7 @@
 </div>
 </section>
 </div>
- <p class="hint" style="margin:0 8px 10px" id="e-listHint"></p>
+ <p class="hint" id="e-listHint"></p>
  <ol class="list" id="e-examList" aria-label="اختباراتي"></ol>
 </section>
 
@@ -751,9 +748,9 @@
 
 <section class="screen" id="e-qs" data-title="أسئلة الاختبار" data-tab="exams" hidden>
  <div class="card" id="e-qsModelBox" hidden><label for="e-qsModel">النموذج</label><select id="e-qsModel"></select></div>
- <p class="hint" style="margin:0 8px 10px" id="e-qsHint"></p>
+ <p class="hint" id="e-qsHint"></p>
  <ol class="list" id="e-qList" aria-label="أسئلة الاختبار" aria-describedby="e-qsHint"></ol>
- <div class="grid2" style="margin:12px 4px 90px"><button type="button" class="tonal" id="e-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="e-undo2">تراجع</button></div>
+ <div class="grid2"><button type="button" class="tonal" id="e-addHead">أضف عنوانًا فاصلًا</button><button type="button" class="tonal" id="e-undo2">تراجع</button></div>
  <button type="button" class="fab" id="e-addQ">__I_plus__ سؤال جديد</button>
 <div class="parts">
 <section class="part" id="e-q" data-part-of="e-qs" data-title="السؤال" data-ctx>
@@ -773,7 +770,7 @@
   <fieldset class="opts two" id="e-qfDir"><legend>المطلوب</legend><label class="opt"><input type="radio" name="edir" value="next"> السورة التي بعدها</label><label class="opt"><input type="radio" name="edir" value="prev"> السورة التي قبلها</label></fieldset>
   <div id="e-qfAmt"><label for="e-qAmt" id="e-qAmtL">المقدار</label><select id="e-qAmt"></select>
    <div id="e-qAmtXBox" hidden><label for="e-qAmtX">المقدار مكتوبًا</label><input type="text" id="e-qAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر، أو الملك ١٠" aria-describedby="e-qAmtXHint"><p class="hint" id="e-qAmtXHint">عدد آيات أو أسطر، أو موضع يقف عنده الطالب.</p></div>
-   <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-qX"> يجوز أن يتجاوز آخر السورة</label></div>
+   <label class="opt"><input type="checkbox" id="e-qX"> يجوز أن يتجاوز آخر السورة</label></div>
   <div id="e-qfFree"><label for="e-qQ">نص السؤال</label><textarea id="e-qQ" rows="3"></textarea><label for="e-qA">الجواب</label><input type="text" id="e-qA" autocomplete="off"></div>
   <div id="e-qfNote"><label for="e-qNote">ملاحظة للممتحن</label><input type="text" id="e-qNote" autocomplete="off" placeholder="مثل: انتبه للمتشابه"></div></div>
  <details class="fold" id="e-qCells"><summary><span>خانات الورقة</span><small>تُكتب تلقائيًا</small></summary><div class="fold-body"><p class="hint">اترك الخانة فارغة لتُكتب تلقائيًا، أو اكتب ما تريد فيغلب.</p><div id="e-qCellBox"></div></div></details>
@@ -798,9 +795,9 @@
  <details class="fold" id="e-gAmtF"><summary><span>مقدار القراءة والجواب</span><small>وخيارات التجنّب</small></summary><div class="fold-body"><label for="e-gAmt">مقدار القراءة في «اقرأ» وأوائل السور وأواخرها</label><select id="e-gAmt"></select>
   <div id="e-gAmtXBox" hidden><label for="e-gAmtX">المقدار مكتوبًا</label><input type="text" id="e-gAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر"></div>
   <label for="e-gAmt2">مقدار الجواب في «ما بعدها» و«ما قبلها»</label><select id="e-gAmt2"></select>
-  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gCross"> يجوز أن يتجاوز المقدار آخر السورة</label>
-  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gFirst"> لا تبدأ «اقرأ» من أول سورة</label>
-  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div></details>
+  <label class="opt"><input type="checkbox" id="e-gCross"> يجوز أن يتجاوز المقدار آخر السورة</label>
+  <label class="opt"><input type="checkbox" id="e-gFirst"> لا تبدأ «اقرأ» من أول سورة</label>
+  <label class="opt"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div></details>
  <details class="fold" id="e-gModF"><summary><span>النماذج وطريقة الصنع</span><small>نموذج واحد، استبدال</small></summary><div class="fold-body"><label for="e-gModels">عدد النماذج</label><input type="number" id="e-gModels" min="1" max="60" value="1" inputmode="numeric" aria-describedby="e-gModelsHint"><p class="hint" id="e-gModelsHint">لكل نموذج أسئلة مختلفة لا تشترك مع غيرها في آية. ولتسمية النماذج بأسماء الطلاب: «النماذج والطلاب».</p>
   <fieldset class="opts two"><legend>عند الصنع</legend><label class="opt"><input type="radio" name="emode" value="replace" checked> استبدل الأسئلة الحالية</label><label class="opt"><input type="radio" name="emode" value="append"> أضفها بعد الأسئلة الحالية</label></fieldset></div></details>
  <div class="card"><button type="button" class="tonal block" id="e-gPrev">اقرأ الأسئلة قبل الصنع</button>
@@ -827,7 +824,7 @@
   <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="edigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="edigits" value="en"> إنجليزية: 12</label></fieldset>
   <fieldset class="opts one"><legend>كتابة الموضع</legend><label class="opt"><input type="radio" name="epos" value="space" checked> الفتح ١٧</label><label class="opt"><input type="radio" name="epos" value="glued"> الفتح١٧</label><label class="opt"><input type="radio" name="epos" value="paren"> الفتح (١٧)</label></fieldset>
   <fieldset class="opts one"><legend>الشارة في الرأس</legend><label class="opt"><input type="radio" name="ehead" value="auto" checked> تلقائي</label><label class="opt"><input type="radio" name="ehead" value="tall"> كبيرة فوق العنوان</label><label class="opt"><input type="radio" name="ehead" value="side"> صغيرة بجانب العنوان</label></fieldset>
-  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-lines"> خطوط منقّطة للكتابة باليد في الأعمدة الفارغة</label></div></details>
+  <label class="opt"><input type="checkbox" id="e-lines"> خطوط منقّطة للكتابة باليد في الأعمدة الفارغة</label></div></details>
 <div class="parts">
 <section class="part" id="e-head" data-part-of="e-look" data-title="العنوان والرأس">
 <h2 class="part-h"><button type="button" id="e-head-h" data-go="e-head" aria-expanded="false" aria-controls="e-headB"><span>العنوان والرأس</span><small id="e-headSub"></small></button></h2>
@@ -838,13 +835,13 @@
   <p class="hint" id="e-lvlHint">صفر يعني بلا مستوى. لكل مستوى هوية تلقائية، ويظهر في الشارة.</p></div>
  <div class="card"><label for="e-infoT">سطور الرأس</label><textarea id="e-infoT" rows="4" aria-describedby="e-infoHint"></textarea><p class="hint" id="e-infoHint">كل سطر: الاسم ثم نقطتان ثم القيمة، مثل: التاريخ: الخميس. اترك القيمة فارغة ليظهر خط منقّط للكتابة باليد. و«اسم الطالب» يُكتب تلقائيًا في نموذج كل طالب.</p>
   <label for="e-foot">سطر في أسفل الصفحة</label><input type="text" id="e-foot" autocomplete="off" placeholder="مثل: بالتوفيق يا أبطال"></div>
- <div class="card"><label class="opt"><input type="checkbox" id="e-bism"> البسملة في أعلى الصفحة</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-badge"> الشارة: المستوى أو رقم الحزب أو الجزء</label><label class="opt" style="margin-top:10px"><input type="checkbox" id="e-ident"> اسمك واسم الحلقة والشعار، من «هويتي»</label></div>
+ <div class="card"><label class="opt"><input type="checkbox" id="e-bism"> البسملة في أعلى الصفحة</label><label class="opt"><input type="checkbox" id="e-badge"> الشارة: المستوى أو رقم الحزب أو الجزء</label><label class="opt"><input type="checkbox" id="e-ident"> اسمك واسم الحلقة والشعار، من «هويتي»</label></div>
 </div>
 </section>
 <section class="part" id="e-cols" data-part-of="e-look" data-title="الأعمدة">
 <h2 class="part-h"><button type="button" id="e-cols-h" data-go="e-cols" aria-expanded="false" aria-controls="e-colsB"><span>الأعمدة</span><small id="e-colsSub"></small></button></h2>
 <div class="part-b" id="e-colsB" hidden>
- <p class="hint" style="margin:0 8px 10px">الأعمدة بترتيبها من اليمين. ما كانت خاناته فارغة كلها من «الجواب» و«إلى» يُخفى وحده، و«السؤال» يُخفى إن تشابهت الأسئلة فيُكتب نوعها فوق النص.</p>
+ <p class="hint">الأعمدة بترتيبها من اليمين. ما كانت خاناته فارغة كلها من «الجواب» و«إلى» يُخفى وحده، و«السؤال» يُخفى إن تشابهت الأسئلة فيُكتب نوعها فوق النص.</p>
  <ol class="list" id="e-colList" aria-label="الأعمدة"></ol>
  <div class="card"><h2>أضف عمودًا</h2><label for="e-colType">نوع العمود</label><select id="e-colType"></select>
   <label for="e-colName">اسم العمود</label><input type="text" id="e-colName" autocomplete="off" placeholder="مثل: التجويد">
@@ -897,7 +894,7 @@
 </div>
 </section>
 </div>
- <p class="hint" style="margin:0 8px 10px">عندك <span id="t-lessonCount"></span>. اختر درسًا لفتحه، أو أنشئ درسًا جديدًا.</p>
+ <p class="hint">عندك <span id="t-lessonCount"></span>. اختر درسًا لفتحه، أو أنشئ درسًا جديدًا.</p>
  <ul class="list" aria-label="أدوات التجويد"><li><button type="button" class="item" data-go="t-find" id="t-findOpen"><span class="ic" aria-hidden="true">__I_search__</span><span class="tx"><b>مكتشف الأمثلة</b><small>أمثلة كل حكم من المصحف: اختر الحكم والسورة</small></span>__I_chev__</button></li></ul>
  <ol class="list" id="t-lessonList" aria-label="دروسي"></ol>
 </section>
@@ -907,7 +904,7 @@
 <section class="part" id="t-add" data-part-of="t-hub" data-title="أضف شريحة">
 <h2 class="part-h"><button type="button" id="t-add-h" data-go="t-add" aria-expanded="false" aria-controls="t-addB"><span>أضف شريحة</span></button></h2>
 <div class="part-b" id="t-addB" hidden>
- <p class="hint" style="margin:0 8px 10px">تُضاف بعد الشريحة الحالية، ثم تنتقل إلى تحريرها.</p>
+ <p class="hint">تُضاف بعد الشريحة الحالية، ثم تنتقل إلى تحريرها.</p>
  <div id="t-addList"></div>
 </div>
 </section>
@@ -915,7 +912,7 @@
  <div class="card"><h2 id="t-lessonName"></h2><p id="t-lessonInfo"></p>
   <div class="grid2"><button type="button" class="tonal" id="t-playAll">شغّل الدرس</button><button type="button" class="tonal" data-go="t-export">صدّر الدرس</button></div></div>
  <h2 class="sec-title" id="t-hSlides">الشرائح</h2>
- <p class="hint" id="t-slidesHint" style="margin:0 8px 8px">اختر شريحة لتحريرها.</p>
+ <p class="hint" id="t-slidesHint">اختر شريحة لتحريرها.</p>
  <ol class="list" id="t-slides" aria-labelledby="t-hSlides" aria-describedby="t-slidesHint"></ol>
  <h2 class="sec-title">الدرس</h2>
  <ul class="list">
@@ -974,7 +971,7 @@
   <h3>مقدمة وخاتمة جاهزتان</h3>
   <p class="hint">تُنشئ درسًا فيه عبارات مثل [اسم الدرس] و[رقم الدرس] و[اسم المعلم]، تُستبدل تلقائيًا في كل درس. تستطيع تعديله وتسجيل صوتك فيه كأي درس.</p>
   <div class="grid2"><button type="button" class="tonal" id="t-serMkIntro">أنشئ درس مقدمة</button><button type="button" class="tonal" id="t-serMkOutro">أنشئ درس خاتمة</button></div></div>
- <p class="hint" style="margin:0 8px 12px">العبارات المتاحة في أي حقل: [اسم الدرس] [رقم الدرس] [عدد الدروس] [اسم السلسلة] [اسم المعلم] [اسم الحلقة].</p>
+ <p class="hint">العبارات المتاحة في أي حقل: [اسم الدرس] [رقم الدرس] [عدد الدروس] [اسم السلسلة] [اسم المعلم] [اسم الحلقة].</p>
 </div>
 </section>
 <section class="part" id="t-file" data-part-of="t-hub" data-title="ملف الدرس ونصّه">
@@ -1035,7 +1032,7 @@
  <h2 class="sec-title" id="t-hQres">النتائج</h2>
  <p id="t-qMsg" class="hint"></p>
  <ul class="list" id="t-qRes" aria-labelledby="t-hQres"></ul>
- <p class="hint" style="margin:0 8px 12px">النص من مصحف مجمع الملك فهد لطباعة المصحف الشريف (الخط العثماني، رواية حفص، الإصدار ٣٫٠)، محفوظ داخل التطبيق ويعمل دون إنترنت.</p>
+ <p class="hint">النص من مصحف مجمع الملك فهد لطباعة المصحف الشريف (الخط العثماني، رواية حفص، الإصدار ٣٫٠)، محفوظ داخل التطبيق ويعمل دون إنترنت.</p>
 </div>
 </section>
 <div id="t-hlRow">
@@ -1068,7 +1065,7 @@
   <p id="t-hlRes"></p>
   <div class="grid2"><button type="button" id="t-hlSave">أضف التظليل</button><button type="button" class="alt" id="t-hlCancel" hidden>ألغِ التعديل</button></div>
  </div>
- <p class="hint" style="margin:0 8px 12px">إذا كان «إظهار المحتوى على خطوات» مفعّلًا يظهر كل تظليل في خطوة خاصة، وتغيّر توقيته من شاشة «الظهور والاختفاء».</p>
+ <p class="hint">إذا كان «إظهار المحتوى على خطوات» مفعّلًا يظهر كل تظليل في خطوة خاصة، وتغيّر توقيته من شاشة «الظهور والاختفاء».</p>
  <button type="button" class="block" data-back>تم</button>
 </div>
 </section>
@@ -1080,10 +1077,10 @@
   <label class="chk"><input type="checkbox" id="t-reveal"> إظهار المحتوى على خطوات</label>
   <p class="hint" id="t-revealHint"></p></div>
  <h2 class="sec-title" id="t-hUnits">العناصر</h2>
- <p class="hint" style="margin:0 8px 8px">لكل عنصر اختر متى يظهر ومتى يختفي. «خطوة جديدة بعد الأخيرة» تضيف خطوة.</p>
+ <p class="hint">لكل عنصر اختر متى يظهر ومتى يختفي. «خطوة جديدة بعد الأخيرة» تضيف خطوة.</p>
  <div class="card" id="t-units" role="group" aria-labelledby="t-hUnits"></div>
  <details class="fold" id="t-timeF"><summary><span id="t-hStepsT">الخطوات والمهلات والأوقات</span><small>المهلات والضبط بالاستماع</small></summary><div class="fold-body">
- <p class="hint" id="t-tmHint" style="margin:0 8px 8px">اترك الوقت فارغًا ليُحسب تلقائيًا. المهلة توقف الفيديو وتعرض عدًّا تنازليًا، ويتوقف معها صوتك ثم يكمل.</p>
+ <p class="hint" id="t-tmHint">اترك الوقت فارغًا ليُحسب تلقائيًا. المهلة توقف الفيديو وتعرض عدًّا تنازليًا، ويتوقف معها صوتك ثم يكمل.</p>
  <div class="card" id="t-stepsBox" role="group" aria-labelledby="t-hStepsT"></div>
  <div class="card"><h2>ضبط الأوقات بالاستماع</h2><p class="hint" id="t-tapHint"></p>
   <button type="button" class="block" id="t-tapTimes">ابدأ الاستماع والضبط</button>
