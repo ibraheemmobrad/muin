@@ -222,6 +222,8 @@ const REL = (() => {
 
   /* ---------- الاستعادة ---------- */
   let pend = null;
+  /** ما لا يستحق أن يُذكر إن بقي على حاله: المظهر وحجم الخط، وعلامات التطبيق لنفسه */
+  const SMALL = /^muin-(apptheme|xscale|moved|mig-undo|corrupt-.*)$/;
   /** اسم ما بقي على حاله عند الدمج */
   const leftName = k =>
     ({
@@ -493,7 +495,7 @@ const REL = (() => {
           )
             continue;
           if (cur(k) == null) put(k, v);
-          else if (cur(k) !== v) left.add(leftName(k));
+          else if (cur(k) !== v && !SMALL.test(k)) left.add(leftName(k));
         }
       }
       if ((meta.created || 0) > lastBk()) put('muin-bk-last', String(meta.created));

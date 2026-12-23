@@ -111,7 +111,9 @@ export function MigCard(): ReactNode {
             id="u-migDone"
             label="أكّد النقل واحذف النسخ القديمة"
             sure="ستُحذف النسخ القديمة وفرعها، ولا تراجع عن النقل بعدها."
-            onGo={() => {
+            onGo={async () => {
+              /* نسخة تلقائية: هذه الخطوة تمحو ما بعد النقل، أو نسخ ما قبله */
+              await window.Snap.take(false).catch(() => {});
               const r = api()?.done();
               resetScan();
               S.bump();
@@ -123,7 +125,9 @@ export function MigCard(): ReactNode {
             label="تراجع عن النقل"
             cls="alt"
             sure="ترجع الخطط والطلاب والمناهج كما كانت قبل النقل، ويضيع ما غيّرته فيها بعده."
-            onGo={() => {
+            onGo={async () => {
+              /* نسخة تلقائية: هذه الخطوة تمحو ما بعد النقل، أو نسخ ما قبله */
+              await window.Snap.take(false).catch(() => {});
               const r = api()?.undo();
               resetScan();
               S.bump();
