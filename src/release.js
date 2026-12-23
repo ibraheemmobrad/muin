@@ -222,11 +222,20 @@ const REL = (() => {
 
   /* ---------- الاستعادة ---------- */
   let pend = null;
+  /** اسم ما بقي على حاله عند الدمج */
+  const leftName = k =>
+    ({
+      'muin-studs': 'الطلاب وخططهم المسندة',
+      'muin-curr': 'ترتيب المناهج ومستوياتها',
+      'muin-maqraa': 'مجموعات المقرأة وأسرها',
+      'muin-hol': 'إجازات الحلقة'
+    })[k] || 'الإعدادات';
   function resetInfo() {
     pend = null;
     el('bkInfo').hidden = true;
     const b = el('bkReplace');
     b.dataset.sure = '';
+    /* 2: تعذّر حفظ نسخة مما عنده قبل الاستبدال، وعليه أن يؤكد ثانيةً */
     b.textContent = 'استبدل كل ما عندي بما في النسخة';
   }
   async function pick(f) {
@@ -275,7 +284,7 @@ const REL = (() => {
     if (!pend) return;
     const { z, meta, store, media } = pend;
     const rb = el('bkReplace');
-    if (mode === 'replace' && rb.dataset.sure !== '1') {
+    if (mode === 'replace' && !rb.dataset.sure) {
       rb.dataset.sure = '1';
       rb.textContent = 'تأكيد: احذف ما عندي واستبدله بالنسخة';
       announce('سيُحذف كل ما في التطبيق الآن ويُستبدل بما في النسخة. اضغط الزر نفسه مرة أخرى للتأكيد، أو اضغط «إلغاء».');
@@ -288,6 +297,20 @@ const REL = (() => {
     }
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
+    /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
+    if (mode === 'replace' && rb.dataset.sure !== '2')
+      try {
+        await Snap.take();
+      } catch (e) {
+        bs.forEach(b => (b.disabled = false));
+        rb.dataset.sure = '2';
+        rb.textContent = 'استبدل بلا نسخة مما عندي، ولا رجعة';
+        rb.focus();
+        announce(
+          'لم يتغير شيء. تعذّر حفظ نسخة تلقائية مما عندك الآن، فإن استبدلته لم يمكن استرجاعه. احفظ نسخة احتياطية أولًا، أو اضغط الزر نفسه للاستبدال بلا نسخة، أو اضغط «إلغاء».'
+        );
+        return;
+      }
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
     window.__restoring = true;
@@ -305,7 +328,8 @@ const REL = (() => {
       const kv = {},
         cur = k => (k in kv ? kv[k] : ls.get(k)),
         put = (k, v) => (kv[k] = v);
-      const rep = { added: 0, updated: 0, kept: 0 };
+      const rep = { added: 0, updated: 0, kept: 0 },
+        left = new Set();
       if (mode === 'replace') {
         keys().forEach(k => put(k, null));
         for (const [k, v] of Object.entries(store)) if (OURS(k) && typeof v === 'string') put(k, v);
@@ -469,6 +493,7 @@ const REL = (() => {
           )
             continue;
           if (cur(k) == null) put(k, v);
+          else if (cur(k) !== v) left.add(leftName(k));
         }
       }
       if ((meta.created || 0) > lastBk()) put('muin-bk-last', String(meta.created));
@@ -499,6 +524,10 @@ const REL = (() => {
       if (rep.bupd) parts.push('حُدّث ' + nBooksR(rep.bupd) + ' إلى نسخته الأحدث');
       if (rep.radd) parts.push('أُضيف إلى مجالس السرد ' + cnt(rep.radd, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا'));
       let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم'}، و${nMedia(nMed)}.`;
+      /* ما لا يُدمج لأن عنده هنا مثله: يُقال صراحةً، فلا يُظن أنه عاد */
+      if (left.size)
+        msg += ` ولم يؤخذ من النسخة: ${[...left].join('، و')}؛ فعندك مثلها هنا، وبقي ما عندك كما هو. إن أردت ما في النسخة فأعد الاستعادة واختر «استبدل كل ما عندي بما في النسخة».`;
+      else if (mode === 'replace' && rb.dataset.sure !== '2') msg += ' وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.';
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
       await Store.flush();
@@ -810,7 +839,7 @@ const REL = (() => {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (had) {
         el('updList').hidden = false;
-        announce('وصل تحديث جديد للتطبيق. يعمل حين تعيد فتحه، أو اضغط «حدّث التطبيق الآن» في قسم المزيد.');
+        /* الإعلان وشريط التحديث من src/pwa/update.ts */
       }
       had = true;
     });

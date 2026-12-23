@@ -20,7 +20,8 @@ function scan(root = ROOT) {
   const ids = {},
     prefixes = {},
     screens = [],
-    parts = [];
+    parts = [],
+    modals = [];
   const add = (map, id, kind, rel) => {
     const e = (map[id] = map[id] || { kinds: new Set(), files: new Set() });
     e.kinds.add(kind);
@@ -45,13 +46,14 @@ function scan(root = ROOT) {
         const id = (m[1].match(/\bid="([^"]+)"/) || [])[1];
         if (!id || !/\bclass="(?:[^"]*\s)?(?:screen|part|modal)[\s"]/.test(m[1])) continue;
         screens.push(id);
+        if (/^<dialog/.test(m[0])) modals.push(id);
         const po = (m[1].match(/data-part-of="([^"]+)"/) || [])[1];
         if (po) parts.push([id, po]);
       }
     }
   }
   const fin = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, { kind: v.kinds.has('control') ? 'control' : v.kinds.has('component') ? 'component' : 'other', files: [...v.files].sort() }]));
-  return { ids: fin(ids), prefixes: fin(prefixes), screens, parts };
+  return { ids: fin(ids), prefixes: fin(prefixes), screens, parts, modals };
 }
 module.exports = { scan, ROOT };
 if (require.main === module && process.argv[2] === 'freeze') {
