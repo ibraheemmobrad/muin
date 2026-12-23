@@ -141,20 +141,21 @@ await T('2.5 آخر موعد: النهاية محسوبة، والتنبيه إ�
  const J=await info(p,a);eq([J.last,J.n,J.own],[dead,6,true]);ok(!(await p.$('#u-aLate')),'زال التنبيه');
  eq(await p.evaluate(pid=>{Plans.open(pid);return Plans.asg.lastIf(pid,Plans.plan.sched.start,[0,1,2,3,4,5,6])},pid),I.last,'المنهج كما هو');noErr(p);await close(p)});
 
-await T('2.6 الحالات: الجارية والقادمة والمنتهية في صفحة الطالب، وبعد الانتهاء «التالية في الفرع» تُسند وحدها بعد آخر درس، و«أعدها» تعيدها، ولا تتكرر',async()=>{const p=await page();const t=await today(p);
- const [p1,p2]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,'']]);
+await T('2.6 الحالات: الجارية والقادمة والمنتهية في صفحة الطالب، وبعد الانتهاء «التالية في الفرع» تُسند وحدها بعد آخر درس، و«أعدها» تعيدها، ولا تتكرر ولا تُسند تالية لها موعد قادم اختاره المعلّم',async()=>{const p=await page();const t=await today(p);
+ const [p1,p2,p3]=await mk(p,[['الحزب ٦٠',3,''],['الحزب ٥٩',3,''],['الحزب ٥٨',3,'']]);
  await p.evaluate(([p1,p2])=>Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,p1,f);Curr.M.place(d,p2,f)}),[p1,p2]);
  eq(await p.evaluate(p1=>Curr.nextOf(p1),p1),p2,'التالية في الفرع');
- const [A,B]=await studs(p,['أحمد','خالد']);const old=await plus(p,t,-10);
- const a=await assign(p,A,p1,old,{after:'next'}),b=await assign(p,B,p1,old,{after:'again'}),u=await assign(p,A,p2,await plus(p,t,30));
+ const [A,B,C]=await studs(p,['أحمد','خالد','سعد']);const old=await plus(p,t,-10);
+ const a=await assign(p,A,p1,old,{after:'next'}),b=await assign(p,B,p1,old,{after:'again'}),u=await assign(p,A,p2,await plus(p,t,30)),c=await assign(p,C,p1,old,{after:'next'});await assign(p,C,p3,await plus(p,t,30));
  eq([(await info(p,a)).status,(await info(p,u)).status],['done','up']);
  await p.keyboard.press('Alt+7');await W(p,300);
  const r=await p.evaluate(()=>Studs.d.asg.map(x=>[Studs.nameOf(x.sid),x.pid,x.sched&&x.sched.start,x.prev||'',x.rolled]));
- const na=r.filter(x=>x[0]==='أحمد'&&x[3]===a),nb=r.filter(x=>x[0]==='خالد'&&x[3]===b);
- eq(na.map(x=>[x[1],x[2]]),[[p2,t]],'أحمد: التالية تبدأ اليوم');eq(nb.map(x=>[x[1],x[2]]),[[p1,t]],'خالد: أعادها');
- ok(r.find(x=>x[3]===''&&x[0]==='أحمد'&&x[1]===p1)[4],'صُنع ما بعدها');
- await p.evaluate(()=>App.go('u-list'));await W(p,300);eq(await p.evaluate(()=>Studs.d.asg.length),5,'لا تتكرر');
- await p.evaluate(A=>Studs.showStud(A),A);await W(p);eq([(await lis(p,'#u-run li')).length,(await lis(p,'#u-up li')).length,(await lis(p,'#u-done li')).length],[1,1,1]);
+ const na=r.filter(x=>x[0]==='أحمد'),nc=r.filter(x=>x[0]==='سعد'&&x[3]===c),nb=r.filter(x=>x[0]==='خالد'&&x[3]===b);
+ /* أحمد: التالية مسندة بموعد قادم، فيبقى موعدها ولا تُسند ثانيةً. سعد: لا موعد لها، فتبدأ اليوم */
+ eq(na.map(x=>[x[1],x[2],x[3]]),[[p1,old,''],[p2,await plus(p,t,30),'']],'أحمد: بقي الموعد الذي اختاره');eq(nc.map(x=>[x[1],x[2]]),[[p2,t]],'سعد: التالية تبدأ اليوم');eq(nb.map(x=>[x[1],x[2]]),[[p1,t]],'خالد: أعادها');
+ for(const w of['أحمد','سعد'])ok(r.find(x=>x[3]===''&&x[0]===w&&x[1]===p1)[4],'صُنع ما بعدها: '+w);
+ await p.evaluate(()=>App.go('u-list'));await W(p,300);eq(await p.evaluate(()=>Studs.d.asg.length),7,'لا تتكرر');
+ await p.evaluate(C=>Studs.showStud(C),C);await W(p);eq([(await lis(p,'#u-run li')).length,(await lis(p,'#u-up li')).length,(await lis(p,'#u-done li')).length],[1,1,1]);
  ok((await txt(p,'#u-studH')).startsWith('له ٣ خطط (الجارية: ١، القادمة: ١، المنتهية: ١).'),await txt(p,'#u-studH'));noErr(p);await close(p)});
 
 /* ---------- ٣) نقل الخطط القديمة ---------- */

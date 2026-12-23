@@ -32,7 +32,7 @@ const ESCR=['e-hub','e-qs','e-q','e-gen','e-models','e-exam','e-head','e-cols','
 await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
  eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
- await p.click('#e-list .fab');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
+ await p.click('#e-new-h');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
  await p.click('.tabbar button[data-tab=tools]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
  await p.click('.tabbar button[data-tab=tools]');await p.click('.tile[data-go=e-new]');eq(await cur(p),'e-new');noErr(p);await close(p)});
@@ -261,9 +261,9 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
 
 await T('2.17 الحفظ: الاختبار يبقى بعد إغلاق الصفحة، وآخر ما كُتب لا يضيع ولو أُغلقت فورًا، و«آخر اختبار» في الرئيسية يفتح آخر ما عُمل عليه، والتراجع حين لا شيء',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await mk(p,'مسابقة جزء عم ٨ أسئلة');
  await go(p,'e-head');await p.fill('#e-title','مسابقة الحلقة');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'مسابقة الحلقة — الجزء (٣٠)');
- await p.click('.tabbar button[data-tab=home]');ok(/^مسابقة الحلقة — الجزء \(٣٠\) · ٨ أسئلة$/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));
+ await p.click('.tabbar button[data-tab=tools]');ok(/^مسابقة الحلقة — الجزء \(٣٠\) · ٨ أسئلة$/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));
  await go(p,'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['مسابقة الحلقة — الجزء (٣٠)','اختبار — الحزب (٥٣)']);await p.click('#e-examList li:nth-child(2) button');eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');
- await p.click('.tabbar button[data-tab=home]');ok(/^اختبار — الحزب/.test(await p.textContent('#homeExam')),'');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');
+ await p.click('.tabbar button[data-tab=tools]');ok(/^اختبار — الحزب/.test(await p.textContent('#homeExam')),'');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');
  await hush(p);await p.click('#e-undo');await said(p,/^لا شيء للتراجع عنه\.$/);noErr(p);await close(p)});
 
 await T('2.18 النسخة الاحتياطية تشمل الاختبارات: تُعدّ وتُذكر، وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');const idA=(await ex(p)).id;await mk(p,'مسابقة جزء عم ٨ أسئلة');const idB=(await ex(p)).id;

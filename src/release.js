@@ -225,6 +225,8 @@ const REL = (() => {
 
   /* ---------- الاستعادة ---------- */
   let pend = null;
+  /** ما لا يستحق أن يُذكر إن بقي على حاله: المظهر وحجم الخط، وعلامات التطبيق لنفسه */
+  const SMALL = /^muin-(apptheme|xscale|moved|mig-undo|corrupt-.*)$/;
   /** اسم ما بقي على حاله عند الدمج */
   const leftName = k =>
     ({
@@ -286,11 +288,13 @@ const REL = (() => {
       mode === 'replace' &&
       !(await window.ask({
         title: 'احذف كل ما عندك واستبدله بالنسخة؟',
-        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبل ذلك نسخة تلقائية مما عندك.',
+        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبله نسخة تلقائية مما عندك.',
         yes: 'احذف ما عندي واستبدله'
       }))
     )
       return;
+    /* تُحفظ قبل الاستبدال نسخة تلقائية، إلا أن يتعذر ذلك */
+    let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
       announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
@@ -299,24 +303,24 @@ const REL = (() => {
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
     /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
-    let kept = false;
-    if (mode === 'replace')
+    if (kept)
       try {
         await Snap.take();
-        kept = true;
       } catch (e) {
-        bs.forEach(b => (b.disabled = false));
+        kept = false;
         if (
           !(await window.ask({
-            title: 'تعذّر حفظ نسخة مما عندك. استبدله بلا نسخة؟',
-            text: 'لم يتغير شيء بعد. إن استبدلته الآن لم يمكن استرجاع ما عندك. الأسلم أن تلغي وتحفظ نسخة احتياطية أولًا.',
+            title: 'استبدل بلا نسخة مما عندك؟',
+            text: 'لم يتغير شيء بعد. تعذّر حفظ نسخة تلقائية مما عندك الآن، فإن استبدلته لم يمكن استرجاعه. الأفضل أن تلغي وتحفظ نسخة احتياطية أولًا.',
             yes: 'استبدل بلا نسخة، ولا رجعة'
           }))
         ) {
+          bs.forEach(b => (b.disabled = false));
+          el('bkReplace').focus();
           announce('لم يتغير شيء.');
           return;
         }
-        bs.forEach(b => (b.disabled = true));
+        announce('جارٍ الاستعادة…');
       }
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
@@ -500,7 +504,7 @@ const REL = (() => {
           )
             continue;
           if (cur(k) == null) put(k, v);
-          else if (cur(k) !== v) left.add(leftName(k));
+          else if (cur(k) !== v && !SMALL.test(k)) left.add(leftName(k));
         }
       }
       if ((meta.created || 0) > lastBk()) put('muin-bk-last', String(meta.created));

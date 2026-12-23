@@ -206,7 +206,7 @@ await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغي
  eq(await p.evaluate(()=>Maqraa.d.groups[0].lock.length),1);await p.click('#q-pl-0');await said(p,/^فككت ثبات /);
  await p.selectOption('#q-ps-'+id(a),id(c));await p.waitForSelector('#q-pReset');await hush(p);await p.click('#q-pReset');await said(p,/^أرجعت أزواج هذا الأسبوع كما تضعها الطريقة، بلا غياب ولا تبديل\.$/);eq(await U(),u0);ok(!(await p.$('#q-pReset')),'زر الإرجاع يختفي');
  /* الرسائل: لكل طالب رسالة ولرسالة المجموعة، تُعدَّل ثم تُنسخ وتُشارك */
- eq(await p.$$eval('.q-msg summary',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'اقرأ أو عدّل رسالة ولي '+n),'اقرأ أو عدّل رسالة واحدة لمجموعة الأولياء']);
+ eq(await p.$$eval('#q-pairs label[for^=q-m-],#q-pairs label[for=q-gm]',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'رسالة ولي '+n),'رسالة واحدة لمجموعة الأولياء']);
  eq(await p.inputValue('#q-m-'+id(a)),await p.evaluate(a=>{const S=Maqraa.S,g=Maqraa.d.groups[0];return S.peerMsg(g,a,S.units(g).find(u=>u.includes(a)))},id(a)));
  await p.fill('#q-m-'+id(a),'نص معدّل للتجربة');await hush(p);await p.click('#q-m-'+id(a)+'-c');await said(p,new RegExp('^نسخت رسالة ولي '+a+'\\. ألصقها في الواتساب\\.$'));
  eq(await p.evaluate(()=>navigator.clipboard.readText()),'نص معدّل للتجربة');

@@ -300,7 +300,7 @@ await T('2.5 تحرير صف: الملاحظة، والموضع يُقرأ من 
  await p.fill('#p-rf-n','');await hush(p);await p.press('#p-rf-n','Tab');await said(p,/^رجعت «.*» إلى الحساب التلقائي: ٢\.$/);noErr(p);await close(p)});
 await T('2.6 ترتيب الصفوف: نقل لأعلى ولأسفل، وتكرار، وإدراج صف فارغ، وحذف، وعنوان فاصل لا يُحسب درسًا، وحذف آخر صف يعيد للقائمة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const r0=(await plan(p)).rows.map(r=>r.a);
  await go(p,'p-rows');await p.click('#p-rowList li:nth-child(2) button');
- await hush(p);await p.click('#p-rowUp');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ١.');eq(await p.textContent('#p-rowTitle'),'الصف ١ من ١٧');ok(await p.isDisabled('#p-rowUp'),'زر الأعلى في الصف الأول');ok(await p.isDisabled('#p-rowPrev'),'');
+ await hush(p);await p.click('#p-rowUp');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ١.');eq(await p.textContent('#p-rowTitle'),'الدرس ١ من ١٧');ok(await p.isDisabled('#p-rowUp'),'زر الأعلى في الصف الأول');ok(await p.isDisabled('#p-rowPrev'),'');
  let a=(await plan(p)).rows.map(r=>r.a);eq([a[0],a[1]],[r0[1],r0[0]],'النقل لأعلى');
  await hush(p);await p.click('#p-rowDown');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ٢.');eq((await plan(p)).rows.map(r=>r.a),r0,'النقل لأسفل');
  await hush(p);await p.click('#p-rowDup');eq(await said(p,/^كُرّر/),'كُرّر الصف، وأنت الآن في نسخته: الصف ٣.');eq((await plan(p)).rows.length,18);
@@ -640,7 +640,7 @@ await T('2.11 التواريخ: تبدأ من يوم تختاره، وتتخطى
  eq(r.iso.slice(0,5),['2026-12-13','2026-12-14','2026-12-15','2026-12-17','2026-12-20']);ok(r.wd.every(d=>d<5),'درس يوم جمعة أو سبت');ok(!r.iso.includes('2026-12-16'),'درس في يوم إجازة');
  eq(r.days.slice(0,4),['الأحد','الإثنين','الثلاثاء','الخميس']);ok(r.dates.every(d=>/[٠-٩]/.test(d)&&!/[0-9]/.test(d)),r.dates[0]);eq(r.pos.slice(0,3),['num','date','day'],'مكان عمودي التاريخ واليوم');
  await p.check('[name=pcal][value=greg]');await p.waitForTimeout(150);const g=await p.evaluate(()=>{const C=PlanDraw.cells(Plans.plan),date=Plans.plan.cols.find(c=>c.t==='date').id;return C[0][date]});ok(g!==r.dates[0]&&/١٣/.test(g),g);
- await go(p,'p-hub');ok(/^يبدأ في /.test(await p.textContent('#p-schedSub')),await p.textContent('#p-schedSub'));noErr(p);await close(p)});
+ await go(p,'p-hub');ok(/^من .+ إلى .+/.test(await p.textContent('#p-schedSub')),await p.textContent('#p-schedSub'));noErr(p);await close(p)});
 await T('2.12 كتابة الصفوف نصًا: النص يعود كما هو دون تغيير، وعنوان فاصل بـ##، ونص حر، وتنبيه على موضع لم يُعرف ولو بأرقام عربية',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const before=(await plan(p)).rows.map(r=>[r.a,r.b]);await go(p,'p-text');
  const txt=await p.inputValue('#p-textArea');eq(txt.split('\n').length,17);ok(/من - إلى \| الملاحظات/.test(await p.textContent('#p-textHint')),await p.textContent('#p-textHint'));
  await hush(p);await p.click('#p-textApply');eq(await said(p,/^طُبّق النص/),'طُبّق النص: ١٧ صفًا.');eq((await plan(p)).rows.map(r=>[r.a,r.b]),before,'تغيرت المواضع');
@@ -900,7 +900,7 @@ const SCHED={start:'2026-12-13',days:[0,1,2,3,4],cal:'hijri',offL:[{f:'2026-12-3
 const vready=(p,v)=>p.waitForFunction(v=>document.body.dataset.viewReady===v,v||'1',{timeout:60000});
 const pickView=async(p,k)=>{await p.check('input[name=pvk][value='+k+']');await vready(p)};
 await T('2.30 تصاميم من الخطة: الشاشة من قائمة الخطة، وبلا تاريخ لا تقويم ولا أسبوع (والرسالة تقول ما يلزم) وتبقى الخريطة، وكل تصميم يُعاين ويوصف بلا تنبيهات',async()=>{const p=await page();
- await mk(p,GS('المستوى ٨',20));await go(p,'p-hub');await p.click('#p-hub [data-go=p-export]');await p.click('#p-views-h');await p.waitForTimeout(200);eq(await cur(p),'p-views');
+ await mk(p,GS('المستوى ٨',20));await go(p,'p-hub');await p.click('#p-hub [data-go=p-export]');await p.click('#p-export [data-go=p-views]');await p.waitForTimeout(200);eq(await cur(p),'p-views');
  await p.waitForFunction(()=>document.body.dataset.viewReady);ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')),'رسالة التاريخ');ok(await p.isDisabled('#p-vkPdf')&&await p.isDisabled('#p-vkDesc'),'الأزرار معطّلة');ok(!(await p.isVisible('#p-vkCv')),'لا معاينة');
  await p.check('input[name=pvk][value=week]');await vready(p,'err');ok(/حدّد تاريخ أول درس/.test(await p.textContent('#p-vkOut')));ok(await p.isVisible('#p-vkWeekBox'));ok(!(await p.inputValue('#p-vkMsg')),'لا رسالة بلا تواريخ');
  await hush(p);await p.click('#p-vkCopy');await said(p,/^لا رسالة لتنسخها بعد/);await hush(p);await p.click('#p-vkShare');await said(p,/^لا رسالة لتشاركها بعد/);
@@ -1496,8 +1496,10 @@ await T('3.4 النص الطويل لا يخرج عن خانته دون تنبي
  await go(p,'p-hub');await p.evaluate(()=>{Plans.plan.rows[1].c={x:'يراجع '.repeat(70)};Plans.save()});await hush(p);await p.click('#p-descBtn');ok(/تنبيهات: .*نص الصف ٢ في عمود «الملاحظات» أطول من الخانة/.test(await said(p,/^صفحة واحدة/)),'الفحص المسموع لا يذكر النص الطويل');
  noErr(p);await close(p)});
 await T('3.5 الوصف المسموع يصف الصفحة كما هي: الهوية والإطار والخلفية والخطوط، والرأس، والجدول بأعمدته، وارتفاع الصف بالسنتيمتر، ومواضع الإنجاز',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));
- const d=await p.evaluate(async()=>{const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)});
- ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
+ const say=b=>p.evaluate(async b=>{Plans.plan.bism=b;const r=await PlanDraw.render(Plans.plan);return PlanDraw.describe(Plans.plan,r.meta)},b);
+ /* البسملة خيار، وهي مطفأة في الخطة الجديدة */
+ const d0=await say(false);ok(/في الأعلى: شارة /.test(d0)&&!/البسملة/.test(d0),d0);const d=await say(true);
+ ok(/^صفحة واحدة بمقاس A4 بالطول\. الهوية: [؀-ۿ]+، .+، وخلفية .+، والعنوان بخط .+، والجدول بخط .+\. في الأعلى: البسملة، ثم شارة .+ فيها «.+»، ثم العنوان «خطة التثبيت» وتحته «الحزب \(٥١\)»\./.test(d),d);
  ok(/ثم جدول من ١٧ صفًا، أعمدته من اليمين: .+\. ارتفاع الصف نحو [٠-٩]+٫?[٠-٩]* سم/.test(d),d);ok(/الإنجاز مكتوب في الصفوف ٥ و١٠ و١٥ و١٧\./.test(d),d);ok(/عمود «الملاحظات» عرضه نحو [٠-٩٫]+ سم، وفيه خطوط منقّطة للكتابة باليد/.test(d),d);
  noErr(p);await close(p)});
 
