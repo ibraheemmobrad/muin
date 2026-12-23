@@ -287,7 +287,7 @@ await T('2.4 القوالب: المد والجزر يفتح المقرر وال�
  eq((await p.evaluate(()=>Plans.load().list)).length,3);noErr(p);await close(p)});
 await T('2.5 تحرير صف: الملاحظة، والموضع يُقرأ من المصحف مع صفحته وتنبيه إن سبقت النهايةُ البداية، والنص الحر يُكتب كما هو ويغلب الحساب، والمدى كاملًا في «من»، والتراجع',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const a0=(await plan(p)).rows[1];
  await go(p,'p-rows');eq(await p.$$eval('#p-rowList li',l=>l.length),17);const t1=await p.textContent('#p-rowList li:first-child b');ok(/^الدرس ١: من الفتح( ١)? إلى الفتح ١٧$/.test(t1),t1);
- await p.click('#p-rowList li:nth-child(2) button');eq(await cur(p),'p-row');eq(await p.textContent('#p-rowTitle'),'الصف ٢ من ١٧');
+ await p.click('#p-rowList li:nth-child(2) button');eq(await cur(p),'p-row');eq(await p.textContent('#p-rowTitle'),'الدرس ٢ من ١٧');
  await p.fill('#p-rf-x','راجع جيدًا');await hush(p);await p.press('#p-rf-x','Tab');await said(p,/^حُفظ\.$/);eq((await plan(p)).rows[1].c.x,'راجع جيدًا');
  await p.fill('#p-rf-f','الطور ١٦');await hush(p);await p.press('#p-rf-f','Tab');const m1=await said(p,/^من الطور/);ok(/^من الطور ١٦ \(الصفحة [٠-٩]+\)\. تنبيه: النهاية قبل البداية\.$/.test(m1),m1);
  await p.fill('#p-rf-f','مراجعة عامة');await hush(p);await p.press('#p-rf-f','Tab');eq(await said(p,/^كُتب/),'كُتب «مراجعة عامة» نصًا كما هو، لأنه ليس موضعًا أعرفه في المصحف.');
@@ -306,7 +306,7 @@ await T('2.6 ترتيب الصفوف: نقل لأعلى ولأسفل، وتكر�
  await hush(p);await p.click('#p-rowDup');eq(await said(p,/^كُرّر/),'كُرّر الصف، وأنت الآن في نسخته: الصف ٣.');eq((await plan(p)).rows.length,18);
  await hush(p);await p.click('#p-rowIns');await said(p,/^أُدرج درس فارغ برقم ٤\./);let pl=await plan(p);eq([pl.rows.length,pl.rows[3].a==null],[19,true]);
  await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الصف\. أنت الآن في: الدرس ٤: /);eq((await plan(p)).rows.length,18);
- await hush(p);await p.click('#p-rowNext');await said(p,/^الدرس ٥: /);eq(await p.textContent('#p-rowTitle'),'الصف ٥ من ١٨');
+ await hush(p);await p.click('#p-rowNext');await said(p,/^الدرس ٥: /);eq(await p.textContent('#p-rowTitle'),'الدرس ٥ من ١٨');
  await go(p,'p-rows');await p.click('#p-addHead');await p.waitForTimeout(250);eq(await cur(p),'p-row');await p.fill('#p-rf-head','الأسبوع الأول');await hush(p);await p.press('#p-rf-head','Tab');await said(p,/^حُفظ العنوان الفاصل\.$/);
  await p.evaluate(()=>{const R=Plans.plan.rows;R.unshift(R.pop());Plans.save()});const C=await cells(p);eq([C[0].head,C[1].n,C[18].n],['الأسبوع الأول','١','١٨'],'الترقيم بعد العنوان');
  await go(p,'p-rows');eq(await p.textContent('#p-rowList li:first-child b'),'عنوان فاصل: الأسبوع الأول');
