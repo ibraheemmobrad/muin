@@ -64,7 +64,8 @@ const custom = process.env.FLOWS && require(require('path').resolve(process.env.
           return r.width > 0 && r.height > 0 && e.checkVisibility();
         };
         const SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,h2,h3,h4';
-        const scr = document.getElementById(App.current());
+        const cur = document.getElementById(App.current()),
+          scr = cur.closest('.screen, dialog') || cur;
         if (st.tab) {
           document.querySelector('.tabbar [data-tab="' + st.tab + '"]').click();
           await new Promise(r => setTimeout(r, 200));
@@ -89,7 +90,9 @@ const custom = process.env.FLOWS && require(require('path').resolve(process.env.
           opened++;
         }
         const a = document.activeElement,
-          all = [...scr.querySelectorAll(SEL)].filter(vis);
+          all = [...scr.querySelectorAll(SEL)].filter(
+            e => vis(e) && !e.matches('.part-h')
+          ); /* رأس القسم h2 فيه زر: وقفة واحدة */
         const from = scr.contains(a) && all.includes(a) ? all.indexOf(a) : -1,
           at = all.indexOf(el);
         const n = at > from ? at - from : at + 1;

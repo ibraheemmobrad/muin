@@ -25,11 +25,10 @@
 
 <section class="screen" id="p-daily" data-title="رسائل أولياء الأمور" data-tab="home" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
- <button type="button" class="tonal block" id="p-dlJump" hidden>انتقل إلى الرسائل</button>
- <div id="p-dlDate"></div>
- <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
+ <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday" aria-pressed="true">اليوم</button><button type="button" class="alt" id="p-dlTomorrow" aria-pressed="false">الغد</button></div>
  <p class="hint" id="p-dlSum" style="margin:0 8px 10px"></p>
  <div id="p-dlList"></div>
+ <details class="fold" id="p-dlDateBox"><summary><span>يوم آخر</span><small id="p-dlDateSay"></small></summary><div class="fold-body"><div id="p-dlDate"></div></div></details>
  <details class="fold" id="p-dlGroupBox" hidden><summary><span>رسالة واحدة لمجموعة أولياء الأمور</span><small>أسماء الطلاب ودروسهم</small></summary><div class="fold-body">
   <p class="hint" id="p-dlGroupH">فيها أسماء الطلاب ودروسهم، فاستعملها في مجموعة أولياء أمور حلقتك وحدها.</p>
   <label for="p-dlGroup">الرسالة</label><textarea id="p-dlGroup" rows="10" aria-describedby="p-dlGroupH"></textarea>
@@ -72,7 +71,6 @@
 
 <section class="screen" id="p-slips" data-title="الغياب والإجازات والتعثّر" data-tab="home" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-slipsHint"></p>
- <div id="p-slipsDate"></div>
  <fieldset class="opts one" id="p-slipsPick"><legend>خطط هذا اليوم</legend></fieldset>
  <p class="hint" id="p-slipsPicked" style="margin:0 8px 8px"></p>
  <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-slipsAll">حدّد الكل</button><button type="button" class="alt" id="p-slipsNone">ألغِ التحديد</button></div>
@@ -83,6 +81,7 @@
   <input type="text" id="p-slipsDays" inputmode="numeric" autocomplete="off" value="1">
   <button type="button" class="tonal" id="p-slipsPost">أجّل من هذا اليوم</button>
   <p class="hint">يتحرك درس هذا اليوم وما بعده في كل خطة محدّدة. يصلح لغياب طالب، ولإجازة طارئة للحلقة كلها: حدّد الكل ثم أجّل.</p></div>
+ <details class="fold" id="p-slipsDateBox"><summary><span>يوم آخر</span><small id="p-slipsDateSay"></small></summary><div class="fold-body"><div id="p-slipsDate"></div></div></details>
  <button type="button" class="alt" id="p-slipsUndo" style="margin:4px 4px 10px">تراجع عن آخر تعديل في هذه الشاشة</button>
  <h2 class="sec-title" id="p-slipsLogH">ما تغيّر</h2>
  <ul class="list" id="p-slipsLog" aria-labelledby="p-slipsLogH" style="margin-bottom:90px"></ul>
@@ -101,18 +100,18 @@
 
 <section class="screen" id="p-ready" data-title="فحص الاستعداد" data-tab="home" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-rdyHint">اختر الطالب ليقترح التطبيق بدايات عشوائية من درسه، فتعرف قبل التسميع هل حفظه. لا درجات هنا، ولا يُحفظ شيء من نتيجة الفحص.</p>
- <div id="p-rdyDate"></div>
  <fieldset class="opts one" id="p-rdyPick"><legend>الطالب ودرسه في هذا اليوم</legend></fieldset>
  <p class="hint" id="p-rdyNone" style="margin:0 8px 10px" hidden></p>
- <div class="card"><h2>إعدادات الفحص</h2>
-  <label for="p-rdyN">عدد البدايات</label><input type="text" id="p-rdyN" inputmode="numeric" autocomplete="off">
-  <label for="p-rdyDiff">طول البداية التي تُقرأ للطالب</label><select id="p-rdyDiff"><option value="easy">سهل: خمس كلمات على الأقل</option><option value="medium">متوسط: ثلاث كلمات على الأقل</option><option value="hard">صعب: أقصر ما يميّز الموضع</option></select>
-  <label for="p-rdyAmt">كم يقرأ الطالب بعد البداية</label><input type="text" id="p-rdyAmt" inputmode="numeric" autocomplete="off">
-  <label for="p-rdyUnit">وحدة المقدار</label><select id="p-rdyUnit"><option value="line">أسطر</option><option value="ayah">آيات</option></select></div>
  <button type="button" class="tonal" id="p-rdyGo" style="margin:4px 4px 10px">اقترح بدايات من الدرس</button>
  <h2 class="sec-title" id="p-rdyOutH" tabindex="-1" hidden>البدايات المقترحة</h2>
  <div id="p-rdyOut" aria-labelledby="p-rdyOutH"></div>
  <button type="button" class="alt" id="p-rdySlip" style="margin:4px 4px 10px" hidden>الطالب غير مستعد: افتح «تعثّر الطالب»</button>
+ <details class="fold" id="p-rdySetBox"><summary><span>إعدادات الفحص</span><small>عدد البدايات وطولها وكم يقرأ الطالب</small></summary><div class="fold-body">
+  <label for="p-rdyN">عدد البدايات</label><input type="text" id="p-rdyN" inputmode="numeric" autocomplete="off">
+  <label for="p-rdyDiff">طول البداية التي تُقرأ للطالب</label><select id="p-rdyDiff"><option value="easy">سهل: خمس كلمات على الأقل</option><option value="medium">متوسط: ثلاث كلمات على الأقل</option><option value="hard">صعب: أقصر ما يميّز الموضع</option></select>
+  <label for="p-rdyAmt">كم يقرأ الطالب بعد البداية</label><input type="text" id="p-rdyAmt" inputmode="numeric" autocomplete="off">
+  <label for="p-rdyUnit">وحدة المقدار</label><select id="p-rdyUnit"><option value="line">أسطر</option><option value="ayah">آيات</option></select></div></details>
+ <details class="fold" id="p-rdyDateBox"><summary><span>يوم آخر</span><small id="p-rdyDateSay"></small></summary><div class="fold-body"><div id="p-rdyDate"></div></div></details>
  <div style="height:90px"></div>
 </section>
 

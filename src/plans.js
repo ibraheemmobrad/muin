@@ -6400,6 +6400,7 @@
       all = slipPlans(),
       P = slipDated();
     [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
+    $('slipsDateSay').textContent = 'الآن: ' + dateSay(slipDate, calIn());
     P.forEach(p => {
       const i = slipRowAt(p, slipDate),
         lb = document.createElement('label'),
@@ -7797,6 +7798,7 @@
       all = slipPlans(),
       P = slipDated();
     [...box.children].forEach(c => c.tagName !== 'LEGEND' && c.remove());
+    $('rdyDateSay').textContent = 'الآن: ' + dateSay(rdyDate, calIn());
     P.forEach(p => {
       const i = slipRowAt(p, rdyDate),
         ok = rdyRow(p, rdyDate) >= 0,
@@ -8104,6 +8106,11 @@
       groups = mthGet().groups;
     box.textContent = '';
     dlE = dlEntries(dlDate);
+    const t1 = new Date();
+    t1.setDate(t1.getDate() + 1);
+    $('dlToday').setAttribute('aria-pressed', dlDate === isoOf(new Date()));
+    $('dlTomorrow').setAttribute('aria-pressed', dlDate === isoOf(t1));
+    $('dlDateSay').textContent = 'الآن: ' + dateSay(dlDate, calIn());
     dlE.forEach((e, k) => {
       const nm = dlName(e),
         card = document.createElement('div'),
@@ -8164,7 +8171,6 @@
       box.append(card);
     });
     $('dlGroupBox').hidden = !dlE.length;
-    $('dlJump').hidden = !dlE.length;
     $('dlSum').textContent = dlSum();
     dlFill();
   }
@@ -8202,16 +8208,12 @@
   }
   R['p-daily'] = dlUI;
   App.on('p-daily', dlUI);
-  /* أول ما يفتح الشاشة يسمع كم رسالة عنده، وبزر واحد يصل إلى الرسائل دون المرور بخانات النص */
+  /* أول ما يفتح الشاشة يسمع كم رسالة عنده */
   App.on('p-daily', () => {
     const n = annN;
     /* إن قال التطبيق شيئًا في هذه اللحظة (نسخ سريع مثلًا) فلا يمحوه هذا الملخص */
     setTimeout(() => annN === n && announce($('dlSum').textContent), 400);
   });
-  $('dlJump').onclick = () => {
-    const t = $('dlMsg-0');
-    if (t) t.focus();
-  };
   const dlDay = n => {
     const t = new Date();
     t.setDate(t.getDate() + n);

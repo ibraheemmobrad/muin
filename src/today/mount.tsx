@@ -56,6 +56,36 @@ export function planRows(): Row[] {
   }));
 }
 
+/** آخر عمل حُفظ في الخطط أو الاختبارات أو دروس التجويد أو التصاميم: صف واحد «أكمل». القائمة كلها في «الأعمال».
+    يُقرأ من فهارس الأقسام كما هي، فلا يُحفظ شيء جديد */
+const WORKS: Array<[string, string, string]> = [
+  ['muin-plans', 'الخطة', 'p-hub'],
+  ['muin-exams', 'الاختبار', 'e-hub'],
+  ['ts-lessons-v2', 'درس التجويد', 't-hub'],
+  ['muin-designs', 'التصميم', 'd-hub']
+];
+export function lastWork(): { what: string; name: string; go: string } | null {
+  let best: { what: string; name: string; go: string } | null = null,
+    at = 0;
+  for (const [key, what, go] of WORKS) {
+    try {
+      const idx = JSON.parse(Store.get(key) || 'null') as {
+        cur?: string;
+        list?: Array<{ id: string; name?: string; title?: string; upd?: number }>;
+      } | null;
+      /* الرابط يفتح العمل المفتوح في قسمه، فلا يُذكر غيره ولو كان أحدث منه */
+      const m = idx?.list?.find(x => x.id === idx.cur);
+      if (m && (m.upd || 0) > at) {
+        at = m.upd || 0;
+        best = { what, name: (m.name || m.title || '').trim() || 'بلا اسم', go };
+      }
+    } catch {
+      /* فهرس تالف: القسم نفسه يعالجه */
+    }
+  }
+  return best;
+}
+
 function Board() {
   const [, tick] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
@@ -72,7 +102,8 @@ function Board() {
   const A = sardRows(),
     B = planRows(),
     day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
-    noStuds = !!window.Studs && !window.Studs.all().list.length;
+    noStuds = !!window.Studs && !window.Studs.all().list.length,
+    last = lastWork();
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
@@ -147,6 +178,14 @@ function Board() {
           فحص الاستعداد
         </button>
       </div>
+      {last && (
+        <button type="button" className="item" id="td-last" onClick={() => App.go(last.go)}>
+          <span className="tx">
+            <b>{'أكمل ' + last.what}</b>
+            <small>{last.name}</small>
+          </span>
+        </button>
+      )}
     </section>
   );
 }
