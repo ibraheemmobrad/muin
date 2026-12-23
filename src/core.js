@@ -277,7 +277,12 @@ const App = (() => {
   /* يُظهر الشاشة التي فيها العنصر (للتركيز عليه أو للاختبارات) */
   function reveal(el) {
     /* عنصر داخل قسم مطويّ: يُفتح القسم ليصل إليه المعلّم والاختبارات */
-    for (let d = el && el.closest && el.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true;
+    for (
+      let d = el && el.closest && el.closest('details:not([open])');
+      d;
+      d = d.parentElement && d.parentElement.closest('details:not([open])')
+    )
+      d.open = true;
     const s = el && el.closest && el.closest('.screen');
     if (s && s.hidden) {
       const root = roots[s.dataset.tab];
@@ -286,6 +291,18 @@ const App = (() => {
       show(s.id, false);
     }
   }
+  /* أي تركيز برمجي على حقل داخل قسم مطويّ (خطأ في إدخال، أو إجراء متابعة) يفتح القسم أولًا فلا يضيع التركيز */
+  const nativeFocus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (o) {
+    const from = this.tagName === 'SUMMARY' ? this.parentElement.parentElement : this;
+    for (
+      let d = from && from.closest('details.fold:not([open])');
+      d;
+      d = d.parentElement && d.parentElement.closest('details.fold:not([open])')
+    )
+      d.open = true;
+    return nativeFocus.call(this, o);
+  };
   function on(id, f) {
     (hooks[id] = hooks[id] || []).push(f);
   }

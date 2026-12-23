@@ -2453,9 +2453,15 @@
       );
     });
     setR('elook', ex.look.id || 'auto');
+    const lookSum = () => {
+      const c = fs.querySelector('[name=elook]:checked');
+      $('lookSum').textContent = c ? c.nextSibling.firstChild.textContent : '';
+    };
+    lookSum();
     fs.querySelectorAll('[name=elook]').forEach(
       r =>
         (r.onchange = () => {
+          lookSum();
           snap('تغيير الهوية');
           ex.look.id = r.value;
           save();

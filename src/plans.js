@@ -4375,13 +4375,13 @@
       const li = document.createElement('li');
       li.dataset.i = String(i);
       li.innerHTML =
-        '<h3></h3><p class="hint" id="p-amt' +
-        i +
-        '"></p><div class="am-ctl"><button type="button" class="alt" data-act="dec">انقص</button>' +
+        '<div class="am-row"><h3></h3><div class="am-ctl"><button type="button" class="alt" data-act="dec">انقص</button>' +
         '<input type="text" inputmode="decimal" autocomplete="off" data-act="val" aria-describedby="p-amt' +
         i +
-        '"><button type="button" class="alt" data-act="inc">زد</button></div>' +
-        '<div class="am-sug"></div><button type="button" class="alt" data-act="unpin" hidden>ألغِ تثبيته</button>';
+        '"><button type="button" class="alt" data-act="inc">زد</button></div></div>' +
+        '<details class="fold am-more"><summary><span>الموضع والاقتراحات</span><small></small></summary><div class="fold-body"><p class="hint" id="p-amt' +
+        i +
+        '"></p><div class="am-sug"></div><button type="button" class="alt" data-act="unpin" hidden>ألغِ تثبيته</button></div></details>';
       ol.append(li);
     });
     amPaint();
@@ -4412,7 +4412,9 @@
       un.setAttribute('aria-label', 'ألغِ تثبيت الدرس ' + N0);
       if (box.contains(act) || (act === un && !x.pin)) lost = inp;
       box.innerHTML = '';
-      amNear(x).forEach(v => {
+      const nr = amNear(x);
+      li.querySelector('summary small').textContent = nr.length ? (nr.length === 1 ? 'اقتراح واحد' : 'اقتراحان') : '';
+      nr.forEach(v => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'tonal';
@@ -4497,6 +4499,7 @@
       li.append(p, b);
       ol.append(li);
     });
+    $('amAdvN').textContent = amAdv.length ? A(Math.min(5, amAdv.length)) + ' اقتراحات' : '';
     $('amAdvHint').textContent = amAdv.length
       ? amAdv.length > 5
         ? 'أهم ٥ اقتراحات من ' + A(amAdv.length) + '. كل اقتراح يغيّر الدرسين اللذين حول الحدّ فقط.'
@@ -6836,9 +6839,15 @@
       );
     });
     setR('plook', plan.look.id || 'auto');
+    const lookSum = () => {
+      const c = fs.querySelector('[name=plook]:checked');
+      $('lookSum').textContent = c ? c.nextSibling.firstChild.textContent : '';
+    };
+    lookSum();
     fs.querySelectorAll('[name=plook]').forEach(
       r =>
         (r.onchange = () => {
+          lookSum();
           snap('تغيير الهوية');
           plan.look.id = r.value;
           save();

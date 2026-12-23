@@ -1,5 +1,6 @@
 // شاشات المِقرأة: البداية، ومجموعة الأقران، وأزواج الأسبوع ورسائلها، ومقرأة البيت، ونصوص الرسائل، والبطاقة.
 // كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق، وكل إعداد حقل عادي.
+import { Fold } from '../ui/fold';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -249,6 +250,17 @@ function QGroup() {
   };
   return (
     <>
+      <ul className="list" aria-label="أزواج المجموعة">
+        <li>
+          <Item
+            id="q-goPairs"
+            icon="link"
+            title="الأزواج والرسائل"
+            small={M.weekName(S.st.w) + ': ' + pairsLine(g)}
+            go="q-pairs"
+          />
+        </li>
+      </ul>
       <div className="card">
         <label className="f" htmlFor="q-gName">
           اسم المجموعة
@@ -337,101 +349,94 @@ function QGroup() {
             ))}
           </ol>
         )}
-        <label className="f" htmlFor="q-pick">
-          طالب من قائمة الطلاب
-        </label>
-        <select id="q-pick" defaultValue="" key={pool.join('|')} aria-describedby="q-pickH">
-          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
-          {pool.map(n => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <p className="hint" id="q-pickH">
-          الأسماء من قائمة الطلاب ومن خططهم، ومن خطط كل طالب تُؤخذ دروسه في الرسائل.
-        </p>
-        <div className="grid2">
+        <Fold id="q-addF" title="أضف طلابًا" hint="من القائمة أو بالاسم">
+          <label className="f" htmlFor="q-pick">
+            طالب من قائمة الطلاب
+          </label>
+          <select id="q-pick" defaultValue="" key={pool.join('|')} aria-describedby="q-pickH">
+            <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
+            {pool.map(n => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id="q-pickH">
+            الأسماء من قائمة الطلاب ومن خططهم، ومن خطط كل طالب تُؤخذ دروسه في الرسائل.
+          </p>
+          <div className="grid2">
+            <button
+              type="button"
+              className="tonal"
+              id="q-pickGo"
+              onClick={() => {
+                const v = (document.getElementById('q-pick') as HTMLSelectElement).value;
+                if (!v) return S.announce('اختر طالبًا من القائمة أولًا.');
+                add([v], 'pick');
+                focusSoon('q-pick');
+              }}
+            >
+              أضف الطالب
+            </button>
+            <button
+              type="button"
+              className="tonal"
+              id="q-pickAll"
+              disabled={!pool.length}
+              onClick={() => {
+                add(pool, 'all');
+                focusSoon('q-pick');
+              }}
+            >
+              أضف كل الطلاب
+            </button>
+          </div>
+          <label className="f" htmlFor="q-newName">
+            أو اكتب اسم طالب
+          </label>
+          <input id="q-newName" type="text" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} />
           <button
             type="button"
-            className="tonal"
-            id="q-pickGo"
+            className="tonal block"
+            id="q-newGo"
             onClick={() => {
-              const v = (document.getElementById('q-pick') as HTMLSelectElement).value;
-              if (!v) return S.announce('اختر طالبًا من القائمة أولًا.');
-              add([v], 'pick');
-              focusSoon('q-pick');
+              if (add([typed], 'typed')) setTyped('');
+              focusSoon('q-newName');
             }}
           >
-            أضف الطالب
+            أضف الاسم
           </button>
-          <button
-            type="button"
-            className="tonal"
-            id="q-pickAll"
-            disabled={!pool.length}
-            onClick={() => {
-              add(pool, 'all');
-              focusSoon('q-pick');
-            }}
-          >
-            أضف كل الطلاب
-          </button>
-        </div>
-        <label className="f" htmlFor="q-newName">
-          أو اكتب اسم طالب
-        </label>
-        <input id="q-newName" type="text" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} />
-        <button
-          type="button"
-          className="tonal block"
-          id="q-newGo"
-          onClick={() => {
-            if (add([typed], 'typed')) setTyped('');
-            focusSoon('q-newName');
-          }}
-        >
-          أضف الاسم
-        </button>
+        </Fold>
       </section>
-      <Radios
-        name="q-gWhat"
-        legend="ماذا يسمّع الأقران"
-        value={g.what}
-        opts={[
-          ['rev', 'المراجعة'],
-          ['new', 'الجديد'],
-          ['both', 'الجديد والمراجعة']
-        ]}
-        hint="من دروس الأسبوع في خطة كل طالب. وإن لم يكن في خطته ما اخترت، يسمّع دروس الأسبوع كلها."
-        onPick={what => {
-          S.editGroup({ what });
-          S.announce('يسمّع الأقران ' + M.WHATS[what] + '.');
-        }}
-      />
-      <div className="card">
-        <label className="f" htmlFor="q-gTimes">
-          كم مرة يسمّع كل منهما للآخر في الأسبوع
-        </label>
-        <select id="q-gTimes" value={g.times} onChange={e => S.editGroup({ times: +e.target.value })}>
-          {[1, 2, 3, 4, 5, 6, 7].map(n => (
-            <option key={n} value={n}>
-              {M.timesText(n)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <ul className="list" aria-label="أزواج المجموعة">
-        <li>
-          <Item
-            id="q-goPairs"
-            icon="link"
-            title="الأزواج والرسائل"
-            small={M.weekName(S.st.w) + ': ' + pairsLine(g)}
-            go="q-pairs"
-          />
-        </li>
-      </ul>
+      <Fold id="q-whatF" title="ماذا يسمّع الأقران وكم مرة" hint={M.WHATS[g.what] + '، ' + M.timesText(g.times)}>
+        <Radios
+          name="q-gWhat"
+          legend="ماذا يسمّع الأقران"
+          value={g.what}
+          opts={[
+            ['rev', 'المراجعة'],
+            ['new', 'الجديد'],
+            ['both', 'الجديد والمراجعة']
+          ]}
+          hint="من دروس الأسبوع في خطة كل طالب. وإن لم يكن في خطته ما اخترت، يسمّع دروس الأسبوع كلها."
+          onPick={what => {
+            S.editGroup({ what });
+            S.announce('يسمّع الأقران ' + M.WHATS[what] + '.');
+          }}
+        />
+        <div className="card">
+          <label className="f" htmlFor="q-gTimes">
+            كم مرة يسمّع كل منهما للآخر في الأسبوع
+          </label>
+          <select id="q-gTimes" value={g.times} onChange={e => S.editGroup({ times: +e.target.value })}>
+            {[1, 2, 3, 4, 5, 6, 7].map(n => (
+              <option key={n} value={n}>
+                {M.timesText(n)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Fold>
       <Twice
         id="q-gDel"
         label="احذف المجموعة"
@@ -477,6 +482,46 @@ function QPairs() {
         : name(id) + ' مع ' + M.andList(u.filter(x => x !== id).map(name))
       : '';
   };
+  const sel = (u: string[], id: string) => (
+    <div key={'s' + id}>
+      <label className="f" htmlFor={'q-ps-' + id}>
+        {'شريك ' + name(id) + (g.method === 'fixed' ? '' : ' هذا الأسبوع')}
+      </label>
+      <select
+        id={'q-ps-' + id}
+        value={partner(u, id)}
+        onChange={e => {
+          S.setPartner(id, e.target.value);
+          S.announce('صار ' + sayUnit(id) + '. ' + (g.method === 'fixed' ? '' : 'لهذا الأسبوع وحده.'));
+          focusSoon('q-ps-' + id);
+        }}
+      >
+        {u.length === 1 && <option value="">بلا شريك</option>}
+        {g.members
+          .filter(m => m.id !== id && !absent.includes(m.id))
+          .map(m => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+      </select>
+    </div>
+  );
+  const absentBox = (id: string) => (
+    <label className="opt">
+      <input
+        type="checkbox"
+        id={'q-pa-' + id}
+        checked={false}
+        onChange={() => {
+          S.setAbsent(id, true);
+          S.announce(name(id) + ' غائب هذا الأسبوع، فأعدت توزيع شريكه.');
+          focusSoon('q-pa-' + id);
+        }}
+      />
+      {name(id) + ' غائب هذا الأسبوع'}
+    </label>
+  );
   return (
     <>
       <p className="hint" style={{ margin: '0 8px 10px' }} id="q-pHint">
@@ -500,61 +545,32 @@ function QPairs() {
             {U.map((u, i) => (
               <li key={u.join('-')} className="card">
                 <h3 id={'q-uT-' + i}>{AR(i + 1) + '. ' + M.andList(u.map(name))}</h3>
-                {u.map(id => (
-                  <div key={id}>
-                    <label className="f" htmlFor={'q-ps-' + id}>
-                      {'شريك ' + name(id) + (g.method === 'fixed' ? '' : ' هذا الأسبوع')}
-                    </label>
-                    <select
-                      id={'q-ps-' + id}
-                      value={partner(u, id)}
-                      onChange={e => {
-                        S.setPartner(id, e.target.value);
-                        S.announce('صار ' + sayUnit(id) + '. ' + (g.method === 'fixed' ? '' : 'لهذا الأسبوع وحده.'));
-                        focusSoon('q-ps-' + id);
-                      }}
-                    >
-                      {u.length === 1 && <option value="">بلا شريك</option>}
-                      {g.members
-                        .filter(m => m.id !== id && !absent.includes(m.id))
-                        .map(m => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
-                        ))}
-                    </select>
-                    <label className="opt">
-                      <input
-                        type="checkbox"
-                        id={'q-pa-' + id}
-                        checked={false}
-                        onChange={() => {
-                          S.setAbsent(id, true);
-                          S.announce(name(id) + ' غائب هذا الأسبوع، فأعدت توزيع شريكه.');
-                          focusSoon('q-pa-' + id);
-                        }}
-                      />
-                      {name(id) + ' غائب هذا الأسبوع'}
-                    </label>
-                  </div>
-                ))}
-                {u.length === 2 && (
-                  <label className="opt">
-                    <input
-                      type="checkbox"
-                      id={'q-pl-' + i}
-                      checked={locked(u)}
-                      onChange={e => {
-                        S.setLock(u[0], u[1], e.target.checked);
-                        S.announce(
-                          e.target.checked
-                            ? 'ثبّت ' + name(u[0]) + ' و' + name(u[1]) + ' معًا في كل الأسابيع، ويدور الباقون.'
-                            : 'فككت ثبات ' + name(u[0]) + ' و' + name(u[1]) + '.'
-                        );
-                      }}
-                    />
-                    ثبّت هذا الزوج في كل الأسابيع
-                  </label>
+                {sel(u, u[0])}
+                {u.length === 1 ? (
+                  absentBox(u[0])
+                ) : (
+                  <Fold title="الغياب والتثبيت" hint="والشريك الآخر">
+                    {u.slice(1).map(id => sel(u, id))}
+                    {u.map(id => absentBox(id))}
+                    {u.length === 2 && (
+                      <label className="opt">
+                        <input
+                          type="checkbox"
+                          id={'q-pl-' + i}
+                          checked={locked(u)}
+                          onChange={e => {
+                            S.setLock(u[0], u[1], e.target.checked);
+                            S.announce(
+                              e.target.checked
+                                ? 'ثبّت ' + name(u[0]) + ' و' + name(u[1]) + ' معًا في كل الأسابيع، ويدور الباقون.'
+                                : 'فككت ثبات ' + name(u[0]) + ' و' + name(u[1]) + '.'
+                            );
+                          }}
+                        />
+                        ثبّت هذا الزوج في كل الأسابيع
+                      </label>
+                    )}
+                  </Fold>
                 )}
                 <button type="button" className="tonal block" id={'q-pc-' + i} onClick={() => openCard('pair', i)}>
                   {u.length === 1 ? 'بطاقة الطالب' : 'بطاقة الزوج'}

@@ -1,5 +1,6 @@
 // شاشات مصمم الكتب في تبويب التصميم: «كتبي»، والكتاب، وبياناته، ودروسه، ومحرر الدرس، ونموذج الدرس، والشكل،
 // والصفحات والفحص، وملف الكتاب. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق.
+import { Fold } from '../ui/fold';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -746,16 +747,19 @@ function QuranEd({ e }: { e: Ed }) {
   );
 }
 /** حقول القسم بحسب نوعه */
+/** عنوان القسم الاختياري: في الدرس يُطوى مع «خيارات القسم»، وفي نموذج الدرس يبقى ظاهرًا */
+const titleField = (e: Ed) => (
+  <F
+    e={e}
+    k="title"
+    label="عنوان القسم فوقه"
+    hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
+  />
+);
+const TITLED = ['para', 'list', 'box', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
 function SecFields({ e }: { e: Ed }) {
   const s = e.s,
-    T = (
-      <F
-        e={e}
-        k="title"
-        label="عنوان القسم فوقه"
-        hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
-      />
-    );
+    T = e.slot ? titleField(e) : null;
   if (e.slot && !['box', 'list', 'poem', 'table', 'quiz', 'track', 'space'].includes(s.k))
     return M.isKnown(s.k) && s.k !== 'rule' && s.k !== 'break' && s.k !== 'head' ? T : null;
   switch (s.k) {
@@ -874,25 +878,6 @@ function SecFields({ e }: { e: Ed }) {
           {T}
           {!e.slot && (
             <>
-              <label htmlFor={id}>الفاصل بين خانات الصف</label>
-              <select
-                id={id}
-                value={s.sep || ':'}
-                onChange={x =>
-                  void S.setSecNow(
-                    e.lid,
-                    s.id,
-                    { sep: x.target.value },
-                    y => 'الفاصل ' + M.SEPS[y.sep || ':'] + '. ' + tableSay(y)
-                  )
-                }
-              >
-                {Object.entries(M.SEPS).map(([k, l]) => (
-                  <option key={k} value={k}>
-                    {l}
-                  </option>
-                ))}
-              </select>
               <F
                 e={e}
                 k="t"
@@ -910,17 +895,38 @@ function SecFields({ e }: { e: Ed }) {
               <p className="hint" id={'b-tsay-' + s.id}>
                 {tableSay(s)}
               </p>
-              <label htmlFor={'b-tfile-' + s.id}>املأ الجدول من ملف نصي أو CSV</label>
-              <input
-                type="file"
-                id={'b-tfile-' + s.id}
-                accept=".txt,.csv,.tsv,text/plain,text/csv"
-                onChange={x => {
-                  const f = x.target.files && x.target.files[0];
-                  x.target.value = '';
-                  if (f) void S.tableFromFile(e.lid, s.id, f);
-                }}
-              />
+              <Fold title="الفاصل والاستيراد من ملف" hint="خيارات الجدول">
+                <label htmlFor={id}>الفاصل بين خانات الصف</label>
+                <select
+                  id={id}
+                  value={s.sep || ':'}
+                  onChange={x =>
+                    void S.setSecNow(
+                      e.lid,
+                      s.id,
+                      { sep: x.target.value },
+                      y => 'الفاصل ' + M.SEPS[y.sep || ':'] + '. ' + tableSay(y)
+                    )
+                  }
+                >
+                  {Object.entries(M.SEPS).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+                <label htmlFor={'b-tfile-' + s.id}>املأ الجدول من ملف نصي أو CSV</label>
+                <input
+                  type="file"
+                  id={'b-tfile-' + s.id}
+                  accept=".txt,.csv,.tsv,text/plain,text/csv"
+                  onChange={x => {
+                    const f = x.target.files && x.target.files[0];
+                    x.target.value = '';
+                    if (f) void S.tableFromFile(e.lid, s.id, f);
+                  }}
+                />
+              </Fold>
             </>
           )}
           <Chk
@@ -1157,8 +1163,7 @@ function SecMore({ e }: { e: Ed }) {
     t = all.some(l => l.id === to) ? to : e.lid,
     conv = S.TEXT_KINDS.includes(s.k as SecKind);
   return (
-    <details className="bk-more">
-      <summary>خيارات أخرى للقسم</summary>
+    <>
       {conv && (
         <>
           <label htmlFor={'b-sconv-' + s.id}>حوّل القسم إلى</label>
@@ -1191,7 +1196,7 @@ function SecMore({ e }: { e: Ed }) {
       >
         انسخ القسم
       </button>
-    </details>
+    </>
   );
 }
 /** قسم في الدرس أو في نموذج الدرس، مع نقله وحذفه */
@@ -1213,32 +1218,41 @@ function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
     >
       <legend>{'القسم ' + AR(i + 1) + ': ' + name}</legend>
       <SecFields e={e} />
-      {!e.slot && <SecMore e={e} />}
-      <div className="grid3 bk-acts">
-        <button
-          type="button"
-          className="alt"
-          id={pre + 'u-' + s.id}
-          disabled={i === 0}
-          aria-label={'قدّم ' + name}
-          onClick={() => mv(-1)}
-        >
-          قدّم
-        </button>
-        <button
-          type="button"
-          className="alt"
-          id={pre + 'd-' + s.id}
-          disabled={i === count - 1}
-          aria-label={'أخّر ' + name}
-          onClick={() => mv(1)}
-        >
-          أخّر
-        </button>
-        <button type="button" className="danger" aria-label={'احذف ' + name} onClick={del}>
-          احذف
-        </button>
-      </div>
+      <details className="fold bk-more">
+        <summary>
+          <span>خيارات القسم</span>
+          <small>{e.slot ? 'النقل والحذف' : 'العنوان والتحويل والنقل والحذف'}</small>
+        </summary>
+        <div className="fold-body">
+          {!e.slot && TITLED.includes(s.k) && titleField(e)}
+          {!e.slot && <SecMore e={e} />}
+          <div className="grid3 bk-acts">
+            <button
+              type="button"
+              className="alt"
+              id={pre + 'u-' + s.id}
+              disabled={i === 0}
+              aria-label={'قدّم ' + name}
+              onClick={() => mv(-1)}
+            >
+              قدّم
+            </button>
+            <button
+              type="button"
+              className="alt"
+              id={pre + 'd-' + s.id}
+              disabled={i === count - 1}
+              aria-label={'أخّر ' + name}
+              onClick={() => mv(1)}
+            >
+              أخّر
+            </button>
+            <button type="button" className="danger" aria-label={'احذف ' + name} onClick={del}>
+              احذف
+            </button>
+          </div>
+        </div>
+      </details>
     </fieldset>
   );
 }

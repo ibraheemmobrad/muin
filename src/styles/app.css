@@ -678,6 +678,11 @@ button.block,
 }
 .unit legend {
   margin-top: 8px;
+  float: right;
+  width: 100%;
+}
+.unit legend ~ * {
+  clear: both;
 }
 .unit .grid2 {
   margin-top: 4px;
@@ -1104,16 +1109,41 @@ body[data-screen='e-exam'] .status {
 }
 /* مقادير الدروس: عدّاد لكل درس */
 .amts > li {
-  padding: 12px 16px 14px;
+  padding: 8px 12px 4px;
 }
 .amts h3 {
-  margin: 2px 0 4px;
+  margin: 0;
+  font-size: 1rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.am-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 12px;
 }
 .am-ctl {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 10px;
+  grid-template-columns: 54px 58px 54px;
+  gap: 6px;
+  margin: 0;
+}
+.am-ctl > * {
+  min-height: 48px;
+  margin: 0;
+}
+.amts details.fold.am-more {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+.amts details.fold > summary {
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
 }
 .am-ctl input {
   text-align: center;
@@ -1217,12 +1247,12 @@ details.card button {
   margin: 8px 0 0;
 }
 /* مجالس السرد: عنوان المجموعة داخل البطاقة، لا على حافتها */
-[data-tab='sard'] fieldset.card > legend {
+fieldset.card > legend {
   float: right;
   width: 100%;
   margin: 0 0 2px;
 }
-[data-tab='sard'] fieldset.card > legend ~ * {
+fieldset.card > legend ~ * {
   clear: both;
 }
 .r-slotList {
@@ -1271,19 +1301,21 @@ details.card button {
 }
 .q-mem {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
 .q-mem > span {
-  flex: 1 1 140px;
+  flex: 1 1 0;
+  min-width: 0;
   font-weight: 600;
 }
 .q-mem > button {
   min-height: 44px;
-  padding: 0 12px;
+  min-width: 48px;
+  padding: 0 8px;
 }
 .q-units > li {
   margin-bottom: 14px;
@@ -1721,4 +1753,41 @@ details.fold > summary > h2 {
 /* الشارة داخل وصف صف قائمة تلتف على سطرين بدل أن تُقتطع */
 .item .tx small .pill {
   white-space: normal;
+}
+
+/* رسائل اليوم: الخانة بارتفاع معتدل، وما زاد عنها يُمرَّر داخلها */
+#p-dlList textarea,
+#p-dlGroup,
+#p-prtMsg,
+#p-vkMsg {
+  height: 9.5rem;
+  min-height: 0;
+}
+/* عرض ٣٦٠ فأقل: ملخص القسم المطويّ على سطرين (العنوان ثم السطر الصغير)، وعدّاد الدرس تحت عنوانه */
+@media (max-width: 360px) {
+  details.fold > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s3);
+    align-items: center;
+    padding-block: 4px;
+  }
+  details.fold > summary > small {
+    grid-column: 1;
+    margin-inline-start: 0;
+  }
+  details.fold > summary::after {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .am-row {
+    flex-wrap: wrap;
+  }
+  .amts h3 {
+    flex-basis: 100%;
+  }
+  .am-ctl {
+    grid-template-columns: 1fr 1.2fr 1fr;
+    width: 100%;
+  }
 }
