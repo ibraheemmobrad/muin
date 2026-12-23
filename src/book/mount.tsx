@@ -36,15 +36,7 @@ declare global {
 
 /** عنوان شاشة الكتاب: اسم الكتاب المفتوح */
 function sync() {
-  const s = document.getElementById('b-hub'),
-    t = S.st.b ? S.nameNow() : 'الكتاب';
-  if (s && s.dataset.title !== t) {
-    s.dataset.title = t;
-    if (App.current() === 'b-hub') {
-      document.getElementById('scrTitle')!.textContent = t;
-      document.title = t + ' — مُعين المعلّم';
-    }
-  }
+  App.retitle('b-hub', S.st.b ? S.nameNow() : 'الكتاب');
 }
 function wire() {
   App.on('b-hub', () => {

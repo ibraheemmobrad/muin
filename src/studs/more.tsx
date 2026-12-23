@@ -1,5 +1,6 @@
 // إضافات «الطلاب»: من يحتاج خطة، والغياب لعدد من الطلاب، وإجازات الحلقة، ورسالة الخطة لولي الأمر،
 // وتصميم خطط طلاب خطة المنهج في ملف واحد، وما للطالب في مجالس السرد والمقرأة.
+import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -21,37 +22,17 @@ const dayDiff = (a: string, b: string) =>
   Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 864e5);
 const say = (iso: string) => S.P()?.asg.dateSay(iso, 'hijri') || iso;
 
-/* ---------- أدوات في قائمة الطلاب ---------- */
+/* ---------- أسطر الحال في رؤوس أقسام الطلاب والإجازات ---------- */
 export function MoreTools() {
   useStuds();
   const n = need().length,
-    h = hols().length;
+    h = hols().length,
+    g = S.st.d.groups.length;
   return (
     <>
-      <li>
-        <Item
-          go="u-need"
-          icon="search"
-          title="من يحتاج خطة؟"
-          small={n ? M.nStud(n) + ': بلا خطة جارية، أو تنتهي خطته خلال أسبوع' : 'كل الطلاب لهم خطط جارية'}
-        />
-      </li>
-      <li>
-        <Item
-          go="u-off"
-          icon="cal"
-          title="غياب أو إجازة لعدد من الطلاب"
-          small="رحلة مجموعة أو غياب جماعي: تتأخر دروسهم"
-        />
-      </li>
-      <li>
-        <Item
-          go="u-hol"
-          icon="cal"
-          title="إجازات الحلقة"
-          small={(h ? 'عندك ' + AR(h) + '. ' : '') + 'تُكتب مرة، فلا درس فيها في أي خطة'}
-        />
-      </li>
+      <PartHead id="u-need" say={n ? M.nStud(n) : S.st.d.list.length ? 'كلهم لهم خطط' : ''} />
+      <PartHead id="u-groups" say={g ? AR(g) : ''} />
+      <PartHead id="u-hol" say={h ? AR(h) : ''} />
     </>
   );
 }
@@ -603,7 +584,7 @@ export function MoreApp() {
   return (
     <>
       {MORE.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

@@ -41,9 +41,9 @@ function scan(root = ROOT) {
       else add(ids, raw, kind, rel);
     }
     if (/index\.html$/.test(f)) {
-      for (const m of s.matchAll(/<section\b([^>]*)>/g)) {
+      for (const m of s.matchAll(/<(?:section|dialog)\b([^>]*)>/g)) {
         const id = (m[1].match(/\bid="([^"]+)"/) || [])[1];
-        if (!id || !/\bclass="[^"]*\bscreen\b/.test(m[1])) continue;
+        if (!id || !/\bclass="(?:[^"]*\s)?(?:screen|part|modal)[\s"]/.test(m[1])) continue;
         screens.push(id);
         const po = (m[1].match(/data-part-of="([^"]+)"/) || [])[1];
         if (po) parts.push([id, po]);
