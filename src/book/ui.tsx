@@ -69,7 +69,7 @@ function BList() {
   return (
     <>
       <PartHead id="b-list" say={list.length ? nBooks(list.length) : ''} />
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="b-listHint">
+      <p className="hint" id="b-listHint">
         {list.length
           ? 'عندك ' + nBooks(list.length) + '. اختر كتابًا لفتحه، أو ابدأ كتابًا جديدًا من قالب.'
           : 'لا كتب بعد. اختر قالب الكتاب الجديد من القائمة التالية، ثم غيّر فيه ما تشاء.'}
@@ -1353,9 +1353,7 @@ function BTpl() {
   if (!b) return null;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
-        أقسام الدرس وترتيبها. كل درس جديد يبدأ بها فارغة، فتملأ حقولها.
-      </p>
+      <p className="hint">أقسام الدرس وترتيبها. كل درس جديد يبدأ بها فارغة، فتملأ حقولها.</p>
       {b.tpl.map((s, i) => (
         <SecCard key={s.id} e={{ lid: '', s, n: 0, slot: true }} i={i} count={b.tpl.length} />
       ))}

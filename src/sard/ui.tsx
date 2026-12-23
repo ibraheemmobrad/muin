@@ -369,7 +369,7 @@ function RList() {
     ms = S.missing();
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-listHint">
+      <p className="hint" id="r-listHint">
         {S.summary()}
       </p>
       {mine.length > 0 && (
@@ -725,7 +725,7 @@ function RStudent() {
     set = (p: Partial<Student>) => S.update(s.id, p);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-stuHint">
+      <p className="hint" id="r-stuHint">
         {[M.levelTitle(s.level), M.STATUS[s.status], s.status === 'done' ? resultWord(s) : M.whenText(s)]
           .filter(Boolean)
           .join('، ') + '.'}
@@ -1049,7 +1049,7 @@ function RCard() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-cardHint">
+      <p className="hint" id="r-cardHint">
         {s.name +
           ': ' +
           (r ? (r.word.trim() || E.colOf(r.color).l) + '، ' + E.colOf(r.color).l : 'لا صف لهذين العددين في السلّم') +
@@ -1199,7 +1199,7 @@ function RIns() {
   const files = () => S.instrFiles(s);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-insHint">
+      <p className="hint" id="r-insHint">
         {s
           ? 'تعليمات مجلس السرد لـ' + s.name + '، ومعها مستواه ومقرره وموعده التقديري.'
           : 'تعليمات عامة للمجموعة، دون بيانات طالب.'}
@@ -1248,7 +1248,6 @@ function RIns() {
                 maxWidth: d.ilook.size === 'status' ? 300 : 420,
                 height: 'auto',
                 borderRadius: 14,
-                margin: '0 auto 10px',
                 display: 'block'
               }}
             />
@@ -1421,7 +1420,7 @@ function SoonCard({ s, day, ids }: { s: Student; day: string; ids: string[] }) {
       : 'موعده التقديري هذا اليوم، ولم نتفق بعد.';
   return (
     <div className="card" role="group" aria-labelledby={hid}>
-      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+      <h3 id={hid} tabIndex={-1}>
         {s.name}
       </h3>
       <p className="hint" id={'r-ss-' + s.id}>
@@ -1480,7 +1479,7 @@ function AgainCard({ s, onMoved }: { s: Student; onMoved: (day: string) => void 
           : 'فات موعده التقديري ' + M.dayText(s.est) + '، ولم نتفق على موعد.';
   return (
     <div className="card" role="group" aria-labelledby={hid}>
-      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+      <h3 id={hid} tabIndex={-1}>
         {s.name}
       </h3>
       <p className="hint" id={'r-ss-' + s.id}>
@@ -1534,7 +1533,7 @@ function RSoon() {
     who = (x: string) => d.students.find(s => s.date === day && s.time === x && s.status !== 'again');
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonHint">
+      <p className="hint" id="r-soonHint">
         {S.soonSummary(day)}
       </p>
       <div className="card">
@@ -1603,7 +1602,7 @@ function RSoon() {
       {list.length ? (
         list.map(s => <SoonCard key={s.id} s={s} day={day} ids={ids} />)
       ) : (
-        <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonNone">
+        <p className="hint" id="r-soonNone">
           لا طلاب في هذا اليوم. يظهر هنا من موعده التقديري أو المتفق عليه في هذا اليوم.
         </p>
       )}
@@ -1660,7 +1659,7 @@ function RAppt() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-apHint">
+      <p className="hint" id="r-apHint">
         {s.name + ': ' + M.whenText(s) + (A.kind === 'remind' && D.soon ? '، أي ' + D.soon : '') + '.'}
       </p>
       <Radios
@@ -1790,7 +1789,7 @@ function RScheme() {
   const [nm, setNm] = useState('');
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-schHint">
+      <p className="hint" id="r-schHint">
         {'«' + sc.name + '»: ' + S.schemeShort(sc) + ' يُختار أول صف يقع فيه عدد الأخطاء وعدد التنبيهات معًا.'}
       </p>
       {d.schemes.length > 1 && (
@@ -2014,9 +2013,7 @@ function RTexts() {
     n = items.filter(x => !x.h).length;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
-        تكتب النصوص مرة واحدة، ويضيف التطبيق بيانات كل طالب: اسمه ومستواه ومقرره وموعده.
-      </p>
+      <p className="hint">تكتب النصوص مرة واحدة، ويضيف التطبيق بيانات كل طالب: اسمه ومستواه ومقرره وموعده.</p>
       <Fold title="رسالة التعليمات" hint={'افتتاح و' + E.nItems(n) + ' وختام'}>
         {area('r-tOpen', 'open', 'افتتاح رسالة التعليمات', 'أول سطر في الرسالة، مثل التحية.', 70)}
         {area(

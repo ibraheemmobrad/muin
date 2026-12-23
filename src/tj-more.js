@@ -385,8 +385,7 @@ function hlList() {
   ul.innerHTML = '';
   const hs = (s.hl || []).filter(r => t.includes(r.f));
   if (!hs.length) {
-    ul.innerHTML =
-      '<li><p class="hint" style="padding:14px 16px;margin:0">لا توجد تظليلات بعد. أنشئ واحدًا من النموذج أدناه.</p></li>';
+    ul.innerHTML = '<li><p class="hint">لا توجد تظليلات بعد. أنشئ واحدًا من النموذج أدناه.</p></li>';
     return;
   }
   hs.forEach((r, i) => {
@@ -725,8 +724,7 @@ function serList() {
   ul.innerHTML = '';
   const all = serAll();
   if (!all.length) {
-    ul.innerHTML =
-      '<li><p class="hint" style="padding:14px 16px;margin:0">لا توجد سلاسل بعد. أنشئ سلسلة من النموذج أدناه.</p></li>';
+    ul.innerHTML = '<li><p class="hint">لا توجد سلاسل بعد. أنشئ سلسلة من النموذج أدناه.</p></li>';
     return;
   }
   all.forEach((se, i) => {
