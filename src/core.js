@@ -151,6 +151,12 @@ const App = (() => {
       .querySelectorAll('.tabbar button')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     if (fresh) window.scrollTo(0, 0);
+    /* ملء الشاشة في وضع الممتحن يعزل كل ما خارجه عن التركيز، فلا يبقى بعد مغادرته */
+    if (fresh && document.fullscreenElement)
+      document
+        .exitFullscreen()
+        .then(() => focus && current() === id && document.activeElement === document.body && titleOf(id).focus())
+        .catch(() => {});
     if (fresh && Date.now() - saidAt > 1500) status.textContent = '';
     shown = page;
     /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
@@ -409,12 +415,11 @@ document.querySelector('.skip').addEventListener('click', e => {
   e.preventDefault();
   document.getElementById('scrTitle').focus();
 });
-/* Alt+١ إلى Alt+٨: كما كانت قبل جمع الشاشات، فهي عادة في اليد. لا تُعاد بترتيب الشريط */
+/* Alt+١ إلى Alt+٥ بترتيب الشريط السفلي. وAlt+٦ إلى Alt+٨ (السرد والطلاب والإعدادات) كما كانت، فهي عادة في اليد */
 document.addEventListener('keydown', e => {
   /* في النافذة يغلق Esc النافذة وحدها (cancel)، ولا تعمل الاختصارات خلفها */
   if (document.body.classList.contains('modal-open')) return;
-  /* ١ إلى ٥ التبويبات الخمسة بترتيبها على الشاشة، ثم الأقسام التي تحتها. لا يُحذف قسم من الاختصارات */
-  const tabs = ['home', 'studs', 'plans', 'tools', 'more', 'sard', 'exams', 'tajweed', 'design'];
+  const tabs = ['home', 'studs', 'plans', 'tools', 'more', 'sard', 'studs', 'more'];
   if (e.altKey && /^[1-9]$/.test(e.key) && tabs[e.key - 1]) {
     e.preventDefault();
     App.tab(tabs[e.key - 1]);

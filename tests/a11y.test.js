@@ -488,6 +488,25 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     ok((await foc()).id === 'x-b', 'الجار ' + (await foc()).id);
     await p.evaluate(() => document.getElementById('x-dis').remove());
   });
+  await T(
+    '7.5 ملء الشاشة في وضع الممتحن: التركيز على السؤال، ثم على زره عند الخروج، ولا يبقى بعد مغادرة الشاشة',
+    async () => {
+      await enter('e-exam');
+      const full = () => p.evaluate(() => !!document.fullscreenElement);
+      await p.click('#e-xFull');
+      await wait(400);
+      ok((await full()) && (await foc()).id === 'e-xStage', 'التركيز ' + (await foc()).id);
+      await p.evaluate(() => document.exitFullscreen());
+      await wait(400);
+      ok((await foc()).id === 'e-xFull', 'بعد الخروج ' + (await foc()).id);
+      await p.click('#e-xFull');
+      await wait(400);
+      await p.evaluate(() => App.go('u-list'));
+      await wait(400);
+      ok(!(await full()), 'بقي ملء الشاشة');
+      ok((await foc()).id === 'scrTitle', 'في الشاشة التالية ' + (await foc()).id);
+    }
+  );
   await browser.close();
 
   await T('6.1 داكن: axe بلا مخالفة تباين في الوجهات', async () => {

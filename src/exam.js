@@ -2113,7 +2113,9 @@
   };
   $('xSmaller').onclick = () => xsSet(xs - 0.2);
   $('xBigger').onclick = () => xsSet(xs + 0.2);
-  $('xStage').addEventListener('fullscreenchange', () => document.fullscreenElement || $('xFull').focus());
+  $('xStage').addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && App.current() === 'e-exam') $('xFull').focus();
+  });
   $('xFull').onclick = async () => {
     const s = $('xStage');
     try {
