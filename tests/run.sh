@@ -29,6 +29,8 @@ esac; fi
 t0=$(date +%s); rc=0; CUT=""
 if [ ${#PARTS[@]} = 1 ]; then rc=$(run "$ONLY_ARG" "$LOG"); [ "$rc" = 124 ] && CUT=1
 else : > "$LOG"; for o in "${PARTS[@]}"; do r=$(run "$o" "$LOG.part"); [ "$r" = 124 ] && CUT="$CUT $o"; [ "$r" != 0 ] && rc=$r; cat "$LOG.part" >> "$LOG"; done; rm -f "$LOG.part"; fi
+# update وcontent وplans-core وplans-logic تكتب «✓» و«✅» بلا شرطة: تُوحَّد الصيغة
+sed -i -E 's/^(✓|✅) /- ✅ /; s/^❌ /- ❌ /' "$LOG"
 npass=$(grep -c '^- ✅' "$LOG"); nfail=$(grep -c '^- ❌' "$LOG")
 if [ "$rc" != 0 ] && [ "$npass$nfail" = "00" ]; then # انهيار قبل أي نتيجة: أعد المجموعة كلها مرة
   crash=$(grep -m1 -E 'Target crashed|timeout|ENOMEM|Killed' "$LOG"); rc=$(run "$ONLY_ARG" "$LOG.2")
@@ -50,6 +52,8 @@ if [ "$nfail" -gt 0 ]; then
   done < <(fails "$LOG")
 fi
 rm -f "$LOG.re" "$LOG.2" "$LOG.full"
+if [ "$npass$nfail" = "00" ]; then # صفر نتائج ليس نجاحًا (مثل update حين لا يجد بناء main)
+  echo "INFRA $S$SUF: لا نتائج (rc=$rc): $(head -1 "$LOG" | cut -c1-160)"; git checkout -q tests/results-*.md 2>/dev/null; exit 3; fi
 secs=$(( $(date +%s) - t0 ))
 git checkout -q tests/results-*.md 2>/dev/null
 total=$((npass+nfail))
