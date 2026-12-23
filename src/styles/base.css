@@ -93,6 +93,7 @@ kbd {
    الشاشة وما يلفّ محتواها: ١٢ بين كل كتلتين */
 .screen,
 .host,
+.u-tools,
 .part-b,
 .screen :is(div, section):not([class]) {
   display: flex;
