@@ -648,7 +648,7 @@ function Chk({ e, k, label, say }: { e: Ed; k: 'num' | 'head' | 'mark'; label: s
 function QuranEd({ e }: { e: Ed }) {
   const s = e.s,
     [, force] = useState(0),
-    [ok, setOk] = useState(typeof Q !== 'undefined' && !!(Q as unknown as { data?: unknown }).data);
+    [ok, setOk] = useState(typeof Q !== 'undefined' && !!Q.data);
   useEffect(() => {
     if (ok) return;
     void Q.load().then(() => setOk(true));

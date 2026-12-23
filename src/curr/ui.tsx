@@ -21,15 +21,10 @@ export const nFolders = (n: number) => C0(n, 'لا فروع', 'فرع واحد',
 const ORDF = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
 const ordF = (i: number) => ORDF[i] || AR(i + 1);
 
-interface PlansUi {
-  open(id: string): boolean;
-  nLess(n: number): string;
-  who?(id: string): string;
-}
-const P = () => (window as unknown as { Plans?: PlansUi }).Plans;
+const P = () => window.Plans;
 /** ما يقوله «الطلاب» عن الخطة (يُضاف حين يتاح قسم الطلاب) */
 const studsOf = (pid: string): string => {
-  const U = (window as unknown as { Studs?: { planSay(pid: string): string } }).Studs;
+  const U = window.Studs;
   try {
     return U ? U.planSay(pid) : '';
   } catch {
@@ -177,12 +172,12 @@ function Tree({ fid, id }: { fid: string | null; id: string }) {
 let migKey = '',
   migN = 0;
 function copiesN(ms: Array<{ id: string; upd?: number }>): number {
-  const A = (window as unknown as { Plans?: { asg?: { mig?: { scan(): { n: number; undo: boolean } } } } }).Plans?.asg;
+  const A = window.Plans?.asg;
   const k = ms.length + ':' + ms.reduce((a, m) => a + (m.upd || 0), 0);
   if (k !== migKey) {
     migKey = k;
     try {
-      const r = A?.mig?.scan();
+      const r = A?.mig.scan();
       migN = r && !r.undo ? r.n : 0;
     } catch {
       migN = 0;

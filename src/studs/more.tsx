@@ -444,7 +444,7 @@ function msgOf(aid: string) {
   if (!api || !a) return '';
   const i = S.info(aid);
   if (!i.ok || !i.first) return '';
-  const m = (api as unknown as { mq?: { msg(): { open: string; close: string } } }).mq?.msg() || {
+  const m = api.mq?.msg() || {
       open: '',
       close: ''
     },
@@ -510,7 +510,7 @@ export function AsgMsg({ aid }: { aid: string }) {
 export function PlanExport({ pid }: { pid: string }) {
   const [busy, setBusy] = useState(false);
   const go = async (fmt: 'pdf' | 'zip') => {
-    const api = S.P() as unknown as { asg: { exportAll(pid: string, fmt: string): Promise<string> } } | null;
+    const api = S.P();
     if (!api || busy) return;
     setBusy(true);
     try {

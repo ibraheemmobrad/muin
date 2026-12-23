@@ -58,18 +58,7 @@ export interface DateOpts {
 }
 export type PlansApi = PlansFacade;
 export const P = (): PlansApi | null => window.Plans || null;
-interface CurrApi {
-  plans(): Array<{ id: string; name: string; path: string; lvl: number | null }>;
-  nextOf(pid: string): string | null;
-  nextPhase(pid: string): { ord: number; total: number; pids: string[] } | null;
-  phaseOf(pid: string): { ord: number; total: number; pids: string[]; lead: string[]; carry: string[] } | null;
-  placeOf(pid: string): string;
-  levelOf(pid: string): number | null;
-  levelLabel(pid: string): string | null;
-  levelSard(pid: string): string | null;
-  levelRef(pid: string): { id: string; course: string } | null;
-}
-export const C = (): CurrApi | null => (window as unknown as { Curr?: CurrApi }).Curr || null;
+export const C = () => window.Curr || null;
 
 /* ---------- القراءة والحفظ: تُقرأ البيانات من جديد إن تغيّرت في نافذة أخرى، أيًّا كان من يسأل أولًا ---------- */
 let raw: string | null = null;
