@@ -2,7 +2,8 @@
 //   ONLY=2,7 node tests/a11y.test.js   مجموعتان      FILE_URL=file:///… ملف آخر
 // لا تُغني عن قارئ شاشة حقيقي: تفحص التركيز والأسماء والحالات وما يُكتب في منطقة الإعلان.
 process.env.KEEP_FOLDS = '1';
-const fs = require('fs');
+const path = require('path'),
+  fs = require('fs');
 const { FILE, results: resFile } = require('./lib');
 const X = require('../tools/a11y/tree'),
   A = require('../tools/a11y/app');
