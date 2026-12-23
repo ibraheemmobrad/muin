@@ -32,7 +32,7 @@ const FLOWS = {
     'اصنع الاختبار',
     'نزّل PDF'
   ],
-  'عند الحاجة: شهادة تقدير': ['ابدأ عملًا جديدًا', 'شهادة تقدير', 'تم', '#pngBtn'],
+  'عند الحاجة: شهادة تقدير': ['ابدأ عملًا جديدًا', 'شهادة تقدير', '#d-goContent', 'تم', '#pngBtn'],
   'عند الحاجة: خطة جديدة': [
     { tab: 'tools' },
     'الخطط والمناهج',
@@ -42,11 +42,13 @@ const FLOWS = {
   ],
   'نادر: نسخة احتياطية': [{ tab: 'more' }, 'النسخ الاحتياطي', 'احفظ نسخة احتياطية الآن']
 };
+const only = process.env.ONLY; /* جزء من اسم مهمة */
 const custom = process.env.FLOWS && require(require('path').resolve(process.env.FLOWS));
 (async () => {
   const b = await chromium.launch(),
     out = [];
   for (const [name, steps] of Object.entries(custom || FLOWS)) {
+    if (only && !name.includes(only)) continue;
     const p = await open(b);
     await seed(p);
     await p.evaluate(() => App.go('s-home'));
