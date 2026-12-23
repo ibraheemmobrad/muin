@@ -4,7 +4,8 @@
 //     ولا يمسّها ما يحدث لقاعدة التطبيق نفسها.
 //   - ما يُحفظ هو ما قُرئ قبل البدء. وإن تعذّر حفظها قيل ذلك للمعلّم وفُتح التطبيق كما هو، وتُعاد المحاولة في الفتح التالي.
 //   - تبقى أول لقطة وآخر لقطتين، ولا تُحذف القديمة إلا بعد أن تُحفظ الجديدة.
-//   - التسجيلات والصور لا تُنسخ (فتح إصدار جديد لا يغيّرها)، إلا الشعار والتوقيع لصغرهما.
+//   - التسجيلات والصور لا تُنسخ (فتح إصدار جديد لا يغيّرها)، إلا الشعار والتوقيع لصغرهما،
+//     وإلا في لقطة «استبدل كل ما عندي» فهو يمحوها.
 import { done, req, MEDIA } from './idb';
 import { IDENT_IMG, KIND, NO_BACKUP, blobOf, lessonMedia, type MediaRec } from './kinds';
 import { Store, Media, ls, st } from './store';
@@ -18,8 +19,8 @@ const WAIT = 4000;
 
 export interface SnapInfo {
   id: string;
-  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة */
-  why: 'update' | 'restore';
+  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة. replace: قبل «استبدل كل ما عندي»، وفيها كل الوسائط */
+  why: 'update' | 'restore' | 'replace';
   /** وقت حفظها */
   t: number;
   /** الإصدار الذي حُفظت قبل أول تشغيل له */
@@ -78,8 +79,19 @@ async function identMedia(): Promise<Record<string, MediaRec>> {
   return out;
 }
 
+/** كل التسجيلات والصور: للاستبدال وحده، فهو يمحوها */
+async function allMedia(): Promise<Record<string, MediaRec>> {
+  const out: Record<string, MediaRec> = {};
+  for (const id of await Media.keys()) {
+    const r = await Media.get(id);
+    if (!r) throw new Error('media');
+    out[id] = r;
+  }
+  return out;
+}
+
 async function put(why: SnapInfo['why'], kv: Record<string, string>, release: string) {
-  const media = await identMedia(),
+  const media = why === 'replace' ? await allMedia() : await identMedia(),
     ks = Object.keys(kv),
     n = (re: RegExp) => ks.filter(k => re.test(k)).length,
     t = Date.now(),
@@ -121,12 +133,12 @@ async function readInfos(db: IDBDatabase): Promise<SnapInfo[]> {
   const all = (await req(db.transaction(S, 'readonly').objectStore(S).getAll())) as SnapRec[];
   return all.map(({ kv: _kv, media: _m, ...i }) => i).sort((a, b) => b.t - a.t);
 }
-/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر لقطة قبل استعادة */
+/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر لقطة قبل استعادة، وآخر لقطة قبل استبدال */
 async function prune(db: IDBDatabase) {
   const all = await readInfos(db),
     up = all.filter(i => i.why === 'update'),
-    back = all.filter(i => i.why === 'restore'),
-    gone = [...up.slice(2, -1), ...back.slice(1)];
+    of = (w: SnapInfo['why']) => all.filter(i => i.why === w).slice(1),
+    gone = [...up.slice(2, -1), ...of('restore'), ...of('replace')];
   if (!gone.length) return;
   const t = db.transaction(S, 'readwrite'),
     end = done(t);
@@ -179,6 +191,11 @@ export const Snap = {
       const r = (await req(db.transaction(S, 'readonly').objectStore(S).get(id))) as SnapRec | undefined;
       return r ? r.kv : null;
     }),
+  /** لقطة من كل ما في التطبيق الآن، بتسجيلاته وصوره، قبل أن يُستبدل كله. ترمي خطأً إن تعذّرت */
+  async take(): Promise<string> {
+    if (Store.mode === 'idb' && !(await Store.flush())) throw new Error('unsaved');
+    return put('replace', current(), releaseId());
+  },
   /**
    * يعيد كل النصوص كما كانت في اللقطة، في معاملة واحدة، بعد أن يحفظ ما في التطبيق الآن لقطةً أخرى.
    * يرمي خطأً إن تعذّر شيء، ولم يتغير شيء حينها. وعند النجاح يجب أن يُعاد فتح الصفحة في الحال (location.reload).
@@ -205,9 +222,10 @@ export const Snap = {
           kv[k] = null;
         } else media[m] = r.media[m] || null;
       }
+    if (r.why === 'replace') for (const [m, x] of Object.entries(r.media)) media[m] = x;
     const refs = new Set<string>();
     for (const [k, v] of Object.entries(r.kv)) if (KIND.lesson.test(k)) lessonMedia(v, refs);
-    const have = new Set(await Media.keys());
+    const have = new Set([...(await Media.keys()), ...Object.keys(media)]);
     /* لا يكتب أي قسم في التخزين حتى يُعاد فتح الصفحة */
     const w = window as Window & { __exp?: boolean };
     w.__exp = w.__restoring = true;

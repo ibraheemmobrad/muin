@@ -56,6 +56,8 @@ export function need(): Need[] {
     const live = L.filter(x => x.i.ok && (x.i.status === 'run' || x.i.status === 'up'));
     const lastOf = (X: typeof L) =>
       X.filter(x => x.i.last).sort((x, y) => ((x.i.last || '') < (y.i.last || '') ? 1 : -1))[0];
+    /* لم يُحمَّل نص المصحف بعد: حال خطته غير معروف، ولا يُقال عنه شيء حتى يُعرف (state.ts يعيد الرسم) */
+    if (!live.length && L.some(x => !x.i.ok) && !PlanCore.ready()) continue;
     if (!live.length) {
       const z = lastOf(L);
       out.push({
