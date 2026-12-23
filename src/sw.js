@@ -12,28 +12,68 @@ const V = '__BUILD__',
 const hashed = u => u.includes('/assets/');
 const ours = k => k.startsWith('muin-') && k !== PC;
 
+/* ما لا يمنع التثبيت إن تعذّر تنزيله: الخطوط ومكتبات التصدير. يُعاد جلبها بعد التفعيل وعند أول طلب، فلا يضيع
+   إصدار جديد كامل بسبب خط واحد على شبكة ضعيفة */
+const optional = u => /\.(woff2|ttf)$/.test(u) || /\/(jszip|jspdf|pptx|mp4|webm)-[0-9a-f]+\.js$/.test(u);
+/* تنزيل بحدّ أقصى للتوازي (الجوال والشبكة الضعيفة)، ومحاولة ثانية لكل ملف */
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) await fn(items[i++]);
+    })
+  );
+}
+async function grab(u) {
+  let last;
+  for (let t = 0; t < 2; t++) {
+    try {
+      const r = await fetch(new Request(u, { cache: 'reload' }));
+      if (!r.ok) throw new Error(u + ' ' + r.status);
+      return r;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
 self.addEventListener('install', e => {
   e.waitUntil(
     (async () => {
       const c = await caches.open(C);
       const old = (await caches.keys()).filter(k => ours(k) && k !== C);
-      await Promise.all(
-        FILES.map(async u => {
-          if (hashed(u))
-            for (const k of old) {
-              const m = await (await caches.open(k)).match(u);
-              if (m) return c.put(u, m);
-            }
-          const r = await fetch(new Request(u, { cache: 'reload' }));
-          if (!r.ok) throw new Error(u + ' ' + r.status);
-          return c.put(u, r);
-        })
-      );
+      await pool(FILES, 6, async u => {
+        if (hashed(u))
+          for (const k of old) {
+            const m = await (await caches.open(k)).match(u);
+            if (m) return c.put(u, m);
+          }
+        try {
+          return await c.put(u, await grab(u));
+        } catch (err) {
+          if (!optional(u)) throw err;
+        }
+      });
       await c.put(MARK, new Response(String(Date.now())));
       await self.skipWaiting();
     })()
   );
 });
+
+/* يكمل ما تعذّر في التثبيت (الخطوط والمكتبات) دون أن ينتظره أحد */
+async function complete() {
+  const c = await caches.open(C);
+  const missing = [];
+  for (const u of FILES) if (!(await c.match(u))) missing.push(u);
+  await pool(missing, 3, async u => {
+    try {
+      await c.put(u, await grab(u));
+    } catch (err) {
+      /* يُعاد عند أول طلب */
+    }
+  });
+}
 
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -48,8 +88,14 @@ self.addEventListener('activate', e => {
       const keep = old[when.indexOf(Math.max(...when))];
       await Promise.all(old.filter(k => k !== keep).map(k => caches.delete(k)));
       await self.clients.claim();
+      complete().catch(() => {});
     })()
   );
+});
+
+/* الصفحة تسأل عن الإصدار الذي يعمل (لشاشة «عن التطبيق» والتحقق) */
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'version' && e.source) e.source.postMessage({ type: 'version', v: V });
 });
 
 self.addEventListener('fetch', e => {
@@ -83,6 +129,16 @@ self.addEventListener('fetch', e => {
       .open(C)
       .then(c => c.match(r, { ignoreSearch: true }))
       .then(m => m || caches.match(r, { ignoreSearch: true }))
-      .then(m => m || fetch(r))
+      .then(
+        m =>
+          m ||
+          fetch(r).then(res => {
+            if (res.ok && hashed(u.pathname)) {
+              const copy = res.clone();
+              e.waitUntil(caches.open(C).then(c => c.put(r, copy)));
+            }
+            return res;
+          })
+      )
   );
 });
