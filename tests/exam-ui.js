@@ -3,13 +3,13 @@
 const fs=require('fs'),path=require('path');
 module.exports=async({T,ok,eq,AR,E,P,FILE,FX,browser})=>{
 const ROOT=path.resolve(__dirname,'..');
+const {sure}=require('./lib');
 const JSZip=require(path.join(ROOT,'node_modules/jszip'));const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
 fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 
 /* ---------- أدوات ---------- */
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true});const p=await ctx.newPage();p.errors=[];p.net=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
-const {sure}=require('./lib');
  await p.route(require('./lib').external,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await ready(p);return p}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
