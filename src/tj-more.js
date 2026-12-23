@@ -872,12 +872,12 @@ function serMake(kind) {
     kind === 'intro'
       ? [
           newSlide('غلاف الدرس', { title: '[اسم الدرس]', sub: '[اسم السلسلة]، الدرس [رقم الدرس] من [عدد الدروس]' }),
-          newSlide('افتتاحية', { title: 'السلام عليكم ورحمة الله', body: 'معكم [اسم المعلم]\n[اسم الحلقة]' })
+          newSlide('افتتاحية', { title: 'مرحبًا بكم', body: 'معكم [اسم المعلم]\n[اسم الحلقة]' })
         ]
       : [
           newSlide('ختام', {
-            title: 'جزاكم الله خيرًا',
-            body: 'نلتقي في الدرس القادم بإذن الله\n[اسم المعلم]، [اسم الحلقة]'
+            title: 'شكرًا لكم',
+            body: 'نلتقي في الدرس القادم\n[اسم المعلم]، [اسم الحلقة]'
           })
         ];
   slides.forEach(s => (s.reveal = false));
@@ -1355,7 +1355,7 @@ async function wsPdf(key) {
     return;
   }
   try {
-    await document.fonts.load(`500 30px "IBM Plex Sans Arabic"`, 'بسم الله ١٢ 12');
+    await document.fonts.load(`500 30px "IBM Plex Sans Arabic"`, 'مثال ١٢ 12');
     await document.fonts.load(`400 44px "${FONTQ}"`);
     await Ident.ready;
   } catch (e) {}
