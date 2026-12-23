@@ -2113,6 +2113,7 @@
   };
   $('xSmaller').onclick = () => xsSet(xs - 0.2);
   $('xBigger').onclick = () => xsSet(xs + 0.2);
+  $('xStage').addEventListener('fullscreenchange', () => document.fullscreenElement || $('xFull').focus());
   $('xFull').onclick = async () => {
     const s = $('xStage');
     try {
@@ -2121,6 +2122,9 @@
         return;
       }
       await s.requestFullscreen();
+      /* الأزرار خارج الشاشة الكاملة لا تقبل التركيز: ينتقل إلى السؤال، ويعود إلى الزر عند الخروج */
+      s.tabIndex = -1;
+      s.focus();
       announce('ملء الشاشة. PageDown للسؤال التالي، وPageUp للسابق، وEsc للخروج.');
     } catch (e) {
       announce('ملء الشاشة غير متاح هنا.');

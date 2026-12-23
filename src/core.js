@@ -130,7 +130,8 @@ const App = (() => {
       bar = document.querySelector('.appbar').offsetHeight;
     if (y < bar || y > window.innerHeight / 2) window.scrollBy(0, y - bar - 8);
   }
-  function show(id, focus = true) {
+  /** still: ما تحت نافذة لا تغيّر شيئًا (data-still) لا يُملأ من جديد: ملؤه يُبطل ما كان الإجراء ينتظر الجواب ليعمل عليه */
+  function show(id, focus = true, still = false) {
     const base = under(),
       page = pageOf(base),
       s = q(page),
@@ -153,9 +154,13 @@ const App = (() => {
     if (fresh && Date.now() - saidAt > 1500) status.textContent = '';
     shown = page;
     /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
-    const run = [
-      ...new Set([fresh || id === page ? page : '', first, id === base ? '' : fresh ? base : '', id])
-    ].filter(Boolean);
+    const run = still
+      ? []
+      : isDlg(id) && !fresh
+        ? [id]
+        : [...new Set([fresh || id === page ? page : '', first, id === base ? '' : fresh ? base : '', id])].filter(
+            Boolean
+          );
     for (const x of run) {
       if (current() !== id) return;
       (hooks[x] || []).forEach(f => f());
@@ -221,7 +226,7 @@ const App = (() => {
     if (stack.length < 2) return false;
     const from = stack.pop(),
       to = current();
-    show(to, !o.keep);
+    show(to, !o.keep, isDlg(from) && q(from).hasAttribute('data-still'));
     if (!o.keep || current() !== to) return true;
     /* قسم طُوي: إلى رأسه. وغيره: إلى ما فُتح منه */
     if (partOf(from) === to && !isCtx(from)) headOf(from).focus();
@@ -292,8 +297,28 @@ const App = (() => {
       d = d.parentElement && d.parentElement.closest('details.fold:not([open])')
     )
       d.open = true;
-    return nativeFocus.call(this, o);
+    /* «قدّم» في أول القائمة و«أخّر» في آخرها يتعطلان بعد ضغطهما: التركيز إلى جاره في صفّه */
+    const to =
+      this.disabled && [...this.parentElement.children].find(x => x.matches('button:not([disabled])') && !x.hidden);
+    return nativeFocus.call(to || this, o);
   };
+  /* زر يتعطل وهو يعمل (تنزيل، تصدير) يفقد تركيزه: يعود إليه حين يُفعَّل، إن لم ينتقل المعلّم إلى غيره */
+  let held = null,
+    lastOn = null;
+  document.addEventListener('focusin', e => {
+    lastOn = e.target;
+    held = null;
+  });
+  new MutationObserver(ms => {
+    for (const { target: b } of ms) {
+      if (b.disabled && b === lastOn) held = b;
+      else if (!b.disabled && b === held) {
+        held = null;
+        const a = document.activeElement;
+        if ((!a || a === document.body) && b.checkVisibility()) b.focus({ preventScroll: true });
+      }
+    }
+  }).observe(document.body, { subtree: true, attributeFilter: ['disabled'] });
   function on(id, f) {
     (hooks[id] = hooks[id] || []).push(f);
   }

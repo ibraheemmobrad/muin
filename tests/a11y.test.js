@@ -384,6 +384,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     });
   await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
     await enter('s-more');
+    /* الزر في قسم مطويّ */
+    await p.evaluate(() => document.getElementById('selfBtn').closest('details')?.setAttribute('open', ''));
     await p.focus('#selfBtn');
     await askIt();
     await wait(250);
@@ -406,6 +408,10 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await T(
     '7.2 نافذة التأكيد: Esc ورجوع الجوال إلغاء ويبقى في الشاشة، والتأكيد true، والانتقال بعده لا يختلط بالرجوع',
     async () => {
+      await p.evaluate(() => {
+        window.__fills = 0;
+        App.on('s-more', () => window.__fills++);
+      });
       for (const [n, f] of [
         ['Esc', () => p.keyboard.press('Escape')],
         ['رجوع الجوال', () => p.evaluate(() => history.back())]
@@ -419,6 +425,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         ok((await cur()) === 's-more', n + ' ' + (await cur()));
         ok((await foc()).id === 'selfBtn', n + ' التركيز ' + (await foc()).id);
       }
+      /* كانت الشاشة تُملأ من جديد بعد الجواب، فيُحذف من بيانات لم تعد معروضة ويضيع الحذف وقد أُعلن */
+      ok((await p.evaluate(() => window.__fills)) === 0, 'الشاشة تحت السؤال مُلئت من جديد');
       await p.evaluate(() => {
         window.ask({ title: 'احذف؟', yes: 'احذف' }).then(v => v && App.go('u-list'));
       });
@@ -453,6 +461,32 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     const r = [await del('ب'), await del('ج'), await del('أ')];
     ok(r[0] === 'ج' && r[1] === 'أ' && (await foc()).id === 'scrTitle', r.join(' ثم '));
     await p.evaluate(() => document.getElementById('x-rows').remove());
+  });
+  await T('7.4 زر يتعطل بعد ضغطه: مؤقتًا يعود إليه التركيز، وعند حدّ القائمة ينتقل إلى جاره', async () => {
+    await enter('s-guide');
+    await p.evaluate(() => {
+      const d = document.createElement('div');
+      d.id = 'x-dis';
+      d.innerHTML = '<button id="x-a">أ</button><button id="x-b">ب</button>';
+      document.getElementById('s-guide').prepend(d);
+    });
+    const dis = (id, v) => p.evaluate(([id, v]) => void (document.getElementById(id).disabled = v), [id, v]);
+    await p.focus('#x-a');
+    await dis('x-a', true);
+    await wait(150);
+    await dis('x-a', false);
+    await wait(100);
+    ok((await foc()).id === 'x-a', 'بعد التفعيل ' + (await foc()).id);
+    await dis('x-a', true);
+    await wait(100);
+    await p.focus('#x-b');
+    await dis('x-a', false);
+    await wait(100);
+    ok((await foc()).id === 'x-b', 'خُطف التركيز ممن انتقل ' + (await foc()).id);
+    await dis('x-a', true);
+    await p.evaluate(() => document.getElementById('x-a').focus());
+    ok((await foc()).id === 'x-b', 'الجار ' + (await foc()).id);
+    await p.evaluate(() => document.getElementById('x-dis').remove());
   });
   await browser.close();
 

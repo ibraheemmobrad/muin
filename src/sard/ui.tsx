@@ -803,6 +803,7 @@ function RStudent() {
             id="r-reopen"
             onClick={() => {
               set({ status: s.date ? 'set' : 'wait' });
+              focusSoon('r-mPlus');
               S.announce('رجع المجلس مفتوحًا، والعددان كما هما.');
             }}
           >
