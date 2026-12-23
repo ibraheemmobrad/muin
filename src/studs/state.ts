@@ -209,10 +209,10 @@ export function roll(force = '') {
       if (seen.has(key)) continue;
       seen.add(key);
       last = ps.last;
-      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً */
+      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً. ولا ما أسنده المعلّم بموعد قادم: فالموعد اختياره */
       pids = ps.nx.pids.filter(
         pid =>
-          !ps.ph.pids.includes(pid) && !all.some(x => x.sid === a.sid && x.pid === pid && info(x.id).status === 'run')
+          !ps.ph.pids.includes(pid) && !all.some(x => x.sid === a.sid && x.pid === pid && /^(run|up)$/.test(info(x.id).status || ''))
       );
     } else {
       done.push(a.id);
