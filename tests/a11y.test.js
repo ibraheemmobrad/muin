@@ -455,7 +455,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await browser.close();
 
   await T('6.1 داكن: axe بلا مخالفة تباين في الوجهات', async () => {
-    const d = await A.open({ file, dark: true });
+    const d = await A.open({ file, dark: true, reduced: true });
     const bad = [];
     await d.page.addScriptTag({ path: require.resolve('axe-core') });
     for (const id of all) {

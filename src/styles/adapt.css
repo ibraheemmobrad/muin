@@ -12,9 +12,10 @@ button {
   ::before,
   ::after,
   ::backdrop {
-    animation: none;
-    transition: none;
-    scroll-behavior: auto;
+    /* * أضعف من .item وأخواتها في هذه الطبقة نفسها */
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
 /* ألوان النظام: الحال التي كانت بالخلفية تُرسم بحدّ */
