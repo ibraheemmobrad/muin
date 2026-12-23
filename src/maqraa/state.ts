@@ -3,8 +3,9 @@
 import * as M from './model';
 import type { Family, Group, Item, Maqraa } from './model';
 import { Store } from '../data/store';
-import { announce } from '../design/state';
-export { copy, share, saveFiles } from '../sard/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
+export { copy, share, saveFiles } from '../data/share';
 export { announce };
 const AR = M.AR;
 export const KEY = 'muin-maqraa';
@@ -36,7 +37,6 @@ export const st = {
 };
 
 /* ---------- القراءة والحفظ ---------- */
-const restoring = () => !!window.__restoring;
 function read() {
   try {
     return M.norm(JSON.parse(Store.get(KEY) || 'null'));

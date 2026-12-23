@@ -4,7 +4,8 @@ import * as M from './model';
 import type { Asg, Sched, Studs } from './model';
 import { Store } from '../data/store';
 import { isoLocal } from '../data/dates';
-import { announce } from '../design/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
 export { announce };
 export const KEY = 'muin-studs';
 
@@ -99,7 +100,6 @@ export const st = {
   /** مسودة الإسناد: الخطة والطلاب */
   nw: { pid: '', sids: [] as string[], multi: false, from: '' }
 };
-const restoring = () => !!window.__restoring;
 export function init() {
   fresh();
   Store.on(c => {

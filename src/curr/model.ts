@@ -1,5 +1,8 @@
 // مناهج الحلقة: شجرة فروع تضم الخطط، بأي عمق. والفرع قد يكون مستوى، فتأخذ خططه هويته.
 // دوال خالصة لا تعرف شيئًا عن الصفحة ولا عن الحفظ: تُختبر وحدها.
+import { AR } from '../lib/ar';
+import { uid } from '../lib/id';
+export { AR, uid };
 
 /** عنصر في فرع: فرع آخر، أو خطة */
 export interface Ref {
@@ -47,8 +50,6 @@ export interface Curr {
   lad: Ladder[];
 }
 
-export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
 export const levelName = (n: number) => 'المستوى ' + (ORD[n] || AR(n));
 

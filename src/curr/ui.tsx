@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import * as M from './model';
 import * as S from './state';
 import type { Ref } from './model';
-import { Item, ago } from '../design/ui';
+import { Item } from '../ui/item';
+import { C0 } from '../lib/ar';
+import { ago } from '../lib/date';
 import { ICONS } from '../../tools/ui-icons.mts';
 
 const AR = M.AR;
@@ -14,8 +16,6 @@ const focusSoon = (id: string) =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
 /** أرقام عربية أو هندية إلى رقم */
 const num = (v: string) => Number(v.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim());
-const C0 = (n: number, z: string, one: string, two: string, few: string, many: string) =>
-  n === 0 ? z : n === 1 ? one : n === 2 ? two : AR(n) + ' ' + (n <= 10 ? few : many);
 export const nPlans = (n: number) => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة');
 export const nFolders = (n: number) => C0(n, 'لا فروع', 'فرع واحد', 'فرعان', 'فروع', 'فرعًا');
 const ORDF = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];

@@ -7,13 +7,15 @@ import * as M from './model';
 import * as E from './engine';
 import * as S from './state';
 import type { Book, Lesson, Sec, SecKind } from './model';
-import { Item, Mic, ago } from '../design/ui';
+import { Mic } from '../design/ui';
+import { Item } from '../ui/item';
+import { AR } from '../lib/ar';
+import { ago } from '../lib/date';
 
 const useBook = () => {
   useSyncExternalStore(S.subscribe, S.version);
   return S.st;
 };
-const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 const nBooks = (n: number) =>
   n === 1 ? 'كتاب واحد' : n === 2 ? 'كتابان' : n <= 10 ? AR(n) + ' كتب' : AR(n) + ' كتابًا';
 const nSecs = (n: number) =>

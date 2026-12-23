@@ -6,6 +6,7 @@
 //
 // SCHEMA رقم صيغة المخزن نفسه (لا صيغة كل نوع): إن تغيّرت صيغة نوع ما يومًا رُفع الرقم وأضيفت خطوة نقل
 // في MIGRATIONS تُنفَّذ مرة واحدة عند أول فتح بالإصدار الجديد.
+import { AR, cnt as count } from '../lib/ar';
 
 /** مفاتيح التطبيق: مُعين والتجويد (السجل الكامل في keys.ts) */
 export { APP_KEY } from './keys';
@@ -147,9 +148,8 @@ export function lessonMedia(json: string | null, out = new Set<string>()) {
 }
 
 /* ---------- العدّ بالعربية ---------- */
-export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-export const count = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;
+export { AR };
+export { count };
 export const nLessons = (n: number) => count(n, 'درس واحد', 'درسان', 'دروس', 'درسًا');
 export const nPlans = (n: number) => count(n, 'خطة واحدة', 'خطتان', 'خطط', 'خطة');
 export const nExams = (n: number) => count(n, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا');

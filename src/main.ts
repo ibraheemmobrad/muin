@@ -1,7 +1,7 @@
-// بداية التطبيق: التنسيق والخطوط، ثم مخزن البيانات، ثم أقسام التطبيق القديمة بترتيبها (src/data/boot.ts).
+// بداية التطبيق: التنسيق والخطوط، ثم مخزن البيانات، ثم أقسام التطبيق القديمة بترتيبها (src/app/boot.ts).
 // والأقسام التي يُعاد بناؤها بـ React وTypeScript تبدأ من هنا.
 import './styles/fonts.css';
 import './styles/app.css';
-import { boot } from './data/boot';
+import { boot } from './app/boot';
 
 void boot();

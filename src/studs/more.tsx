@@ -5,11 +5,11 @@ import { createPortal } from 'react-dom';
 import * as M from './model';
 import * as S from './state';
 import { hols, setHols, type Hol } from './hol';
-import { Item } from '../design/ui';
+import { Item } from '../ui/item';
 import { DateBox, Twice, focusSoon, WD } from './bits';
 import { openStud, pickFor } from './nav';
-import { copy, share } from '../sard/state';
-import { nameKey } from './model';
+import { copy, share } from '../data/share';
+import { nameKey } from '../lib/names';
 
 const AR = M.AR;
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
