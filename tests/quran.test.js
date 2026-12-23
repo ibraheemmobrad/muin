@@ -11,7 +11,9 @@ async function page(o={}){const ctx=o.ctx||await browser.newContext({viewport:o.
  await p.route(external,r=>{p.net.push(r.request().url());r.abort()});
  await p.addInitScript(`window.__ann=[];document.addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('status');new MutationObserver(()=>{if(s.textContent)__ann.push(s.textContent)}).observe(s,{childList:true,characterData:true,subtree:true})})`);
  await p.goto(FILE);await p.waitForSelector('body[data-ready]',{timeout:30000});await p.evaluate(()=>Q.load());return wrap(p,false)}
-async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}process.stdout.write('.')}
+async function T(name,fn){try{await fn();results.push(['✅',name])}catch(e){results.push(['❌',name,String(e.message||e).split('\n')[0].slice(0,300)])}
+ /* لا صفحة مشتركة بين اختبارين. وكانت تبقى كلها مفتوحة حتى تنفد الذاكرة وينهار المتصفح */
+ for(const c of browser.contexts())await c.close().catch(()=>{});process.stdout.write('.')}
 const ok=(c,m)=>{if(!c)throw new Error(m)};
 const status=p=>p.textContent('#status');
 async function waitStatus(p,re,ms=20000){const e=Date.now()+ms;let s;while(Date.now()<e){s=await status(p);if(re.test(s))return s;await p.waitForTimeout(100)}throw new Error('لم يظهر الإعلان '+re+' — آخر إعلان: '+s)}
