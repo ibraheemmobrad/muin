@@ -1,4 +1,4 @@
-// بدء «مناهج الحلقة»: تُقرأ الشجرة، وتُبنى شاشاتها، ويصعد «رجوع» في الفروع درجة درجة.
+// بدء «المناهج»: تُقرأ الشجرة، وتُبنى شاشاتها، ويصعد «رجوع» في الفروع درجة درجة.
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import * as S from './state';
@@ -122,7 +122,7 @@ const api = {
       const i = d.root.findIndex(r => r.t === 'f' && r.id === fid);
       if (i >= 0) d.root.push(...d.root.splice(i, 1));
       for (const id of pids) M.place(d, id, fid);
-    }, 'مناهج الحلقة');
+    }, 'المناهج');
     return fid;
   },
   /** يُحذف الفرع إن صار فارغًا */
@@ -132,7 +132,7 @@ const api = {
     if (!f || f.items.length) return false;
     S.change(d => {
       M.delFolder(d, fid);
-    }, 'مناهج الحلقة');
+    }, 'المناهج');
     return true;
   },
   S,

@@ -125,11 +125,21 @@
     nLess = n => C0(n, 'لا دروس', 'درس واحد', 'درسان', 'دروس', 'درسًا'),
     nPlans = n => C0(n, 'لا خطط', 'خطة واحدة', 'خطتان', 'خطط', 'خطة'),
     nPages = n => C0(n, 'لا صفحات', 'صفحة واحدة', 'صفحتان', 'صفحات', 'صفحة');
+  /** عدد ما في القائمة: «دروس» إن كانت كلها دروسًا، وإلا «صفوف»، لأن المراجعة والاختبار لا يُحسبان دروسًا */
+  const rowsSay = rows => {
+    const L = rows.filter(r => !r.head);
+    return L.some(r => r.k) ? nRows(L.length) : nLess(L.length);
+  };
   const chk = name => {
+    if (name === 'pgen') return $('genType').value;
     const e = document.querySelector(`[name=${name}]:checked`);
     return e ? e.value : '';
   };
   const setR = (name, v) => {
+    if (name === 'pgen') {
+      $('genType').value = v;
+      return;
+    }
     const e = document.querySelector(`[name=${name}][value="${v}"]`);
     if (e) e.checked = true;
   };
@@ -1300,8 +1310,8 @@
         } else
           announce(
             k === 'free'
-              ? 'أُنشئ جدول حر بثلاثة صفوف وأربعة أعمدة. سمِّ الأعمدة من «الأعمدة»، واملأ الصفوف من «الصفوف».'
-              : 'أُنشئت خطة فارغة. أضف الصفوف من «الصفوف» أو «كتابة الصفوف نصًا».'
+              ? 'أُنشئ جدول حر بثلاثة صفوف وأربعة أعمدة. سمِّ الأعمدة من «الأعمدة»، واملأ الدروس من «الدروس».'
+              : 'أُنشئت خطة فارغة. أضف الدروس من «الدروس» أو «كتابة الدروس نصًا».'
           );
       })
   );
@@ -1449,7 +1459,7 @@
     const T = PlanDraw.look(plan),
       n = plan.rows.filter(r => !r.head && !r.k).length,
       vis = plan.cols.filter(c => !c.hide);
-    $('name').textContent = plan.name || autoName(plan);
+    App.retitle('p-hub', plan.name || autoName(plan));
     $('info').textContent =
       nLess(n) +
       ' · الهوية: ' +
@@ -1459,11 +1469,11 @@
     $('hubCardLi').hidden = !(plan.gen && plan.gen.type === 'sard');
     hubAsg();
     $('rowsSub').textContent = n
-      ? nRows(plan.rows.filter(r => !r.head).length) +
+      ? rowsSay(plan.rows) +
         kindsSay(plan.rows) +
         ': ' +
         sumRows(plan.rows.filter(r => !r.head && !r.k && r.a != null && r.b != null))
-      : 'لا صفوف بعد';
+      : 'لا دروس بعد';
     const pinN = plan.rows.filter(r => !r.head && r.pin).length;
     $('amtsSub').textContent =
       plan.gen && plan.gen.type === 'madd'
@@ -1550,7 +1560,7 @@
             : '';
     $('asgNote').hidden = !t;
     $('asgNote').textContent = t;
-    $('studsLi').hidden = !!aid || !!plan.old || !S;
+    App.head('u-plan', { off: !!aid || !!plan.old || !S });
     $('studsSub').textContent = nA ? 'مسندة إلى ' + studsSay(nA) : 'لم تُسند إلى أحد بعد';
   }
   $('studsGo').onclick = () => {
@@ -1824,7 +1834,7 @@
     announce(
       ok
         ? 'نُسخ نص الخطة: ' + nRows(plan.rows.length) + '. الصقه في الواتساب أو في أي مكان.'
-        : 'تعذّر النسخ. افتح «كتابة الصفوف نصًا» وانسخ منه.'
+        : 'تعذّر النسخ. افتح «كتابة الدروس نصًا» وانسخ منه.'
     );
   };
   $('xShare').onclick = async () => {
@@ -2337,11 +2347,11 @@
   });
   $('bGo').onclick = e => {
     if (!plan.gen) {
-      announce('هذه الخطة لم تُملأ تلقائيًا، فلا أعرف كيف أصنع مثلها. املأها أولًا من «املأ الصفوف تلقائيًا».');
+      announce('هذه الخطة لم تُملأ تلقائيًا، فلا أعرف كيف أصنع مثلها. املأها أولًا من «تعبئة الدروس».');
       return;
     }
     if (plan.gen.type === 'list') {
-      announce('هذه الخطة مقاطعها مكتوبة باليد، فلا تتكرر على مقررات أخرى. اختر طريقة أخرى في «املأ الصفوف تلقائيًا».');
+      announce('هذه الخطة مقاطعها مكتوبة باليد، فلا تتكرر على مقررات أخرى. اختر طريقة أخرى في «تعبئة الدروس».');
       return;
     }
     const u = bunits($('bUnits').value);
@@ -2595,8 +2605,8 @@
     ol.innerHTML = '';
     const n = plan.rows.length;
     $('rowsHint').textContent = n
-      ? nRows(n) + '. اختر صفًا لتعديله أو نقله أو حذفه.'
-      : 'لا صفوف بعد. اضغط «صف جديد»، أو املأ الصفوف تلقائيًا من شاشة الخطة.';
+      ? rowsSay(plan.rows) + kindsSay(plan.rows) + '. اختر درسًا لتعديله أو نقله أو حذفه.'
+      : 'لا دروس بعد. اضغط «درس جديد»، أو املأ الدروس من «تعبئة الدروس» في الخطة.';
     plan.rows.forEach((r, i) => {
       const li = document.createElement('li'),
         b = document.createElement('button');
@@ -3074,7 +3084,7 @@
     snap('إدراج صف');
     plan.rows.splice(ri + 1, 0, { c: {} });
     save();
-    moveTo(ri + 1, 'أُدرج صف فارغ برقم ' + A(ri + 2) + '. اكتب خاناته.');
+    moveTo(ri + 1, 'أُدرج درس فارغ برقم ' + A(ri + 2) + '. اكتب خاناته.');
     setTimeout(() => {
       const f = $('rowFields').querySelector('input');
       if (f) f.focus();
@@ -3086,7 +3096,7 @@
     save();
     if (!plan.rows.length) {
       App.back();
-      announce('حُذف الصف، ولم تبق صفوف. للتراجع اضغط «تراجع».');
+      announce('حُذف الدرس، ولم تبق دروس. للتراجع اضغط «تراجع».');
       return;
     }
     ri = Math.min(ri, plan.rows.length - 1);
@@ -3252,13 +3262,50 @@
     $('sChosenBox').hidden = w !== 'chosen';
   }
   document.querySelectorAll('[name=pextra]').forEach(r => r.addEventListener('change', whereShow));
+  /* ما تصنعه كل طريقة: يظهر تحت القائمة ويُقرأ معها، ويُقال حين تتغير */
+  const GEN_SAY = {
+    madd: 'المد والجزر: اكتب المقرر، وتُحسب المقاطع تلقائيًا.',
+    split: 'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.',
+    amount: 'مقدار ثابت: اكتب المقرر والمقدار لكل درس.',
+    combo: 'مركّبة: اكتب المقرر والمقدار لكل درس، ثم المراجعة القريبة والبعيدة.',
+    sard: 'الاستعداد للسرد: اكتب المقرر، وحدّد أول درس وموعد المجلس وعدد المرات.',
+    list: 'مقاطع تكتبها: كل درس في سطر.'
+  };
+  /** حال المطويّات في رؤوسها: ما اختير فيها، فلا يُفتح منها إلا ما يُراد تغييره */
+  function foldSay() {
+    const t = chk('pgen'),
+      sel = id => $(id).selectedOptions[0].textContent.split(':')[0],
+      o = {
+        fwd: 'من أول المقرر',
+        surah: 'من آخره سورةً سورة',
+        rev: 'من آخره بالآيات عكسًا'
+      };
+    $('gFineSay').textContent =
+      t === 'madd'
+        ? 'طول المقطع ' + sel('mUnit') + '، والنصفان، وزيادة المراجعة'
+        : t === 'list'
+          ? 'كتابة الإنجاز'
+          : 'يبدأ ' +
+            o[ordIn()] +
+            (t === 'amount' || t === 'combo' ? '، والتدرّج' : '، والصفحات الزائدة') +
+            '، وبداية الدرس';
+    const v = $('wRv').value,
+      n = numIn($('wN').value);
+    $('gWeaveSay').textContent =
+      (v === 'every' ? 'مراجعة بعد كل ' + lessG(n || 1) : v === 'day' ? 'مراجعة كل ' + sel('wDay') : 'بلا مراجعة') +
+      ($('wTest').value ? '، واختبار بعد كل ' + sel('wTest') : '، وبلا اختبار');
+  }
+  $('gen').addEventListener('change', foldSay);
   function genShow() {
     const t = chk('pgen');
     $('gMadd').hidden = t !== 'madd';
-    $('gSplit').hidden = t !== 'split' && t !== 'sard';
-    $('gSard').hidden = t !== 'sard';
-    $('gAmount').hidden = t !== 'amount' && t !== 'combo';
-    $('gCombo').hidden = t !== 'combo';
+    $('gSplit').hidden = t !== 'split';
+    $('gSplitF').hidden = t !== 'split' && t !== 'sard';
+    $('gSard').hidden = $('gSardF').hidden = t !== 'sard';
+    $('gAmount').hidden = $('gAmountF').hidden = t !== 'amount' && t !== 'combo';
+    $('gCombo').hidden = $('gComboF').hidden = t !== 'combo';
+    $('genTypeH').textContent = GEN_SAY[t] || '';
+    $('gMode').hidden = !plan.rows.length;
     $('gList').hidden = t !== 'list';
     $('genPor').hidden = t === 'list';
     $('gOrder').hidden = t === 'madd' || t === 'list';
@@ -3269,6 +3316,7 @@
     nByShow();
     sardShow(t === 'sard');
     gDatesSay();
+    foldSay();
   }
   /* الاستعداد للسرد: عدد الدروس يأتي من أيام الدراسة وعدد المرات، فلا تُسأل عنه ولا عن مقدار الدرس ولا عن دروس الزيادة */
   function sardShow(on) {
@@ -4005,27 +4053,11 @@
   }
   R['p-gen'] = genUI;
   App.on('p-gen', genUI);
-  document.querySelectorAll('[name=pgen]').forEach(
-    r =>
-      (r.onchange = () => {
-        genShow();
-        porCheck();
-        const t = chk('pgen');
-        announce(
-          t === 'madd'
-            ? 'المد والجزر: اكتب المقرر، وتُحسب المقاطع تلقائيًا.'
-            : t === 'split'
-              ? 'تقسيم بالتساوي: اكتب المقرر وعدد الدروس.'
-              : t === 'amount'
-                ? 'مقدار ثابت: اكتب المقرر والمقدار لكل درس.'
-                : t === 'combo'
-                  ? 'مركّبة: اكتب المقرر والمقدار لكل درس، ثم المراجعة القريبة والبعيدة.'
-                  : t === 'sard'
-                    ? 'الاستعداد للسرد: اكتب المقرر، وحدّد أول درس وموعد المجلس وعدد المرات.'
-                    : 'مقاطع تكتبها: كل درس في سطر.'
-        );
-      })
-  );
+  $('genType').onchange = () => {
+    genShow();
+    porCheck();
+    announce(GEN_SAY[chk('pgen')]);
+  };
   let porT;
   $('portion').addEventListener('input', () => {
     clearTimeout(porT);
@@ -4365,10 +4397,10 @@
     ol.innerHTML = '';
     if (none) {
       $('amSum').textContent = madd
-        ? 'في المد والجزر يراجع كل درس ما قبله، فلا تتصل الدروس ولا يعمل فيها العدّاد. اضبط المقاطع من «املأ الصفوف تلقائيًا».'
+        ? 'في المد والجزر يراجع كل درس ما قبله، فلا تتصل الدروس ولا يعمل فيها العدّاد. اضبط المقاطع من «تعبئة الدروس».'
         : dsc
-          ? 'في «من آخره سورةً سورة» تُقسم الدروس على حدود السور، ولا تتصل الدروس ببعضها، فلا يعمل فيها العدّاد. عدّل الدرس من «الصفوف»، أو غيّر المقدار من «املأ الصفوف تلقائيًا».'
-          : 'لا دروس فيها مواضع من المصحف بعد. املأ الصفوف أولًا من «املأ الصفوف تلقائيًا».';
+          ? 'في «من آخره سورةً سورة» تُقسم الدروس على حدود السور، ولا تتصل الدروس ببعضها، فلا يعمل فيها العدّاد. عدّل الدرس من «الدروس»، أو غيّر المقدار من «تعبئة الدروس».'
+          : 'لا دروس فيها مواضع من المصحف بعد. املأ الدروس أولًا من «تعبئة الدروس».';
       return;
     }
     amX.L.forEach((x, i) => {
@@ -5458,7 +5490,7 @@
       off = (S.off || []).length;
     let t = D.length
       ? 'أول صف: ' + dateSay(isoOf(D[0]), cal) + '، وآخر صف: ' + dateSay(isoOf(D[D.length - 1]), cal) + '.'
-      : 'أول درس: ' + dateSay(S.start, cal) + '. لا صفوف بعد.';
+      : 'أول درس: ' + dateSay(S.start, cal) + '. لا دروس بعد.';
     if (S.end)
       t +=
         S.end < S.start
@@ -6091,7 +6123,7 @@
     if (!p.gen || (p.gen.type !== 'split' && p.gen.type !== 'sard'))
       return {
         error:
-          'التوزيع حتى آخر موعد يعمل في خطط التقسيم بالتساوي وخطة الاستعداد للسرد. في غيرها افتح خطة الطالب، ومن «املأ الصفوف تلقائيًا» زد مقدار الدرس أو قلّل المقرر.'
+          'التوزيع حتى آخر موعد يعمل في خطط التقسيم بالتساوي وخطة الاستعداد للسرد. في غيرها افتح خطة الطالب، ومن «تعبئة الدروس» زد مقدار الدرس أو قلّل المقرر.'
       };
     if (!PlanCore.ready()) return { error: 'بيانات المصحف لم تُحمَّل بعد. انتظر لحظة وأعد المحاولة.' };
     flush();
@@ -6915,7 +6947,7 @@
     undo = [];
     save();
     App.go('p-hub', { replace: true });
-    announce('نُسخت الخطة، وأنت الآن في النسخة: ' + p.name + '. غيّر مقررها من «املأ الصفوف تلقائيًا».');
+    announce('نُسخت الخطة، وأنت الآن في النسخة: ' + p.name + '. غيّر مقررها من «تعبئة الدروس».');
   };
   $('fSave').onclick = async () => {
     flush();

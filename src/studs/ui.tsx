@@ -144,7 +144,7 @@ function UList() {
             M.nStud(n) +
             (many ? ' في ' + (d.groups.length === 2 ? 'مجموعتين' : M.nGroups(d.groups.length)) : '') +
             '.'
-          : 'لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «مناهج الحلقة».'}
+          : 'لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «المناهج».'}
       </p>
       <Mig />
       {n > 0 &&
@@ -507,8 +507,7 @@ function UPick() {
       <p className="hint" id="u-pickH">
         {(who ? 'خطة لـ' + who + '. ' : nw.sids.length ? 'خطة لـ' + M.nStud(nw.sids.length) + '. ' : '') +
           (all.length
-            ? 'اختر الخطة من مناهج الحلقة. ' +
-              (L.length < all.length ? 'يظهر ' + M.nPlans(L.length) + ' مما بحثت عنه.' : '')
+            ? 'اختر الخطة من المناهج. ' + (L.length < all.length ? 'يظهر ' + M.nPlans(L.length) + ' مما بحثت عنه.' : '')
             : 'لا خطط في المناهج بعد. أنشئ الخطة من تبويب «المناهج» ثم ارجع.')}
       </p>
       {all.length > 6 && (
@@ -521,7 +520,7 @@ function UPick() {
       )}
       {paths.map(path => (
         <section key={path || '-'}>
-          <h2 className="sec-title">{path || 'مناهج الحلقة'}</h2>
+          <h2 className="sec-title">{path || 'المناهج'}</h2>
           <ol className="list">
             {L.filter(p => p.path === path).map(p => (
               <li key={p.id}>

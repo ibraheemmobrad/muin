@@ -20,6 +20,7 @@ import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';
 import { PlanCore } from '../plans/core/index';
 import { ask, askThen, mountAsk } from '../ui/ask';
+import { mountSearch, startSearch } from '../ui/search';
 
 declare global {
   interface Window {
@@ -107,8 +108,10 @@ export async function boot() {
   window.ask = ask;
   window.askThen = askThen;
   mountAsk();
+  mountSearch();
   const ready = (window.__ready = window.__ready || []);
   await runParts();
+  startSearch();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(part(mountCurr));
   ready.push(part(mountStuds));
