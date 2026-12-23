@@ -1,6 +1,7 @@
 // شاشات «الطلاب»: القائمة بمجموعاتها، وإضافة الأسماء، والمجموعات، وصفحة الطالب، واختيار خطة من المناهج،
 // والإسناد الجديد (لطالب أو لعدد من الطلاب)، وصفحة الإسناد (التواريخ والغياب وآخر موعد وما بعد الانتهاء)،
 // و«طلاب هذه الخطة». كل إعداد حقل عادي، وكل تغيير يُعلَن.
+import { host } from '../ui/part';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -104,23 +105,17 @@ function Tools() {
   return (
     <>
       <h2 className="sec-title" id="u-toolsH">
-        أدوات اليوم
+        السرد والمِقرأة
       </h2>
       <ul className="list" aria-labelledby="u-toolsH">
         <li>
-          <Item go="p-daily" icon="cal" title="رسالة اليوم" small="رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه" />
-        </li>
-        <li>
-          <Item go="p-slips" icon="move" title="تعثّر الطلاب" small="أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة" />
-        </li>
-        <li>
-          <Item go="p-ready" icon="quiz" title="فحص الاستعداد" small="بدايات عشوائية من درس الطالب قبل التسميع" />
+          <Item go="r-list" icon="sard" title="مجالس السرد" small="المواعيد والنتائج وبطاقاتها ورسائلها" />
         </li>
         <li>
           <Item go="q-hub" icon="link" title="المِقرأة" small="من يسمّع للطالب حين لا تسمع له: زميله وأهله" />
         </li>
-        <MoreTools />
       </ul>
+      <MoreTools />
     </>
   );
 }
@@ -173,13 +168,7 @@ function UList() {
             </section>
           ) : null
         )}
-      <div className="u-tools">
-        <Tools />
-      </div>
-      <div className="grid2" style={{ margin: '0 4px 110px' }}>
-        <button type="button" className="tonal" id="u-grpGo" onClick={() => App.go('u-groups')}>
-          المجموعات
-        </button>
+      <div className="grid2" style={{ margin: '0 4px 14px' }}>
         <button
           type="button"
           className="tonal"
@@ -191,9 +180,9 @@ function UList() {
           أسند خطة لعدد من الطلاب
         </button>
       </div>
-      <button type="button" className="fab" id="u-addGo" onClick={() => App.go('u-add')}>
-        أضف طلابًا
-      </button>
+      <div className="u-tools">
+        <Tools />
+      </div>
     </>
   );
 }
@@ -1217,7 +1206,7 @@ export function StudsApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
       <MoreApp />

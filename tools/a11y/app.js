@@ -28,6 +28,15 @@ async function open({ file, w = 390, h = 844, dark = false, reduced = false, for
   await page.goto(url);
   await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   const S = seedIt ? await seed(page) : null;
+  if (S) {
+    /* فرع في المناهج: من زره، لأن حفظه في الواجهة نفسها */
+    await page.evaluate(() => App.go('p-list'));
+    await page.waitForTimeout(150);
+    await page.click('#c-newF');
+    await page.waitForTimeout(200);
+    S.fid = await page.evaluate(() => Object.keys(Curr.d.f).pop());
+    await page.evaluate(() => App.go('s-home'));
+  }
   await page.waitForTimeout(500);
   return { browser, page, S };
 }
@@ -95,6 +104,7 @@ const enter = (p, id, S) =>
         }
         if (pre === 'd' && id !== 'd-list') Designs.open(S.did);
         if (pre === 'e' && !['e-list', 'e-new'].includes(id)) Exams.open(S.eid);
+        if (id === 'c-branch') return Curr.show(S.fid);
         if (id === 'u-stud') return Studs.showStud(S.sid1);
         if (id === 'u-plan') return Studs.showPlan(S.ids[0]);
         if (id === 'u-asg' || id === 'u-off') Studs.S.st.aid = S.a1;

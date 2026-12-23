@@ -18,11 +18,16 @@ import { mountCurr } from '../curr/mount';
 import { mountStuds } from '../studs/mount';
 import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';
+import { PlanCore } from '../plans/core/index';
+import { ask, askThen, mountAsk } from '../ui/ask';
 
 declare global {
   interface Window {
     Store: typeof Store;
     Media: typeof Media;
+    /** نافذة التأكيد، للأقسام القديمة (src/ui/ask.ts) */
+    ask: typeof ask;
+    askThen: typeof askThen;
     /** نص الصفحة كما وصلت، قبل أن يغيّرها شيء: منه تُصنع «نسخة من التطبيق» في الملف الواحد */
     __SELF?: string;
     /** نتيجة فتح المخزن (للاختبارات وصفحة النسخ الاحتياطي) */
@@ -98,6 +103,10 @@ export async function boot() {
   window.Store = Store;
   window.Media = Media;
   window.sayWhenReady = m => sayWhenReady(m);
+  globalThis.PlanCore = PlanCore;
+  window.ask = ask;
+  window.askThen = askThen;
+  mountAsk();
   const ready = (window.__ready = window.__ready || []);
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */

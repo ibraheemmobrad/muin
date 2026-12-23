@@ -1136,7 +1136,7 @@ const contentText = () => {
   const v = vals();
   return st.d!.type === 'slides'
     ? `العنوان: ${v.title}\n${v.slides}`
-    : `العنوان: ${v.title}\nقبل الاسم: ${v.intro}\nالاسم: ${E.namesOf(v)[0]}\nالنص: ${v.body}\nالتاريخ: ${v.date}\nالمعلم: ${v.signer}\nالحلقة: ${v.org}`;
+    : `العنوان: ${v.title}\nقبل الاسم: ${v.intro}\nالاسم: ${E.namesOf(v)[0]}\nالنص: ${v.body}\nالتاريخ: ${v.date}\nالمعلّم: ${v.signer}\nالحلقة: ${v.org}`;
 };
 const NOFMT = 'اكتب بالعربية بجمل قصيرة واضحة تُقرأ بقارئ الشاشة، بلا رموز تنسيق ولا نجوم ولا عناوين ولا رموز تعبيرية.';
 

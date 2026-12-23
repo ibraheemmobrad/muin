@@ -4,9 +4,9 @@
 المدخلات (تُنزَّل خارج المستودع، وروابطها في vendor/quran/SOURCE.md):
   --hafs  ملف data/hafs.json من حزمة npm ‏@quran.ws/text (نص مجمع الملك فهد v3.0)
   --db    ملف qpc-v1-15-lines.db من مكتبة QUL: تخطيط مصحف المدينة طبعة ١٤٠٥هـ (١٥ سطرًا في الصفحة)
-  --core  ملف src/plans-core.js (منه بدايات الصفحات PSTR، وفيه LSTR الحالي)
+  --core  ملف src/plans/core/mushaf.ts (منه بدايات الصفحات PSTR، وفيه LSTR الحالي)
 
-الخرج: سطر «LSTR …» يوضع في plans-core.js، وتقرير تحقق. مع --check يقارن بما في الملف.
+الخرج: سطر «LSTR …» يوضع في src/plans/core/mushaf.ts، وتقرير تحقق. مع --check يقارن بما في الملف.
 كل موضع بعُشر السطر: الصحيح يعني أن الآية تبدأ من أول سطر، والكسر أنها تبدأ داخله.
 """
 import argparse, bisect, json, re, sqlite3, statistics, sys, unicodedata
@@ -201,7 +201,7 @@ LSTR = ' '.join([b36(Q[0])] + [b36(Q[k + 1] - Q[k]) for k in range(N)])
 
 if A.check:
     cur = re.search(r"const LSTR =\s*'([^']+)'", core)
-    orp = re.search(r"const ORPH = \[([^\]]*)\]", core)
+    orp = re.search(r"\bORPH = \[([^\]]*)\]", core)
     ok = bool(cur) and cur.group(1) == LSTR and bool(orp) and [int(x) for x in orp.group(1).split(',')] == ORPH
     print('LSTR في الملف', 'يطابق المولَّد' if ok else 'لا يطابق المولَّد')
     sys.exit(0 if ok else 1)

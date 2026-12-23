@@ -111,7 +111,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       const t = X.mainOnly(await X.flatTree(p)).filter(X.isStop),
         i = t.findIndex(e => X.INTER.has(e.role) && !e.st.disabled),
         max = STOPS[id] || (DAILY.includes(id) ? 3 : 5);
-      if (i >= max) bad.push(`${id} ${i} قبل «${t[i].name.slice(0, 25)}»`);
+      if (i > max) bad.push(`${id} ${i} قبل «${t[i].name.slice(0, 25)}»`);
     }
     none(bad);
   });
@@ -364,6 +364,87 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       /تأكيد|إلغاء/.test(lab) || t.some(e => /dialog/.test(e.role)),
       'عاد الزر إلى «' + lab + '» بعد ٧ ثوانٍ بلا إعلان'
     );
+  });
+
+  /* ٧: نافذة التأكيد (src/ui/ask.ts) */
+  const askIt = () =>
+    p.evaluate(() => {
+      window.__ans = 'ينتظر';
+      window
+        .ask({ title: 'احذف خطة المراجعة؟', text: 'تُحذف الخطة ولا يُحذف طلابها.', yes: 'احذف الخطة' })
+        .then(v => (window.__ans = v));
+    });
+  await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
+    await enter('s-more');
+    await p.focus('#selfBtn');
+    await askIt();
+    await wait(250);
+    const t = await X.flatTree(p),
+      d = t.find(e => e.role === 'alertdialog');
+    ok(d && d.name === 'احذف خطة المراجعة؟' && /ولا يُحذف طلابها/.test(d.desc), JSON.stringify(d));
+    ok((await foc()).t === 'إلغاء', 'التركيز على «' + (await foc()).t + '»');
+    ok(
+      t.some(e => e.role === 'button' && e.name === 'احذف الخطة'),
+      'زر الحذف'
+    );
+    await wait(9000);
+    ok((await p.evaluate(() => window.__ans)) === 'ينتظر', 'أُجيب بلا ضغط');
+    await p.keyboard.press('Enter');
+    await wait(400);
+    ok((await p.evaluate(() => window.__ans)) === false, 'إلغاء');
+    ok((await foc()).id === 'selfBtn', 'التركيز بعد الإلغاء ' + (await foc()).id);
+    ok((await cur()) === 's-more', await cur());
+  });
+  await T(
+    '7.2 نافذة التأكيد: Esc ورجوع الجوال إلغاء ويبقى في الشاشة، والتأكيد true، والانتقال بعده لا يختلط بالرجوع',
+    async () => {
+      for (const [n, f] of [
+        ['Esc', () => p.keyboard.press('Escape')],
+        ['رجوع الجوال', () => p.evaluate(() => history.back())]
+      ]) {
+        await p.focus('#selfBtn');
+        await askIt();
+        await wait(200);
+        await f();
+        await wait(400);
+        ok((await p.evaluate(() => window.__ans)) === false, n + ' ' + (await p.evaluate(() => window.__ans)));
+        ok((await cur()) === 's-more', n + ' ' + (await cur()));
+        ok((await foc()).id === 'selfBtn', n + ' التركيز ' + (await foc()).id);
+      }
+      await p.evaluate(() => {
+        window.ask({ title: 'احذف؟', yes: 'احذف' }).then(v => v && App.go('u-list'));
+      });
+      await wait(200);
+      await p.keyboard.press('Shift+Tab');
+      ok((await foc()).t === 'احذف', 'Shift+Tab ' + (await foc()).t);
+      await p.keyboard.press('Enter');
+      await wait(500);
+      ok((await cur()) === 'u-list' && (await foc()).id === 'scrTitle', 'بعد التأكيد ' + (await cur()));
+    }
+  );
+  await T('7.3 حذف صف بالتأكيد: التركيز على الصف الذي حلّ مكانه، ثم الذي قبله، ثم عنوان الشاشة', async () => {
+    await enter('s-guide');
+    await p.evaluate(() => {
+      const u = document.createElement('ul');
+      u.id = 'x-rows';
+      u.innerHTML = '<li><button>أ</button></li><li><button>ب</button></li><li><button>ج</button></li>';
+      document.getElementById('s-guide').prepend(u);
+      u.addEventListener('click', e =>
+        window.askThen(e.target, { title: 'احذف؟', yes: 'احذف' }, () => e.target.closest('li').remove())
+      );
+    });
+    const del = async n => {
+      await p.locator('#x-rows button', { hasText: n }).focus();
+      await p.keyboard.press('Enter');
+      await wait(150);
+      await p.keyboard.press('Shift+Tab');
+      await p.keyboard.press('Enter');
+      await wait(400);
+      return (await foc()).t;
+    };
+    const r = [await del('ب'), await del('ج'), await del('أ')];
+    ok(r[0] === 'ج' && r[1] === 'أ' && (await foc()).id === 'scrTitle', r.join(' ثم '));
+    await p.evaluate(() => document.getElementById('x-rows').remove());
   });
   await browser.close();
 

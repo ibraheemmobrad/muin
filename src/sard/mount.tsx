@@ -34,16 +34,8 @@ declare global {
 
 /** عنوان شاشة الطالب: اسمه */
 function sync() {
-  const sec = document.getElementById('r-student'),
-    s = S.cur(),
-    t = s ? s.name.trim() || 'الطالب' : 'الطالب';
-  if (sec && sec.dataset.title !== t) {
-    sec.dataset.title = t;
-    if (App.current() === 'r-student') {
-      document.getElementById('scrTitle')!.textContent = t;
-      document.title = t + ' — مُعين المعلّم';
-    }
-  }
+  const s = S.cur();
+  App.retitle('r-student', s ? s.name.trim() || 'الطالب' : 'الطالب');
 }
 function wire() {
   for (const id of ['r-student', 'r-card', 'r-appt'])
@@ -51,6 +43,11 @@ function wire() {
       if (!S.cur()) App.go('r-list', { replace: true });
       else S.bump();
     });
+  /* من رأسها في «إعداد السرد»: رسالة عامة للمجموعة. ومن صفحة الطالب: رسالته */
+  document.getElementById('r-allIns')?.addEventListener('click', () => {
+    S.st.sel = '';
+    S.bump();
+  });
   for (const id of ['r-list', 'r-ins', 'r-add', 'r-set', 'r-soon']) App.on(id, () => S.bump());
 }
 
