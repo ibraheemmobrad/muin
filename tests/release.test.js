@@ -1,5 +1,6 @@
 // اختبارات الإصدار الأول: النسخ الاحتياطي والاستعادة، و«كيف أبدأ» والدرس النموذجي، و«عن التطبيق»، والتطبيق المستقل القابل للتثبيت
 // تشغيل: npm run build && node tests/release.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');require('./lib');const fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',SITE=path.join(ROOT,'site');
 const JSZip=require(path.join(ROOT,'node_modules','jszip'));
@@ -124,9 +125,9 @@ await T('1.5 الاستبدال: يحتاج ضغطتين، و«إلغاء» يت
  const f=await mkZip({'backup.json':META({lessons:1,media:1}),'storage.json':JSON.stringify({'ts-lessons-v2':JSON.stringify({cur:'L3',list:[{id:'L3',name:'درس من النسخة',n:1,world:'buds',upd:1}]}),'ts-lesson-L3':JSON.stringify(L3)}),
   'media/m-bk':W1,'media/m-bk.json':JSON.stringify({name:'من النسخة.wav',type:'audio/wav'})});
  const before=await snap(p);await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});await hush(p);
- await p.click('#bkReplace');ok(await p.textContent('#bkReplace')==='تأكيد: احذف ما عندي واستبدله بالنسخة',await p.textContent('#bkReplace'));await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد/);ok(await snap(p)===before,'تغيّر شيء بعد الضغطة الأولى');
+ await p.click('#bkReplace');{const t=await sure(p,1);ok(t.startsWith('احذف كل ما عندك واستبدله بالنسخة؟'),t)}ok(await snap(p)===before,'تغيّر شيء بعد «إلغاء»');
  await hush(p);await p.click('#bkCancel');await said(p,/^أُلغيت الاستعادة، ولم يتغير شيء\.$/);ok(await p.isHidden('#bkInfo'),'بقيت معلومات النسخة');ok(await p.evaluate(()=>document.activeElement.id)==='bkPick','التركيز');ok(await snap(p)===before,'تغيّر شيء بعد الإلغاء');
- await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(await p.textContent('#bkReplace')==='استبدل كل ما عندي بما في النسخة','لم يرجع نص الزر');await p.click('#bkReplace');await reloadBy(p,'#bkReplace');
+ await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});await p.click('#bkReplace');await p.waitForSelector('#s-ask[open]');await reloadBy(p,'#s-askYes');
  const msg=await said(p,/^اكتملت الاستعادة/);ok(msg==='اكتملت الاستعادة واستُبدل كل شيء: أُضيف درس واحد، وملف وسائط واحد.',msg);
  const r=await p.evaluate(()=>({ids:lib.list.map(m=>m.id).join(','),cur:lesson.id,l4:Store.get('ts-lesson-L4'),id:Store.get('muin-id')}));ok(r.ids==='L3'&&r.cur==='L3',r);ok(r.l4===null,'الدرس المحلي بقي');ok(r.id===null,'الهوية المحلية بقيت');
  ok(!(await media(p,'m-local')),'التسجيل المحلي بقي');const m=await media(p,'m-bk');ok(m&&m.h===hash(W1)&&m.name==='من النسخة.wav','تسجيل النسخة '+JSON.stringify(m));ok(!p.errors.length,p.errors.join('|'));await close(p)});
@@ -193,7 +194,7 @@ await T('1.11 التصاميم مع الإبقاء: الأحدث من كل تص�
 await T('1.12 استبدال كل شيء بنسخة من الإصدار السابق: يُعدّ تصميمها، ثم يصير في «تصاميمي» بشكله واسميه، ويُقال ذلك مع نتيجة الاستعادة في إعلان واحد',async()=>{const p=await page();
  const V1=JSON.stringify({type:'letter',title:'خطاب من النسخة',signer:'أبو محمد',org:'حلقة الفجر'}),D1=JSON.stringify({style:'calm',theme:'blue',tf:'cairo',bf:'cairo',decor:'minimal'});
  await pick(p,await mkZip({'backup.json':META(),'storage.json':JSON.stringify({'muin-v1':V1,'muin-design-v1':D1})}));await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ فيها تصميم واحد ولا ملفات وسائط\. اختر:/.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
- await p.click('#bkReplace');await reloadBy(p,'#bkReplace');
+ await p.click('#bkReplace');await p.waitForSelector('#s-ask[open]');await reloadBy(p,'#s-askYes');
  eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.');
  const r=await p.evaluate(()=>({l:Designs.list.map(e=>e.type+':'+e.title),style:Designs.cur.look.style,id:[Ident.name(),Ident.org()]}));
  eq(r.l,['letter:خطاب من النسخة'],'التصاميم');eq(r.style,'calm','الشكل');eq(r.id,['أبو محمد','حلقة الفجر'],'الاسمان');ok(!p.errors.length,p.errors.join('|'));await close(p)});

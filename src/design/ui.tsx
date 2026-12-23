@@ -1,7 +1,7 @@
 // شاشات تبويب التصميم. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal)، فيبقى التنقل بين الشاشات كما هو
 // في بقية التطبيق (App.go)، وتبقى معرّفات الأزرار والحقول كما كانت.
 import { host, PartHead } from '../ui/part';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as E from './engine';
 import * as M from './model';
@@ -11,6 +11,7 @@ import { AR, cnt } from '../lib/ar';
 import { ago } from '../lib/date';
 import type { Kind } from './engine';
 import { Store } from '../data/store';
+import { Danger } from '../ui/danger';
 
 const useStudio = () => {
   useSyncExternalStore(S.subscribe, S.version);
@@ -891,8 +892,6 @@ function Eye() {
 /* ---------- ملف التصميم: اسمه والنسخ والحذف ---------- */
 function File() {
   const st = useStudio(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     d = st.d;
   if (!d) return null;
   const auto = d.f.title.trim() || E.TYPES[d.type].label;
@@ -903,14 +902,6 @@ function File() {
     S.announce('نُسخ التصميم، وأنت الآن في النسخة: ' + S.nameNow() + '.');
   };
   const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف التصميم «' + S.nameNow() + '». اضغط الزر مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
     const nm = S.remove();
     App.go('d-list');
     S.announce('حُذف التصميم «' + nm + '».');
@@ -943,9 +934,13 @@ function File() {
         </li>
       </ul>
       <div className="card">
-        <button type="button" className="block danger" id="d-fDel" onClick={del}>
-          {sure ? 'تأكيد: احذف التصميم نهائيًا' : 'احذف التصميم'}
-        </button>
+        <Danger
+          id="d-fDel"
+          label="احذف التصميم"
+          title={'احذف التصميم «' + S.nameNow() + '»؟'}
+          sure="لا يمكن التراجع عن حذفه."
+          onGo={del}
+        />
       </div>
     </>
   );

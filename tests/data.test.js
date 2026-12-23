@@ -2,6 +2,7 @@
 // تشغيل: npm run build && node tests/data.test.js        (على الرابط المثبت: APP=site node tests/data.test.js)
 // «الإصدار السابق» هو الملف الواحد muin.html المنشور قبل طبقة البيانات، من تاريخ فرع gh-pages (OLD_REV):
 // يُفتح في الأصل نفسه، فتُصنع به بيانات حقيقية كما يصنعها المعلّم، ثم يُفتح الإصدار الجديد عليها.
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const {APP,FILE,ORIGIN,external,results:resFile}=require('./lib');
 const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures','data');fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
@@ -194,9 +195,9 @@ await T('4.2 حذف درس يحذف معه تسجيلاته التي لا يشي
  const ids=await p.evaluate(async([w1,w2])=>{const wav=b=>new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'audio/wav'});if(await attach(lesson.slides[0],wav(w1),'أ.wav')!==true)throw new Error('أ');save();const a=lesson.slides[0].audio.id,L1=lesson.id;
   document.getElementById('t-dupLesson').click();if(await attach(lesson.slides[1],wav(w2),'ب.wav')!==true)throw new Error('ب');save();await Store.flush();return{a,b:lesson.slides[1].audio.id,L1,L2:lesson.id}},[W1,W2]);
  ok(ids.L1!==ids.L2&&ids.a!==ids.b,ids);let db=await raw(p);ok(db.media[ids.a]&&db.media[ids.b]&&db.kv['ts-lesson-'+ids.L2],'قبل الحذف');
- await p.evaluate(()=>{const b=document.getElementById('t-delLesson');b.click();b.click()});await heard(p,/^حُذف الدرس/);await p.evaluate(()=>Store.flush());
+ await p.evaluate(()=>{document.getElementById('t-delLesson').click()});await sure(p);await heard(p,/^حُذف الدرس/);await p.evaluate(()=>Store.flush());
  db=await raw(p);ok(!db.media[ids.b],'بقي تسجيل الدرس المحذوف');ok(db.media[ids.a],'حُذف تسجيل يشير إليه درس آخر');ok(!db.kv['ts-lesson-'+ids.L2],'بقي الدرس');eq(JSON.parse(db.kv['ts-lessons-v2']).list.map(m=>m.id),[ids.L1],'الفهرس');
- await p.evaluate(()=>{window.__ann.length=0;const b=document.getElementById('t-delLesson');b.click();b.click()});await heard(p,/^حُذف الدرس «/);await p.evaluate(()=>Store.flush());ok(!(await raw(p)).media[ids.a],'بقي تسجيل الدرس الأخير');noErr(p)});
+ await p.evaluate(()=>{window.__ann.length=0;document.getElementById('t-delLesson').click()});await sure(p);await heard(p,/^حُذف الدرس «/);await p.evaluate(()=>Store.flush());ok(!(await raw(p)).media[ids.a],'بقي تسجيل الدرس الأخير');noErr(p)});
 
 // ---------- ٥. الإغلاق المفاجئ ----------
 await T('5.1 آخر تعديل قبل إغلاق النافذة مباشرة يُحفظ',async()=>{const ctx=await context();let p=await open(ctx);await mkPlan(p,'الحزب ٣');
@@ -214,7 +215,7 @@ await T('6.1 الاستعادة معاملة واحدة: إن تعذّر حفظ 
  await p.evaluate(()=>App.go('s-backup'));const[d]=await Promise.all([p.waitForEvent('download',{timeout:60000}),p.click('#bkSave')]);const f=path.join(FX,'atomic.zip');await d.saveAs(f);
  await mkPlan(p,'الحزب ٢');const before=JSON.stringify(await kvOf(p)),db0=JSON.stringify((await raw(p)).kv);
  await p.evaluate(()=>Object.assign(window.__brk,{when:()=>!!window.__restoring,full:true}));
- await p.evaluate(()=>App.go('s-backup'));await p.setInputFiles('#bkFile',f);await p.waitForSelector('#bkInfo',{state:'visible'});await p.click('#bkReplace');await p.click('#bkReplace');
+ await p.evaluate(()=>App.go('s-backup'));await p.setInputFiles('#bkFile',f);await p.waitForSelector('#bkInfo',{state:'visible'});await p.click('#bkReplace');await sure(p);
  const m=await heard(p,/^تعذّرت الاستعادة/);eq(m,'تعذّرت الاستعادة، ولم يتغير شيء من بياناتك. مساحة الحفظ في الجهاز ممتلئة. احذف بعض الدروس أو التسجيلات القديمة، أو أفرغ مساحة في جهازك.');
  eq(JSON.stringify(await kvOf(p)),before,'تغيّرت الذاكرة');eq(JSON.stringify((await raw(p)).kv),db0,'تغيّرت القاعدة');eq(await plansN(p),2);noErr(p)});
 
