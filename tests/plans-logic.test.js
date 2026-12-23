@@ -10,7 +10,7 @@ const fs = require('fs'),
 const GOLD = path.join(__dirname, 'fixtures/plans-logic.json');
 const SAVE = process.argv.includes('--save'),
   EMIT = process.argv.includes('--emit');
-const ZONES = ['Asia/Riyadh', 'UTC', 'America/New_York'];
+const ZONES = ['Asia/Riyadh', 'UTC', 'America/New_York', 'Pacific/Auckland'];
 const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 /** ساعة ثابتة وعشوائية ثابتة داخل القسم: لا تعتمد النتيجة على يوم التشغيل */
@@ -105,6 +105,19 @@ async function collect() {
   ];
   out['تاريخ/أول يوم دراسة'] = ['2026-12-23', '2026-12-25', '2026-12-26'].map(d => A.studyFrom(d, [0, 1, 2, 3, 4]));
 
+  {
+    /* off المحفوظة منزاحة يومًا (حسبها إصدار سابق في أوكلاند) وoffL صحيحة: الدروس تتبع offL */
+    await P().create(PLANS.split);
+    const p = P().plan;
+    p.sched = { start: '2026-12-20', days: [0, 1, 2, 3, 4], cal: 'hijri', offL: [{ f: '2026-12-22', t: '' }], off: ['2026-12-21'] };
+    const a = P().slip.dates(p);
+    p.sched = { start: '2026-12-20', days: [0, 1, 2, 3, 4], cal: 'hijri', off: ['2026-12-21'] };
+    const b = P().slip.dates(p);
+    x.keys.set('muin-hol', JSON.stringify({ list: [{ f: '2026-12-20', t: '2026-12-21' }] }));
+    out['تاريخ/إجازة محفوظة'] = [a, b, P().slip.dates(p)];
+    x.keys.delete('muin-hol');
+    P().slip.dates(p);
+  }
   /* ٣) التعثّر: كل عملية على كل صف */
   const S = P().slip,
     fresh = async k => {
@@ -225,6 +238,7 @@ if (EMIT)
     e => (console.error(e), process.exit(1))
   );
 else {
+  /* أوكلاند تسبق UTC بثلاث عشرة ساعة صيفًا: فيها ينكشف كل يوم أُخذ من toISOString (كانت الإجازة تنزاح يومًا) */
   const run = tz => {
     const r = spawnSync(process.execPath, [__filename, '--emit'], { env: { ...process.env, TZ: tz }, maxBuffer: 1 << 28, encoding: 'utf8' });
     if (r.status) throw new Error(tz + ': ' + r.stderr.slice(0, 1500));

@@ -19,6 +19,7 @@ import { mountStuds } from '../studs/mount';
 import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';
 import { PlanCore } from '../plans/core/index';
+import { PlanLogic } from '../plans/logic/index';
 import { ask, askThen, mountAsk } from '../ui/ask';
 
 declare global {
@@ -104,6 +105,7 @@ export async function boot() {
   window.Media = Media;
   window.sayWhenReady = m => sayWhenReady(m);
   globalThis.PlanCore = PlanCore;
+  globalThis.PlanLogic = PlanLogic;
   window.ask = ask;
   window.askThen = askThen;
   mountAsk();

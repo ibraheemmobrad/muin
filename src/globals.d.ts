@@ -110,6 +110,8 @@ declare const qn: (s: string) => string;
 
 /** محرّك الخطط (src/plans/core): يضعه src/app/boot.ts في الاسم العام قبل الأقسام القديمة */
 declare var PlanCore: typeof import('./plans/core/index').PlanCore;
+/** منطق الخطط بلا شاشات (src/plans/logic): للأقسام القديمة وحدها */
+declare var PlanLogic: typeof import('./plans/logic/index').PlanLogic;
 
 /** خطط التطبيق (src/plans.js، سكربت قديم): ما تقرؤه الأقسام الحديثة منه. الأنواع هنا لا تغيّر شيئًا في plans.js */
 interface PlansAsg {
