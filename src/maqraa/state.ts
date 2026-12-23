@@ -82,10 +82,27 @@ let cache: { w: string; map: Map<string, Item[]> } | null = null;
 export const refresh = () => {
   cache = null;
 };
+let waiting = false;
+function afterCore() {
+  if (waiting) return;
+  waiting = true;
+  PlanCore.init()
+    .then(() => {
+      refresh();
+      bump();
+    })
+    .catch(() => {})
+    .finally(() => (waiting = false));
+}
 /** دروس الطالب (باسمه في رأس خطته) في الأسبوع المختار */
 export function itemsOf(name: string, w = st.w): Item[] {
   const P = mq();
   if (!P) return [];
+  /* عند الإقلاع: حساب الدروس يحتاج نص المصحف، ولو طُلب قبل تحميله لرمى خطأً يُسقط شاشات المقرأة كلها */
+  if (!PlanCore.ready()) {
+    afterCore();
+    return [];
+  }
   if (!cache || cache.w !== w) {
     const map = new Map<string, Item[]>();
     for (const e of P.week(w, M.addDays(w, 6))) map.set(clean(e.who), e.items);

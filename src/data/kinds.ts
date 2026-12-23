@@ -9,7 +9,7 @@
 import { AR, cnt as count } from '../lib/ar';
 
 /** مفاتيح التطبيق: مُعين والتجويد (السجل الكامل في keys.ts) */
-export { APP_KEY } from './keys';
+export { APP_KEY, NO_BACKUP } from './keys';
 /** علامة في localStorage: نُقلت البيانات إلى IndexedDB (ووقتها) */
 export const MARK = 'muin.store';
 /** ما يُقرأ قبل أن تُفتح القاعدة (مظهر التطبيق، ليُرسم من أول لحظة بلونه): يبقى في localStorage أيضًا */
@@ -145,6 +145,20 @@ export function lessonMedia(json: string | null, out = new Set<string>()) {
     if (s.media) for (const m of Object.values(s.media)) if (m && m.id) out.add(m.id);
   }
   return out;
+}
+
+/** صورة data URL إلى ملف */
+export function blobOf(url: string): Blob | null {
+  const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(url);
+  if (!m || !m[2]) return null;
+  try {
+    const bin = atob(m[3]),
+      u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: m[1] || 'image/png' });
+  } catch {
+    return null;
+  }
 }
 
 /* ---------- العدّ بالعربية ---------- */
