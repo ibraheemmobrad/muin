@@ -151,6 +151,8 @@ const App = (() => {
       .querySelectorAll('.tabbar button')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     if (fresh) window.scrollTo(0, 0);
+    /* ملء الشاشة في وضع الممتحن يعزل كل ما خارجه عن التركيز، فلا يبقى بعد مغادرته */
+    if (fresh && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (fresh && Date.now() - saidAt > 1500) status.textContent = '';
     shown = page;
     /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
