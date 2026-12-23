@@ -293,6 +293,8 @@ const REL = (() => {
       }))
     )
       return;
+    /* تُحفظ قبل الاستبدال نسخة تلقائية، إلا أن يتعذر ذلك */
+    let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
       announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
@@ -304,7 +306,6 @@ const REL = (() => {
     if (kept)
       try {
         await Snap.take();
-        kept = true;
       } catch (e) {
         kept = false;
         if (
