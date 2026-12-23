@@ -1143,9 +1143,12 @@ const PlanDraw = (() => {
     const days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
       skip = new Set([...(S.off || []), ...holDays()]),
       out = [];
-    for (let g = 0; out.length < n && g < n * 8 + 30; g++) {
+    /* كل يوم إجازة يمدّ البحث يومًا: فخطة قصيرة تبدأ في إجازة طويلة تُؤرَّخ بعدها، ولا تصير «بلا تاريخ» */
+    let max = n * 8 + 30;
+    for (let g = 0; out.length < n && g < max; g++) {
       const iso = d.toISOString().slice(0, 10);
-      if (days.includes(d.getDay()) && !skip.has(iso)) out.push(new Date(d));
+      if (skip.has(iso)) max++;
+      else if (days.includes(d.getDay())) out.push(new Date(d));
       d.setDate(d.getDate() + 1);
     }
     return out;

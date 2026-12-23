@@ -225,6 +225,14 @@ const REL = (() => {
 
   /* ---------- الاستعادة ---------- */
   let pend = null;
+  /** اسم ما بقي على حاله عند الدمج */
+  const leftName = k =>
+    ({
+      'muin-studs': 'الطلاب وخططهم المسندة',
+      'muin-curr': 'ترتيب المناهج ومستوياتها',
+      'muin-maqraa': 'مجموعات المقرأة وأسرها',
+      'muin-hol': 'إجازات الحلقة'
+    })[k] || 'الإعدادات';
   function resetInfo() {
     pend = null;
     el('bkInfo').hidden = true;
@@ -278,11 +286,13 @@ const REL = (() => {
       mode === 'replace' &&
       !(await window.ask({
         title: 'احذف كل ما عندك واستبدله بالنسخة؟',
-        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. لا يمكن التراجع.',
+        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبله نسخة تلقائية مما عندك.',
         yes: 'احذف ما عندي واستبدله'
       }))
     )
       return;
+    /* تُحفظ قبل الاستبدال نسخة تلقائية، إلا أن يتعذر ذلك */
+    let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
       announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
@@ -290,6 +300,26 @@ const REL = (() => {
     }
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
+    /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
+    if (kept)
+      try {
+        await Snap.take();
+      } catch (e) {
+        kept = false;
+        if (
+          !(await window.ask({
+            title: 'استبدل بلا نسخة مما عندك؟',
+            text: 'لم يتغير شيء بعد. تعذّر حفظ نسخة تلقائية مما عندك الآن، فإن استبدلته لم يمكن استرجاعه. الأفضل أن تلغي وتحفظ نسخة احتياطية أولًا.',
+            yes: 'استبدل بلا نسخة، ولا رجعة'
+          }))
+        ) {
+          bs.forEach(b => (b.disabled = false));
+          el('bkReplace').focus();
+          announce('لم يتغير شيء.');
+          return;
+        }
+        announce('جارٍ الاستعادة…');
+      }
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
     window.__restoring = true;
@@ -307,7 +337,8 @@ const REL = (() => {
       const kv = {},
         cur = k => (k in kv ? kv[k] : ls.get(k)),
         put = (k, v) => (kv[k] = v);
-      const rep = { added: 0, updated: 0, kept: 0 };
+      const rep = { added: 0, updated: 0, kept: 0 },
+        left = new Set();
       if (mode === 'replace') {
         keys().forEach(k => put(k, null));
         for (const [k, v] of Object.entries(store)) if (OURS(k) && typeof v === 'string') put(k, v);
@@ -471,6 +502,7 @@ const REL = (() => {
           )
             continue;
           if (cur(k) == null) put(k, v);
+          else if (cur(k) !== v) left.add(leftName(k));
         }
       }
       if ((meta.created || 0) > lastBk()) put('muin-bk-last', String(meta.created));
@@ -501,6 +533,10 @@ const REL = (() => {
       if (rep.bupd) parts.push('حُدّث ' + nBooksR(rep.bupd) + ' إلى نسخته الأحدث');
       if (rep.radd) parts.push('أُضيف إلى مجالس السرد ' + cnt(rep.radd, 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا'));
       let msg = `اكتملت الاستعادة${mode === 'replace' ? ' واستُبدل كل شيء' : ''}: ${parts.join('، و') || 'لم يتغير شيء من الدروس والخطط والاختبارات والتصاميم'}، و${nMedia(nMed)}.`;
+      /* ما لا يُدمج لأن عنده هنا مثله: يُقال صراحةً، فلا يُظن أنه عاد */
+      if (left.size)
+        msg += ` ولم يؤخذ من النسخة: ${[...left].join('، و')}؛ فعندك مثلها هنا، وبقي ما عندك كما هو. إن أردت ما في النسخة فأعد الاستعادة واختر «استبدل كل ما عندي بما في النسخة».`;
+      else if (kept) msg += ' وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.';
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
       await Store.flush();
