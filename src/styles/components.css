@@ -420,6 +420,10 @@ button:disabled {
 .grid2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* زر وحيد ظاهر (جاره مخفي) يأخذ السطر كله */
+.grid2 > :first-child:is(:only-child, :has(+ [hidden]:last-child)) {
+  grid-column: 1 / -1;
+}
 .grid3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
