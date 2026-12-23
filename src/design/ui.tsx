@@ -570,6 +570,32 @@ function Look() {
   const L = d.look;
   return (
     <>
+      {/* أسرع طريق أولًا: ثلاثة تصاميم جاهزة، ثم الضبط لمن أراده */}
+      <div className="card">
+        <h2>اقتراحات</h2>
+        <button type="button" className="block" id="varBtn" ref={varRef} onClick={() => S.variations()}>
+          اقترح عليّ ثلاثة تصاميم
+        </button>
+        <div id="vars" aria-live="off">
+          {st.vars.map((v, i) => (
+            <div key={v.k + i}>
+              <h3>{`الاقتراح ${i + 1}: ${E.STYLES[v.k].label}`}</h3>
+              <p>{E.styleDesc(v.k)}</p>
+              <CanvasHost cv={v.cv} label={`الاقتراح ${i + 1}: ${E.STYLES[v.k].label}. ${E.styleDesc(v.k)}`} />
+              <button
+                type="button"
+                className="alt"
+                onClick={async () => {
+                  await S.pickVar(v.k);
+                  varRef.current?.focus();
+                }}
+              >
+                {`اختر الاقتراح ${i + 1}`}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="card">
         <fieldset>
           <legend>النمط</legend>
@@ -653,31 +679,6 @@ function Look() {
           تظهر الزخرفة في الشهادة والبطاقة، وللخطاب والشرائح تصميم ثابت بألوانك وخطوطك.
         </p>
       </Fold>
-      <div className="card">
-        <h2>اقتراحات</h2>
-        <button type="button" className="alt block" id="varBtn" ref={varRef} onClick={() => S.variations()}>
-          اقترح عليّ ثلاثة تصاميم
-        </button>
-        <div id="vars" aria-live="off">
-          {st.vars.map((v, i) => (
-            <div key={v.k + i}>
-              <h3>{`الاقتراح ${i + 1}: ${E.STYLES[v.k].label}`}</h3>
-              <p>{E.styleDesc(v.k)}</p>
-              <CanvasHost cv={v.cv} label={`الاقتراح ${i + 1}: ${E.STYLES[v.k].label}. ${E.styleDesc(v.k)}`} />
-              <button
-                type="button"
-                className="alt"
-                onClick={async () => {
-                  await S.pickVar(v.k);
-                  varRef.current?.focus();
-                }}
-              >
-                {`اختر الاقتراح ${i + 1}`}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
     </>
   );
 }

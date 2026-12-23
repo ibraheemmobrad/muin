@@ -296,7 +296,7 @@ await T('4.7 طلاب السرد القدامى الذين ليسوا في قا�
 
 await T('4.8 بعد الانتقال: خطط الطلاب القديمة تُميَّز باسم الطالب في «المناهج» وتظهر بطاقة نقلها، وبطاقة «الطلاب» في الرئيسية، و«خذ الأسماء من قائمة الطلاب» في خطة لكل طالب',async()=>{const p=await page();const t=await today(p);
  await p.evaluate(async()=>{await PlanCore.init();for(const w of ['أحمد','سالم']){await Plans.create({type:'split',portion:'الجزء ٣٠',n:5,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:w}];Plans.save()}});
- await p.keyboard.press('Alt+4');await W(p,400);const rows=await lis(p,'#p-planList li');ok(rows.length===2&&rows.some(x=>x.includes('الطالب: أحمد'))&&rows.some(x=>x.includes('الطالب: سالم')),rows);
+ await p.keyboard.press('Alt+3');await W(p,400);const rows=await lis(p,'#p-planList li');ok(rows.length===2&&rows.some(x=>x.includes('الطالب: أحمد'))&&rows.some(x=>x.includes('الطالب: سالم')),rows);
  ok(await p.isVisible('#c-migCard'),'بطاقة النقل');ok((await txt(p,'#c-migH')).includes('خطتان في رأسها اسم طالب'),await txt(p,'#c-migH'));
  await p.click('#c-migGo');eq(await cur(p),'u-mig');
  await p.keyboard.press('Alt+1');await W(p,200);await p.click('.tabbar button[data-tab=studs]');eq(await cur(p),'u-list');

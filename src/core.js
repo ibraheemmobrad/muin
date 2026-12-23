@@ -415,11 +415,11 @@ document.querySelector('.skip').addEventListener('click', e => {
   e.preventDefault();
   document.getElementById('scrTitle').focus();
 });
-/* Alt+١ إلى Alt+٨: كما كانت قبل جمع الشاشات، فهي عادة في اليد. لا تُعاد بترتيب الشريط */
+/* Alt+١ إلى Alt+٥ بترتيب الشريط السفلي. وAlt+٦ إلى Alt+٨ (السرد والطلاب والإعدادات) كما كانت، فهي عادة في اليد */
 document.addEventListener('keydown', e => {
   /* في النافذة يغلق Esc النافذة وحدها (cancel)، ولا تعمل الاختصارات خلفها */
   if (document.body.classList.contains('modal-open')) return;
-  const tabs = ['home', 'design', 'tajweed', 'plans', 'exams', 'sard', 'studs', 'more'];
+  const tabs = ['home', 'studs', 'plans', 'tools', 'more', 'sard', 'studs', 'more'];
   if (e.altKey && /^[1-9]$/.test(e.key) && tabs[e.key - 1]) {
     e.preventDefault();
     App.tab(tabs[e.key - 1]);
