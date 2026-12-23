@@ -840,6 +840,35 @@ layoutOptions($('layout'));
     det.appendChild(ul);
     box.appendChild(det);
   });
+  /* البحث: تبقى المجموعات التي فيها موافق وتُفتح، ومسحه يعيدها مطويّة */
+  const key = s =>
+    s
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .trim();
+  let qT;
+  $('addQ').oninput = () => {
+    const q = key($('addQ').value);
+    let n = 0;
+    box.querySelectorAll('details').forEach(det => {
+      let here = 0;
+      det.querySelectorAll('li').forEach(li => {
+        li.hidden = !!q && !key(li.textContent).includes(q);
+        if (!li.hidden) here++;
+      });
+      det.hidden = !here;
+      det.open = !!q && here > 0;
+      n += here;
+    });
+    clearTimeout(qT);
+    if (q)
+      qT = setTimeout(
+        () => announce(n ? cnt(n, 'نمط واحد', 'نمطان', 'أنماط', 'نمطًا') + '.' : 'لا نمط بهذا الاسم.'),
+        500
+      );
+  };
 })();
 Object.entries(WORLDS).forEach(([k, w]) => {
   const l = document.createElement('label');
