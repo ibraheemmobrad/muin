@@ -176,15 +176,16 @@
  <h2 class="sec-title" id="t-hUnits">العناصر</h2>
  <p class="hint" style="margin:0 8px 8px">لكل عنصر اختر متى يظهر ومتى يختفي. «خطوة جديدة بعد الأخيرة» تضيف خطوة.</p>
  <div class="card" id="t-units" role="group" aria-labelledby="t-hUnits"></div>
- <h2 class="sec-title" id="t-hSteps">الخطوات والمهلات</h2>
+ <details class="fold" id="t-timeF"><summary><span id="t-hStepsT">الخطوات والمهلات والأوقات</span><small>المهلات والضبط بالاستماع</small></summary><div class="fold-body">
  <p class="hint" id="t-tmHint" style="margin:0 8px 8px">اترك الوقت فارغًا ليُحسب تلقائيًا. المهلة توقف الفيديو وتعرض عدًّا تنازليًا، ويتوقف معها صوتك ثم يكمل.</p>
- <div class="card" id="t-stepsBox" role="group" aria-labelledby="t-hSteps"></div>
+ <div class="card" id="t-stepsBox" role="group" aria-labelledby="t-hStepsT"></div>
  <div class="card"><h2>ضبط الأوقات بالاستماع</h2><p class="hint" id="t-tapHint"></p>
   <button type="button" class="block" id="t-tapTimes">ابدأ الاستماع والضبط</button>
   <button type="button" class="block" id="t-tapNow" hidden>الخطوة الآن</button>
   <button type="button" class="alt block" id="t-tapStop" hidden>أنهِ واحفظ ما ضبطته</button></div>
  <div class="card"><label for="t-dur">مدة الشريحة إن لم يكن لها تسجيل (بالثواني، دون المهلات)</label><input type="number" id="t-dur" min="1" max="600" step="0.5">
   <button type="button" class="alt block" id="t-resetSeq">أعد الترتيب والمهلات الافتراضية</button></div>
+ </div></details>
  <button type="button" class="block" data-back>تم</button>
 </section>
 
@@ -468,13 +469,13 @@
   <label for="p-prtMsg">الرسالة</label><textarea id="p-prtMsg" rows="9" aria-describedby="p-prtMsgH"></textarea>
   <p class="hint" id="p-prtMsgH">تتجدد الرسالة حين تغيّر الفئة أو بدايتها أو نهايتها، فعدّلها بعد ذلك كما تشاء.</p>
   <div class="grid2"><button type="button" class="tonal" id="p-prtCopy">انسخ الرسالة</button><button type="button" class="tonal" id="p-prtShare">شارك الرسالة</button></div></div>
- <div class="card"><h2>الرسالة الصوتية</h2>
+ <details class="fold" id="p-prtVoice"><summary><span>الرسالة الصوتية</span><small>تسجيل أو ملف صوتي</small></summary><div class="fold-body">
   <p class="hint" id="p-prtVSay"></p>
   <button type="button" class="tonal" id="p-prtRec">سجّل رسالة صوتية</button>
   <label for="p-prtFile">أو اختر ملفًا صوتيًا مسجّلًا من هاتفك</label><input type="file" id="p-prtFile" accept="audio/*" aria-describedby="p-prtFileH">
   <p class="hint" id="p-prtFileH">أكبر حجم لملف الصوت ٢ ميغابايت.</p>
   <div class="grid2"><button type="button" class="alt" id="p-prtPlay">استمع إلى الرسالة</button><button type="button" class="alt" id="p-prtVShare">شارك الرسالة الصوتية</button></div>
-  <button type="button" class="alt" id="p-prtDel">احذف الرسالة الصوتية</button></div>
+  <button type="button" class="alt" id="p-prtDel">احذف الرسالة الصوتية</button></div></details>
  <div style="height:90px"></div>
 </section>
 
@@ -502,10 +503,10 @@
  <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
  <p class="hint" id="p-dlSum" style="margin:0 8px 10px"></p>
  <div id="p-dlList"></div>
- <div class="card" id="p-dlGroupBox" hidden><h2>رسالة واحدة لمجموعة أولياء الأمور</h2>
+ <details class="fold" id="p-dlGroupBox" hidden><summary><span>رسالة واحدة لمجموعة أولياء الأمور</span><small>أسماء الطلاب ودروسهم</small></summary><div class="fold-body">
   <p class="hint" id="p-dlGroupH">فيها أسماء الطلاب ودروسهم، فاستعملها في مجموعة أولياء أمور حلقتك وحدها.</p>
   <label for="p-dlGroup">الرسالة</label><textarea id="p-dlGroup" rows="10" aria-describedby="p-dlGroupH"></textarea>
-  <div class="grid2"><button type="button" class="tonal" id="p-dlGCopy">انسخ رسالة المجموعة</button><button type="button" class="tonal" id="p-dlGShare">شارك رسالة المجموعة</button></div></div>
+  <div class="grid2"><button type="button" class="tonal" id="p-dlGCopy">انسخ رسالة المجموعة</button><button type="button" class="tonal" id="p-dlGShare">شارك رسالة المجموعة</button></div></div></details>
  <details class="fold" id="p-dlTextBox"><summary><h2>نص الرسائل</h2><small>البداية والنهاية والخطوات</small></summary><div class="fold-body">
   <label for="p-dlOpen">بداية الرسالة</label><input type="text" id="p-dlOpen" autocomplete="off">
   <fieldset class="opts one"><legend>خطوات الحفظ</legend>
@@ -556,14 +557,14 @@
 </section>
 
 <section class="screen" id="p-amts" data-title="مقادير الدروس" data-tab="plans" hidden>
- <div class="card"><p id="p-amSum"></p>
-  <div id="p-amSet"><label for="p-amStep">خطوة زرّي «زد» و«انقص»</label><select id="p-amStep"><option value="1">صفحة</option><option value="0.5">نصف صفحة</option><option value="0.25">ربع صفحة</option><option value="ayah">آية</option></select>
+ <div class="card slim"><p id="p-amSum"></p>
+  <div id="p-amSet"><div class="grid2"><button type="button" class="tonal" id="p-amUndo">تراجع</button><button type="button" class="alt" id="p-amUnpin">ألغِ تثبيت كل الدروس</button></div>
+  <details class="fold" id="p-amCfg"><summary><span>إعداد العدّاد</span><small>الخطوة وأثر التغيير</small></summary><div class="fold-body">
+  <label for="p-amStep">خطوة زرّي «زد» و«انقص»</label><select id="p-amStep"><option value="1">صفحة</option><option value="0.5">نصف صفحة</option><option value="0.25">ربع صفحة</option><option value="ayah">آية</option></select>
   <fieldset class="opts one" id="p-amRule"><legend>ما تزيده على درس أو تنقصه منه</legend><label class="opt"><input type="radio" name="pamr" value="after" checked> يُوزَّع على كل الدروس بعده</label><label class="opt"><input type="radio" name="pamr" value="next"> يُؤخذ من الدرس الذي بعده وحده</label></fieldset>
-  <p class="hint">الدرس الذي تضبطه بيدك يُثبَّت، فيبقى بمقداره حين يُوزَّع على ما بعده. والدروس الأخرى تبدأ بأوائل السور والأرباع إن قربت. والدرس الأخير يأخذ من الدرس الذي قبله.</p>
-  <div class="grid2"><button type="button" class="tonal" id="p-amUndo">تراجع</button><button type="button" class="alt" id="p-amUnpin">ألغِ تثبيت كل الدروس</button></div></div></div>
+  <p class="hint">الدرس الذي تضبطه بيدك يُثبَّت، فيبقى بمقداره حين يُوزَّع على ما بعده. والدروس الأخرى تبدأ بأوائل السور والأرباع إن قربت. والدرس الأخير يأخذ من الدرس الذي قبله.</p></div></details></div></div>
  <div id="p-amMain">
- <h2 class="sec-title" id="p-amAdvH">اقتراحات: أين تزيد وكم</h2>
- <div class="card"><p class="hint" id="p-amAdvHint"></p><ol class="plain am-adv" id="p-amAdv" aria-labelledby="p-amAdvH"></ol></div>
+ <details class="fold" id="p-amAdvF"><summary><span id="p-amAdvH">اقتراحات: أين تزيد وكم</span><small id="p-amAdvN"></small></summary><div class="fold-body"><p class="hint" id="p-amAdvHint"></p><ol class="plain am-adv" id="p-amAdv" aria-labelledby="p-amAdvH"></ol></div></details>
  <h2 class="sec-title" id="p-amListH">الدروس</h2>
  <ol class="list amts" id="p-amList" aria-labelledby="p-amListH"></ol></div>
 </section>
@@ -734,7 +735,7 @@
 </section>
 
 <section class="screen" id="p-look" data-title="الهوية والشكل" data-tab="plans" hidden>
- <div class="card"><fieldset class="opts one" id="p-looks"><legend>الهوية</legend></fieldset></div>
+ <details class="fold" id="p-lookF"><summary><span>الهوية</span><small id="p-lookSum"></small></summary><div class="fold-body"><fieldset class="opts one" id="p-looks"><legend>اختر الهوية</legend></fieldset></div></details>
  <details class="fold" id="p-look-more"><summary><h2>الصفحة والأرقام والموضع والشارة</h2></summary><div class="fold-body">
   <fieldset class="opts two"><legend>اتجاه الصفحة</legend><label class="opt"><input type="radio" name="porient" value="portrait" checked> بالطول</label><label class="opt"><input type="radio" name="porient" value="landscape"> بالعرض</label></fieldset>
   <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="pdigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="pdigits" value="en"> إنجليزية: 12</label></fieldset>
@@ -797,7 +798,7 @@
    <label for="p-vkMoCols">توزيع الأيام في الصفحة</label><select id="p-vkMoCols"></select>
    <fieldset class="opts one"><legend>أسفل البطاقة</legend><label class="opt"><input type="checkbox" id="p-vkMoSign"> أضف سطرين لتوقيع ولي الأمر وملاحظات المعلّم</label></fieldset></div></div>
  <div class="card preview"><h2 id="p-vkName"></h2><p id="p-vkOut" role="status"></p>
-  <canvas id="p-vkCv" width="827" height="1170" role="img" aria-label="معاينة التصميم"></canvas>
+  <details class="fold" id="p-vkPrevF"><summary><span>معاينة التصميم</span><small>صورة الصفحة</small></summary><div class="fold-body"><canvas id="p-vkCv" width="827" height="1170" role="img" aria-label="معاينة التصميم"></canvas></div></details>
   <button type="button" class="alt" id="p-vkDesc">صف التصميم وافحصه</button>
   <p class="hint" id="p-vkDescOut" hidden></p>
   <div class="grid2"><button type="button" class="tonal" id="p-vkPdf">نزّل PDF للطباعة</button><button type="button" class="tonal" id="p-vkPng">نزّل صورة</button></div></div>
@@ -890,11 +891,13 @@
    <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-qX"> يجوز أن يتجاوز آخر السورة</label></div>
   <div id="e-qfFree"><label for="e-qQ">نص السؤال</label><textarea id="e-qQ" rows="3"></textarea><label for="e-qA">الجواب</label><input type="text" id="e-qA" autocomplete="off"></div>
   <div id="e-qfNote"><label for="e-qNote">ملاحظة للممتحن</label><input type="text" id="e-qNote" autocomplete="off" placeholder="مثل: انتبه للمتشابه"></div></div>
- <div class="card" id="e-qCells"><h2>خانات الورقة</h2><p class="hint">اترك الخانة فارغة لتُكتب تلقائيًا، أو اكتب ما تريد فيغلب.</p><div id="e-qCellBox"></div></div>
+ <details class="fold" id="e-qCells"><summary><span>خانات الورقة</span><small>تُكتب تلقائيًا</small></summary><div class="fold-body"><p class="hint">اترك الخانة فارغة لتُكتب تلقائيًا، أو اكتب ما تريد فيغلب.</p><div id="e-qCellBox"></div></div></details>
  <div class="card"><div class="grid2"><button type="button" class="tonal" id="e-qPrev">السؤال السابق</button><button type="button" class="tonal" id="e-qNext">السؤال التالي</button></div>
+  <button type="button" class="alt block" id="e-qUndo">تراجع</button>
+  <details class="fold" id="e-qMoreF"><summary><span>بديل ونقل وحذف</span><small>للسؤال الحالي</small></summary><div class="fold-body">
   <div class="grid2"><button type="button" class="alt" id="e-qRep">ضع بديلًا له</button><button type="button" class="alt" id="e-qDup">كرّره</button></div>
   <div class="grid2"><button type="button" class="alt" id="e-qUp">انقله لأعلى</button><button type="button" class="alt" id="e-qDown">انقله لأسفل</button></div>
-  <div class="grid2"><button type="button" class="alt" id="e-qUndo">تراجع</button><button type="button" class="danger" id="e-qDel">احذف السؤال</button></div></div>
+  <button type="button" class="danger block" id="e-qDel">احذف السؤال</button></div></details></div>
 </section>
 
 <section class="screen" id="e-gen" data-title="اصنع الأسئلة تلقائيًا" data-tab="exams" hidden>
@@ -902,20 +905,21 @@
   <p class="hint" id="e-gPorHint">حزب أو جزء أو سورة أو مستوى أو مدى، ومعه عدد الأسئلة. ولأكثر من مقرر: ٣ أسئلة من الحزب ٥٣ وسؤالان من الحزب ٥٤.</p><p class="hint" id="e-gPorOut"></p></div>
  <div class="card"><fieldset class="opts one" id="e-gTypes"><legend>أنواع الأسئلة، تتوزع بالتناوب</legend></fieldset>
   <fieldset class="opts one" id="e-gDirBox"><legend>في ترتيب السور، السؤال عن</legend><label class="opt"><input type="radio" name="eodir" value="next" checked> السورة التي بعدها</label><label class="opt"><input type="radio" name="eodir" value="prev"> السورة التي قبلها</label><label class="opt"><input type="radio" name="eodir" value="both"> الاثنتين بالتناوب</label></fieldset></div>
- <div class="card"><fieldset class="opts one"><legend>الصعوبة: طول بداية السؤال</legend><label class="opt"><input type="radio" name="ediff" value="easy"> سهل: خمس كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="medium" checked> متوسط: ثلاث كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="hard"> صعب: أقل ما تتميز به الآية، ولو كلمة</label></fieldset>
+<details class="fold" id="e-gDiffF"><summary><span>الصعوبة ونطاق التمييز</span><small>متوسط، في المقرر</small></summary><div class="fold-body"><fieldset class="opts one"><legend>الصعوبة: طول بداية السؤال</legend><label class="opt"><input type="radio" name="ediff" value="easy"> سهل: خمس كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="medium" checked> متوسط: ثلاث كلمات أو أكثر</label><label class="opt"><input type="radio" name="ediff" value="hard"> صعب: أقل ما تتميز به الآية، ولو كلمة</label></fieldset>
   <label for="e-gMinW">أو عدد كلمات تختاره</label><input type="number" id="e-gMinW" min="0" max="30" inputmode="numeric" aria-describedby="e-gMinWHint"><p class="hint" id="e-gMinWHint">صفر يعني حسب الصعوبة. وتطول البداية تلقائيًا إن لم تتميز الآية بأقل منها.</p>
-  <fieldset class="opts two"><legend>تتميز البداية في</legend><label class="opt"><input type="radio" name="escope" value="portion" checked> المقرر</label><label class="opt"><input type="radio" name="escope" value="quran"> المصحف كله</label></fieldset></div>
- <div class="card"><label for="e-gAmt">مقدار القراءة في «اقرأ» وأوائل السور وأواخرها</label><select id="e-gAmt"></select>
+  <fieldset class="opts two"><legend>تتميز البداية في</legend><label class="opt"><input type="radio" name="escope" value="portion" checked> المقرر</label><label class="opt"><input type="radio" name="escope" value="quran"> المصحف كله</label></fieldset></div></details>
+ <details class="fold" id="e-gAmtF"><summary><span>مقدار القراءة والجواب</span><small>وخيارات التجنّب</small></summary><div class="fold-body"><label for="e-gAmt">مقدار القراءة في «اقرأ» وأوائل السور وأواخرها</label><select id="e-gAmt"></select>
   <div id="e-gAmtXBox" hidden><label for="e-gAmtX">المقدار مكتوبًا</label><input type="text" id="e-gAmtX" autocomplete="off" placeholder="مثل: ٧ آيات، أو ٤ أسطر"></div>
   <label for="e-gAmt2">مقدار الجواب في «ما بعدها» و«ما قبلها»</label><select id="e-gAmt2"></select>
   <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gCross"> يجوز أن يتجاوز المقدار آخر السورة</label>
   <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gFirst"> لا تبدأ «اقرأ» من أول سورة</label>
-  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div>
- <div class="card"><label for="e-gModels">عدد النماذج</label><input type="number" id="e-gModels" min="1" max="60" value="1" inputmode="numeric" aria-describedby="e-gModelsHint"><p class="hint" id="e-gModelsHint">لكل نموذج أسئلة مختلفة لا تشترك مع غيرها في آية. ولتسمية النماذج بأسماء الطلاب: «النماذج والطلاب».</p>
-  <fieldset class="opts two"><legend>عند الصنع</legend><label class="opt"><input type="radio" name="emode" value="replace" checked> استبدل الأسئلة الحالية</label><label class="opt"><input type="radio" name="emode" value="append"> أضفها بعد الأسئلة الحالية</label></fieldset>
-  <button type="button" class="tonal block" id="e-gPrev">اقرأ الأسئلة قبل الصنع</button>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="e-gAvoid" checked> تجنّب آيات الاختبارات السابقة</label></div></details>
+ <details class="fold" id="e-gModF"><summary><span>النماذج وطريقة الصنع</span><small>نموذج واحد، استبدال</small></summary><div class="fold-body"><label for="e-gModels">عدد النماذج</label><input type="number" id="e-gModels" min="1" max="60" value="1" inputmode="numeric" aria-describedby="e-gModelsHint"><p class="hint" id="e-gModelsHint">لكل نموذج أسئلة مختلفة لا تشترك مع غيرها في آية. ولتسمية النماذج بأسماء الطلاب: «النماذج والطلاب».</p>
+  <fieldset class="opts two"><legend>عند الصنع</legend><label class="opt"><input type="radio" name="emode" value="replace" checked> استبدل الأسئلة الحالية</label><label class="opt"><input type="radio" name="emode" value="append"> أضفها بعد الأسئلة الحالية</label></fieldset></div></details>
+ <div class="card"><button type="button" class="tonal block" id="e-gPrev">اقرأ الأسئلة قبل الصنع</button>
   <ol id="e-gList" class="plain" hidden aria-label="الأسئلة التي ستُصنع"></ol>
   <button type="button" class="block" id="e-gGo">اصنع الأسئلة</button></div>
+
 </section>
 
 <section class="screen" id="e-models" data-title="النماذج والطلاب" data-tab="exams" hidden>
@@ -985,7 +989,7 @@
 </section>
 
 <section class="screen" id="e-look" data-title="الهوية والشكل" data-tab="exams" hidden>
- <div class="card"><fieldset class="opts one" id="e-looks"><legend>الهوية</legend></fieldset></div>
+ <details class="fold" id="e-lookF"><summary><span>الهوية</span><small id="e-lookSum"></small></summary><div class="fold-body"><fieldset class="opts one" id="e-looks"><legend>اختر الهوية</legend></fieldset></div></details>
  <details class="fold" id="e-look-more"><summary><h2>الصفحة والأرقام والموضع والشارة</h2></summary><div class="fold-body">
   <fieldset class="opts two"><legend>اتجاه الصفحة</legend><label class="opt"><input type="radio" name="eorient" value="portrait" checked> بالطول</label><label class="opt"><input type="radio" name="eorient" value="landscape"> بالعرض</label></fieldset>
   <fieldset class="opts two"><legend>الأرقام</legend><label class="opt"><input type="radio" name="edigits" value="ar" checked> عربية: ١٢</label><label class="opt"><input type="radio" name="edigits" value="en"> إنجليزية: 12</label></fieldset>
@@ -1128,14 +1132,14 @@
   <p id="abSite" hidden></p></div>
  <div class="card prose"><h2>خصوصيتك</h2>
   <p>كل ما تكتبه وتسجّله يبقى على جهازك، ولا يُرسَل إلى أي جهة. وحين تفتح التطبيق داخل Claude، لا يُرسَل إليه إلا ما تطلب أنت صياغته أو وصفه.</p></div>
- <div class="card prose"><h2>المصادر والرخص</h2><ul>
+ <details class="fold prose" id="abSrc"><summary><span>المصادر والرخص</span><small>المصحف والخطوط والمكتبات</small></summary><div class="fold-body"><ul>
   <li><b>نص المصحف:</b> إصدار مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص، الإصدار ٣٫٠) كما هو دون تعديل، من تجميع <bdi>quran.ws</bdi> المنشور برخصة <bdi>CC BY 4.0</bdi>.</li>
   <li><b>خط المصحف:</b> «<bdi>KFGQPC HAFS Uthmanic Script</bdi>» ملك مجمع الملك فهد، يُستعمل كما هو دون تعديل ودون بيع وفق رخصته.</li>
   <li><b>ترقيم الصفحات والأحزاب في الخطط:</b> صفحات مصحف المدينة المعتاد وبدايات الأحزاب وأرباعها من مكتبة <bdi>quran-meta</bdi> برخصة <bdi>MIT</bdi>.</li>
   <li><b>أسئلة الاختبارات:</b> من نص المصحف نفسه؛ تُختار بداية كل سؤال بأقل عدد من الكلمات يميّزها في المقرر أو في المصحف كله، ويُسمع السؤال بالنص الإملائي المقابل لها كلمة بكلمة.</li>
   <li><b>طريقة المد والجزر في خطط التثبيت:</b> من ابتكار الشيخ محمد الحوطي رحمه الله، ومولّدها في التطبيق مبني على خطط معلّم طبّقها مع طلابه.</li>
   <li><b>الخطوط العربية:</b> <bdi>IBM Plex Sans Arabic</bdi>، و<bdi>Baloo Bhaijaan 2</bdi>، و<bdi>Lalezar</bdi>، و<bdi>Cairo</bdi>، و<bdi>Readex Pro</bdi>، و<bdi>Amiri</bdi>، و<bdi>Amiri Quran</bdi>، و<bdi>Noto Naskh Arabic</bdi>، و<bdi>Reem Kufi</bdi>، و<bdi>Aref Ruqaa</bdi>، و<bdi>Marhey</bdi>، كلها برخصة <bdi>SIL Open Font License 1.1</bdi>.</li>
-  <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div>
+  <li><b>المكتبات:</b> <bdi>JSZip</bdi>، و<bdi>jsPDF</bdi>، و<bdi>PptxGenJS</bdi>، و<bdi>mp4-muxer</bdi>، و<bdi>webm-muxer</bdi>، برخصة <bdi>MIT</bdi>.</li></ul></div></details>
 </section>
 
 </main>

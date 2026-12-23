@@ -335,7 +335,7 @@ await T('6.2 تحويل القسم إلى نوع آخر يبقي نصه، ونس
  const other=await p.evaluate(()=>{Books.create('blank');const b=Books.cur;b.title='كتاب آخر';Store.set('muin-book-'+b.id,JSON.stringify(b));return b.id});
  await p.evaluate(()=>{Books.create('lessons');const b=Books.cur,M=Books.M;b.units[0].lessons.push(M.freshLesson(b.tpl,'الثاني'));b.units[0].lessons[0].secs[0].t='عن عمر رضي الله عنه قال\nإنما الأعمال بالنيات';Books.relayout();Books.openLesson(b.units[0].lessons[0].id)});
  const [sid,l2]=await p.evaluate(()=>[Books.cur.units[0].lessons[0].secs[0].id,Books.cur.units[0].lessons[1].id]);await p.waitForSelector('#b-sec-'+sid);
- await p.click('#b-sec-'+sid+' .bk-more > summary');await hush(p);await p.selectOption('#b-sconv-'+sid,'hadith');ok(/^صار القسم حديث\./.test(await said(p,/^صار القسم/)),'التحويل');
+ await hush(p);await p.selectOption('#b-sconv-'+sid,'hadith');ok(/^صار القسم حديث\./.test(await said(p,/^صار القسم/)),'التحويل');
  eq(await p.evaluate(id=>{const s=Books.cur.units[0].lessons[0].secs.find(x=>x.id===id);return [s.k,s.t]},sid),['hadith','عن عمر رضي الله عنه قال\nإنما الأعمال بالنيات']);
  await hush(p);await p.selectOption('#b-sconv-'+sid,'table');await said(p,/^صار القسم جدول\./);
  await hush(p);await p.selectOption('#b-scopy-'+sid,l2);await p.click('#b-scopyGo-'+sid);ok(/^نُسخ القسم إلى آخر الدرس ٢\./.test(await said(p,/^نُسخ القسم/)),'نسخ القسم');

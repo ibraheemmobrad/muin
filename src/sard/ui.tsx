@@ -1285,27 +1285,26 @@ function RIns() {
           </button>
         </div>
       </div>
-      <h2 className="sec-title" id="r-insDH">
-        تصميم التعليمات
-      </h2>
-      <div className="card preview" ref={box} style={{ textAlign: 'center' }} aria-labelledby="r-insDH">
-        {Array.from({ length: n }, (_, i) => (
-          <canvas
-            key={i + '-' + n}
-            id={'r-insCv' + i}
-            role="img"
-            aria-label={(n > 1 ? 'الصورة ' + AR(i + 1) + ' من ' + AR(n) + '. ' : '') + (i === 0 ? desc : '')}
-            style={{
-              width: '100%',
-              maxWidth: d.ilook.size === 'status' ? 300 : 420,
-              height: 'auto',
-              borderRadius: 14,
-              margin: '0 auto 10px',
-              display: 'block'
-            }}
-          />
-        ))}
-      </div>
+      <Fold id="r-insPrev" title="معاينة تصميم التعليمات" hint="الصور كما تُرسل">
+        <div className="card preview" ref={box} style={{ textAlign: 'center' }} aria-label="تصميم التعليمات">
+          {Array.from({ length: n }, (_, i) => (
+            <canvas
+              key={i + '-' + n}
+              id={'r-insCv' + i}
+              role="img"
+              aria-label={(n > 1 ? 'الصورة ' + AR(i + 1) + ' من ' + AR(n) + '. ' : '') + (i === 0 ? desc : '')}
+              style={{
+                width: '100%',
+                maxWidth: d.ilook.size === 'status' ? 300 : 420,
+                height: 'auto',
+                borderRadius: 14,
+                margin: '0 auto 10px',
+                display: 'block'
+              }}
+            />
+          ))}
+        </div>
+      </Fold>
       <div className="grid2">
         <button
           type="button"
@@ -1349,30 +1348,32 @@ function RIns() {
           عدّل نص التعليمات
         </button>
       </div>
-      <fieldset className="card">
-        <legend>شكل تصميم التعليمات</legend>
-        <ColorSelect id="r-insColor" value={d.ilook.color} onPick={color => S.setILook({ color })} />
-        <label className="f" htmlFor="r-insTitle">
-          العنوان
-        </label>
-        <input
-          type="text"
-          id="r-insTitle"
-          autoComplete="off"
-          value={d.ilook.title}
-          onChange={e => S.setILook({ title: e.target.value })}
+      <Fold id="r-insLook" title="شكل التصميم" hint="اللون والعنوان والمقاس">
+        <fieldset className="card">
+          <legend>شكل تصميم التعليمات</legend>
+          <ColorSelect id="r-insColor" value={d.ilook.color} onPick={color => S.setILook({ color })} />
+          <label className="f" htmlFor="r-insTitle">
+            العنوان
+          </label>
+          <input
+            type="text"
+            id="r-insTitle"
+            autoComplete="off"
+            value={d.ilook.title}
+            onChange={e => S.setILook({ title: e.target.value })}
+          />
+        </fieldset>
+        <Radios
+          name="r-insSize"
+          legend="المقاس"
+          value={d.ilook.size}
+          opts={[
+            ['chat', 'للمحادثة'],
+            ['status', 'طولية للحالة']
+          ]}
+          onPick={size => S.setILook({ size })}
         />
-      </fieldset>
-      <Radios
-        name="r-insSize"
-        legend="المقاس"
-        value={d.ilook.size}
-        opts={[
-          ['chat', 'للمحادثة'],
-          ['status', 'طولية للحالة']
-        ]}
-        onPick={size => S.setILook({ size })}
-      />
+      </Fold>
     </>
   );
 }
@@ -2066,25 +2067,31 @@ function RTexts() {
       <p className="hint" style={{ margin: '0 8px 10px' }}>
         تكتب النصوص مرة واحدة، ويضيف التطبيق بيانات كل طالب: اسمه ومستواه ومقرره وموعده.
       </p>
-      {area('r-tOpen', 'open', 'افتتاح رسالة التعليمات', 'أول سطر في الرسالة، مثل التحية.', 70)}
-      {area(
-        'r-tInstr',
-        'instr',
-        'التعليمات',
-        'اكتب كل تعليمة في سطر. السطر الذي ينتهي بنقطتين (:) يصير عنوانًا. الآن: ' + E.nItems(n) + '.',
-        260
-      )}
-      {area('r-tClose', 'close', 'ختام رسالة التعليمات', 'آخر سطر قبل اسمك.', 70)}
-      {area('r-tLater', 'later', 'رسالة إلغاء المجلس', 'تصل ولي الأمر حين يُلغى المجلس لبلوغ الحد.', 120)}
-      {area(
-        'r-tAgree',
-        'agree',
-        'رسالة الاتفاق على الموعد',
-        'في «مجالس الغد». يكتب التطبيق قبلها اسم الطالب واليوم المقترح والأوقات المتاحة.',
-        100
-      )}
-      {area('r-tConfirm', 'confirm', 'تأكيد الموعد', 'بعد الاتفاق. يكتب التطبيق قبله الموعد والساعة والمقرر.', 100)}
-      {area('r-tRemind', 'remind', 'التذكير بالموعد', 'مع بطاقة التذكير يوم المجلس أو قبله.', 100)}
+      <Fold title="رسالة التعليمات" hint={'افتتاح و' + E.nItems(n) + ' وختام'}>
+        {area('r-tOpen', 'open', 'افتتاح رسالة التعليمات', 'أول سطر في الرسالة، مثل التحية.', 70)}
+        {area(
+          'r-tInstr',
+          'instr',
+          'التعليمات',
+          'اكتب كل تعليمة في سطر. السطر الذي ينتهي بنقطتين (:) يصير عنوانًا. الآن: ' + E.nItems(n) + '.',
+          260
+        )}
+        {area('r-tClose', 'close', 'ختام رسالة التعليمات', 'آخر سطر قبل اسمك.', 70)}
+      </Fold>
+      <Fold title="رسالة إلغاء المجلس" hint="عند بلوغ الحد">
+        {area('r-tLater', 'later', 'رسالة إلغاء المجلس', 'تصل ولي الأمر حين يُلغى المجلس لبلوغ الحد.', 120)}
+      </Fold>
+      <Fold title="رسائل الموعد" hint="الاتفاق والتأكيد والتذكير">
+        {area(
+          'r-tAgree',
+          'agree',
+          'رسالة الاتفاق على الموعد',
+          'في «مجالس الغد». يكتب التطبيق قبلها اسم الطالب واليوم المقترح والأوقات المتاحة.',
+          100
+        )}
+        {area('r-tConfirm', 'confirm', 'تأكيد الموعد', 'بعد الاتفاق. يكتب التطبيق قبله الموعد والساعة والمقرر.', 100)}
+        {area('r-tRemind', 'remind', 'التذكير بالموعد', 'مع بطاقة التذكير يوم المجلس أو قبله.', 100)}
+      </Fold>
     </>
   );
 }
@@ -2129,7 +2136,9 @@ function RSet() {
           hint="صفر: بلا تنبيه."
         />
       </div>
-      <StepsEditor />
+      <Fold title="خطوات تجهيز المجلس" hint={AR(d.steps.length) + ' خطوات'}>
+        <StepsEditor />
+      </Fold>
     </>
   );
 }
