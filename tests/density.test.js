@@ -214,8 +214,8 @@ const ALLIDS = [];
   const p = await page();
   const S = await seed(p);
   await p.waitForTimeout(300);
-  /* كل شاشات index.html: ما ليس في قائمة صنفه صفحة عادية (page) */
-  const ALL = await p.evaluate(() => [...document.querySelectorAll('section.screen')].map(e => e.id));
+  /* كل شاشات index.html، وجهاتٍ وأقسامًا (القسم يُقاس وحده): ما ليس في قائمة صنفه صفحة عادية (page) */
+  const ALL = await p.evaluate(() => [...document.querySelectorAll('section.screen,section.part')].map(e => e.id));
   const listed = new Set(Object.values(SCREENS).flat());
   ok(
     [...listed].every(id => ALL.includes(id)),
@@ -367,16 +367,18 @@ const ALLIDS = [];
     }
     ok(!bad.length, bad.join(' | '));
   });
-  await T(
-    '2.4 الرئيسية: لا بلاطات إنشاء ظاهرة تحت لوحة اليوم قبل طلب المعلّم، وهي تُفتح من «ابدأ عملًا جديدًا»',
-    async () => {
-      await enter(p, 's-home', S);
-      ok(!(await p.evaluate(() => document.querySelector('#s-home .tile').checkVisibility())), 'البلاطات ظاهرة');
-      await p.focus('#homeNew>summary');
-      await p.keyboard.press('Enter');
-      ok(await p.evaluate(() => document.querySelector('#s-home .tile').checkVisibility()), 'لم تظهر بعد الفتح');
-    }
-  );
+  await T('2.4 «اليوم» بلا بلاطات إنشاء، والبدايات الست ظاهرة في «الأعمال» بعد الأقسام الثلاثة', async () => {
+    await enter(p, 's-home', S);
+    ok(!(await p.evaluate(() => document.querySelectorAll('#s-home .tile').length)), 'بلاطات في اليوم');
+    await enter(p, 's-tools', S);
+    const r = await p.evaluate(() =>
+      [...document.querySelectorAll('#s-tools ul.tiles')].map(u => [
+        u.id,
+        [...u.querySelectorAll('.tile')].filter(e => e.checkVisibility()).length
+      ])
+    );
+    ok(JSON.stringify(r) === '[["",3],["homeNew",6]]', r);
+  });
   await T('2.5 الرئيسية والطلاب بالعرض الداكن وعرض ١٢٨٠: لا أخطاء في الصفحة', async () => {
     const q = await page(1280, true);
     await seed(q);
