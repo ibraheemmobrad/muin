@@ -540,7 +540,7 @@ function Content() {
 function Ai() {
   const st = useStudio();
   return (
-    <div className="card" id="aiSec">
+    <div className="card" id="aiSec" hidden={!st.caps.sample}>
       <label className="f" htmlFor="desc">
         اكتب أو أمْلِ طلبك بكلماتك
       </label>
