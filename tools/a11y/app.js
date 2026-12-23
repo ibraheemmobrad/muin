@@ -5,7 +5,11 @@ const { chromium } = require('playwright');
 const { LIVE } = require('./tree');
 
 async function open({ file, w = 390, h = 844, dark = false, reduced = false, forced = false, seedIt = true } = {}) {
-  const url = file ? (/^[a-z]+:/.test(file) ? file : 'file://' + path.resolve(file)) : 'file://' + path.resolve(__dirname, '../../dist/index.html');
+  const url = file
+    ? /^[a-z]+:/.test(file)
+      ? file
+      : 'file://' + path.resolve(file)
+    : 'file://' + path.resolve(__dirname, '../../dist/index.html');
   const browser = await chromium.launch();
   const ctx = await browser.newContext({
     viewport: { width: w, height: h },
@@ -17,7 +21,10 @@ async function open({ file, w = 390, h = 844, dark = false, reduced = false, for
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
-  await page.route(u => !['file:', 'data:', 'blob:'].includes(u.protocol) && !['127.0.0.1', 'localhost'].includes(u.hostname), r => r.abort());
+  await page.route(
+    u => !['file:', 'data:', 'blob:'].includes(u.protocol) && !['127.0.0.1', 'localhost'].includes(u.hostname),
+    r => r.abort()
+  );
   await page.goto(url);
   await page.waitForSelector('body[data-ready]', { timeout: 60000 });
   const S = seedIt ? await seed(page) : null;
@@ -48,11 +55,17 @@ const seed = p =>
     let a1 = '';
     Studs.S.change(d => {
       const mk = (n, pid, start) =>
-        Studs.M.addAsg(d, { sid: sid(n), pid, name: 'خطة', sched: { start, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } });
+        Studs.M.addAsg(d, {
+          sid: sid(n),
+          pid,
+          name: 'خطة',
+          sched: { start, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] }
+        });
       a1 = mk('أحمد علي', ids[0], t).id;
       mk('محمد سعد', ids[1], '');
     });
-    for (const n of ['أحمد علي', 'محمد سعد', 'خالد عمر']) Sard.S.add({ name: n, level: '٣', cur: 'م', est: '', sid: sid(n) });
+    for (const n of ['أحمد علي', 'محمد سعد', 'خالد عمر'])
+      Sard.S.add({ name: n, level: '٣', cur: 'م', est: '', sid: sid(n) });
     const a = Sard.d.students;
     Sard.S.update(a[0].id, { date: Sard.M.today(), time: '16:00' });
     Books.create('quran');

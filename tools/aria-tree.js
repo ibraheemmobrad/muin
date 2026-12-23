@@ -59,7 +59,11 @@ async function tabs(p) {
     for (const id of list) {
       if (id === 'path') {
         for (const step of o.path.split('>').map(x => x.trim())) {
-          await page.locator('button:visible,a:visible,summary:visible,[role=button]:visible').filter({ hasText: step }).first().click();
+          await page
+            .locator('button:visible,a:visible,summary:visible,[role=button]:visible')
+            .filter({ hasText: step })
+            .first()
+            .click();
           await page.waitForTimeout(300);
         }
       } else await A.enter(page, id, S);

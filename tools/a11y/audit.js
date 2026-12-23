@@ -48,8 +48,18 @@ async function scan() {
         r.stopsOpen = T.mainOnly(t2).filter(T.isStop).length;
         r.lintOpen = T.lint(t2);
         r.axe = await page.evaluate(async () => {
-          const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations'] });
-          return x.violations.map(v => ({ id: v.id, impact: v.impact, n: v.nodes.length, ex: v.nodes.slice(0, 3).map(n => n.target.join(' ') + ' :: ' + (n.any[0] || n.all[0] || n.none[0] || { message: '' }).message) }));
+          const x = await axe.run(document, {
+            runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+            resultTypes: ['violations']
+          });
+          return x.violations.map(v => ({
+            id: v.id,
+            impact: v.impact,
+            n: v.nodes.length,
+            ex: v.nodes
+              .slice(0, 3)
+              .map(n => n.target.join(' ') + ' :: ' + (n.any[0] || n.all[0] || n.none[0] || { message: '' }).message)
+          }));
         });
         await page.evaluate(() => document.querySelectorAll('details').forEach(d => (d.open = false)));
       }
@@ -73,8 +83,16 @@ async function crawl() {
     const enter = async () => {
       await A.enter(page, id, S);
       await page.waitForTimeout(90);
-      await page.evaluate(() => document.querySelectorAll('.screen:not([hidden]) details').forEach(d => (d.open = true)));
-      return page.evaluate(([id, BT]) => [...document.querySelectorAll('#' + id + ' ' + BT.split(',').join(',#' + id + ' '))].filter(e => e.checkVisibility() && !e.disabled).length, [id, BT]);
+      await page.evaluate(() =>
+        document.querySelectorAll('.screen:not([hidden]) details').forEach(d => (d.open = true))
+      );
+      return page.evaluate(
+        ([id, BT]) =>
+          [...document.querySelectorAll('#' + id + ' ' + BT.split(',').join(',#' + id + ' '))].filter(
+            e => e.checkVisibility() && !e.disabled
+          ).length,
+        [id, BT]
+      );
     };
     let n = 0;
     try {
@@ -90,9 +108,18 @@ async function crawl() {
         await T.live(page);
         const b = await page.evaluate(
           ([id, BT, i]) => {
-            const e = [...document.querySelectorAll('#' + id + ' ' + BT.split(',').join(',#' + id + ' '))].filter(e => e.checkVisibility() && !e.disabled)[i];
+            const e = [...document.querySelectorAll('#' + id + ' ' + BT.split(',').join(',#' + id + ' '))].filter(
+              e => e.checkVisibility() && !e.disabled
+            )[i];
             if (!e) return null;
-            const t = (e.getAttribute('aria-label') || (e.labels && e.labels[0] && e.labels[0].textContent) || e.textContent).replace(/\s+/g, ' ').trim().slice(0, 60);
+            const t = (
+              e.getAttribute('aria-label') ||
+              (e.labels && e.labels[0] && e.labels[0].textContent) ||
+              e.textContent
+            )
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 60);
             window.__h = document.getElementById(id).innerHTML.length;
             e.focus();
             e.click();
@@ -103,9 +130,20 @@ async function crawl() {
         if (!b) continue;
         await page.waitForTimeout(260);
         const f = await T.focus(page);
-        const a = await page.evaluate(id => ({ cur: App.current(), h: document.getElementById(id).innerHTML.length - window.__h }), id);
+        const a = await page.evaluate(
+          id => ({ cur: App.current(), h: document.getElementById(id).innerHTML.length - window.__h }),
+          id
+        );
         const lv = (await T.live(page)).filter(x => x.seen);
-        res.push({ id, ...b, to: a.cur === id ? '' : a.cur, dh: a.h, focus: f.lost ? 'ضائع' : f.tag + '#' + f.id + ' ' + f.t.slice(0, 40), lost: f.lost, live: lv.map(x => ({ t: x.t.slice(0, 260), len: x.t.length, el: x.el, gone: x.gone, why: x.why })) });
+        res.push({
+          id,
+          ...b,
+          to: a.cur === id ? '' : a.cur,
+          dh: a.h,
+          focus: f.lost ? 'ضائع' : f.tag + '#' + f.id + ' ' + f.t.slice(0, 40),
+          lost: f.lost,
+          live: lv.map(x => ({ t: x.t.slice(0, 260), len: x.t.length, el: x.el, gone: x.gone, why: x.why }))
+        });
       } catch (e) {
         res.push({ id, i, err: e.message.slice(0, 150) });
       }

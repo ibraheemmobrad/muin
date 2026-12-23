@@ -51,8 +51,37 @@ const WRAP = {
   toolbar: 'شريط أدوات'
 };
 const LEAF = new Set(Object.keys(ROLE));
-const BLOCK = new Set(['paragraph', 'LabelText', 'Legend', 'term', 'definition', 'blockquote', 'cell', 'columnheader', 'rowheader', 'gridcell', 'status', 'alert', 'log']);
-const SEL = ['checked', 'pressed', 'expanded', 'selected', 'disabled', 'required', 'invalid', 'readonly', 'level', 'modal', 'hasPopup', 'live', 'focusable', 'focused'];
+const BLOCK = new Set([
+  'paragraph',
+  'LabelText',
+  'Legend',
+  'term',
+  'definition',
+  'blockquote',
+  'cell',
+  'columnheader',
+  'rowheader',
+  'gridcell',
+  'status',
+  'alert',
+  'log'
+]);
+const SEL = [
+  'checked',
+  'pressed',
+  'expanded',
+  'selected',
+  'disabled',
+  'required',
+  'invalid',
+  'readonly',
+  'level',
+  'modal',
+  'hasPopup',
+  'live',
+  'focusable',
+  'focused'
+];
 
 const val = p => (p && p.value !== undefined ? p.value : undefined);
 
@@ -87,15 +116,23 @@ async function flatTree(page) {
       out.push({
         kind,
         role: role(n),
-        name: String(val(n.name) || '').replace(/\s+/g, ' ').trim(),
-        desc: String(val(n.description) || '').replace(/\s+/g, ' ').trim(),
+        name: String(val(n.name) || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+        desc: String(val(n.description) || '')
+          .replace(/\s+/g, ' ')
+          .trim(),
         value: String(val(n.value) ?? ''),
         st: props(n),
         depth,
         id: n.backendDOMNodeId,
         ...x
       });
-    const items = n => kids(n).reduce((c, k) => c + (role(k) === 'listitem' ? 1 : k.ignored || ['none', 'generic'].includes(role(k)) ? items(k) : 0), 0);
+    const items = n =>
+      kids(n).reduce(
+        (c, k) => c + (role(k) === 'listitem' ? 1 : k.ignored || ['none', 'generic'].includes(role(k)) ? items(k) : 0),
+        0
+      );
     const rows = n => (has(n, k => role(k) === 'row') ? count(n, 'row') : 0);
     const count = (n, r) => kids(n).reduce((c, k) => c + (role(k) === r ? 1 : count(k, r)), 0);
     const walk = (n, d) => {
@@ -105,7 +142,10 @@ async function flatTree(page) {
       if (LEAF.has(r)) {
         /* عنوان في داخله زر أو قسم في داخله حقل: يُقرأ العنوان ثم ما فيه */
         push('stop', n, d);
-        if (r === 'heading') kids(n).filter(act).forEach(k => walk(k, d + 1));
+        if (r === 'heading')
+          kids(n)
+            .filter(act)
+            .forEach(k => walk(k, d + 1));
         return;
       }
       if (r === 'status' || r === 'alert' || r === 'log') return void push('live', n, d, { name: text(n) });
@@ -138,7 +178,8 @@ function states(e) {
   if (s.expanded !== undefined) o.push(s.expanded ? 'موسّع' : 'مطويّ');
   if (s.pressed !== undefined && s.pressed !== 'false') o.push('مضغوط');
   else if (s.pressed !== undefined) o.push('غير مضغوط');
-  if (s.checked !== undefined) o.push(s.checked === 'true' ? 'محدد' : s.checked === 'mixed' ? 'محدد جزئيًا' : 'غير محدد');
+  if (s.checked !== undefined)
+    o.push(s.checked === 'true' ? 'محدد' : s.checked === 'mixed' ? 'محدد جزئيًا' : 'غير محدد');
   if (s.selected) o.push('مختار');
   if (s.disabled) o.push('معطّل');
   if (s.required) o.push('مطلوب');
@@ -157,11 +198,34 @@ function speak(e) {
   if (e.kind === 'open')
     return `‹بداية ${WRAP[e.role]}${e.name ? ' «' + e.name + '»' : ''}${e.role === 'list' ? '، ' + e.count + ' عناصر' : e.count ? '، ' + e.count + ' صفوف' : ''}›`;
   if (e.kind === 'close') return `‹نهاية ${WRAP[e.role]}›`;
-  const v = e.value && e.value !== e.name && !['checkbox', 'radio', 'button'].includes(e.role) ? 'القيمة: ' + e.value.replace(/\s+/g, ' ').slice(0, 80) + (e.value.length > 80 ? '…' : '') : '';
-  return [e.name || '⚠ بلا اسم', ROLE[e.role] || e.role, ...states(e), v, e.desc && 'الوصف: ' + e.desc].filter(Boolean).join('، ');
+  const v =
+    e.value && e.value !== e.name && !['checkbox', 'radio', 'button'].includes(e.role)
+      ? 'القيمة: ' + e.value.replace(/\s+/g, ' ').slice(0, 80) + (e.value.length > 80 ? '…' : '')
+      : '';
+  return [e.name || '⚠ بلا اسم', ROLE[e.role] || e.role, ...states(e), v, e.desc && 'الوصف: ' + e.desc]
+    .filter(Boolean)
+    .join('، ');
 }
 
-const INTER = new Set(['button', 'link', 'textbox', 'searchbox', 'checkbox', 'switch', 'radio', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'DisclosureTriangle', 'Date', 'InputTime', 'ColorWell']);
+const INTER = new Set([
+  'button',
+  'link',
+  'textbox',
+  'searchbox',
+  'checkbox',
+  'switch',
+  'radio',
+  'combobox',
+  'listbox',
+  'slider',
+  'spinbutton',
+  'tab',
+  'menuitem',
+  'DisclosureTriangle',
+  'Date',
+  'InputTime',
+  'ColorWell'
+]);
 /** الوقفات: كل ما يقف عنده القارئ بالتمرير (نص أو عنصر)، ولا تُعدّ بدايات القوائم والمناطق ولا المناطق الحيّة الفارغة */
 const isStop = e => e.kind === 'stop' || e.kind === 'text';
 
@@ -181,7 +245,8 @@ function lint(list) {
       if (e.name.length > 90) add('عنوان طويل', e, `${e.name.length} حرفًا: «${e.name.slice(0, 60)}…»`);
     }
     if (INTER.has(e.role)) {
-      if (e.name.length > 110) add('اسم طويل', e, `${ROLE[e.role]} اسمه ${e.name.length} حرفًا: «${e.name.slice(0, 70)}…»`);
+      if (e.name.length > 110)
+        add('اسم طويل', e, `${ROLE[e.role]} اسمه ${e.name.length} حرفًا: «${e.name.slice(0, 70)}…»`);
       if (e.role !== 'radio') {
         const k = e.role + '|' + e.name;
         names.set(k, [...(names.get(k) || []), e]);
@@ -190,9 +255,12 @@ function lint(list) {
       if (e.desc.length > 160) add('وصف طويل', e, `«${e.name.slice(0, 40)}» وصفه ${e.desc.length} حرفًا`);
       if (/^[^\p{L}\p{N}]+$/u.test(e.name)) add('اسم رمزي', e, `اسمه رموز فقط «${e.name}»`);
     }
-    if (/[\u{1F300}-\u{1FAFF}\u2190-\u21FF\u25A0-\u27BF]/u.test(e.name) && e.kind !== 'close') add('رمز يُنطق', e, `«${e.name.slice(0, 50)}»`);
+    if (/[\u{1F300}-\u{1FAFF}\u2190-\u21FF\u25A0-\u27BF]/u.test(e.name) && e.kind !== 'close')
+      add('رمز يُنطق', e, `«${e.name.slice(0, 50)}»`);
   }
-  for (const [k, v] of names) if (v.length > 1 && v[0].name) add('أسماء متكررة', v[0], `${v.length} × ${ROLE[k.split('|')[0]]} «${v[0].name.slice(0, 50)}»`);
+  for (const [k, v] of names)
+    if (v.length > 1 && v[0].name)
+      add('أسماء متكررة', v[0], `${v.length} × ${ROLE[k.split('|')[0]]} «${v[0].name.slice(0, 50)}»`);
   return o;
 }
 
