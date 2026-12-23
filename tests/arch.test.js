@@ -129,6 +129,35 @@ function cycles(adj) {
     ok(!bad.length, bad.join(' | '));
   });
 
+  await T('1.7 السكربتات القديمة لا تذكر اسمًا غير معرّف: لا في قسمها ولا في الأقسام قبلها ولا في globals.d.ts', () => {
+    const mts = fs.readFileSync(path.join(ROOT, 'tools/vite-muin.mts'), 'utf8'),
+      legacy = [...mts.match(/LEGACY = \[([\s\S]*?)\]/)[1].matchAll(/'([a-z-]+)'/g)].map(m => m[1]),
+      list = legacy.map(n => 'src/' + n + '.js').filter(f => fs.existsSync(path.join(ROOT, f)));
+    ok(list.length > 8, 'لم أقرأ قائمة السكربتات القديمة: ' + legacy);
+    const flags =
+      '--ignoreConfig --noEmit --allowJs --checkJs --strict false --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --lib es2022,dom,dom.iterable --types --skipLibCheck --pretty false'.split(' ');
+    flags.splice(flags.indexOf('--types') + 1, 0, '');
+    const r = require('child_process').spawnSync(path.join(ROOT, 'node_modules/.bin/tsc'), [...flags, ...list, 'src/globals.d.ts'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    /* الفحص غير الصارم يذكر مئات الملاحظات في الشيفرة القديمة: غيابها كلها يعني أنه لم يعمل */
+    ok(/src\/plans\.js\(\d+,\d+\): error TS/.test(r.stdout), 'لم يعمل المدقّق: ' + (r.stdout + r.stderr).slice(0, 300));
+    /* مكتبات التصدير تعرّف أسماءها، وStore يضعه boot.ts، وmodule للاختبارات في node */
+    const KNOWN = new Set(['Store', 'Media', 'JSZip', 'jspdf', 'PptxGenJS', 'Mp4Muxer', 'WebMMuxer', 'module']),
+      bad = new Set();
+    for (const f of files) for (const m of fs.readFileSync(f, 'utf8').matchAll(/window\.(\w+) = /g)) KNOWN.add(m[1]);
+    /* ما يعرّفه كل سكربت لغيره: أسماؤه في أعلى الملف، وما يضعه على window */
+    for (const f of list) {
+      const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      for (const st of acorn.parse(src, { ecmaVersion: 'latest' }).body) {
+        if (st.type === 'FunctionDeclaration' || st.type === 'ClassDeclaration') KNOWN.add(st.id.name);
+        for (const d of st.declarations || []) (d.id.type === 'Identifier' ? [d.id] : d.id.properties.map(x => x.value)).forEach(x => KNOWN.add(x.name));
+      }
+      for (const m of src.matchAll(/window\.(\w+) = /g)) KNOWN.add(m[1]);
+    }
+    for (const m of r.stdout.matchAll(/^(src\/[\w-]+\.js\(\d+),\d+\): error TS(?:2304|2552|2580|2591): Cannot find name '([^']+)'/gm))
+      if (!KNOWN.has(m[2])) bad.add(m[1] + '): ' + m[2]);
+    ok(!bad.size, [...bad].slice(0, 20).join(' | '));
+  });
+
   await T('2.1 أداة واحدة لكل عمل في TypeScript: AR وrestoring ومنطقة الإعلان وأيام الأسبوع وnameKey', () => {
     const one = {
       AR: [/\bAR = \(/, ['lib/ar.ts']],

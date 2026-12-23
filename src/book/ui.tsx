@@ -14,7 +14,6 @@ import { Item } from '../ui/item';
 import { natDigits } from '../data/digits';
 import { AR } from '../lib/ar';
 import { ago } from '../lib/date';
-import { Danger } from '../ui/danger';
 
 const useBook = () => {
   useSyncExternalStore(S.subscribe, S.version);

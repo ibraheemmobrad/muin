@@ -71,8 +71,8 @@ async function load(o = {}) {
   if (o.before) await o.before(ctx);
   /* المحرّك وحدات TypeScript: يُجمع سكربتًا واحدًا ليعمل داخل السياق نفسه، كما يضعه boot.ts قبل الأقسام */
   const { build } = require('rolldown');
-  const b = await build({ input: path.join(ROOT, 'src/plans/core/index.ts'), write: false, logLevel: 'silent', output: { format: 'iife', name: '__core' } });
-  run('src/plans/core', b.output[0].code + '\nglobalThis.PlanCore = __core.PlanCore;');
+  const b = await build({ input: '\0p', plugins: [{ name: 'p', resolveId: i => (i === '\0p' ? i : null), load: i => (i === '\0p' ? `export { PlanCore } from ${JSON.stringify(path.join(ROOT, 'src/plans/core/index.ts'))};export { PlanLogic } from ${JSON.stringify(path.join(ROOT, 'src/plans/logic/index.ts'))};` : null) }], write: false, logLevel: 'silent', output: { format: 'iife', name: '__core' } });
+  run('src/plans/core', b.output[0].code + '\nglobalThis.PlanCore = __core.PlanCore;globalThis.PlanLogic = __core.PlanLogic;');
   for (const p of ['plans-draw', 'plans']) run('src/' + p + '.js');
   await run('init', 'PlanCore.init()');
   return { Plans: w.Plans, Store, window: w, keys, run: s => run('test', s) };

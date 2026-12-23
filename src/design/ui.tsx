@@ -13,7 +13,6 @@ import { AR, cnt } from '../lib/ar';
 import { ago } from '../lib/date';
 import type { Kind } from './engine';
 import { Store } from '../data/store';
-import { Danger } from '../ui/danger';
 
 const useStudio = () => {
   useSyncExternalStore(S.subscribe, S.version);
