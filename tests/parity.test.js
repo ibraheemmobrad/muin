@@ -213,8 +213,11 @@ const list = o =>
         };
         await p.evaluate(() => App.tab('home')).catch(() => {});
         await note(await cur(), []);
-        while (queue.length && Date.now() < budget) {
-          const here = queue.shift();
+        /* القوائم تُمسح مرة ثانية في الآخر: أول مرة كانت خالية من الاختبار والخطة اللذين صُنعا بعدها، فلم يكن فيها ما يُفتح */
+        const again = ['e-list', 'p-list', 't-lessons', 'd-list'];
+        while ((queue.length || again.length) && Date.now() < budget) {
+          const here = queue.length ? queue.shift() : again.shift();
+          if (!seen.has(here)) continue;
           const home = async () => {
             await p.evaluate(h => {
               if (App.current() !== h) App.go(h);

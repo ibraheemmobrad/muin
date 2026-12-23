@@ -2382,7 +2382,7 @@ const b64 = async b => {
   return btoa(s);
 };
 function allBusy(on) {
-  document.querySelectorAll('#t-export button, #t-saveProj, #t-openPick').forEach(b => {
+  document.querySelectorAll('#t-export button:not(.part-h button), #t-saveProj, #t-openPick').forEach(b => {
     if (b.id !== 't-vidCancel') b.disabled = on;
   });
 }
