@@ -417,12 +417,12 @@
   <label class="opt"><input type="radio" name="pgen" value="combo"> مركّبة: الجديد كل يوم، ومعه مراجعة قريبة وبعيدة في عمودين</label>
   <label class="opt"><input type="radio" name="pgen" value="sard"> الاستعداد للسرد: المقرر عدة مرات حتى موعد المجلس</label>
   <label class="opt"><input type="radio" name="pgen" value="list"> مقاطع أكتبها بنفسي</label></fieldset></div>
- <details class="fold" id="p-gProf"><summary><h3 id="p-gProfH">ابدأ من إعدادات محفوظة لطالب</h3></summary><div class="fold-body"><label for="p-gProfSel">ابدأ من إعدادات طالب</label><select id="p-gProfSel" aria-describedby="p-gProfHint"></select>
+ <details class="fold" id="p-gProf"><summary><h2 id="p-gProfH">ابدأ من إعدادات محفوظة لطالب</h2></summary><div class="fold-body"><label for="p-gProfSel">ابدأ من إعدادات طالب</label><select id="p-gProfSel" aria-describedby="p-gProfHint"></select>
   <p class="hint" id="p-gProfHint">تملأ الحقول كلها إلا المقرر: طريقة الملء، ومقدار الدرس، والمراجعة والاختبار. وتحفظ الإعدادات باسم في آخر هذه الشاشة.</p></div></details>
  <div class="card" id="p-genPor"><label for="p-portion">المقرر</label><input type="text" id="p-portion" autocomplete="off" placeholder="مثل: الحزب ٥١" aria-describedby="p-porHint p-porOut">
   <p class="hint" id="p-porHint">حزب أو جزء أو صفحات أو سور أو مدى، مثل: الحزب ٥١، الجزء ٢٦، جزء عم، الأحزاب ٥٧ و٥٩ و٦٠، المستوى ٨ (آخر ثمانية أحزاب)، من الملك إلى الناس.</p>
   <p class="hint" id="p-porOut"></p></div>
- <details class="fold" id="p-gOrder"><summary><h3 id="p-gOrderH">من أين يبدأ الطالب</h3></summary><div class="fold-body"><fieldset class="opts"><legend>يبدأ الطالب</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> <span id="p-ordF">من أول المقرر</span></label><label class="opt"><input type="radio" name="pord" value="surah" id="p-pordS"> <span id="p-ordS">من آخره سورةً سورة، وآيات كل سورة بترتيبها</span></label><label class="opt"><input type="radio" name="pord" value="rev"> <span id="p-ordR">من آخره بالآيات عكسًا، مثل البدء بآخر آية في الناس</span></label></fieldset><p class="hint" id="p-ordHint">«سورةً سورة»: تتابع الدروس من أعلى سورة إلى أدناها، وآيات كل سورة من أولها. تُضم السور القصيرة في درس، وتُقطع الطويلة من أولها، فلا يبدأ درس ببقية سورة، ولا تعمل معها إعدادات الصفحات الزائدة. ويُكتب الدرس الذي فيه أكثر من سورة بترتيب المصحف: من الأدنى إلى الأعلى. و«بالآيات عكسًا»: يبدأ من آخر آية ويرجع، وتُحسب الصفحات الزائدة والدرس الناقص بترتيب حفظ الطالب: «الأولى» أول ما يحفظه.</p></div></details>
+ <details class="fold" id="p-gOrder"><summary><h2 id="p-gOrderH">من أين يبدأ الطالب</h2></summary><div class="fold-body"><fieldset class="opts"><legend>يبدأ الطالب</legend><label class="opt"><input type="radio" name="pord" value="fwd" checked> <span id="p-ordF">من أول المقرر</span></label><label class="opt"><input type="radio" name="pord" value="surah" id="p-pordS"> <span id="p-ordS">من آخره سورةً سورة، وآيات كل سورة بترتيبها</span></label><label class="opt"><input type="radio" name="pord" value="rev"> <span id="p-ordR">من آخره بالآيات عكسًا، مثل البدء بآخر آية في الناس</span></label></fieldset><p class="hint" id="p-ordHint">«سورةً سورة»: تتابع الدروس من أعلى سورة إلى أدناها، وآيات كل سورة من أولها. تُضم السور القصيرة في درس، وتُقطع الطويلة من أولها، فلا يبدأ درس ببقية سورة، ولا تعمل معها إعدادات الصفحات الزائدة. ويُكتب الدرس الذي فيه أكثر من سورة بترتيب المصحف: من الأدنى إلى الأعلى. و«بالآيات عكسًا»: يبدأ من آخر آية ويرجع، وتُحسب الصفحات الزائدة والدرس الناقص بترتيب حفظ الطالب: «الأولى» أول ما يحفظه.</p></div></details>
  <div class="card" id="p-gMadd"><p class="hint">طريقة الشيخ محمد الحوطي رحمه الله: يُقسم المقرر مقاطع، ويبدأ الطالب بآخرها، ثم يرجع مقطعًا مقطعًا ويربط ما بعده، ثم يختم بالمقرر كاملًا.</p>
   <label for="p-mUnit">طول المقطع</label><select id="p-mUnit"><option value="auto">تلقائي: صفحتان في الحزب، وخمس صفحات في الجزء</option><option value="1">صفحة</option><option value="2">صفحتان</option><option value="3">٣ صفحات</option><option value="4">٤ صفحات</option><option value="5">٥ صفحات</option></select>
   <label for="p-mSegs">المقاطع</label><textarea id="p-mSegs" rows="6" aria-describedby="p-mSegsHint"></textarea>
@@ -442,7 +442,7 @@
   <p class="hint" id="p-mCapHint">لا يكبر درس المراجعة فوق السقف، إلا مقطعين متجاورين كما في الطريقة الأصلية.</p>
   <p class="hint" id="p-mMinHint">تُطبَّق القواعد إن كانت مقاطع الخطة بهذا العدد فأكثر: ١ لكل خطة، و٩ للخطط الطويلة فقط.</p>
   <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div></details></div>
- <div class="card" id="p-gSard" hidden><h3 id="p-rdH">الاستعداد للسرد</h3>
+ <div class="card" id="p-gSard" hidden><h2 id="p-rdH">الاستعداد للسرد</h2>
   <p class="hint" id="p-rdHint">يمر الطالب على المقرر عدة مرات، وتُوزَّع المرات على أيام الدراسة بين أول درس وموعد المجلس. وتكتب في آخر يوم قراءة كاملة للمقرر.</p>
   <div id="p-rdStartBox"></div>
   <div id="p-rdEndBox"></div>
@@ -498,7 +498,7 @@
   <label for="p-cbBase">المحفوظ قبل الخطة (اختياري)</label><input type="text" id="p-cbBase" autocomplete="off" aria-describedby="p-cbBaseHint">
   <p class="hint" id="p-cbBaseHint">يدخل في المراجعة البعيدة من أول يوم. مثل: الجزء ٣٠، أو الأجزاء ٢٨ إلى ٣٠.</p></div>
  <div class="card" id="p-gList" hidden><label for="p-lText">المقاطع</label><textarea id="p-lText" rows="8" aria-describedby="p-lHint"></textarea><p class="hint" id="p-lHint">كل درس في سطر، مثل: من الملك ١ إلى الملك ١٥، أو: سورة الملك، أو: الصفحة ٥٦٢.</p></div>
- <details class="fold" id="p-gWeave" hidden><summary><h3 id="p-wH">المراجعة والاختبار</h3></summary><div class="fold-body">
+ <details class="fold" id="p-gWeave" hidden><summary><h2 id="p-wH">المراجعة والاختبار</h2></summary><div class="fold-body">
   <p class="hint">كل صف مراجعة أو اختبار يأخذ يومًا من أيام الدراسة، ولا يُحسب درسًا.</p>
   <label for="p-wRv">صفوف المراجعة</label><select id="p-wRv" aria-describedby="p-wRvHint"><option value="">بلا مراجعة</option><option value="every">بعد عدد من الدروس</option><option value="day">في يوم من الأسبوع</option></select>
   <p class="hint" id="p-wRvHint" hidden>ويراجع الطالب أيضًا قبل أن ينتقل إلى موضع لا يتصل بما قبله.</p>
@@ -514,7 +514,7 @@
   <ol id="p-genList" class="plain" hidden aria-label="الصفوف التي ستُصنع"></ol>
   <button type="button" class="block" id="p-genGo">طبّق</button>
   <button type="button" class="alt block" id="p-genGoAm">طبّق ثم اضبط مقدار كل درس</button></div>
- <details class="fold" id="p-gProfBox"><summary><h3 id="p-gProfSaveH">إعدادات الطلاب</h3></summary><div class="fold-body"><label for="p-gProfName">احفظ هذه الإعدادات باسم، مثل اسم الطالب</label><input type="text" id="p-gProfName" autocomplete="off">
+ <details class="fold" id="p-gProfBox"><summary><h2 id="p-gProfSaveH">إعدادات الطلاب</h2></summary><div class="fold-body"><label for="p-gProfName">احفظ هذه الإعدادات باسم، مثل اسم الطالب</label><input type="text" id="p-gProfName" autocomplete="off">
   <div class="grid2"><button type="button" class="alt" id="p-gProfSave">احفظ الإعدادات</button><button type="button" class="alt" id="p-gProfDel" disabled>احذف الإعدادات المختارة</button></div>
   <p class="hint">إن حفظت باسم موجود حُدّثت إعداداته. وتختارها من «ابدأ من إعدادات طالب» في أول هذه الشاشة.</p></div></details>
 </section>
@@ -622,7 +622,7 @@
    <label for="p-vkMonth">الشهر</label><select id="p-vkMonth"></select>
    <label for="p-vkMoCols">توزيع الأيام في الصفحة</label><select id="p-vkMoCols"></select>
    <fieldset class="opts one"><legend>أسفل البطاقة</legend><label class="opt"><input type="checkbox" id="p-vkMoSign"> أضف سطرين لتوقيع ولي الأمر وملاحظات المعلّم</label></fieldset></div></div>
- <div class="card preview"><h2 id="p-vkName"></h2><p id="p-vkOut" role="status"></p>
+ <div class="card preview"><h2 id="p-vkName">المعاينة</h2><p id="p-vkOut" role="status"></p>
   <details class="fold" id="p-vkPrevF"><summary><span>معاينة التصميم</span><small>صورة الصفحة</small></summary><div class="fold-body"><canvas id="p-vkCv" width="827" height="1170" role="img" aria-label="معاينة التصميم"></canvas></div></details>
   <button type="button" class="alt" id="p-vkDesc">صف التصميم وافحصه</button>
   <p class="hint" id="p-vkDescOut" hidden></p>
