@@ -15,7 +15,12 @@ const App = (() => {
     design: 'd-list'
   };
   /* الشريط السفلي خمسة: اليوم والطلاب والمناهج والأعمال والإعدادات */
-  const PARENT = { sard: 'studs', exams: 'tools', tajweed: 'tools', design: 'tools' };
+  const PARENT = {
+    sard: 'studs',
+    exams: 'tools',
+    tajweed: 'tools',
+    design: 'tools'
+  };
   const grp = t => PARENT[t] || t;
   /* ثلاثة أصناف (docs/ARCHITECTURE.md):
      وجهة: .screen، شاشة كاملة لها عنوان.
@@ -100,6 +105,9 @@ const App = (() => {
   }
   const status = q('status'),
     statusHome = status.nextSibling;
+  /* إعلان قديم لا يبقى ليُقرأ في شاشة أخرى. وما قيل قبل لحظة (ناتج الإجراء الذي نقله) يبقى */
+  let saidAt = 0;
+  new MutationObserver(() => (saidAt = status.textContent ? Date.now() : saidAt)).observe(status, { childList: true });
   /** النوافذ: تبقى المفتوحة في المكدّس وتُغلق غيرها. ما وراء النافذة معزول عن قارئ الشاشة، ومعه منطقة الإعلان، فتنتقل إلى داخلها */
   function dialogs(id) {
     document.querySelectorAll('dialog.modal[open]').forEach(d => {
@@ -142,6 +150,7 @@ const App = (() => {
       .querySelectorAll('.tabbar button')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     if (fresh) window.scrollTo(0, 0);
+    if (fresh && Date.now() - saidAt > 1500) status.textContent = '';
     shown = page;
     /* الوجهة تُملأ حين تظهر أو يُرجَع إليها، ثم ما فُتح فيها. وقد ينقل خطّافٌ إلى شاشة أخرى (لا خطة مفتوحة مثلًا) فيُترك ما بعده */
     const run = [
@@ -187,7 +196,7 @@ const App = (() => {
       if (current() !== id) stack.push(id);
     }
     try {
-      history.pushState({ s: id }, '');
+      history.pushState({ s: id, d: ++depth }, '');
     } catch (e) {}
     show(id, o.focus !== false);
   }
@@ -196,7 +205,7 @@ const App = (() => {
     const page = pageOf(id);
     folded.add(page);
     if (current() === page) show(page, false);
-    else if (stack[stack.length - 2] === page || isCtx(id)) return back({ keep: true });
+    else if (stack[stack.length - 2] === page || isCtx(id)) return up();
     else {
       stack[stack.length - 1] = page;
       show(page, false);
@@ -219,6 +228,30 @@ const App = (() => {
     else restore(to);
     return true;
   }
+  /* تاريخ المتصفح يتبع خطوات التطبيق، وإلا ضغط المعلّم رجوع الجوال فلم يحدث شيء.
+     رجوع بزر التطبيق يستهلك خطوة من التاريخ، ومن جذر تبويب يعود الجوال إلى «اليوم»، ومنه يخرج */
+  let depth = (history.state && history.state.d) || 0,
+    skip = 0;
+  /** رجوع بزر التطبيق أو بلوحة المفاتيح */
+  function up() {
+    if (!back({ keep: true })) return false;
+    if (depth > 0) {
+      skip++;
+      history.back();
+    }
+    return true;
+  }
+  window.addEventListener('popstate', e => {
+    const d = (e.state && e.state.d) || 0,
+      fwd = d > depth;
+    depth = d;
+    if (skip) return void skip--;
+    if (fwd || back({ keep: true })) return;
+    if (current() !== 's-home') {
+      stack = ['s-home'];
+      show('s-home');
+    } else if (d > 0) history.go(-d);
+  });
   function tab(t) {
     go(roots[t]);
   }
@@ -236,7 +269,8 @@ const App = (() => {
       d = el && el.closest && el.closest('dialog.modal');
     if (d && !d.open) return go(d.id, { focus: false });
     if (!s) return;
-    const id = p && p.hidden ? p.parentElement.id : s.id;
+    /* قسم تُرك مفتوحًا في وجهة مخفية يُطوى حين تُعرض وحدها، فيُطلب هو لا وجهته */
+    const id = p && (p.hidden || (s.hidden && !p.parentElement.hasAttribute('data-open'))) ? p.parentElement.id : s.id;
     if (!s.hidden && !(p && p.hidden)) return;
     if (s.hidden) {
       const root = roots[s.dataset.tab];
@@ -297,17 +331,30 @@ const App = (() => {
   document.querySelectorAll('dialog.modal').forEach(d => {
     d.addEventListener('cancel', e => {
       e.preventDefault();
-      if (current() === d.id) back({ keep: true });
+      if (current() === d.id) up();
     });
     /* متصفح يغلقها بنفسه (زر الرجوع في أندرويد أحيانًا) */
     d.addEventListener('close', () => {
-      if (current() === d.id) back({ keep: true });
+      if (current() === d.id) up();
     });
     d.addEventListener('mousedown', e => {
-      if (e.target === d) back({ keep: true });
+      if (e.target === d) up();
     });
   });
-  return { go, back, close, tab, reveal, on, onBack, retitle, head, current, show };
+  return {
+    go,
+    back,
+    up,
+    close,
+    tab,
+    reveal,
+    on,
+    onBack,
+    retitle,
+    head,
+    current,
+    show
+  };
 })();
 /* رأس القسم يفتحه أو يطويه. حاله قبل الضغطة تُلتقط أولًا، فقد يفتحه معالجٌ خاص به (طلاب الخطة) قبل أن تصل الضغطة إلى هنا */
 let wasOpen = false;
@@ -328,12 +375,14 @@ document.addEventListener('click', e => {
   } else if (b.dataset.go) {
     e.preventDefault();
     App.go(b.dataset.go);
-  } else if (b.hasAttribute('data-back')) App.back({ keep: true });
+  } else if (b.hasAttribute('data-back')) App.up();
   else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
 });
-document.getElementById('backBtn').onclick = () => App.back({ keep: true });
-window.addEventListener('popstate', () => {
-  App.back({ keep: true });
+document.getElementById('backBtn').onclick = () => App.up();
+/* رابط التخطي لا يُترك للمتصفح: تغيّر العنوان (#) يُطلق popstate فيخرج المعلّم من شاشته */
+document.querySelector('.skip').addEventListener('click', e => {
+  e.preventDefault();
+  document.getElementById('scrTitle').focus();
 });
 /* Alt+١ إلى Alt+٨: كما كانت قبل جمع الشاشات، فهي عادة في اليد. لا تُعاد بترتيب الشريط */
 document.addEventListener('keydown', e => {
@@ -347,7 +396,7 @@ document.addEventListener('keydown', e => {
     (e.altKey && e.key === 'ArrowLeft') ||
     (e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))
   ) {
-    if (App.back({ keep: true })) e.preventDefault();
+    if (App.up()) e.preventDefault();
   }
 });
 
@@ -440,7 +489,9 @@ document.getElementById('selfBtn').onclick = async () => {
   d.querySelectorAll('.screen').forEach(s => (s.hidden = s.id !== 's-home'));
   const r = await Files.save(
     name,
-    new Blob(['<!DOCTYPE html>\n' + d.documentElement.outerHTML], { type: 'text/html' })
+    new Blob(['<!DOCTYPE html>\n' + d.documentElement.outerHTML], {
+      type: 'text/html'
+    })
   );
   tell(Files.say(r, name) + (r === 'saved' || r === 'downloaded' ? ' افتحه بالمتصفح متى شئت.' : ''));
 };
@@ -570,7 +621,11 @@ const Ident = (() => {
     const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
     if (!blob) throw new Error('bad');
     try {
-      await Media.put(mid(k), { blob, name: file.name || 'صورة', type: 'image/png' });
+      await Media.put(mid(k), {
+        blob,
+        name: file.name || 'صورة',
+        type: 'image/png'
+      });
     } catch (e) {
       const er = new Error('space');
       er.why = Media.why(e);

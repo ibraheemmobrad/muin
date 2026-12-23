@@ -1,10 +1,11 @@
 // نقل الخطط الحالية إلى «الطلاب»: الخطة التي في رأسها اسم طالب تصير إسنادًا من خطة في المناهج.
 // يُعرض ما سيتغير قبل النقل، ولا يُحذف شيء حتى يؤكد المعلّم، ويبقى «تراجع عن النقل» إلى ذلك الحين.
 import { host } from '../ui/part';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as S from './state';
 import * as M from './model';
+import { Danger } from '../ui/danger';
 
 const api = () => S.P()?.asg.mig || null;
 const AR = M.AR;
@@ -59,41 +60,6 @@ function scan(): PlansScan {
 }
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 
-function Twice({
-  id,
-  label,
-  sure,
-  onGo,
-  cls
-}: {
-  id: string;
-  label: string;
-  sure: string;
-  onGo: () => void;
-  cls?: string;
-}) {
-  const [arm, setArm] = useState(false);
-  return (
-    <button
-      type="button"
-      className={cls || 'tonal'}
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          setTimeout(() => setArm(false), 8000);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
-
 /** في أعلى قائمة الطلاب: خطط تنتظر النقل، أو نقلٌ ينتظر التأكيد */
 export function MigCard(): ReactNode {
   useStuds();
@@ -107,23 +73,28 @@ export function MigCard(): ReactNode {
           خطته فاحذفها، أو تراجع عن النقل فيرجع كل شيء كما كان.
         </p>
         <div className="grid2">
-          <Twice
+          <Danger
             id="u-migDone"
             label="أكّد النقل واحذف النسخ القديمة"
             sure="ستُحذف النسخ القديمة وفرعها، ولا تراجع عن النقل بعدها."
-            onGo={() => {
+            onGo={async () => {
+              /* نسخة تلقائية: هذه الخطوة تمحو ما بعد النقل، أو نسخ ما قبله */
+              await window.Snap.take(false).catch(() => {});
               const r = api()?.done();
               resetScan();
               S.bump();
               S.announce(r?.ok ? 'حُذفت ' + nCopies(r.n || 0) + ' قديمة، وتمّ النقل.' : r?.error || 'تعذّر الحذف.');
             }}
           />
-          <Twice
+          <Danger
             id="u-migUndo"
             label="تراجع عن النقل"
-            cls="alt"
+            className="alt"
+            calm
             sure="ترجع الخطط والطلاب والمناهج كما كانت قبل النقل، ويضيع ما غيّرته فيها بعده."
-            onGo={() => {
+            onGo={async () => {
+              /* نسخة تلقائية: هذه الخطوة تمحو ما بعد النقل، أو نسخ ما قبله */
+              await window.Snap.take(false).catch(() => {});
               const r = api()?.undo();
               resetScan();
               S.bump();

@@ -19,7 +19,7 @@ const WAIT = 4000;
 
 export interface SnapInfo {
   id: string;
-  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة. replace: قبل «استبدل كل ما عندي»، وفيها كل الوسائط */
+  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة، أو قبل التراجع عن نقل الخطط أو تأكيده. replace: قبل «استبدل كل ما عندي»، وفيها كل الوسائط */
   why: 'update' | 'restore' | 'replace';
   /** وقت حفظها */
   t: number;
@@ -191,10 +191,10 @@ export const Snap = {
       const r = (await req(db.transaction(S, 'readonly').objectStore(S).get(id))) as SnapRec | undefined;
       return r ? r.kv : null;
     }),
-  /** لقطة من كل ما في التطبيق الآن، بتسجيلاته وصوره، قبل أن يُستبدل كله. ترمي خطأً إن تعذّرت */
-  async take(): Promise<string> {
+  /** لقطة من كل ما في التطبيق الآن قبل خطوة لا رجعة فيها. media: بتسجيلاته وصوره (حين تُمحى). ترمي خطأً إن تعذّرت */
+  async take(media = true): Promise<string> {
     if (Store.mode === 'idb' && !(await Store.flush())) throw new Error('unsaved');
-    return put('replace', current(), releaseId());
+    return put(media ? 'replace' : 'restore', current(), releaseId());
   },
   /**
    * يعيد كل النصوص كما كانت في اللقطة، في معاملة واحدة، بعد أن يحفظ ما في التطبيق الآن لقطةً أخرى.

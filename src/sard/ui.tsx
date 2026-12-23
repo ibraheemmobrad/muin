@@ -9,6 +9,7 @@ import * as E from './engine';
 import * as S from './state';
 import type { Student } from './model';
 import { Item } from '../ui/item';
+import { Danger } from '../ui/danger';
 
 const AR = M.AR;
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);
@@ -271,33 +272,6 @@ function TimePick({ id, value, onSet }: { id: string; value: string; onSet: (v: 
         </select>
       </div>
     </div>
-  );
-}
-/** زر بضغطتين للحذف: الأولى تنبّه، والثانية تحذف */
-function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
   );
 }
 function ColorSelect({ id, value, onPick }: { id: string; value: string; onPick: (v: string) => void }) {
@@ -976,7 +950,7 @@ function RStudent() {
           اختيارية. تظهر في بطاقة النتيجة وفي رسالتها.
         </p>
       </Fold>
-      <Twice
+      <Danger
         id="r-del"
         label="احذف الطالب من القائمة"
         sure={'سيُحذف ' + s.name + ' من قائمة السرد.'}
@@ -1977,7 +1951,7 @@ function RScheme() {
         </button>
       </div>
       {d.schemes.length > 1 && (
-        <Twice
+        <Danger
           id="r-schDel"
           label="احذف هذا السلّم"
           sure={'سيُحذف السلّم «' + sc.name + '».'}
@@ -2051,15 +2025,19 @@ function RSet() {
     <>
       <fieldset className="card">
         <legend>أيام المجالس</legend>
-        {M.WEEK.map(k => (
-          <Chk
-            key={k}
-            id={'r-day' + k}
-            label={M.DAYS[k]}
-            on={d.days.includes(k)}
-            set={on => S.setDays(on ? [...d.days, k] : d.days.filter(x => x !== k))}
-          />
-        ))}
+        <div className="opts">
+          {M.WEEK.map(k => (
+            <label className="opt" key={k}>
+              <input
+                type="checkbox"
+                id={'r-day' + k}
+                checked={d.days.includes(k)}
+                onChange={e => S.setDays(e.target.checked ? [...d.days, k] : d.days.filter(x => x !== k))}
+              />
+              {M.DAYS[k]}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <div className="card">
         <NumField
@@ -2111,9 +2089,9 @@ function StepsEditor() {
             value={x.name}
             onChange={e => S.renameStep(x.id, e.target.value)}
           />
-          <Twice
+          <Danger
             id={'r-stDel' + i}
-            label={'احذف هذه الخطوة'}
+            label="احذف هذه الخطوة"
             sure="ستُحذف الخطوة من كل الطلاب."
             onGo={() => S.delStep(x.id)}
           />

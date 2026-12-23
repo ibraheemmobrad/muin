@@ -840,6 +840,35 @@ layoutOptions($('layout'));
     det.appendChild(ul);
     box.appendChild(det);
   });
+  /* البحث: تبقى المجموعات التي فيها موافق وتُفتح، ومسحه يعيدها مطويّة */
+  const key = s =>
+    s
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .trim();
+  let qT;
+  $('addQ').oninput = () => {
+    const q = key($('addQ').value);
+    let n = 0;
+    box.querySelectorAll('details').forEach(det => {
+      let here = 0;
+      det.querySelectorAll('li').forEach(li => {
+        li.hidden = !!q && !key(li.textContent).includes(q);
+        if (!li.hidden) here++;
+      });
+      det.hidden = !here;
+      det.open = !!q && here > 0;
+      n += here;
+    });
+    clearTimeout(qT);
+    if (q)
+      qT = setTimeout(
+        () => announce(n ? cnt(n, 'نمط واحد', 'نمطان', 'أنماط', 'نمطًا') + '.' : 'لا نمط بهذا الاسم.'),
+        500
+      );
+  };
 })();
 Object.entries(WORLDS).forEach(([k, w]) => {
   const l = document.createElement('label');
@@ -2695,7 +2724,7 @@ $('vidBtn').onclick = async () => {
     );
   const fmt = await pickFormat(Wd, Hd, hasA);
   if (!fmt) {
-    announce('لم أجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
+    announce('لا توجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
     return;
   }
   const warns = warnAll();
@@ -2965,7 +2994,7 @@ $('create').onclick = () => {
   switchTo(l);
   App.go('t-hub', { replace: true });
   announce(
-    `أُنشئ الدرس «${name || 'درس بلا اسم'}» ${sk ? 'بهيكل من ' + cnt(l.slides.length, 'شريحة', 'شريحتين', 'شرائح', 'شريحة') + ' تملؤها' : 'بشريحة غلاف'}. اختر شريحة لتحريرها، أو أضف شريحة بزر «شريحة جديدة».`
+    `أُنشئ الدرس «${name || 'درس بلا اسم'}» ${sk ? 'بهيكل من ' + cnt(l.slides.length, 'شريحة', 'شريحتين', 'شرائح', 'شريحة') + ' تملؤها' : 'بشريحة غلاف'}. اختر شريحة لتحريرها، أو أضف شريحة من «أضف شريحة».`
   );
 };
 $('dupLesson').onclick = () => {
@@ -2977,21 +3006,15 @@ $('dupLesson').onclick = () => {
   App.go('t-hub', { replace: true });
   announce('نُسخ الدرس، وأنت الآن في النسخة: «' + l.name + '».');
 };
-let delArm = 0;
 $('delLesson').onclick = () => {
-  const b = $('delLesson'),
-    nm = lesson.name || 'درس بلا اسم';
-  if (Date.now() - delArm > 8000) {
-    delArm = Date.now();
-    b.textContent = 'اضغط مرة أخرى لتأكيد حذف «' + nm + '»';
-    announce('للتأكيد اضغط زر الحذف مرة أخرى. حذف الدرس لا يمكن التراجع عنه.');
-    setTimeout(() => {
-      if (Date.now() - delArm >= 8000) b.textContent = 'احذف هذا الدرس';
-    }, 8100);
-    return;
-  }
-  delArm = 0;
-  b.textContent = 'احذف هذا الدرس';
+  const nm = lesson.name || 'درس بلا اسم';
+  window.askThen(
+    $('delLesson'),
+    { title: 'احذف الدرس «' + nm + '»؟', text: 'يُحذف بشرائحه وتسجيلاته، ولا رجعة في ذلك.', yes: 'احذف الدرس' },
+    () => delLesson(nm)
+  );
+};
+function delLesson(nm) {
   /* الدرس وفهرس الدروس ووسائطه التي لا يشير إليها غيره تُحذف معًا في معاملة واحدة */
   const keep = new Set();
   Store.keys().forEach(k => {
@@ -3025,7 +3048,7 @@ $('delLesson').onclick = () => {
       '». ' +
       (next ? 'الدرس المفتوح الآن «' + (l.name || 'درس بلا اسم') + '».' : 'بدأ درس جديد فارغ.')
   );
-};
+}
 /* نص الدرس */
 const R_LBL = Object.fromEntries(Object.entries(LBL).map(([k, v]) => [v, k]));
 function toText() {
@@ -3104,7 +3127,7 @@ $('txtOut').onclick = () => {
 $('txtIn').onclick = () => {
   const r = fromText($('txt').value);
   if (!r.slides.length) {
-    announce('لم أجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
+    announce('لا توجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
     return;
   }
   const keep = lesson.slides;

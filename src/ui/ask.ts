@@ -31,7 +31,7 @@ export function mountAsk() {
   d.setAttribute('aria-describedby', ID + 'P');
   d.innerHTML = `<header><h2 id="${ID}T" tabindex="-1">تأكيد</h2></header>
 <div class="modal-b" id="${ID}B"><p id="${ID}P"></p></div>
-<footer><button type="button" id="${ID}Yes" data-back></button><button type="button" class="alt" id="${ID}No" data-back autofocus>إلغاء</button></footer>`;
+<footer><button type="button" id="${ID}Yes" data-back>تأكيد</button><button type="button" class="alt" id="${ID}No" data-back autofocus>إلغاء</button></footer>`;
   document.body.append(d);
   /* data-back يغلقها في core.js بعد أن تصل الضغطة إلى هنا */
   el(ID + 'Yes').addEventListener('click', () => (yes = true));

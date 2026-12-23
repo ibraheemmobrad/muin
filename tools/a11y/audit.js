@@ -73,13 +73,22 @@ async function scan() {
 
 async function crawl() {
   const pre = rest.filter(x => !x.startsWith('--'));
-  const res = [];
+  /* يُكمل ما بدأه ملف سابق، ويقف بعد ٢٤٠ ثانية: يُعاد الأمر نفسه حتى يقول «تمّ» */
+  const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')).res : [],
+    end = Date.now() + 240000,
+    had = new Set(res.map(r => r.id));
   const { browser, page, S } = await A.open();
   page.on('filechooser', () => {});
   page.on('dialog', d => d.dismiss().catch(() => {}));
   await page.addStyleTag({ content: '*{animation:none!important;transition:none!important}' });
   const BT = 'button,summary,[role=button],input[type=checkbox],input[type=radio]';
-  for (const id of (await A.screens(page)).filter(x => pre.some(q => x.startsWith(q)) && !x.startsWith('c-'))) {
+  for (const id of (await A.screens(page)).filter(
+    x => pre.some(q => x.startsWith(q)) && !x.startsWith('c-') && !had.has(x)
+  )) {
+    if (Date.now() > end) {
+      await browser.close();
+      return console.log('بقي منها، من ' + id);
+    }
     const enter = async () => {
       await A.enter(page, id, S);
       await page.waitForTimeout(90);
@@ -135,6 +144,7 @@ async function crawl() {
           id
         );
         const lv = (await T.live(page)).filter(x => x.seen);
+        await page.evaluate(() => document.querySelector('#s-ask[open] #s-askNo')?.click());
         res.push({
           id,
           ...b,
@@ -151,6 +161,7 @@ async function crawl() {
     save({ res, errors: page.errors });
   }
   await browser.close();
+  console.log('تمّ: ' + res.length);
 }
 (mode === 'scan' ? scan() : crawl()).catch(e => {
   console.error(e);

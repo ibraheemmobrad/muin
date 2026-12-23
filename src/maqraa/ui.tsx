@@ -11,6 +11,7 @@ import type { Family, Group } from './model';
 import { COLORS as COL } from '../lib/color';
 import { toBlob } from '../lib/canvas';
 import { Item } from '../ui/item';
+import { Danger } from '../ui/danger';
 
 const AR = M.AR;
 const useMq = () => useSyncExternalStore(S.subscribe, S.version);
@@ -25,32 +26,6 @@ const nStud = (n: number) =>
   n === 0 ? 'لا طلاب' : n === 1 ? 'طالب واحد' : n === 2 ? 'طالبان' : AR(n) + (n <= 10 ? ' طلاب' : ' طالبًا');
 
 /* ---------- أدوات ---------- */
-function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
 function Radios<T extends string>(p: {
   name: string;
   legend: string;
@@ -107,12 +82,7 @@ function WeekSelect({ id }: { id: string }) {
 function Msg({ id, title, text, what }: { id: string; title: string; text: string; what: string }) {
   const val = () => (document.getElementById(id) as HTMLTextAreaElement | null)?.value || '';
   return (
-    <details className="card q-msg" id={id + '-d'}>
-      <summary id={id + '-t'}>{title}</summary>
-      <label className="f" htmlFor={id}>
-        {title}
-      </label>
-      <textarea id={id} rows={9} defaultValue={text} key={text} />
+    <div className="q-msg" role="group" aria-label={title}>
       <div className="grid2">
         <button
           type="button"
@@ -124,13 +94,22 @@ function Msg({ id, title, text, what }: { id: string; title: string; text: strin
             )
           }
         >
-          انسخ الرسالة
+          {'انسخ ' + what}
         </button>
         <button type="button" className="tonal" id={id + '-s'} onClick={() => void S.share([], val(), what)}>
-          شارك الرسالة
+          {'شارك ' + what}
         </button>
       </div>
-    </details>
+      <details className="fold" id={id + '-d'}>
+        <summary id={id + '-t'}>{'اقرأ أو عدّل ' + title}</summary>
+        <div className="fold-body">
+          <label className="f" htmlFor={id}>
+            {title}
+          </label>
+          <textarea id={id} rows={9} defaultValue={text} key={text} />
+        </div>
+      </details>
+    </div>
   );
 }
 function openGroup(id: string) {
@@ -202,7 +181,10 @@ function QGroup() {
   useMq();
   const g = S.grp();
   const [typed, setTyped] = useState('');
+  /* المجموعة الجديدة تُضبط فتُفتح مطوياتها، والقائمة تُفتح لرسائلها فتبقى مطويّة */
+  const fresh = useRef({ id: '', open: false });
   if (!g) return <p className="hint">لم تُفتح مجموعة. ارجع إلى المقرأة واختر مجموعة.</p>;
+  if (fresh.current.id !== g.id) fresh.current = { id: g.id, open: !g.members.length };
   const have = new Set(g.members.map(m => clean(m.name))),
     pool = S.planStudents().filter(n => !have.has(clean(n))),
     last = g.members.length - 1;
@@ -226,31 +208,13 @@ function QGroup() {
   return (
     <>
       <PartHead id="q-pairs" say={M.weekName(S.st.w) + ': ' + pairsLine(g)} />
-      <div className="card">
-        <label className="f" htmlFor="q-gName">
-          اسم المجموعة
-        </label>
-        <input
-          id="q-gName"
-          type="text"
-          autoComplete="off"
-          value={g.name}
-          onChange={e => S.editGroup({ name: e.target.value })}
-        />
-      </div>
-      <Radios
-        name="q-gMethod"
-        legend="طريقة الأزواج"
-        value={g.method}
-        opts={(Object.keys(M.METHODS) as M.Method[]).map(k => [k, M.METHODS[k]])}
-        hint={M.METHOD_HINT[g.method]}
-        onPick={method => {
-          S.editGroup({ method });
-          S.announce('صارت الطريقة: ' + M.METHODS[method] + '. ' + M.METHOD_HINT[method]);
-        }}
-      />
-      <section className="card" aria-labelledby="q-mH">
-        <h2 id="q-mH">الطلاب</h2>
+      <Fold
+        key={'m' + g.id}
+        id="q-memF"
+        title="طلاب المجموعة"
+        hint={g.members.length ? nStud(g.members.length) : 'لا طلاب بعد'}
+        open={fresh.current.open}
+      >
         <p className="hint" id="q-mHint">
           {g.members.length
             ? nStud(g.members.length) +
@@ -262,7 +226,7 @@ function QGroup() {
             : 'لا طلاب بعد. أضفهم من قائمة الطلاب أو اكتب أسماءهم.'}
         </p>
         {g.members.length > 0 && (
-          <ol className="q-mems" aria-labelledby="q-mH">
+          <ol className="q-mems" id="q-mH" aria-label="طلاب المجموعة">
             {g.members.map((m, i) => (
               <li key={m.id} className="q-mem">
                 <span id={'q-mn-' + m.id}>{AR(i + 1) + '. ' + m.name}</span>
@@ -314,65 +278,96 @@ function QGroup() {
             ))}
           </ol>
         )}
-        <Fold id="q-addF" title="أضف طلابًا" hint="من القائمة أو بالاسم">
-          <label className="f" htmlFor="q-pick">
-            طالب من قائمة الطلاب
-          </label>
-          <select id="q-pick" defaultValue="" key={pool.join('|')} aria-describedby="q-pickH">
-            <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
-            {pool.map(n => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <p className="hint" id="q-pickH">
-            الأسماء من قائمة الطلاب ومن خططهم، ومن خطط كل طالب تُؤخذ دروسه في الرسائل.
-          </p>
-          <div className="grid2">
-            <button
-              type="button"
-              className="tonal"
-              id="q-pickGo"
-              onClick={() => {
-                const v = (document.getElementById('q-pick') as HTMLSelectElement).value;
-                if (!v) return S.announce('اختر طالبًا من القائمة أولًا.');
-                add([v], 'pick');
-                focusSoon('q-pick');
-              }}
-            >
-              أضف الطالب
-            </button>
-            <button
-              type="button"
-              className="tonal"
-              id="q-pickAll"
-              disabled={!pool.length}
-              onClick={() => {
-                add(pool, 'all');
-                focusSoon('q-pick');
-              }}
-            >
-              أضف كل الطلاب
-            </button>
-          </div>
-          <label className="f" htmlFor="q-newName">
-            أو اكتب اسم طالب
-          </label>
-          <input id="q-newName" type="text" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} />
+      </Fold>
+      <Fold id="q-addF" title="أضف طلابًا" hint="من القائمة أو بالاسم">
+        <label className="f" htmlFor="q-pick">
+          طالب من قائمة الطلاب
+        </label>
+        <select id="q-pick" defaultValue="" key={pool.join('|')} aria-describedby="q-pickH">
+          <option value="">{pool.length ? 'اختر طالبًا' : 'لا طلاب آخرون في القائمة'}</option>
+          {pool.map(n => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <p className="hint" id="q-pickH">
+          الأسماء من قائمة الطلاب ومن خططهم، ومن خطط كل طالب تُؤخذ دروسه في الرسائل.
+        </p>
+        <div className="grid2">
           <button
             type="button"
-            className="tonal block"
-            id="q-newGo"
+            className="tonal"
+            id="q-pickGo"
             onClick={() => {
-              if (add([typed], 'typed')) setTyped('');
-              focusSoon('q-newName');
+              const v = (document.getElementById('q-pick') as HTMLSelectElement).value;
+              if (!v) return S.announce('اختر طالبًا من القائمة أولًا.');
+              add([v], 'pick');
+              focusSoon('q-pick');
             }}
           >
-            أضف الاسم
+            أضف الطالب
           </button>
-        </Fold>
-      </section>
+          <button
+            type="button"
+            className="tonal"
+            id="q-pickAll"
+            disabled={!pool.length}
+            onClick={() => {
+              add(pool, 'all');
+              focusSoon('q-pick');
+            }}
+          >
+            أضف كل الطلاب
+          </button>
+        </div>
+        <label className="f" htmlFor="q-newName">
+          أو اكتب اسم طالب
+        </label>
+        <input id="q-newName" type="text" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} />
+        <button
+          type="button"
+          className="tonal block"
+          id="q-newGo"
+          onClick={() => {
+            if (add([typed], 'typed')) setTyped('');
+            focusSoon('q-newName');
+          }}
+        >
+          أضف الاسم
+        </button>
+      </Fold>
+      <Fold
+        key={'s' + g.id}
+        id="q-setF"
+        title="الاسم وطريقة الأزواج"
+        hint={M.METHODS[g.method]}
+        open={fresh.current.open}
+      >
+        <div className="card">
+          <label className="f" htmlFor="q-gName">
+            اسم المجموعة
+          </label>
+          <input
+            id="q-gName"
+            type="text"
+            autoComplete="off"
+            value={g.name}
+            onChange={e => S.editGroup({ name: e.target.value })}
+          />
+        </div>
+        <Radios
+          name="q-gMethod"
+          legend="طريقة الأزواج"
+          value={g.method}
+          opts={(Object.keys(M.METHODS) as M.Method[]).map(k => [k, M.METHODS[k]])}
+          hint={M.METHOD_HINT[g.method]}
+          onPick={method => {
+            S.editGroup({ method });
+            S.announce('صارت الطريقة: ' + M.METHODS[method] + '. ' + M.METHOD_HINT[method]);
+          }}
+        />
+      </Fold>
       <Fold id="q-whatF" title="ماذا يسمّع الأقران وكم مرة" hint={M.WHATS[g.what] + '، ' + M.timesText(g.times)}>
         <Radios
           name="q-gWhat"
@@ -402,7 +397,7 @@ function QGroup() {
           </select>
         </div>
       </Fold>
-      <Twice
+      <Danger
         id="q-gDel"
         label="احذف المجموعة"
         sure={'ستُحذف ' + g.name + ' وأزواجها. لا يتغير شيء في الخطط.'}
@@ -506,11 +501,20 @@ function QPairs() {
             {U.map((u, i) => (
               <li key={u.join('-')} className="card">
                 <h3 id={'q-uT-' + i}>{AR(i + 1) + '. ' + M.andList(u.map(name))}</h3>
+                {u.map(id => (
+                  <Msg
+                    key={id}
+                    id={'q-m-' + id}
+                    title={'رسالة ولي ' + name(id)}
+                    text={S.peerMsg(g, id, u)}
+                    what={'رسالة ولي ' + name(id)}
+                  />
+                ))}
                 {sel(u, u[0])}
                 {u.length === 1 ? (
                   absentBox(u[0])
                 ) : (
-                  <Fold title="الغياب والتثبيت" hint="والشريك الآخر">
+                  <Fold title="الغياب والتثبيت" hint="والشريك الآخر" of={M.andList(u.map(name))}>
                     {u.slice(1).map(id => sel(u, id))}
                     {u.map(id => absentBox(id))}
                     {u.length === 2 && (
@@ -535,6 +539,7 @@ function QPairs() {
                 )}
                 <button type="button" className="tonal block" id={'q-pc-' + i} onClick={() => openCard('pair', i)}>
                   {u.length === 1 ? 'بطاقة الطالب' : 'بطاقة الزوج'}
+                  <span className="sr">{': ' + M.andList(u.map(name))}</span>
                 </button>
               </li>
             ))}
@@ -577,23 +582,11 @@ function QPairs() {
       {U.length > 0 && (
         <>
           <h2 className="sec-title" id="q-msgH">
-            رسائل الأولياء
+            رسالة المجموعة
           </h2>
           <p className="hint">
-            لكل طالب رسالة لوليه فيها شريكه وما يسمّعه كل منهما، ورسالة واحدة لمجموعة الأولياء. تتجدد حين تغيّر شيئًا، فعدّل
-            الرسالة بعد ذلك كما تشاء.
+            رسالة كل ولي مع زوجه أعلاه، وهذه واحدة للجميع. تتجدد الرسائل حين تغيّر شيئًا، فعدّلها بعد ذلك كما تشاء.
           </p>
-          {U.flatMap(u =>
-            u.map(id => (
-              <Msg
-                key={id}
-                id={'q-m-' + id}
-                title={'رسالة ولي ' + name(id)}
-                text={S.peerMsg(g, id, u)}
-                what={'رسالة ولي ' + name(id)}
-              />
-            ))
-          )}
           <Msg id="q-gm" title="رسالة واحدة لمجموعة الأولياء" text={S.groupMsg(g)} what="رسالة المجموعة" />
         </>
       )}
@@ -655,7 +648,7 @@ function Fam({ f }: { f: Family }) {
       <button type="button" className="tonal block" id={'q-hc-' + f.id} onClick={() => openCard('home', 0, f.id)}>
         بطاقة البيت
       </button>
-      <Twice
+      <Danger
         id={'q-fx-' + f.id}
         label={'احذف أسرة ' + f.name}
         sure={'ستُحذف أسرة ' + f.name + ' من مقرأة البيت.'}

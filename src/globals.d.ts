@@ -11,6 +11,8 @@ declare const App: {
   go(id: string, o?: { replace?: boolean; focus?: boolean }): void;
   /** يعيد false إن لم يكن قبلها شاشة */
   back(o?: { keep?: boolean }): boolean;
+  /** رجوع بيد المعلّم: يستهلك خطوة من سجل المتصفح */
+  up(): boolean;
   /** يطوي قسمًا مفتوحًا ويبقى في وجهته */
   close(id: string): boolean;
   /** رأس القسم: سطر حاله، وإخفاؤه حين لا يصلح (انظر PartHead في src/ui/part.tsx) */
@@ -112,6 +114,8 @@ declare const qn: (s: string) => string;
 
 /** محرّك الخطط (src/plans/core): يضعه src/app/boot.ts في الاسم العام قبل الأقسام القديمة */
 declare var PlanCore: typeof import('./plans/core/index').PlanCore;
+/** منطق الخطط بلا شاشات (src/plans/logic): للأقسام القديمة وحدها */
+declare var PlanLogic: typeof import('./plans/logic/index').PlanLogic;
 
 /** خطط التطبيق (src/plans.js، سكربت قديم): ما تقرؤه الأقسام الحديثة منه. الأنواع هنا لا تغيّر شيئًا في plans.js */
 interface PlansAsg {

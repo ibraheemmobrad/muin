@@ -2,6 +2,7 @@
 // والصفحات والفحص، وملف الكتاب. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق.
 import { host, PartHead } from '../ui/part';
 import { Fold } from '../ui/fold';
+import { Danger } from '../ui/danger';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -128,11 +129,10 @@ function BList() {
   );
 }
 const DOCX_HINT =
-  'اكتب الكتاب في وورد بأنماط العناوين: «عنوان ١» للوحدة، و«عنوان ٢» للدرس. وإن لم تكن فيه وحدات فاجعل الدروس «عنوان ١». الفقرات والقوائم والجداول والصور تصير أقسامًا في الدرس، ووصف الصورة في وورد يصير وصفها هنا.';
+  'اجعل عنوان الوحدة في وورد «عنوان ١»، والدرس «عنوان ٢»، أو الدروس كلها «عنوان ١» إن لم تكن فيه وحدات.';
 /** «قوالبي»: ما حفظه المعلّم من نماذج الدروس وأشكال الكتب */
 function UTpls() {
   useBook();
-  const [sure, setSure] = useState('');
   const list = S.utpls();
   if (!list.length) return null;
   return (
@@ -155,22 +155,15 @@ function UTpls() {
                 S.announce('كتاب جديد من قالبك «' + t.name + '»، فيه درس واحد بأقسام القالب.');
               }}
             />
-            <button
-              type="button"
+            <Danger
               className="danger"
               id={'b-utplDel-' + t.id}
-              onClick={() => {
-                if (sure !== t.id) {
-                  setSure(t.id);
-                  S.announce('اضغط مرة أخرى لحذف القالب «' + t.name + '».');
-                  return;
-                }
-                setSure('');
-                S.delUTpl(t.id);
-              }}
-            >
-              {sure === t.id ? 'تأكيد حذف القالب' : 'احذف القالب «' + t.name + '»'}
-            </button>
+              label={'احذف القالب «' + t.name + '»'}
+              title={'احذف القالب «' + t.name + '»؟'}
+              sure="الكتب التي بدأت منه تبقى."
+              yes="احذف القالب"
+              onGo={() => S.delUTpl(t.id)}
+            />
           </li>
         ))}
       </ul>
@@ -207,6 +200,49 @@ function BHub() {
             : 'وصف كل صفحة وما فيها'
         }
       />
+      <ul className="list">
+        <li>
+          <Item
+            go="b-look"
+            icon="palette"
+            title="الشكل والألوان"
+            small={E.lookOf(b).n + '، ' + M.COLOR_LABEL[b.look.color] + '، ' + (b.look.size === 'a5' ? 'A5' : 'A4')}
+          />
+        </li>
+      </ul>
+      <div className="card">
+        <button type="button" className="block" id="b-pdf" disabled={st.busy} onClick={() => void S.pdf(300)}>
+          نزّل PDF للطباعة
+        </button>
+        <p className="hint" id="b-prog">
+          {st.prog || 'ملف الطباعة بدقة ٣٠٠ نقطة في البوصة، والأخف بنصفها فيصغر حجمه.'}
+        </p>
+        <Fold id="b-dlF" title="صيغ أخرى" hint="PDF أخف، وصور للواتساب، وكتيّب">
+          <div className="grid2">
+            <button type="button" id="b-pdfLight" className="alt" disabled={st.busy} onClick={() => void S.pdf(150)}>
+              PDF أخف للمشاركة
+            </button>
+            <button type="button" id="b-imgs" className="alt" disabled={st.busy} onClick={() => void S.out('images')}>
+              صور الصفحات للواتساب
+            </button>
+            <button
+              type="button"
+              id="b-booklet"
+              className="alt"
+              disabled={st.busy || b.look.size !== 'a5'}
+              aria-describedby="b-bookletH"
+              onClick={() => void S.out('booklet')}
+            >
+              كتيّب على ورق A4
+            </button>
+          </div>
+          <p className="hint" id="b-bookletH">
+            {b.look.size === 'a5'
+              ? 'الكتيّب: كل ورقة A4 فيها أربع صفحات، تطبعها على الوجهين ثم تطويها من الوسط.'
+              : 'الكتيّب لكتاب بمقاس A5: اختره من «الشكل والألوان».'}
+          </p>
+        </Fold>
+      </div>
       <div className="card">
         <p id="b-sum">{lay ? E.summary(b, lay) : 'جارٍ ترتيب الصفحات…'}</p>
         <div className="grid2">
@@ -222,48 +258,6 @@ function BHub() {
             تراجع عن آخر تعديل
           </button>
         </div>
-      </div>
-      <ul className="list">
-        <li>
-          <Item
-            go="b-look"
-            icon="palette"
-            title="الشكل والألوان"
-            small={E.lookOf(b).n + '، ' + M.COLOR_LABEL[b.look.color] + '، ' + (b.look.size === 'a5' ? 'A5' : 'A4')}
-          />
-        </li>
-      </ul>
-      <div className="card">
-        <h2>تنزيل</h2>
-        <div className="grid2">
-          <button type="button" id="b-pdf" disabled={st.busy} onClick={() => void S.pdf(300)}>
-            PDF للطباعة
-          </button>
-          <button type="button" id="b-pdfLight" className="alt" disabled={st.busy} onClick={() => void S.pdf(150)}>
-            PDF أخف للمشاركة
-          </button>
-          <button type="button" id="b-imgs" className="alt" disabled={st.busy} onClick={() => void S.out('images')}>
-            صور الصفحات للواتساب
-          </button>
-          <button
-            type="button"
-            id="b-booklet"
-            className="alt"
-            disabled={st.busy || b.look.size !== 'a5'}
-            aria-describedby="b-bookletH"
-            onClick={() => void S.out('booklet')}
-          >
-            كتيّب على ورق A4
-          </button>
-        </div>
-        <p className="hint" id="b-bookletH">
-          {b.look.size === 'a5'
-            ? 'الكتيّب: كل ورقة A4 فيها أربع صفحات، تطبعها على الوجهين ثم تطويها من الوسط.'
-            : 'الكتيّب لكتاب بمقاس A5: اختره من «الشكل والألوان».'}
-        </p>
-        <p className="hint" id="b-prog">
-          {st.prog || 'ملف الطباعة بدقة ٣٠٠ نقطة في البوصة، والأخف بنصفها فيصغر حجمه.'}
-        </p>
       </div>
     </>
   );
@@ -367,20 +361,7 @@ function BFront() {
 /* ---------- الدروس ---------- */
 function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean; last: boolean }) {
   const st = useBook(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     a = st.lay && st.lay.lessons.find(x => x.id === l.id);
-  const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف ' + S.lessonName(l, n) + ' بكل أقسامه. اضغط «احذف» مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
-    void S.delLesson(l.id).then(() => focusSoon('b-addLesson'));
-  };
   const mv = (by: -1 | 1) =>
     void S.moveLesson(l.id, by).then(() => focusSoon('b-lmv' + (by < 0 ? 'u' : 'd') + '-' + l.id));
   return (
@@ -412,14 +393,15 @@ function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean
         >
           أخّر
         </button>
-        <button
-          type="button"
+        <Danger
           className="danger"
-          aria-label={(sure ? 'تأكيد: احذف الدرس ' : 'احذف الدرس ') + AR(n)}
-          onClick={del}
-        >
-          {sure ? 'تأكيد الحذف' : 'احذف'}
-        </button>
+          label="احذف"
+          aria={'احذف الدرس ' + AR(n)}
+          title={'احذف ' + S.lessonName(l, n) + '؟'}
+          sure="يُحذف بكل أقسامه، ويمكنك التراجع بعدها."
+          yes="احذف الدرس"
+          onGo={() => S.delLesson(l.id).then(() => focusSoon('b-addLesson'))}
+        />
       </div>
     </li>
   );
@@ -438,18 +420,6 @@ function BLessons() {
   const add = (u: number) => void S.addLesson(u).then(id => id && focusSoon('b-l-' + id));
   return (
     <>
-      <div className="card">
-        <label className="chk">
-          <input
-            type="checkbox"
-            id="b-unitsOn"
-            checked={b.unitsOn}
-            onChange={e => void S.setUnitsOn(e.target.checked)}
-          />
-          قسّم الكتاب إلى وحدات
-        </label>
-        <p className="hint">لكل وحدة عنوان يظهر في شريط ملوّن قبل دروسها، وتبدأ في صفحة جديدة.</p>
-      </div>
       {b.unitsOn ? (
         b.units.map((u, ui) => (
           <section className="card" key={u.id} aria-labelledby={'b-uh-' + u.id}>
@@ -526,7 +496,17 @@ function BLessons() {
         )}
         <p className="hint">الدرس الجديد يأخذ أقسام «نموذج الدرس»، فتملأ حقولها.</p>
       </div>
-      <div className="card">
+      <Fold id="b-unitsF" title="الوحدات والإضافة من وورد" hint={b.unitsOn ? E.nUnits(b.units.length) : 'بلا وحدات'}>
+        <label className="chk">
+          <input
+            type="checkbox"
+            id="b-unitsOn"
+            checked={b.unitsOn}
+            onChange={e => void S.setUnitsOn(e.target.checked)}
+          />
+          قسّم الكتاب إلى وحدات
+        </label>
+        <p className="hint">لكل وحدة عنوان يظهر في شريط ملوّن قبل دروسها، وتبدأ في صفحة جديدة.</p>
         <label htmlFor="b-docxAdd">أضف دروسًا من ملف وورد</label>
         <input
           type="file"
@@ -542,7 +522,7 @@ function BLessons() {
         <p className="hint" id="b-docxAddH">
           {'تُضاف دروس الملف في آخر الكتاب. ' + DOCX_HINT}
         </p>
-      </div>
+      </Fold>
     </>
   );
 }
@@ -729,7 +709,8 @@ const titleField = (e: Ed) => (
     hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
   />
 );
-const TITLED = ['para', 'list', 'box', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
+/* المربع ليس فيها: «عنوان المربع» هو الحقل نفسه، وتكراره كرّر معرّفه فبقي بلا اسم */
+const TITLED = ['para', 'list', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
 function SecFields({ e }: { e: Ed }) {
   const s = e.s,
     T = e.slot ? titleField(e) : null;
@@ -1193,7 +1174,7 @@ function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
       <SecFields e={e} />
       <details className="fold bk-more">
         <summary>
-          <span>خيارات القسم</span>
+          <span>{'خيارات القسم ' + AR(i + 1)}</span>
           <small>{e.slot ? 'النقل والحذف' : 'العنوان والتحويل والنقل والحذف'}</small>
         </summary>
         <div className="fold-body">
@@ -1316,8 +1297,7 @@ function CopyLesson({ lid }: { lid: string }) {
     [to, setTo] = useState(b.id),
     t = to === b.id || others.some(e => e.id === to) ? to : b.id;
   return (
-    <details className="card">
-      <summary>انسخ هذا الدرس</summary>
+    <Fold title="انسخ هذا الدرس">
       <label htmlFor="b-copyTo">إلى</label>
       <select id="b-copyTo" value={t} onChange={x => setTo(x.target.value)}>
         <option value={b.id}>هذا الكتاب: نسخة بعد الدرس</option>
@@ -1330,7 +1310,7 @@ function CopyLesson({ lid }: { lid: string }) {
       <button type="button" className="block tonal" id="b-copyLesson" onClick={() => void S.copyLesson(lid, t)}>
         انسخ الدرس
       </button>
-    </details>
+    </Fold>
   );
 }
 function lessonSay(b: Book, lid: string) {
@@ -1456,13 +1436,6 @@ function BLook() {
         onPick={v => void S.setLook('color', v)}
       />
       <Radios
-        name="b-tint"
-        legend="الخلفية"
-        value={L.tint}
-        opts={([0, 1, 2] as const).map(k => [k, M.TINT_LABEL[k]])}
-        onPick={v => void S.setLook('tint', v)}
-      />
-      <Radios
         name="b-size"
         legend="مقاس الصفحة"
         value={L.size}
@@ -1472,55 +1445,68 @@ function BLook() {
         ]}
         onPick={v => void S.setLook('size', v)}
       />
-      <Radios
-        name="b-fs"
-        legend="حجم الخط"
-        value={L.fs}
-        opts={(['s', 'm', 'l', 'xl'] as const).map(k => [k, M.FS_LABEL[k]])}
-        onPick={v => void S.setLook('fs', v)}
-      />
-      <div className="card">
-        <label htmlFor="b-tf">خط العناوين</label>
-        <select id="b-tf" value={L.tf} onChange={x => void S.setLook('tf', x.target.value)}>
-          <option value="">{'خط الهوية (' + (E.fontNames()[T.tf] || T.tf) + ')'}</option>
-          {fonts.map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
+      <Fold
+        id="b-moreF"
+        title="الخلفية والخطوط وبداية الدروس"
+        hint={M.TINT_LABEL[L.tint] + '، والخط ' + M.FS_LABEL[L.fs]}
+      >
+        <Radios
+          name="b-tint"
+          legend="الخلفية"
+          value={L.tint}
+          opts={([0, 1, 2] as const).map(k => [k, M.TINT_LABEL[k]])}
+          onPick={v => void S.setLook('tint', v)}
+        />
+        <Radios
+          name="b-fs"
+          legend="حجم الخط"
+          value={L.fs}
+          opts={(['s', 'm', 'l', 'xl'] as const).map(k => [k, M.FS_LABEL[k]])}
+          onPick={v => void S.setLook('fs', v)}
+        />
+        <div className="card">
+          <label htmlFor="b-tf">خط العناوين</label>
+          <select id="b-tf" value={L.tf} onChange={x => void S.setLook('tf', x.target.value)}>
+            <option value="">{'خط الهوية (' + (E.fontNames()[T.tf] || T.tf) + ')'}</option>
+            {fonts.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="b-bf">خط النص</label>
+          <select id="b-bf" value={L.bf} onChange={x => void S.setLook('bf', x.target.value)}>
+            <option value="">
+              {'خط الهوية (' + (E.fontNames()[PlanDraw.LOOKS[L.id].bf] || PlanDraw.LOOKS[L.id].bf) + ')'}
             </option>
-          ))}
-        </select>
-        <label htmlFor="b-bf">خط النص</label>
-        <select id="b-bf" value={L.bf} onChange={x => void S.setLook('bf', x.target.value)}>
-          <option value="">
-            {'خط الهوية (' + (E.fontNames()[PlanDraw.LOOKS[L.id].bf] || PlanDraw.LOOKS[L.id].bf) + ')'}
-          </option>
-          {fonts.map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <label className="chk">
-          <input
-            type="checkbox"
-            id="b-newPage"
-            checked={L.newPage}
-            disabled={L.color === 'lesson'}
-            onChange={x => void S.setLook('newPage', x.target.checked)}
-          />
-          كل درس يبدأ في صفحة جديدة
-        </label>
-        {L.color === 'lesson' && <p className="hint">مع لون لكل درس يبدأ كل درس في صفحة جديدة دائمًا.</p>}
-        <label className="chk">
-          <input
-            type="checkbox"
-            id="b-header"
-            checked={L.header}
-            onChange={x => void S.setLook('header', x.target.checked)}
-          />
-          اسم الكتاب أعلى كل صفحة
-        </label>
-      </div>
+            {fonts.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <label className="chk">
+            <input
+              type="checkbox"
+              id="b-newPage"
+              checked={L.newPage}
+              disabled={L.color === 'lesson'}
+              onChange={x => void S.setLook('newPage', x.target.checked)}
+            />
+            كل درس يبدأ في صفحة جديدة
+          </label>
+          {L.color === 'lesson' && <p className="hint">مع لون لكل درس يبدأ كل درس في صفحة جديدة دائمًا.</p>}
+          <label className="chk">
+            <input
+              type="checkbox"
+              id="b-header"
+              checked={L.header}
+              onChange={x => void S.setLook('header', x.target.checked)}
+            />
+            اسم الكتاب أعلى كل صفحة
+          </label>
+        </div>
+      </Fold>
     </>
   );
 }
@@ -1604,8 +1590,6 @@ function BPages() {
 /* ---------- ملف الكتاب ---------- */
 function BFile() {
   const st = useBook(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     b = st.b;
   if (!b) return null;
   const dup = () => {
@@ -1614,14 +1598,6 @@ function BFile() {
     S.announce('نُسخ الكتاب، وأنت الآن في النسخة: ' + S.nameNow() + '.');
   };
   const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف الكتاب «' + S.nameNow() + '» بكل دروسه. اضغط الزر مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
     const nm = S.remove();
     App.go('b-list');
     S.announce('حُذف الكتاب «' + nm + '».');
@@ -1654,9 +1630,13 @@ function BFile() {
         </li>
       </ul>
       <div className="card">
-        <button type="button" className="block danger" id="b-fDel" onClick={del}>
-          {sure ? 'تأكيد: احذف الكتاب نهائيًا' : 'احذف الكتاب'}
-        </button>
+        <Danger
+          id="b-fDel"
+          label="احذف الكتاب"
+          title={'احذف الكتاب «' + S.nameNow() + '»؟'}
+          sure="يُحذف بكل دروسه، ولا رجعة في ذلك."
+          onGo={del}
+        />
       </div>
     </>
   );

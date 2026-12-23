@@ -2,6 +2,7 @@
 // وسلّم النتائج وفحصه، وبطاقة النتيجة ورسالتها، والتعليمات وتصميمها، والمشاركة، والحفظ والنوافذ والنسخ الاحتياطي،
 // وقارئ الشاشة (axe، والتمرير الأفقي، وحجم الأزرار).
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/sard.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
@@ -31,10 +32,10 @@ async function done(p,id,m,a){await p.evaluate(id=>Sard.open(id)&&App.go('r-stud
 (async()=>{browser=await chromium.launch();
 
 /* ---------- ١) التبويب والقائمة والإضافة والمواعيد ---------- */
-await T('1.1 تبويب «السرد»: Alt+6 يفتح «مجالس السرد» وهي تدعو لأول طالب، والتبويب معلَّم، وبلاطة الرئيسية تفتحها',async()=>{const p=await page();
+await T('1.1 تبويب «السرد»: Alt+6 يفتح «مجالس السرد» وهي تدعو لأول طالب، وتبويب «الطلاب» معلَّم، ومنه تُفتح',async()=>{const p=await page();
  await p.keyboard.press('Alt+6');eq(await cur(p),'r-list');eq(await p.textContent('#scrTitle'),'مجالس السرد');eq(await p.getAttribute('.tabbar button[data-tab=studs]','aria-current'),'page');
  ok(/^لا طلاب بعد\. حين يُتمّ طالب مستوى، أضفه هنا/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));ok(!(await p.$('#r-students')),'قائمة طلاب وهي فارغة');
- await p.click('.tabbar button[data-tab=home]');await p.click('.tabbar button[data-tab=studs]');await p.click('#u-list [data-go="r-list"], #u-list #r-list-link, #u-list button:has-text("مجالس السرد")');eq(await cur(p),'r-list');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=studs]');await p.click('#u-list [data-go=r-list]');eq(await cur(p),'r-list');noErr(p);await close(p)});
 
 await T('1.2 إضافة طالب: الاسم أولًا، والموعد التقديري أقرب يوم مجلس بعد مدة الاستعداد، والتركيز عليه في القائمة، والمقرر يُتذكَّر للمستوى ولو كُتب بطريقة أخرى',async()=>{const p=await page();
  await p.keyboard.press('Alt+6');await p.click('#r-addBtn');eq(await cur(p),'r-add');await hush(p);await p.click('#r-addGo');await said(p,/^اكتب اسم الطالب أولًا\.$/);eq(await focused(p),'r-name');
@@ -92,7 +93,7 @@ await T('2.2 إلغاء المجلس: يرجع الطالب إلى «يحتاج 
  await p.evaluate(()=>App.go('r-list'));ok(/وواحد|بحاجة إلى موعد جديد/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));noErr(p);await close(p)});
 
 await T('2.3 سلّم النتائج: الصف الأول الذي يطابق العددين معًا، والفحص يكشف الأعداد بلا صف والصف الذي لا يُختار واللونين المتقاربين والاجتياز عند الحد',async()=>{const p=await page();
- await p.evaluate(()=>App.go('r-set'));await p.click('#r-schBtn');eq(await cur(p),'r-scheme');await hush(p);await p.click('#r-schCheck');await said(p,/^السلّم سليم: كل عدد له صف واحد يُختار، والألوان متمايزة\.$/);
+ await p.keyboard.press('Alt+6');await p.click('#r-setBtn');await p.click('#r-schBtn');eq(await cur(p),'r-scheme');await hush(p);await p.click('#r-schCheck');await said(p,/^السلّم سليم: كل عدد له صف واحد يُختار، والألوان متمايزة\.$/);
  await p.fill('#r-ra10','٠');eq(await p.evaluate(()=>Sard.S.scheme().rows[0].a1),0,'التنبيهات إلى صفر');
  eq(await p.evaluate(()=>{const M=Sard.M,sc=Sard.S.scheme();return[[0,0],[0,1],[1,5],[3,0]].map(([m,a])=>(M.rowFor(sc,m,a)||{word:'—'}).word)}),['إتقان تام','—','متقن','موعد جديد']);
  await p.selectOption('#r-rc1','emerald');await p.fill('#r-rm02','١');await p.fill('#r-rm12','١');await p.check('#r-rp3');
@@ -109,7 +110,7 @@ await T('2.4 نسخة من السلّم باسم تصير المستعملة، �
  await p.fill('#r-schCopy','الختمة');await hush(p);await p.click('#r-schSave');await said(p,/^حفظت نسخة من السلّم باسم «الختمة»، وصارت هي السلّم المستعمل\./);
  await p.fill('#r-rw1','ممتاز');eq(await p.evaluate(()=>Sard.d.schemes.map(s=>s.name+':'+s.rows[1].word)),['سلّمي:متقن','الختمة:ممتاز']);
  eq(await p.evaluate(id=>Sard.M.resultOf(Sard.d,Sard.d.students.find(s=>s.id===id)).word,id),'متقن','الطالب على سلّمه');
- await hush(p);await p.click('#r-schDel');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#r-schDel');await said(p,/^حذفت السلّم «الختمة»\. صار المستعمل «سلّمي»\.$/);
+ await hush(p);await p.click('#r-schDel');ok(/سيُحذف السلّم «الختمة»/.test(await sure(p)),'السؤال');await said(p,/^حذفت السلّم «الختمة»\. صار المستعمل «سلّمي»\.$/);
  eq(await p.evaluate(()=>Sard.d.schemes.length),1);noErr(p);await close(p)});
 
 /* ---------- ٣) البطاقة والرسائل والتعليمات ---------- */

@@ -1,5 +1,5 @@
 // أدوات شاشات «الطلاب»: زر يُضغط مرتين للتأكيد، وخانة التاريخ، وأيام الدراسة، والخيارات.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import * as S from './state';
 import { DAYS as WD } from '../lib/date';
 
@@ -7,32 +7,7 @@ export { WD };
 const cal0 = () => 'hijri';
 export const focusSoon = (id: string) =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));
-export function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
+let held: { id: string; t: number } | null = null;
 /** خانة تاريخ الخطط نفسها (اليوم والشهر والسنة، بالهجري أو الميلادي) */
 export function DateBox(p: {
   id: string;
@@ -52,6 +27,8 @@ export function DateBox(p: {
       api = S.P();
     if (!box || !api) return;
     box.replaceChildren();
+    /* الخانة تُبنى من جديد حين يتغير ما حولها: يعود التركيز إلى موضعه فيها */
+    const at = held;
     api.asg.field(box, {
       id: p.id,
       label: p.label,
@@ -62,7 +39,15 @@ export function DateBox(p: {
       empty: p.empty,
       cal: () => (fns.current.cal || cal0)()
     });
-    return () => box.replaceChildren();
+    if (at && at.id.startsWith(p.id + '-') && Date.now() - at.t < 500) {
+      held = null;
+      document.getElementById(at.id)?.focus({ preventScroll: true });
+    }
+    return () => {
+      const a = document.activeElement;
+      if (a?.id && box.contains(a)) held = { id: a.id, t: Date.now() };
+      box.replaceChildren();
+    };
   }, [p.id, p.label, p.opt, p.empty]);
   return <div ref={ref} />;
 }

@@ -1,6 +1,7 @@
 /* مُعين المعلّم — تصميم الخطط: هوية لكل مستوى (إطار وخلفية وشارة وخطوط وألوان)، وترتيب الصفحة تلقائيًا، والوصف المسموع، وفحص التصميم */
 'use strict';
 const PlanDraw = (() => {
+  const { dateTxt, holDays, schedule, COLN, cells, pctTxt, amtUnit } = PlanLogic;
   /* ---------- الهويات: لكل مستوى هوية كاملة، لا لون الجدول وحده ---------- */
   const LOOKS = {
     emerald: {
@@ -1026,146 +1027,7 @@ const PlanDraw = (() => {
     c.restore();
   }
   /* ---------- القيم في الخانات ---------- */
-  const COLN = {
-    num: 'رقم الدرس',
-    from: 'من',
-    to: 'إلى',
-    range: 'المقطع',
-    amount: 'المقدار',
-    pct: 'الإنجاز',
-    date: 'التاريخ',
-    day: 'اليوم',
-    text: 'الملاحظات',
-    check: 'تم',
-    q: 'النص'
-  };
   const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  const KN = { rev: 'مراجعة', test: 'اختبار' };
-  function pctTxt(v, st) {
-    const dec = st && st.pct === 'int' ? 0 : 2;
-    let t = dec ? (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') : String(Math.round(v));
-    return (
-      (st && st.digits === 'en' ? t : PlanCore.D(t, st).replace('.', '٫')) + (st && st.digits === 'en' ? '%' : '٪')
-    );
-  }
-  /* يحسب الخانات كلها: الترقيم والإنجاز والتواريخ، والنص الذي كتبه المعلّم يغلب الحساب */
-  /** وحدة المقدار في الخطة: «line» إن كان الحفظ بالأسطر، فيُكتب المقدار أسطرًا لا صفحات */
-  const amtUnit = plan =>
-    plan.gen && (plan.gen.type === 'amount' || plan.gen.type === 'combo') && plan.gen.unit === 'line'
-      ? 'line'
-      : undefined;
-  function cells(plan) {
-    const st = plan.look || {},
-      cols = plan.cols,
-      rows = plan.rows || [],
-      tot = rows.filter(r => !r.head).length,
-      /* صفوف المراجعة والاختبار تأخذ يومًا ولا تُحسب درسًا: الترقيم والإنجاز للدروس وحدها */
-      totL = rows.filter(r => !r.head && !r.k).length,
-      ev = (plan.ms && +plan.ms.every) || 0;
-    const dates = schedule(plan, tot);
-    let i = 0,
-      li = 0;
-    return rows.map(r => {
-      if (r.head) return { head: r.head };
-      const idx = i++,
-        k = r.k === 'rev' || r.k === 'test' ? r.k : '',
-        lx = k ? -1 : li++,
-        out = {};
-      const auto = c => {
-        switch (c.t) {
-          case 'num':
-            return k ? (r.full ? 'قراءة' : KN[k]) : PlanCore.D(lx + 1, st);
-          case 'from':
-            return r.a != null ? PlanCore.rangeTxt(r.a, r.b, st)[0] : '';
-          case 'to':
-            return r.b != null ? PlanCore.rangeTxt(r.a, r.b, st)[1] : '';
-          case 'range': {
-            if (r.a == null) return '';
-            const [f, t] = PlanCore.rangeTxt(r.a, r.b, st);
-            return f === t ? f : f + ' – ' + t;
-          }
-          case 'amount':
-            return r.a != null ? PlanCore.amountTxt(r.a, r.b, amtUnit(plan)) : '';
-          case 'pct': {
-            if (k) return '';
-            const m = r.m != null ? r.m : ev > 0 && ((lx + 1) % ev === 0 || lx + 1 === totL);
-            return m && totL ? pctTxt((100 * (lx + 1)) / totL, st) : '';
-          }
-          case 'date':
-            return dates[idx] ? dateTxt(dates[idx], plan.sched) : '';
-          case 'day':
-            return dates[idx] ? DAYS[dates[idx].getDay()] : '';
-          default:
-            return '';
-        }
-      };
-      cols.forEach(c => {
-        const v = r.c && r.c[c.id];
-        out[c.id] = v != null && v !== '' ? String(v) : auto(c);
-      });
-      if (r.qf) out._q = 1;
-      if (k) {
-        out._k = k;
-        out._t = r.t || KN[k];
-      }
-      return out;
-    });
-  }
-  /* إجازات الحلقة (من تبويب «الطلاب»): تُكتب مرة، فلا درس فيها في أي خطة */
-  let holRaw = null,
-    holSet = new Set();
-  function holDays() {
-    const r = window.Store ? window.Store.get('muin-hol') : null;
-    if (r === holRaw) return holSet;
-    holRaw = r;
-    holSet = new Set();
-    try {
-      const o = JSON.parse(r || 'null');
-      for (const h of o && Array.isArray(o.list) ? o.list : []) {
-        if (!h || !/^\d{4}-\d{2}-\d{2}$/.test(h.f || '')) continue;
-        const d = new Date(h.f + 'T12:00:00'),
-          t = h.t && h.t > h.f ? h.t : h.f;
-        for (let i = 0; i < 400; i++) {
-          const iso = d.toISOString().slice(0, 10);
-          if (iso > t) break;
-          holSet.add(iso);
-          d.setDate(d.getDate() + 1);
-        }
-      }
-    } catch (e) {}
-    return holSet;
-  }
-  function schedule(plan, n) {
-    const S = plan.sched;
-    if (!S || !S.start) return [];
-    const d = new Date(S.start + 'T12:00:00');
-    if (isNaN(d)) return [];
-    const days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4],
-      skip = new Set([...(S.off || []), ...holDays()]),
-      out = [];
-    /* كل يوم إجازة يمدّ البحث يومًا: فخطة قصيرة تبدأ في إجازة طويلة تُؤرَّخ بعدها، ولا تصير «بلا تاريخ» */
-    let max = n * 8 + 30;
-    for (let g = 0; out.length < n && g < max; g++) {
-      const iso = d.toISOString().slice(0, 10);
-      if (skip.has(iso)) max++;
-      else if (days.includes(d.getDay())) out.push(new Date(d));
-      d.setDate(d.getDate() + 1);
-    }
-    return out;
-  }
-  function dateTxt(d, S) {
-    const cal = (S && S.cal) || 'hijri',
-      en = false;
-    try {
-      const h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long' })
-          .format(d)
-          .replace(/\s*هـ$/, ''),
-        g = new Intl.DateTimeFormat('ar-u-nu-arab', { day: 'numeric', month: 'numeric' }).format(d);
-      return cal === 'greg' ? g : cal === 'both' ? h + ' (' + g + ')' : h;
-    } catch (e) {
-      return d.toISOString().slice(0, 10);
-    }
-  }
   /* ---------- ترتيب الصفحة ---------- */
   const A4 = [1654, 2339];
   function sizeOf(plan) {

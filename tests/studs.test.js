@@ -2,6 +2,7 @@
 // وتعديل المنهج يصل المرتبطين والنسخة الخاصة، والغياب وإجازات الحلقة وآخر موعد، والحالات وما بعد الانتهاء، ونقل الخطط القديمة،
 // و«من يحتاج خطة؟»، والربط بمجالس السرد والمقرأة ورسالة اليوم، والحفظ والنوافذ والنسخ الاحتياطي، وقارئ الشاشة.
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/studs.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
@@ -73,13 +74,13 @@ await T('2.1 الطلاب: Alt+7 للقسم، ولصق الأسماء بأرقا
  ok((await txt(p,'#u-hint')).startsWith('لا طلاب بعد.'),await txt(p,'#u-hint'));
  await p.click('#u-addGo');eq(await cur(p),'u-add');await p.fill('#u-names','١. أحمد\n2- محمد\nخالد\nأحمد');await p.selectOption('#u-addGrp','+');await p.fill('#u-addNewG','المجموعة أ');
  await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف ٣ طلاب إلى «المجموعة أ»\.$/);eq(await cur(p),'u-list');
- eq(await lis(p,'#u-list h2.sec-title, #u-list ol li'),['المجموعة أ (٣)','أحمد لا خطة مسندة','خالد لا خطة مسندة','محمد لا خطة مسندة','السرد والمِقرأة']);
+ eq(await lis(p,'#u-list h2.sec-title, #u-list ol li'),['المجموعة أ (٣)','أحمد لا خطة مسندة','خالد لا خطة مسندة','محمد لا خطة مسندة','الإسناد والسرد والمِقرأة']);
  await p.click('#u-addGo');await p.fill('#u-names','أحمد\nسعد');await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف طالب واحد إلى «المجموعة أ»\. لم أضف أحمد: اسمه في القائمة\.$/);eq(await p.$eval('#u-addGrp',e=>e.selectedOptions[0].textContent),'المجموعة أ','تبقى المجموعة التي صُنعت');
  await p.click('#u-list ol li:first-child .item');eq(await cur(p),'u-stud');eq(await txt(p,'#scrTitle'),'أحمد');
  await p.fill('#u-sname','محمد');await hush(p);await p.press('#u-sname','Tab');await said(p,/^في القائمة طالب بهذا الاسم\.$/);eq(await p.inputValue('#u-sname'),'أحمد','يرجع الاسم');eq(await txt(p,'#scrTitle'),'أحمد');
  await p.fill('#u-sname','أحمد علي');await hush(p);await p.press('#u-sname','Tab');await said(p,/^صار اسمه أحمد علي، في خططه ورسائله ومجالس السرد والمقرأة\.$/);eq(await txt(p,'#scrTitle'),'أحمد علي');
  const [pid]=await mk(p,[['الحزب ٦٠',3,'']]);const sid=await p.evaluate(()=>Studs.byName('أحمد علي').id);await assign(p,sid,pid,await today(p));
- await p.evaluate(()=>App.go('u-stud'));await p.click('#u-sdel');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-sdel');await said(p,/^حُذف أحمد علي\./);
+ await p.evaluate(()=>App.go('u-stud'));await p.click('#u-sdel');ok(/سيُحذف أحمد علي/.test(await sure(p)),'السؤال');await said(p,/^حُذف أحمد علي\./);
  eq(await cur(p),'u-list');eq(await p.evaluate(()=>[Studs.d.list.map(s=>s.name),Studs.d.asg.length]),[['محمد','خالد','سعد'],0]);noErr(p);await close(p)});
 
 await T('2.2 الإسناد من صفحة الطالب ومن المجموعة: خطة واحدة في المناهج بلا نسخ، ولكل طالب تواريخه، و«طلاب هذه الخطة»، والمناهج تقول لمن أُسندت',async()=>{const p=await page();const t=await today(p);
@@ -117,7 +118,7 @@ await T('2.4 الغياب لطالب يؤخر دروسه وحده، والغيا
  const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);
  const L0=(await info(p,a)).last;eq((await info(p,b)).last,L0);
  await p.evaluate(()=>App.go('p-slips'));await p.click('[data-go="u-off"]');eq(await cur(p),'u-off');
- await p.check('#u-offWho label:has-text("محمد") input');await p.click('#u-offF-set');await hush(p);await p.click('#u-offGo');await said(p,/^لا خطط جارية أو قادمة لمن اخترت، فلم يتغير شيء\.$/);
+ await p.check('#u-offWho label:has-text("محمد") input');await p.click('#u-offF-set');eq(await p.evaluate(()=>document.activeElement.id),'u-offF-d','التركيز على اليوم بعد «حدّد»');await hush(p);await p.click('#u-offGo');await said(p,/^لا خطط جارية أو قادمة لمن اخترت، فلم يتغير شيء\.$/);
  await p.uncheck('#u-offWho label:has-text("محمد") input');await p.check('#u-offWho label:has-text("أحمد") input');if(await p.$('#u-offF-set'))await p.click('#u-offF-set');
  await hush(p);await p.click('#u-offGo');await said(p,/^أُضيف الغياب .* إلى خطة واحدة لـطالب واحد\./);
  const L1=await plus(p,L0,1);eq([(await info(p,a)).last,(await info(p,b)).last],[L1,L0],'أحمد وحده');
@@ -171,9 +172,9 @@ await T('3.1 نقل الخطط التي في رأسها اسم طالب: الع�
  eq(r.list,['أحمد','سعد']);eq(r.asg,[['أحمد',0],['أحمد',7],['سعد',5]],'تواريخ كل طالب كما هي');eq(r.tpl,['خطة المراجعة — الحزب (٥٩)','خطة المراجعة — الحزب (٦٠)']);eq(r.old,1);
  eq(r.tree.filter(x=>x==='نسخ قديمة قبل الإسناد').length,1);
  await p.evaluate(()=>App.go('p-slips'));await W(p,500);const sl=await lis(p,'#p-slipsPick label');eq(sl.map(x=>x.split(' — ')[0]).sort(),['أحمد','سعد'],'أدوات اليوم بالطلاب لا بالنسخ');
- await p.keyboard.press('Alt+7');await p.click('#u-migUndo');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-migUndo');await said(p,/^رجعت خططك وطلابك والمناهج كما كانت قبل النقل\.$/);
+ await p.keyboard.press('Alt+7');await p.click('#u-migUndo');await sure(p);await said(p,/^رجعت خططك وطلابك والمناهج كما كانت قبل النقل\.$/);
  eq(await p.evaluate(()=>JSON.stringify([Plans.metas().map(m=>m.id).sort(),Curr.d])),before,'كما كانت');eq(await p.evaluate(()=>[Studs.d.list.length,Studs.d.asg.length]),[0,0]);
- await p.click('#u-migGo1');await p.click('#u-migGo');await said(p,/^نُقلت خططك/);await p.click('#u-migDone');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#u-migDone');await said(p,/^حُذفت نسخة واحدة قديمة، وتمّ النقل\.$/);
+ await p.click('#u-migGo1');await p.click('#u-migGo');await said(p,/^نُقلت خططك/);await p.click('#u-migDone');await sure(p);await said(p,/^حُذفت نسخة واحدة قديمة، وتمّ النقل\.$/);
  eq(await p.evaluate(()=>[Plans.metas().length,Object.keys(Curr.d.f).length,Studs.d.asg.length]),[2,0,3]);ok(!(await p.$('#u-migH')),'لا بطاقة بعد التأكيد');noErr(p);await close(p)});
 
 /* ---------- ٤) الربط ببقية الأقسام ---------- */
@@ -325,7 +326,7 @@ await T('4.10 للطالب الواحد أكثر من مجلس سرد (لكل م
 await T('4.11 حذف طالب من «الطلاب»: تبقى مجالسه في السرد بلا ربط بالرقم، وإن عاد باسمه عادت إليه بلا تكرار',async()=>{const p=await page();
  const [A]=await studs(p,['أحمد','سالم']);
  await p.evaluate(a=>{Sard.S.add({name:'أحمد',level:'١',cur:'',est:'',sid:a});Sard.S.add({name:'أحمد',level:'٢',cur:'',est:'',sid:a})},A);
- await p.evaluate(a=>Studs.showStud(a),A);await W(p,300);await p.click('#u-sdel');await p.click('#u-sdel');await W(p,300);
+ await p.evaluate(a=>Studs.showStud(a),A);await W(p,300);await p.click('#u-sdel');await sure(p);await W(p,300);
  eq(await p.evaluate(()=>Studs.d.list.map(s=>s.name)),['سالم']);
  eq(await p.evaluate(()=>Sard.d.students.map(x=>[x.name,x.sid||''])),[['أحمد',''],['أحمد','']],'المجلسان باقيان بلا رقم معلّق');
  const B=(await studs(p,['أحمد']))[0];
@@ -400,7 +401,7 @@ await T('4.14 المستويات: ترحيل أرقام الفروع القدي�
  eq(await p.evaluate(f=>Curr.d.f[f].lv===Curr.d.lad[1].levels.find(v=>v.name==='تمهيدي').id,fid),true,'ربط الفرع');
  eq(await p.evaluate(pid=>Curr.levelLabel(pid),pid),'المستويات: المستوى الثالث','اسم المستوى مع نظامه');
  /* حذف مستوى يفكّ ربط فروعه ولا يحذف الفروع */
- await p.evaluate(a=>{Curr.S.st.lvl=a;App.go('c-lved')},t0);await W(p,250);await p.click('#c-lvDel');await W(p,150);await p.click('#c-lvDel');await W(p,300);
+ await p.evaluate(a=>{Curr.S.st.lvl=a;App.go('c-lved')},t0);await W(p,250);await p.click('#c-lvDel');await sure(p);await W(p,300);
  eq(await p.evaluate(f=>[Curr.d.f[f].lv,Object.keys(Curr.d.f).includes(f)],fid),['',true],'حذف المستوى');
  await p.evaluate(()=>Store.flush());await p.reload();await p.waitForSelector('body[data-ready]');
  eq(await p.evaluate(()=>[Curr.d.lad.map(l=>l.levels.length),Curr.d.lad[1].name]),[[2,1],'التجويد'],'بعد إعادة الفتح');noErr(p);await close(p)});

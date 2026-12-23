@@ -10,9 +10,10 @@ import * as S from './state';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
-import { Twice, DateBox, Days, Radios, WD, focusSoon } from './bits';
+import { DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
 import { StudExtra, AsgMsg, PlanExport, MoreTools, MoreApp } from './more';
+import { Danger } from '../ui/danger';
 export { openStud, showStud };
 
 const AR = M.AR;
@@ -105,9 +106,20 @@ function Tools() {
   return (
     <>
       <h2 className="sec-title" id="u-toolsH">
-        السرد والمِقرأة
+        الإسناد والسرد والمِقرأة
       </h2>
       <ul className="list" aria-labelledby="u-toolsH">
+        {S.st.d.list.length > 0 && (
+          <li>
+            <Item
+              id="u-bulkGo"
+              icon="plus"
+              title="أسند خطة لعدد من الطلاب"
+              small="خطة واحدة لمن تختار، ولكل طالب تواريخه"
+              onClick={() => pickFor([], true)}
+            />
+          </li>
+        )}
         <li>
           <Item go="r-list" icon="sard" title="مجالس السرد" small="المواعيد والنتائج وبطاقاتها ورسائلها" />
         </li>
@@ -166,18 +178,6 @@ function UList() {
             </section>
           ) : null
         )}
-      <div className="grid2">
-        <button
-          type="button"
-          className="tonal"
-          id="u-bulkGo"
-          onClick={() => pickFor([], true)}
-          disabled={!n}
-          aria-describedby={!n ? 'u-hint' : undefined}
-        >
-          أسند خطة لعدد من الطلاب
-        </button>
-      </div>
       <div className="u-tools">
         <Tools />
       </div>
@@ -320,7 +320,7 @@ function UGroups() {
               >
                 أسند خطة للمجموعة
               </button>
-              <Twice
+              <Danger
                 id={'u-gDel' + i}
                 label="احذف المجموعة"
                 sure={'ستُحذف المجموعة «' + (g.name.trim() || 'بلا اسم') + '»، ولا يُحذف طلابها: يصيرون بلا مجموعة.'}
@@ -467,7 +467,7 @@ function UStud() {
         </div>
       </section>
       <StudExtra sid={s.id} name={s.name} />
-      <Twice
+      <Danger
         id="u-sdel"
         label="احذف الطالب"
         sure={
@@ -673,49 +673,6 @@ function UNew() {
           cal={cal}
         />
       </div>
-      <Days
-        id="u-nDays"
-        value={D.days}
-        onPick={v => {
-          D.days = v;
-          redraw();
-          const l = lastOf();
-          S.announce(
-            'أيام الدراسة: ' +
-              v.map(x => WD[x]).join('، ') +
-              '.' +
-              (l ? ' وتنتهي ' + api.asg.dateSay(l, cal()) + '.' : '') +
-              lateSay()
-          );
-        }}
-      />
-      <div className="card">
-        <DateBox
-          id="u-nDead"
-          label="آخر موعد"
-          key={'d' + key}
-          get={() => D.dead}
-          set={v => {
-            D.dead = v;
-            redraw();
-            return lateSay().trim();
-          }}
-          init={() => lastOf() || api.asg.today()}
-          opt
-          empty="لم يُحدَّد. اتركه إن لم يكن للخطة موعد تنتهي قبله."
-          cal={cal}
-        />
-      </div>
-      <Radios
-        name="u-nAfter"
-        legend="بعد انتهاء الخطة"
-        value={D.after}
-        opts={afterOpts(nw.pid)}
-        onPick={v => {
-          D.after = v;
-          redraw();
-        }}
-      />
       <p className="hint" id="u-nSay">
         {(last ? 'ستنتهي ' + api.asg.dateSay(last, cal()) + '.' : '') + lateSay()}
       </p>
@@ -723,6 +680,8 @@ function UNew() {
         type="button"
         className="block"
         id="u-nGo"
+        aria-describedby="u-nSay"
+
         onClick={() => {
           const sids = nw.multi ? D.sel : nw.sids;
           if (!sids.length) {
@@ -775,6 +734,59 @@ function UNew() {
       >
         أسند
       </button>
+      <Fold
+        id="u-nMore"
+        title="أيام الدراسة وآخر موعد وما بعدها"
+        hint={
+          D.days.map(x => WD[x]).join('، ') +
+          (D.dead ? '، وآخر موعد ' + api.asg.dateSay(D.dead, cal()) : '') +
+          (D.after === 'next' ? '، ثم الخطة التالية' : D.after === 'again' ? '، ثم تُعاد' : '')
+        }
+      >
+        <Days
+          id="u-nDays"
+          value={D.days}
+          onPick={v => {
+            D.days = v;
+            redraw();
+            const l = lastOf();
+            S.announce(
+              'أيام الدراسة: ' +
+                v.map(x => WD[x]).join('، ') +
+                '.' +
+                (l ? ' وتنتهي ' + api.asg.dateSay(l, cal()) + '.' : '') +
+                lateSay()
+            );
+          }}
+        />
+        <div className="card">
+          <DateBox
+            id="u-nDead"
+            label="آخر موعد"
+            key={'d' + key}
+            get={() => D.dead}
+            set={v => {
+              D.dead = v;
+              redraw();
+              return lateSay().trim();
+            }}
+            init={() => lastOf() || api.asg.today()}
+            opt
+            empty="لم يُحدَّد. اتركه إن لم يكن للخطة موعد تنتهي قبله."
+            cal={cal}
+          />
+        </div>
+        <Radios
+          name="u-nAfter"
+          legend="بعد انتهاء الخطة"
+          value={D.after}
+          opts={afterOpts(nw.pid)}
+          onPick={v => {
+            D.after = v;
+            redraw();
+          }}
+        />
+      </Fold>
     </>
   );
 }
@@ -887,7 +899,6 @@ function UAsg() {
             get={() => off.current.f}
             set={x => {
               off.current.f = x;
-              setTick(t => t + 1);
               return '';
             }}
             init={() => api.asg.today()}
@@ -900,7 +911,6 @@ function UAsg() {
             get={() => off.current.t}
             set={x => {
               off.current.t = x;
-              setTick(t => t + 1);
               return '';
             }}
             init={() => off.current.f || api.asg.today()}
@@ -971,7 +981,7 @@ function UAsg() {
                   '. ' +
                   (split
                     ? 'اضغط «وزّع دروسه حتى آخر موعد» فيُقسم مقرره على أيام الدراسة حتى الموعد، فتكبر دروسه وتقل، وتصير نسخة خاصة به.'
-                    : 'زد أيام دراسته، أو افتح خطته وزد مقدار الدرس من «املأ الصفوف تلقائيًا».')}
+                    : 'زد أيام دراسته، أو افتح خطته وزد مقدار الدرس من «تعبئة الدروس».')}
               </p>
               {split && (
                 <button
@@ -1042,6 +1052,7 @@ function UAsg() {
                   return;
                 }
                 S.bump();
+                focusSoon('u-aOwn');
                 S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
               }}
             >
@@ -1060,6 +1071,7 @@ function UAsg() {
                   return;
                 }
                 S.bump();
+                focusSoon('u-aUnown');
                 S.announce('صارت خطته نسخة خاصة به. افتحها بـ«افتح خطته» وعدّلها كما تشاء.');
               }}
             >
@@ -1087,7 +1099,7 @@ function UAsg() {
       <Fold id="u-aF3" title="رسالة الخطة لولي الأمر">
         <AsgMsg aid={a.id} />
       </Fold>
-      <Twice
+      <Danger
         id="u-aDel"
         label="أزل هذه الخطة من الطالب"
         sure={

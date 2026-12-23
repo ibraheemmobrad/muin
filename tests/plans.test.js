@@ -1,5 +1,6 @@
 // اختبارات قسم «الخطط»: المحرّك على خطط المعلّم الحقيقية، والشاشات، والتنزيل، وجودة التصميم في الهويات الاثنتي عشرة
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/plans.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib'),FX=path.join(__dirname,'.plans-fx');
 const JSZip=require(path.join(ROOT,'node_modules/jszip'));const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
@@ -574,7 +575,7 @@ await T('2.8h تعثّر الطلاب دفعة واحدة: الخطط المؤر
  await mkD('أحمد',true);await mkD('سالم',true);await mkD('يوسف',false);
  const st=()=>p.evaluate(()=>Object.fromEntries(Plans.load().list.map(m=>{const x=JSON.parse(Store.get('muin-plan-'+m.id)||'null')||null;return[m.id,x]})));
  const byWho=async()=>{const S=await st();return Object.fromEntries(Object.values(S).filter(Boolean).map(x=>[x.info[0].v,x]))};
- await go(p,'s-home');ok(await p.isVisible('#td-slips'),'لا رابط في اليوم');await p.click('#td-slips');await onScreen(p,'p-slips');
+ await go(p,'s-home');ok(await p.isVisible('#td-slips'),'لا رابط في «اليوم»');await p.click('#td-slips');await onScreen(p,'p-slips');
  let L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>[i.disabled,i.checked,i.parentElement.textContent.trim()]));eq(L.length,2,'الخطتان المؤرختان وحدهما');ok(L.every(x=>!x[0]&&!x[1]),JSON.stringify(L));ok(/أحمد/.test(L[0][2])&&/الدرس ١/.test(L[0][2])&&/سالم/.test(L[1][2]),JSON.stringify(L));
  ok(/خطة واحدة بلا تاريخ لأول درس/.test(await p.textContent('#p-slipsNone2')),await p.textContent('#p-slipsNone2'));ok(/الموافق/.test(await p.textContent('#p-slipsDateF-say')),'خانة اليوم');
  /* بلا تحديد: ينبّه ولا يغيّر */
@@ -697,8 +698,8 @@ await T('2.17 ملف الخطة: يُحفظ ويُفتح على جهاز جدي�
  await p.fill('#p-fname','خطة أحمد');await p.waitForTimeout(600);let pl=await plan(p);eq([pl.name,pl.autoName],['خطة أحمد',false]);await go(p,'p-list');eq(await p.textContent('#p-planList li:first-child b'),'خطة أحمد');
  await go(p,'p-file');await p.fill('#p-fname','');await p.waitForTimeout(600);pl=await plan(p);eq([pl.name,pl.autoName],['خطة التثبيت — الحزب (٥١)',true]);
  await hush(p);await p.click('#p-fDup');eq(await said(p,/^نُسخت/),'نُسخت الخطة، وأنت الآن في النسخة: خطة التثبيت — الحزب (٥١) (نسخة). غيّر مقررها من «تعبئة الدروس».');eq((await p.evaluate(()=>Plans.load().list)).length,2);
- const id=(await plan(p)).id;await go(p,'p-file');await hush(p);await p.click('#p-fDel');await said(p,/اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.textContent('#p-fDel'),'تأكيد: احذف الخطة نهائيًا');eq((await p.evaluate(()=>Plans.load().list)).length,2,'حُذفت من الضغطة الأولى');
- await hush(p);await p.click('#p-fDel');await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>Store.get('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
+ const id=(await plan(p)).id;await go(p,'p-file');await hush(p);await p.click('#p-fDel');ok(/^احذف الخطة «/.test(await sure(p,1)),'السؤال');eq((await p.evaluate(()=>Plans.load().list)).length,2,'حُذفت بعد «إلغاء»');
+ await hush(p);await p.click('#p-fDel');await sure(p);await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>Store.get('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
  noErr(p);await close(p)});
 await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، وآخر تعديل لا يضيع، و«تابع عملك» في الرئيسية يفتح آخر خطة، والقائمة تفتح أي خطة',async()=>{const p=await page();
  await mk(p,GM('الحزب ٥١'));await mk(p,GS('المستوى ٨'));await go(p,'p-head');await p.fill('#p-title','خطة مراجعة محمد');await p.reload();await ready(p);
@@ -826,8 +827,8 @@ await T('2.26 «قوالبي»: تُحفظ الخطة قالبًا بأعمدت�
  let pl=await plan(p);ok(pl.id!==id0,'خطة جديدة');eq([pl.title,pl.look.id,pl.info[1].v,pl.cols[pl.cols.length-1].name,pl.sched.days,pl.rows.length],['خطة الحفظ للصغار',lk,'حلقة الفاروق','التسميع',[0,1,2,3],0]);
  eq(await p.inputValue('#p-wRv'),'every');eq(await p.inputValue('#p-wN'),'٤');
  await p.fill('#p-portion','الحزب ٦٠');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت/);pl=await plan(p);ok(pl.rows.length>10&&pl.rows.some(r=>r.k==='rev'),pl.rows.length);
- await go(p,'p-new');await hush(p);await p.click('#p-tplDel0');await said(p,/^اضغط «احذف القالب» مرة أخرى ليُحذف «حفظ الصغار»/);eq((await p.evaluate(()=>JSON.parse(Store.get('muin-ptpls')))).length,1);
- await hush(p);await p.click('#p-tplDel0');await said(p,/^حُذف القالب «حفظ الصغار»\.$/);ok(!(await p.isVisible('#p-myTplH')),'لا قوالب');eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
+ await go(p,'p-new');await hush(p);await p.click('#p-tplDel0');ok((await sure(p,1)).startsWith('احذف القالب «حفظ الصغار»؟'),'السؤال');eq((await p.evaluate(()=>JSON.parse(Store.get('muin-ptpls')))).length,1);
+ await hush(p);await p.click('#p-tplDel0');await sure(p);await said(p,/^حُذف القالب «حفظ الصغار»\.$/);ok(!(await p.isVisible('#p-myTplH')),'لا قوالب');eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
  noErr(p);await close(p)});
 await T('2.27 خطة لكل طالب: الاسم والمقرر حقولًا تُحفظ مع الخطة، وملف PDF بخطة لكل طالب واسمه في رأسها، والمقرر الفارغ مقرر الخطة، والصور، والجدول الحر، والأخطاء',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-export');
  ok(await p.isVisible('#p-stNone'),'لا طلاب');await hush(p);await p.click('#p-stGo');await said(p,/^اكتب اسم طالب واحد على الأقل\.$/);eq(await p.evaluate(()=>document.activeElement.id),'p-stAdd');
@@ -1116,8 +1117,8 @@ await T('2.37 طريقة الحفظ: خطوات كل فئة حقول عادية 
  await p.click('#p-mtDn-0-2');eq(await focusId(p),'p-mtUp-0-3','في آخر الخطوات');
  eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الكتابة','الاستماع للدرس','الترديد غيبًا','القراءة نظرًا بصوت منخفض']);
  /* الحذف بضغطتين: الأولى تسأل ولا تحذف */
- await hush(p);await p.click('#p-mtRm-0-0');eq(await p.textContent('#p-mtRm-0-0'),'اضغط مرة أخرى للحذف');eq((await mthStore(p)).groups[0].steps.length,4,'الضغطة الأولى لا تحذف');await said(p,/^ستُحذف الخطوة ١ من فئة «الصف الأول»\./);
- await p.click('#p-mtRm-0-0');await said(p,/^حُذفت الخطوة ١ من فئة «الصف الأول»\. بقي في الفئة ٣ خطوات\.$/);
+ await hush(p);await p.click('#p-mtRm-0-0');eq(await sure(p,1),'احذف الخطوة ١ من فئة «الصف الأول»؟');eq((await mthStore(p)).groups[0].steps.length,4,'«إلغاء» لا يحذف');
+ await p.click('#p-mtRm-0-0');await sure(p);await said(p,/^حُذفت الخطوة ١ من فئة «الصف الأول»\. بقي في الفئة ٣ خطوات\.$/);
  eq((await mthStore(p)).groups[0].steps.map(s=>s.t),['الاستماع للدرس','الترديد غيبًا','القراءة نظرًا بصوت منخفض']);eq(await focusId(p),'p-mtT-0-0');
  for(let i=0;i<3;i++){await p.click('#p-mtRm-0-0');await p.click('#p-mtRm-0-0')}
  eq((await mthStore(p)).groups[0].steps.length,0);eq(await focusId(p),'p-mtAdd-0','بعد حذف آخر خطوة يبقى التركيز على «أضف خطوة»');
@@ -1126,7 +1127,7 @@ await T('2.37 طريقة الحفظ: خطوات كل فئة حقول عادية 
  await p.click('#p-mtAddG');eq(await focusId(p),'p-mtGn-1');eq((await mthStore(p)).groups.map(g=>g.name),['الصف الأول','الفئة ٢']);
  await p.fill('#p-mtGn-1','الصف الثاني');await p.click('#p-mtAdd-1');await p.fill('#p-mtT-1-0','الاستماع');await p.fill('#p-mtN-1-0','٤');
  await p.click('#p-mtCp-1');m=await mthStore(p);eq(m.groups.map(g=>g.name),['الصف الأول','الصف الثاني','الصف الثاني (نسخة)']);eq(m.groups[2].steps,[{t:'الاستماع',n:4}]);eq(new Set(m.groups.map(g=>g.id)).size,3,'معرّفات متمايزة');eq(await focusId(p),'p-mtGn-2');
- await hush(p);await p.click('#p-mtDel-2');eq(await p.textContent('#p-mtDel-2'),'اضغط مرة أخرى للحذف');eq((await mthStore(p)).groups.length,3);await p.click('#p-mtDel-2');await said(p,/^حُذفت الفئة\. بقي فئتان\.$/);eq((await mthStore(p)).groups.map(g=>g.name),['الصف الأول','الصف الثاني']);
+ await hush(p);await p.click('#p-mtDel-2');await sure(p,1);eq((await mthStore(p)).groups.length,3);await p.click('#p-mtDel-2');await sure(p);await said(p,/^حُذفت الفئة\. بقي فئتان\.$/);eq((await mthStore(p)).groups.map(g=>g.name),['الصف الأول','الصف الثاني']);
  /* الحدود: ١٢ خطوة و٨ فئات، وكل شيء في مفتاح من مفاتيح مُعين فيدخل في النسخة الاحتياطية */
  await p.evaluate(()=>{const m=JSON.parse(Store.get('muin-method'));m.groups[0].steps=Array.from({length:12},(_,i)=>({t:'خطوة '+i,n:1}));Store.set('muin-method',JSON.stringify(m))});
  await go(p,'p-list');await go(p,'p-method');eq(await p.inputValue('#p-mtT-0-11'),'خطوة 11','ما حُفظ يظهر عند العودة');ok(await p.isDisabled('#p-mtAdd-0'),'لا زيادة على ١٢ خطوة');
@@ -1226,9 +1227,8 @@ await T('2.41 الرسالة الصوتية: تسجيل وحفظ واستماع�
  await p.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async o=>{window.__sh={t:o.title,n:o.files[0].name,y:o.files[0].type,s:o.files[0].size}}});
  await hush(p);await p.click('#p-prtVShare');await said(p,/^شاركت الرسالة الصوتية\./);const sh=await p.evaluate(()=>window.__sh);eq([sh.n,sh.y],['رسالة-المعلّم.wav','audio/wav']);ok(sh.s>8000,'حجم الملف '+sh.s);
  /* الحذف بضغطتين، ولا يبقى الزر مسلَّحًا إن غادر المعلّم الشاشة وعاد */
- await hush(p);await p.click('#p-prtDel');eq(await p.textContent('#p-prtDel'),'اضغط مرة أخرى للحذف');ok(await p.evaluate(()=>!!Store.get('muin-parent-voice')),'الضغطة الأولى لا تحذف');
- await go(p,'p-list');await go(p,'p-parent');eq(await p.textContent('#p-prtDel'),'احذف الرسالة الصوتية','لا يبقى مسلَّحًا');await p.click('#p-prtDel');ok(await p.evaluate(()=>!!Store.get('muin-parent-voice')),'ضغطة واحدة بعد العودة لا تحذف');
- await hush(p);await p.click('#p-prtDel');await said(p,/^حُذفت الرسالة الصوتية\./);
+ await hush(p);await p.click('#p-prtDel');await sure(p,1);ok(await p.evaluate(()=>!!Store.get('muin-parent-voice')),'«إلغاء» لا يحذف');
+ await hush(p);await p.click('#p-prtDel');await sure(p);await said(p,/^حُذفت الرسالة الصوتية\./);
  ok(await p.evaluate(()=>!Store.get('muin-parent-voice')),'حُذفت');ok(await p.isDisabled('#p-prtPlay'));eq(await focusId(p),'p-prtRec');eq(await p.textContent('#p-prtDel'),'احذف الرسالة الصوتية');
  /* من يغادر الشاشة أثناء التسجيل: يتوقف، ويُحفظ ما سُجّل، ويُغلق الميكروفون */
  await p.evaluate(()=>{window.__streams=[];const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async c=>{const s=await g(c);window.__streams.push(s);return s}});

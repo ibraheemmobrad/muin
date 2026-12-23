@@ -1,6 +1,7 @@
 // اختبارات المِقرأة: الدوري وعدله، والعدد الفردي، والغياب والتبديل والتثبيت، والرسائل من خطط حقيقية،
 // ومقرأة البيت وسطر «رسالة اليوم»، والشاشات والإعلانات والتركيز، والبطاقتان، والحفظ والنوافذ والنسخ الاحتياطي، وقارئ الشاشة.
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/maqraa.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
@@ -181,13 +182,13 @@ await T('2.1 المجموعة بالشاشة: من أدوات الطلاب إل�
  await p.evaluate(()=>history.back());await p.waitForFunction(()=>App.current()==='q-hub');const gid=ids.length&&await p.evaluate(()=>Maqraa.d.groups[0].id);
  eq(await txt(p,'#q-g-'+gid+' small'),'الكبير مع الصغير، ٣ طلاب، الجديد ٣ مرات في الأسبوع');
  await p.click('#q-g-'+gid);eq(await cur(p),'q-group');eq(await p.inputValue('#q-gName'),'مجموعة الفاروق');
- await hush(p);await p.click('#q-gDel');await said(p,/^ستُحذف مجموعة الفاروق وأزواجها\. لا يتغير شيء في الخطط\. اضغط الزر نفسه مرة أخرى للتأكيد\.$/);eq(await p.evaluate(()=>Maqraa.d.groups.length),1,'لم تُحذف بعد');
- await hush(p);await p.click('#q-gDel');await said(p,/^حذفت مجموعة الفاروق\.$/);eq(await cur(p),'q-hub');eq(await p.evaluate(()=>Maqraa.d.groups.length),0);
+ await hush(p);await p.click('#q-gDel');eq(await sure(p,1),'احذف المجموعة؟ ستُحذف مجموعة الفاروق وأزواجها. لا يتغير شيء في الخطط.');eq(await p.evaluate(()=>Maqraa.d.groups.length),1,'لم تُحذف بعد');
+ await hush(p);await p.click('#q-gDel');await sure(p);await said(p,/^حذفت مجموعة الفاروق\.$/);eq(await cur(p),'q-hub');eq(await p.evaluate(()=>Maqraa.d.groups.length),0);
  eq(await p.evaluate(()=>Plans.mq.students()),['أحمد','خالد','سالم'],'الخطط كما هي');noErr(p);await close(p)});
 
 await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغيير الشريك لهذا الأسبوع وحده، والغياب يعيد التوزيع والتركيز يبقى، والتثبيت، والإرجاع، والأسبوع القادم، والرسائل تُعدَّل وتُنسخ وتُشارك',async()=>{const p=await page({init:SH});await p.context().grantPermissions(['clipboard-read','clipboard-write']);await setup(p);
  const g=await mkGroup(p,['أحمد','سالم','خالد','عمر'],{name:'الفاروق'});const id=n=>g.members.find(m=>m.name===n).id;
- await p.evaluate(()=>App.go('q-pairs'));eq(await cur(p),'q-pairs');eq(await txt(p,'#q-pairs .part-h span'),'أزواج الفاروق');
+ await p.evaluate(()=>App.go('q-pairs'));eq(await cur(p),'q-pairs');eq(await txt(p,'#q-goPairs span'),'أزواج الفاروق');
  eq(await txt(p,'#q-pHint'),'الفاروق، دوري. هذا الأسبوع: زوجان. تكتمل الدورة في ٣ أسابيع، ثم تبدأ من جديد.');
  const U=()=>p.evaluate(()=>{const g=Maqraa.d.groups[0];return Maqraa.S.units(g).map(u=>u.map(x=>g.members.find(m=>m.id===x).name))});
  const u0=await U();eq(await p.$$eval('.q-units h3',l=>l.map(x=>x.textContent)),u0.map((u,i)=>AR(i+1)+'. '+u.join(' و')));
@@ -205,11 +206,11 @@ await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغي
  eq(await p.evaluate(()=>Maqraa.d.groups[0].lock.length),1);await p.click('#q-pl-0');await said(p,/^فككت ثبات /);
  await p.selectOption('#q-ps-'+id(a),id(c));await p.waitForSelector('#q-pReset');await hush(p);await p.click('#q-pReset');await said(p,/^أرجعت أزواج هذا الأسبوع كما تضعها الطريقة، بلا غياب ولا تبديل\.$/);eq(await U(),u0);ok(!(await p.$('#q-pReset')),'زر الإرجاع يختفي');
  /* الرسائل: لكل طالب رسالة ولرسالة المجموعة، تُعدَّل ثم تُنسخ وتُشارك */
- eq(await p.$$eval('.q-msg summary',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'رسالة ولي '+n),'رسالة واحدة لمجموعة الأولياء']);
+ eq(await p.$$eval('.q-msg summary',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'اقرأ أو عدّل رسالة ولي '+n),'اقرأ أو عدّل رسالة واحدة لمجموعة الأولياء']);
  eq(await p.inputValue('#q-m-'+id(a)),await p.evaluate(a=>{const S=Maqraa.S,g=Maqraa.d.groups[0];return S.peerMsg(g,a,S.units(g).find(u=>u.includes(a)))},id(a)));
- await p.click('#q-m-'+id(a)+'-t');await p.fill('#q-m-'+id(a),'نص معدّل للتجربة');await hush(p);await p.click('#q-m-'+id(a)+'-c');await said(p,new RegExp('^نسخت رسالة ولي '+a+'\\. ألصقها في الواتساب\\.$'));
+ await p.fill('#q-m-'+id(a),'نص معدّل للتجربة');await hush(p);await p.click('#q-m-'+id(a)+'-c');await said(p,new RegExp('^نسخت رسالة ولي '+a+'\\. ألصقها في الواتساب\\.$'));
  eq(await p.evaluate(()=>navigator.clipboard.readText()),'نص معدّل للتجربة');
- await p.click('#q-gm-t');await hush(p);await p.click('#q-gm-s');await said(p,/^شاركت رسالة المجموعة\.$/);eq(await p.evaluate(()=>window.__shared[0]),{n:[],t:await p.inputValue('#q-gm')});noErr(p);await close(p)});
+ await hush(p);await p.click('#q-gm-s');await said(p,/^شاركت رسالة المجموعة\.$/);eq(await p.evaluate(()=>window.__shared[0]),{n:[],t:await p.inputValue('#q-gm')});noErr(p);await close(p)});
 
 await T('2.3 البطاقتان: بطاقة الزوج والثلاثة والطالب وحده وبطاقة البيت بلا نص مقصوص، والبطاقة تطول حين لا تتسع الدروس، والوصف المسموع، واللون، والمشاركة والتنزيل',async()=>{const p=await page({init:SH});await setup(p);
  const g=await mkGroup(p,['أحمد','سالم','خالد'],{name:'الفاروق',what:'both'});
@@ -253,7 +254,7 @@ await T('2.4 مقرأة البيت ونصوص الرسائل بالشاشة: أ�
  ok((await p.inputValue('#q-hm-'+fid)).includes('تحفظ أمه معه ٤ آيات من درسه، ثم يسمّع كل منهما للآخر.'),await p.inputValue('#q-hm-'+fid));
  ok(!(await p.isChecked('#q-hLine')),'السطر مطفأ');await hush(p);await p.check('#q-hLine');await said(p,/^صار في «رسالة اليوم» لهؤلاء الطلاب سطر مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.S.dailyLine('سالم')),'مقرأة البيت: تحفظ أمه معه ٤ آيات من درسه، ثم يسمّع كل منهما للآخر.');
  eq(await p.evaluate(()=>Maqraa.S.dailyLine('خالد')),'');
- const oid=await p.evaluate(()=>Maqraa.d.fams[1].id);await hush(p);await p.click('#q-fx-'+oid);await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await p.click('#q-fx-'+oid);await said(p,/^حذفت أسرة عمر من مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.d.fams.map(f=>f.name)),['سالم']);
+ const oid=await p.evaluate(()=>Maqraa.d.fams[1].id);await hush(p);await p.click('#q-fx-'+oid);await sure(p);await said(p,/^حذفت أسرة عمر من مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.d.fams.map(f=>f.name)),['سالم']);
  /* النصوص */
  await p.evaluate(()=>App.go('q-texts'));await p.fill('#q-tHome','أخبرونا بعد التسميع.');await p.fill('#q-tRules','قاعدة واحدة.');await p.waitForTimeout(150);
  ok(await p.evaluate(()=>Maqraa.S.homeMsg(Maqraa.d.fams[0]).includes('\nأخبرونا بعد التسميع.\n')),'نص البيت');

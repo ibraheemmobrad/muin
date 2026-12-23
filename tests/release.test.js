@@ -1,5 +1,6 @@
 // اختبارات الإصدار الأول: النسخ الاحتياطي والاستعادة، و«كيف أبدأ» والدرس النموذجي، و«عن التطبيق»، والتطبيق المستقل القابل للتثبيت
 // تشغيل: npm run build && node tests/release.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');require('./lib');const fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',SITE=path.join(ROOT,'site');
 const JSZip=require(path.join(ROOT,'node_modules','jszip'));
@@ -61,7 +62,7 @@ const swReady=p=>p.waitForFunction(()=>!!(navigator.serviceWorker&&navigator.ser
 // ١) النسخ الاحتياطي والاستعادة
 let BK=null,BKID=null,LID=null,LOGO=null;
 await T('1.1 شاشة النسخ الاحتياطي: تُفتح من «المزيد»، وتذكر عدد الدروس والوسائط وأنه لا نسخة بعد',async()=>{const p=await page();await more(p);
- ok(await p.textContent('#bkSub')==='احفظ كل عملك في ملف واحد',await p.textContent('#bkSub'));await p.click('#s-more [data-go=s-backup]');ok(await cur(p)==='s-backup',await cur(p));ok(await p.textContent('#scrTitle')==='النسخ الاحتياطي','العنوان');
+ ok(await p.textContent('#bkSub')==='احفظ كل عملك في ملف واحد',await p.textContent('#bkSub'));await p.click('#s-more [data-go=s-backup]');ok(await cur(p)==='s-backup',await cur(p));ok(await p.textContent('#scrTitle')==='النسخ الاحتياطي والبيانات','العنوان');
  const t=await p.textContent('#bkStat');ok(t==='عندك درس واحد وتصميم واحد ولا ملفات وسائط. لم تحفظ نسخة احتياطية بعد.',t);ok(await p.isVisible('#bkSave')&&await p.isVisible('#bkPick'),'الأزرار');ok(await p.isHidden('#bkInfo'),'معلومات الاستعادة ظاهرة');
  ok(await p.getAttribute('#bkFile','accept')==='.zip,application/zip','نوع الملف');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
@@ -108,7 +109,7 @@ await T('1.4 الاستعادة مع الإبقاء: الأحدث من كل در
  const f=await mkZip({'backup.json':META({lessons:3}),'storage.json':JSON.stringify(bst)});
  await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/^نسخة محفوظة قبل ساعتين، في .+\. فيها ٣ دروس وتصميم واحد ولا ملفات وسائط، والهوية\./.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
  await reloadBy(p,'#bkMerge');const msg=await said(p,/^اكتملت الاستعادة/);
- ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، وأُضيف تصميم واحد، ولا ملفات وسائط.',msg);
+ ok(msg==='اكتملت الاستعادة: أُضيف درس واحد، وحُدّث درس واحد إلى نسخته الأحدث، وبقي درس واحد كما هو لأن نسختك أحدث، وأُضيف تصميم واحد، ولا ملفات وسائط. ولم يؤخذ من النسخة: الإعدادات؛ فعندك مثلها هنا، وبقي ما عندك كما هو. إن أردت ما في النسخة فأعد الاستعادة واختر «استبدل كل ما عندي بما في النسخة».',msg);
  const r=await p.evaluate(()=>{const g=k=>Store.get(k),t=id=>JSON.parse(g('ts-lesson-'+id)).slides[0].vals.title;return{ids:lib.list.map(m=>m.id).sort().join(','),cur:lesson.id,t1:t('L1'),t2:t('L2'),t3:t('L3'),t4:t('L4'),
   id:JSON.parse(g('muin-id')),logo:g('muin-id-logo'),ser:JSON.parse(g('ts-series')).map(s=>s.id+':'+s.name).join('|'),v1:JSON.parse(g('muin-v1')),theme:g('muin-apptheme'),signer:document.getElementById('signer').value,org:document.getElementById('org').value,ds:Designs.list.map(e=>e.type+':'+e.title)}});
  ok(r.ids==='L1,L2,L3,L4',r.ids);ok(r.cur==='L4','الدرس المفتوح تغيّر: '+r.cur);ok(r.t1==='أحدث في النسخة',r.t1);ok(r.t2==='أحدث عندي',r.t2);ok(r.t3==='جديد من النسخة',r.t3);ok(r.t4==='ليس في النسخة',r.t4);
@@ -124,10 +125,10 @@ await T('1.5 الاستبدال: يحتاج ضغطتين، و«إلغاء» يت
  const f=await mkZip({'backup.json':META({lessons:1,media:1}),'storage.json':JSON.stringify({'ts-lessons-v2':JSON.stringify({cur:'L3',list:[{id:'L3',name:'درس من النسخة',n:1,world:'buds',upd:1}]}),'ts-lesson-L3':JSON.stringify(L3)}),
   'media/m-bk':W1,'media/m-bk.json':JSON.stringify({name:'من النسخة.wav',type:'audio/wav'})});
  const before=await snap(p);await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});await hush(p);
- await p.click('#bkReplace');ok(await p.textContent('#bkReplace')==='تأكيد: احذف ما عندي واستبدله بالنسخة',await p.textContent('#bkReplace'));await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد/);ok(await snap(p)===before,'تغيّر شيء بعد الضغطة الأولى');
+ await p.click('#bkReplace');{const t=await sure(p,1);ok(t.startsWith('احذف كل ما عندك واستبدله بالنسخة؟'),t)}ok(await snap(p)===before,'تغيّر شيء بعد «إلغاء»');
  await hush(p);await p.click('#bkCancel');await said(p,/^أُلغيت الاستعادة، ولم يتغير شيء\.$/);ok(await p.isHidden('#bkInfo'),'بقيت معلومات النسخة');ok(await p.evaluate(()=>document.activeElement.id)==='bkPick','التركيز');ok(await snap(p)===before,'تغيّر شيء بعد الإلغاء');
- await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(await p.textContent('#bkReplace')==='استبدل كل ما عندي بما في النسخة','لم يرجع نص الزر');await p.click('#bkReplace');await reloadBy(p,'#bkReplace');
- const msg=await said(p,/^اكتملت الاستعادة/);ok(msg==='اكتملت الاستعادة واستُبدل كل شيء: أُضيف درس واحد، وملف وسائط واحد.',msg);
+ await pick(p,f);await p.waitForSelector('#bkInfo',{state:'visible'});await p.click('#bkReplace');await p.waitForSelector('#s-ask[open]');await reloadBy(p,'#s-askYes');
+ const msg=await said(p,/^اكتملت الاستعادة/);ok(msg==='اكتملت الاستعادة واستُبدل كل شيء: أُضيف درس واحد، وملف وسائط واحد. وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.',msg);
  const r=await p.evaluate(()=>({ids:lib.list.map(m=>m.id).join(','),cur:lesson.id,l4:Store.get('ts-lesson-L4'),id:Store.get('muin-id')}));ok(r.ids==='L3'&&r.cur==='L3',r);ok(r.l4===null,'الدرس المحلي بقي');ok(r.id===null,'الهوية المحلية بقيت');
  ok(!(await media(p,'m-local')),'التسجيل المحلي بقي');const m=await media(p,'m-bk');ok(m&&m.h===hash(W1)&&m.name==='من النسخة.wav','تسجيل النسخة '+JSON.stringify(m));ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
@@ -193,13 +194,13 @@ await T('1.11 التصاميم مع الإبقاء: الأحدث من كل تص�
 await T('1.12 استبدال كل شيء بنسخة من الإصدار السابق: يُعدّ تصميمها، ثم يصير في «تصاميمي» بشكله واسميه، ويُقال ذلك مع نتيجة الاستعادة في إعلان واحد',async()=>{const p=await page();
  const V1=JSON.stringify({type:'letter',title:'خطاب من النسخة',signer:'أبو محمد',org:'حلقة الفجر'}),D1=JSON.stringify({style:'calm',theme:'blue',tf:'cairo',bf:'cairo',decor:'minimal'});
  await pick(p,await mkZip({'backup.json':META(),'storage.json':JSON.stringify({'muin-v1':V1,'muin-design-v1':D1})}));await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ فيها تصميم واحد ولا ملفات وسائط\. اختر:/.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
- await p.click('#bkReplace');await reloadBy(p,'#bkReplace');
- eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.');
+ await p.click('#bkReplace');await p.waitForSelector('#s-ask[open]');await reloadBy(p,'#s-askYes');
+ eq(await said(p,/^اكتملت الاستعادة/),'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. وحُفظت قبل ذلك نسخة تلقائية مما كان عندك. تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.');
  const r=await p.evaluate(()=>({l:Designs.list.map(e=>e.type+':'+e.title),style:Designs.cur.look.style,id:[Ident.name(),Ident.org()]}));
  eq(r.l,['letter:خطاب من النسخة'],'التصاميم');eq(r.style,'calm','الشكل');eq(r.id,['أبو محمد','حلقة الفجر'],'الاسمان');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
 // ٢) كيف أبدأ والدرس النموذجي
-await T('2.1 «كيف أبدأ» يُفتح من الرئيسية ومن «المزيد»، وفيه أقسام بعناوين، وزر يوصل إلى النسخ الاحتياطي',async()=>{const p=await page();await p.click('#s-home [data-go=s-guide]');ok(await cur(p)==='s-guide',await cur(p));ok(await p.textContent('#scrTitle')==='كيف أبدأ','العنوان');
+await T('2.1 «كيف أبدأ» يُفتح من الرئيسية ومن «المزيد»، وفيه أقسام بعناوين، وزر يوصل إلى النسخ الاحتياطي',async()=>{const p=await page();await p.click('#s-home [data-go=s-guide]');ok(await cur(p)==='s-guide',await cur(p));ok(await p.textContent('#scrTitle')==='الدليل','العنوان');
  const h=await p.$$eval('#s-guide h2',a=>a.map(x=>x.textContent.trim()));ok(h.length>=7,h);for(const w of['التنقل','أول شهادة في دقيقة','أول درس تجويد','المصحف والتظليل','احفظ عملك','ثبّت التطبيق على جوالك','اختصارات لوحة المفاتيح'])ok(h.includes(w),'لا قسم '+w);
  await more(p);await p.click('#s-more [data-go=s-guide]');ok(await cur(p)==='s-guide','من المزيد');await p.click('#s-guide [data-go=s-backup]');ok(await cur(p)==='s-backup','زر النسخ الاحتياطي في الدليل');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
@@ -233,7 +234,7 @@ await T('3.1 «عن التطبيق»: رقم الإصدار وتاريخ الب�
  for(const w of['خصوصيتك','مجمع الملك فهد','رواية حفص','CC BY 4.0','KFGQPC HAFS Uthmanic Script','SIL Open Font License','MIT','JSZip','Amiri Quran'])ok(t.includes(w),'لا يذكر '+w);if(SITEURL){ok(await p.isVisible('#abSite'),'لا رابط');const a=await p.$eval('#abSite a',a=>({t:a.textContent,h:a.href}));ok(a.t===SITESHORT&&a.h===SITEURL,a)}else ok(await p.isHidden('#abSite'),'رابط ولا موقع');ok(!p.errors.length,p.errors.join('|'));await close(p)});
 
 await T('3.2 «المزيد»: الهوية فالنسخ الاحتياطي فالدليل فعن التطبيق، ولا بطاقة قديمة مكررة، ولا تثبيت ولا تحديث في الملف المحلي',async()=>{const p=await page();await more(p);
- const items=await p.$$eval('#s-more .list .tx b',a=>a.map(x=>x.textContent.trim()));const want=['هويتي','النسخ الاحتياطي','كيف أبدأ','عن التطبيق'],idx=want.map(w=>items.indexOf(w));ok(idx.every((x,i)=>x>=0&&(i===0||x>idx[i-1])),items);
+ const items=await p.$$eval('#s-more .part-h button>span:first-child,#s-more .list .tx b',a=>a.map(x=>x.textContent.trim()));const want=['هويتي','النسخ الاحتياطي','كيف أبدأ','عن التطبيق'],idx=want.map(w=>items.indexOf(w));ok(idx.every((x,i)=>x>=0&&(i===0||x>idx[i-1])),items);
  const h2=await p.$$eval('#s-more h2',a=>a.map(x=>x.textContent.trim()));ok(!h2.includes('عن التطبيق'),h2);if(SITEURL){ok(await p.isVisible('#instCard'),'لا بطاقة تدل على الرابط');ok(await p.$eval('#instTxt a',a=>a.href)===SITEURL,'رابط البطاقة')}else ok(await p.isHidden('#instCard'),'بطاقة التثبيت ظاهرة');ok(await p.isHidden('#updList'),'زر التحديث ظاهر');ok(await p.isVisible('#selfBtn'),'حفظ نسخة');ok(!p.net.length,p.net.join(' '));await close(p)});
 
 // ٤) التطبيق المستقل: الموقع والتثبيت والعمل دون إنترنت والتحديث
@@ -282,13 +283,13 @@ await T('4.4 التحديث: يُثبَّت الإصدار الجديد وحده
  const jz=SWFILES.find(f=>/\/jszip-/.test(f)),jzNew='./assets/jszip-00000000.js',keys=()=>p.evaluate(async()=>(await caches.keys()).sort().join());
  const ver=(v,files)=>SWSRC.replace(/const V\s*=\s*'[^']+'/,`const V = '${v}'`).replace(/FILES\s*=\s*\[[^\]]*\]/,()=>'FILES = '+JSON.stringify(files));
  S.over['sw.js']=ver('test-2',SWFILES.map(f=>f===jz?jzNew:f));S.over[jzNew.slice(2)]=fs.readFileSync(path.join(SITE,jz));ok(S.over['sw.js'].includes("const V = 'test-2'")&&S.over['sw.js'].includes(jzNew),'لم يتغير الإصدار');
- await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل تحديث جديد للتطبيق/,30000);
+ await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل إصدار جديد من التطبيق/,30000);
  eq(S.hits.filter(n=>n.startsWith('assets/')),[jzNew.slice(2)],'نُزّلت ملفات لم تتغير');
  await more(p);ok(await p.isVisible('#updList'),'زر التحديث مخفي');const two=['muin-'+BUILD,'muin-test-2'].sort().join();await until(async()=>(await keys())===two,15000,'المخازن بعد التحديث');
  /* الصفحة المفتوحة من الإصدار السابق تجد مكتبتها القديمة في مخزنه، لا في الإنترنت */
  S.hits.length=0;ok(await p.evaluate(async()=>{await Libs.load('jszip');return typeof JSZip==='function'}),'لم تُحمَّل مكتبة الصفحة المفتوحة');eq(S.hits,[],'طُلبت المكتبة من الإنترنت');
  /* إصدار ثالث: يُحذف مخزن الأول */
- S.over['sw.js']=ver('test-3',SWFILES.map(f=>f===jz?jzNew:f));await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل تحديث جديد للتطبيق/,30000);
+ S.over['sw.js']=ver('test-3',SWFILES.map(f=>f===jz?jzNew:f));await hush(p);S.hits.length=0;await p.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()));await said(p,/^وصل إصدار جديد من التطبيق/,30000);
  eq(S.hits.filter(n=>n.startsWith('assets/')),[],'نُزّلت ملفات لم تتغير في الإصدار الثالث');await until(async()=>(await keys())==='muin-test-2,muin-test-3',15000,'المخازن بعد الإصدار الثالث');
  await reloadBy(p,'#updBtn');ok(await p.isHidden('#updList'),'بقي بعد إعادة الفتح');ok(!p.errors.length,p.errors.join('|'))}finally{await ctx.close();await S.stop()}});
 
