@@ -2,7 +2,8 @@
 // وحقل الشريحة الذي يُدرج فيه المثال. لا يعرف شيئًا عن React.
 import * as F from './finder';
 import { Store } from '../data/store';
-import { announce } from '../design/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
 
 export { announce };
 export const KEY = 'muin-tjfind';
@@ -114,7 +115,6 @@ export const st = {
   busy: false
 };
 
-const restoring = () => !!window.__restoring;
 const read = () => {
   try {
     return norm(JSON.parse(Store.get(KEY) || 'null'));

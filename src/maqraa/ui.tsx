@@ -7,8 +7,9 @@ import * as M from './model';
 import * as S from './state';
 import * as K from './card';
 import type { Family, Group } from './model';
-import { COLORS as COL, toBlob } from '../sard/engine';
-import { Item } from '../design/ui';
+import { COLORS as COL } from '../lib/color';
+import { toBlob } from '../lib/canvas';
+import { Item } from '../ui/item';
 
 const AR = M.AR;
 const useMq = () => useSyncExternalStore(S.subscribe, S.version);

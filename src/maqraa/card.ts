@@ -1,6 +1,8 @@
 // بطاقتا المِقرأة: بطاقة الزوج (الشريكان وما يسمّعه كل منهما) وبطاقة البيت (أيام الأسبوع ونصيب الطفل ووليه ومربع «سمّعنا»).
 // ألوان زاهية لأنهما للشاشة غالبًا، ولا نص قرآني فيهما: المدى بأسماء السور وأرقام الآيات فقط.
-import { COLORS as COL, fonts, inkOn, mix } from '../sard/engine';
+import { COLORS as COL, inkOn, mix } from '../lib/color';
+import { fonts } from '../lib/canvas';
+import { DAYS } from '../lib/date';
 import * as M from './model';
 import type { Family, Group, Item } from './model';
 export { fonts };
@@ -231,7 +233,6 @@ export interface HomeData {
   portion: string;
   rows: { day: string; text: string }[];
 }
-const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
 export function homeData(f: Family, w: string, items: Item[]): HomeData {
   const own = items.filter(x => x.kind !== 'rev'),
     use = own.length ? own : items,
@@ -240,7 +241,7 @@ export function homeData(f: Family, w: string, items: Item[]): HomeData {
   for (const x of use) byDay.set(x.day, [...(byDay.get(x.day) || []), x.text]);
   const rows = byDay.size
     ? [...byDay].map(([day, t]) => ({ day, text: t.join('، ') }))
-    : DAYS.map(day => ({ day, text: '' }));
+    : DAYS.slice(0, 5).map(day => ({ day, text: '' }));
   return {
     color: f.color,
     week: M.weekName(w) + ': ' + M.weekText(w),

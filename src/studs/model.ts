@@ -1,5 +1,9 @@
 // الطلاب: قائمة واحدة يستعملها كل التطبيق، ومجموعاتهم، وإسناد خطط «مناهج الحلقة» إليهم.
 // دوال خالصة لا تعرف شيئًا عن الصفحة ولا عن الحفظ. بلا درجات ولا متابعة أداء: هذه في نظام المعلّم الآخر.
+import { AR, C0 } from '../lib/ar';
+import { uid } from '../lib/id';
+import { cleanName, nameKey } from '../lib/names';
+export { AR, uid };
 
 export interface Stud {
   id: string;
@@ -58,10 +62,6 @@ export interface Studs {
   asg: Asg[];
 }
 
-export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const C0 = (n: number, z: string, one: string, two: string, few: string, many: string) =>
-  n === 0 ? z : n === 1 ? one : n === 2 ? two : AR(n) + ' ' + (n <= 10 ? few : many);
 export const nStud = (n: number) => C0(n, 'لا طلاب', 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا');
 /** «أحمد ومحمد وخالد» */
 export const andJoin = (L: string[]) => L.join(' و');
@@ -115,21 +115,7 @@ export function norm(o: unknown): Studs {
 }
 
 /* ---------- الأسماء ---------- */
-/** الاسم كما يُحفظ: بلا مسافات زائدة، وبلا ترقيم في أوله («١- »، «2. »، «• ») */
-export const cleanName = (s: string) =>
-  s
-    .replace(/[\u200e\u200f]/g, '')
-    .replace(/^\s*(?:[0-9٠-٩]+\s*[-.)،:]|[-•*–])\s*/, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80);
-/** للمقارنة: بلا تشكيل ولا تطويل، والهمزات ألفًا */
-export const nameKey = (s: string) =>
-  cleanName(s)
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة(?=\s|$)/g, 'ه');
+export { cleanName, nameKey };
 /** الأسماء من نص: سطر لكل اسم، أو مفصولة بفواصل */
 export function parseNames(t: string): string[] {
   const out: string[] = [],

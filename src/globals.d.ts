@@ -128,8 +128,24 @@ interface PlansAsg {
   addDays(iso: string, n: number): string;
   today(): string;
   offOf(L: import('./studs/model').OffL[]): string[];
+  /** نقل الخطط التي في رأسها اسم طالب إلى إسنادات، والتراجع عنه، وتأكيده */
+  mig: {
+    scan(): PlansScan;
+    run(): { ok?: boolean; error?: string; plans?: number; asg?: number; added?: number; old?: number };
+    undo(): { ok?: boolean; error?: string };
+    done(): { ok?: boolean; error?: string; n?: number };
+  };
+  /** خطط طلاب خطة المنهج في ملف واحد. يعيد ما يُقال للمعلّم */
+  exportAll(pid: string, fmt: 'pdf' | 'zip'): Promise<string>;
   /** أيام دراسة خطة الطالب */
   days(id: string): number[];
+}
+/** ما يجده فحص النقل */
+interface PlansScan {
+  groups: Array<{ tpl: string; name: string; plans: Array<{ id: string; who: string; name: string }> }>;
+  n: number;
+  names: string[];
+  undo: boolean;
 }
 interface PlansFacade {
   asg: PlansAsg;

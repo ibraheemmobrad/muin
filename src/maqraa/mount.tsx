@@ -5,7 +5,7 @@ import * as S from './state';
 import * as M from './model';
 import * as K from './card';
 import { MaqraaApp } from './ui';
-import { nameKey } from '../studs/model';
+import { nameKey } from '../lib/names';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {

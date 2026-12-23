@@ -5,10 +5,10 @@
 //   في الرابط المثبت: data-src رابط ملف القسم، فيُحمَّل سكربتًا عاديًا (async=false يحفظ الترتيب).
 //   في الملف الواحد: نص القسم داخل الكتلة، فيُنفَّذ سكربتًا عاديًا من نصه.
 // كل قسم سكربت مستقل كما كان: خطأ في قسم لا يوقف ما بعده.
-import { openData, message, type Opened } from './open';
-import { Store, Media, st } from './store';
-import { MIRROR } from './kinds';
-import { say, sayWhenReady } from './say';
+import { openData, message, type Opened } from '../data/open';
+import { Store, Media, st } from '../data/store';
+import { MIRROR } from '../data/kinds';
+import { say, sayWhenReady } from '../data/say';
 import { mountDesign, designNote } from '../design/mount';
 import { mountBooks } from '../book/mount';
 import { mountSard } from '../sard/mount';
