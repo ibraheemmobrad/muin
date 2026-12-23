@@ -1,12 +1,23 @@
 // الإعلان للمعلّم في منطقة الحالة (يقرؤها قارئ الشاشة)، بالطريقة نفسها التي تعلن بها أقسام التطبيق:
 // تُفرَّغ المنطقة ثم يُكتب الإعلان بعد لحظة، فيُقرأ ولو تكرر النص نفسه.
+// مؤقت واحد لكل الأقسام الحديثة: آخر إعلان هو ما يُقال، ولا يكتب إعلانٌ سابق فوقه.
+let sayT: ReturnType<typeof setTimeout> | undefined;
 export function say(m: string) {
   const s = document.getElementById('status');
   if (!s) return;
+  clearTimeout(sayT);
   s.textContent = '';
-  setTimeout(() => {
+  sayT = setTimeout(() => {
     s.textContent = m;
   }, 60);
+}
+/** الاسم الذي تستعمله الأقسام */
+export { say as announce };
+/** يُلغي ما لم يُقل بعد ويُفرغ المنطقة: حين يكون في الشاشة ما يُقرأ بدلًا منه */
+export function hush() {
+  clearTimeout(sayT);
+  const s = document.getElementById('status');
+  if (s) s.textContent = '';
 }
 
 /* إعلانات البدء: ما يُطلب منها قبل أن يُقال يُجمع في إعلان واحد بترتيبه، فلا يمحو إعلانٌ ما قبله */

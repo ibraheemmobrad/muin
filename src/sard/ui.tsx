@@ -7,7 +7,7 @@ import { Fold } from '../ui/fold';
 import * as E from './engine';
 import * as S from './state';
 import type { Student } from './model';
-import { Item } from '../design/ui';
+import { Item } from '../ui/item';
 
 const AR = M.AR;
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);

@@ -4,6 +4,7 @@
 // الإطار والخلفية والشارة من هويات المستويات في الخطط (PlanDraw)، فيأخذ كتاب المستوى هوية خطته إن شاء المعلّم.
 import * as M from './model';
 import type { Book, Lesson, Sec } from './model';
+import { AR } from '../lib/ar';
 
 export const SIZES = { a4: [2100, 2970], a5: [1480, 2100] } as const;
 /** عُشر مليمتر لكل نقطة طباعة */
@@ -16,7 +17,6 @@ const FS: Record<'a4' | 'a5', Record<M.Look['fs'], number>> = {
 export const MIN_PT = 10;
 const QF = 'KFGQPC HAFS Uthmanic Script';
 const HF = 'Amiri';
-const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 /* ---------- الألوان ---------- */
 export interface Tk {
