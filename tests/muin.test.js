@@ -1,4 +1,5 @@
 // اختبارات مُعين المعلّم — تشغيل: node tests/run.js  (يحتاج NODE_PATH لحزم jszip و pdf-lib و axe-core)
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');
 const NM=path.resolve(__dirname,'../node_modules');const {wrap,FILE,external}=require('./lib');
@@ -235,11 +236,11 @@ await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة
  ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).f.title,id1)==='شهادة تقدير','تغيّر الأصل بتعديل النسخة');
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع بعد النسخ');ok((await p.$$('#d-designList li')).length===2,'');
  await p.click('#d-designList li:first-child button');await p.evaluate(()=>App.go('d-file'));await status(p);
- await p.click('#d-fDel');ok(await p.textContent('#s-askT')==='احذف التصميم «شهادات الحفل (نسخة)»؟',await p.textContent('#s-askT'));ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف قبل التأكيد');
- await p.click('#s-askYes');await until(async()=>await cur(p)==='d-list',5000,'لم يعد إلى القائمة');await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
+ await p.click('#d-fDel');{const t=await sure(p,1);ok(t.startsWith('احذف التصميم «شهادات الحفل (نسخة)»؟'),t)}ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف بعد «إلغاء»');
+ await p.click('#d-fDel');await sure(p);ok(await cur(p)==='d-list',await cur(p));await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
  const r=await p.evaluate(id=>({n:Designs.list.length,doc:Store.get('muin-design-'+id),idx:JSON.parse(Store.get('muin-designs')).list.map(e=>e.id)}),id2);ok(r.n===1&&r.doc===null&&r.idx.join()===id1,JSON.stringify(r));ok(!p.errors.length,p.errors.join('|'))});
 await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقولان إنه لا تصاميم، وشاشات التصميم تعود إلى القائمة، ولا يعود مثال بعد إعادة الفتح، ثم يُبدأ تصميم جديد',async()=>{const p=await page();
- await p.click('#d-fDel');await p.click('#s-askYes');await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
+ await p.click('#d-fDel');await sure(p);await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
  ok(/^لا تصاميم بعد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));ok(!(await p.$('#d-designList')),'القائمة الفارغة ظاهرة');ok(await p.textContent('#homeDoc')==='لا تصاميم بعد',await p.textContent('#homeDoc'));
  ok(await p.evaluate(()=>JSON.parse(Store.get('muin-designs')).list.length===0&&!Store.keys().some(k=>/^muin-design-(?!v1$)/.test(k))),'في المخزن');
  for(const s of['d-hub','d-look','d-file']){await p.evaluate(s=>App.go(s),s);ok(await cur(p)==='d-list','فُتحت '+s+' بلا تصميم')}
@@ -248,7 +249,7 @@ await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقو
 await T('12.6 نقل تصميم الإصدار السابق: المحتوى والشكل وتعديلات العناصر في تصميم واحد، والاسمان في «هويتي»، مرة واحدة، ويبقى الأصل',async()=>{
  const V1=JSON.stringify({type:'letter',theme:'green',title:'دعوة الحفل',intro:'إلى ولي الأمر',names:'سعد\nخالد',body:'نص الخطاب',date:'١ رمضان',signer:'أبو أحمد',org:'حلقة الفجر'}),
   D1=JSON.stringify({style:'heritage',theme:'maroon',tf:'ruqaa',bf:'naskh',decor:'geometric',ov:{letter:{subject:{s:1.2}}}});
- const p=await legacyPage(V1,D1);ok(!p.errors.length,p.errors.join('|'));await said(p,/^تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/);
+ const p=await legacyPage(V1,D1);ok(!p.errors.length,p.errors.join('|'));await said(p,/^تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/);
  const r=await p.evaluate(()=>{const d=Designs.cur;return{n:Designs.list.length,id:d.id,type:d.type,f:d.f,style:d.look.style,s:d.look.ov.letter.subject.s,name:d.name,v1:Store.get('muin-v1'),d1:Store.get('muin-design-v1'),ident:[Ident.name(),Ident.org()]}});
  ok(r.n===1&&/^old/.test(r.id)&&r.type==='letter'&&r.name==='','التصميم '+JSON.stringify(r));ok(r.f.title==='دعوة الحفل'&&r.f.names==='سعد\nخالد'&&r.f.body==='نص الخطاب'&&r.f.date==='١ رمضان'&&r.f.intro==='إلى ولي الأمر','المحتوى '+JSON.stringify(r.f));
  ok(r.style==='heritage'&&r.s===1.2,'الشكل');ok(r.v1===V1&&r.d1===D1,'تغيّر الأصل');ok(r.ident.join('|')==='أبو أحمد|حلقة الفجر',r.ident.join('|'));
@@ -266,7 +267,7 @@ await T('12.8 نافذتان: تعديل التصميم المفتوح يصل ا
  await fill(a,'title','عنوان من الأولى');await until(async()=>await b.inputValue('#title')==='عنوان من الأولى',5000,'التعديل في الثانية');
  await tabD(a);await a.click('#d-new-letter');await until(async()=>(await b.evaluate(()=>Designs.list.length))===2,5000,'التصميم الجديد في الثانية');ok(await b.evaluate(()=>Designs.cur.id)===id,'تغيّر المفتوح في الثانية');
  await b.evaluate(()=>App.go('d-list'));await until(async()=>(await b.$$('#d-designList li')).length===2,3000,'قائمة الثانية');await b.evaluate(()=>App.go('d-hub'));
- await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await a.click('#s-askYes');await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
+ await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await sure(a);await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
  await until(async()=>await cur(b)==='d-list',5000,'الثانية لم تعد إلى القائمة');await said(b,/^حُذف هذا التصميم في نافذة أخرى\.$/);ok(await b.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'');
  await b.evaluate(()=>Store.flush());await a.reload();await a.waitForSelector('body[data-ready]');ok(await a.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'بعد إعادة الفتح');ok(!a.errors.length&&!b.errors.length,a.errors.concat(b.errors).join('|'))});
 // ---------- 13. مجالس السرد: بطاقة الموعد وبطاقة الاجتياز، بحقول يسمّيها المعلّم وسطر لكل طالب

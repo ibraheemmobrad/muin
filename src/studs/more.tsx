@@ -7,7 +7,7 @@ import * as M from './model';
 import * as S from './state';
 import { hols, setHols, type Hol } from './hol';
 import { Item } from '../ui/item';
-import { DateBox, Twice, focusSoon, WD } from './bits';
+import { DateBox, focusSoon, WD } from './bits';
 import { openStud, pickFor } from './nav';
 import { copy, share } from '../data/share';
 import { nameKey } from '../lib/names';

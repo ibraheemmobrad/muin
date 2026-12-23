@@ -9,6 +9,7 @@ fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 /* ---------- أدوات ---------- */
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true});const p=await ctx.newPage();p.errors=[];p.net=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
+const {sure}=require('./lib');
  await p.route(require('./lib').external,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await ready(p);return p}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
@@ -254,8 +255,8 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
  await go(p,'e-file');await p.fill('#e-fname','اختبار أحمد الشهري');await p.waitForTimeout(500);await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار أحمد الشهري');
  await go(p,'e-head');await p.fill('#e-title','عنوان آخر');await p.waitForTimeout(450);eq((await ex(p)).name,'اختبار أحمد الشهري','الاسم المكتوب تغيّر مع العنوان');
  await go(p,'e-file');await hush(p);await p.click('#e-fDup');await said(p,/^نُسخ الاختبار، وأنت الآن في النسخة: اختبار أحمد الشهري \(نسخة\)\./);eq(await p.evaluate(()=>Exams.load().list.length),3);
- const idD=(await ex(p)).id;await go(p,'e-file');await hush(p);await p.click('#e-fDel');await said(p,/^سيُحذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\. اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.evaluate(()=>Exams.load().list.length),3);
- await hush(p);await p.click('#e-fDel');await said(p,/^حُذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\.$/);eq(await cur(p),'e-list');eq(await p.evaluate(()=>Exams.load().list.length),2);ok(await p.evaluate(id=>Store.get('muin-exam-'+id)===null,idD),'بقي في الذاكرة');
+ const idD=(await ex(p)).id;await go(p,'e-file');await hush(p);await p.click('#e-fDel');ok((await sure(p,1)).startsWith('احذف الاختبار «اختبار أحمد الشهري (نسخة)»؟'),'السؤال');eq(await p.evaluate(()=>Exams.load().list.length),3);
+ await hush(p);await p.click('#e-fDel');await sure(p);await said(p,/^حُذف الاختبار «اختبار أحمد الشهري \(نسخة\)»\.$/);eq(await cur(p),'e-list');eq(await p.evaluate(()=>Exams.load().list.length),2);ok(await p.evaluate(id=>Store.get('muin-exam-'+id)===null,idD),'بقي في الذاكرة');
  await go(p,'e-new');const[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#e-openFile')]);ok(fc,'');noErr(p);await close(p)});
 
 await T('2.17 الحفظ: الاختبار يبقى بعد إغلاق الصفحة، وآخر ما كُتب لا يضيع ولو أُغلقت فورًا، و«آخر اختبار» في الرئيسية يفتح آخر ما عُمل عليه، والتراجع حين لا شيء',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await mk(p,'مسابقة جزء عم ٨ أسئلة');

@@ -1,6 +1,7 @@
 // اختبارات المِقرأة: الدوري وعدله، والعدد الفردي، والغياب والتبديل والتثبيت، والرسائل من خطط حقيقية،
 // ومقرأة البيت وسطر «رسالة اليوم»، والشاشات والإعلانات والتركيز، والبطاقتان، والحفظ والنوافذ والنسخ الاحتياطي، وقارئ الشاشة.
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/maqraa.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
@@ -181,8 +182,8 @@ await T('2.1 المجموعة بالشاشة: من أدوات الطلاب إل�
  await p.evaluate(()=>history.back());await p.waitForFunction(()=>App.current()==='q-hub');const gid=ids.length&&await p.evaluate(()=>Maqraa.d.groups[0].id);
  eq(await txt(p,'#q-g-'+gid+' small'),'الكبير مع الصغير، ٣ طلاب، الجديد ٣ مرات في الأسبوع');
  await p.click('#q-g-'+gid);eq(await cur(p),'q-group');eq(await p.inputValue('#q-gName'),'مجموعة الفاروق');
- await hush(p);await p.click('#q-gDel');await said(p,/^ستُحذف مجموعة الفاروق وأزواجها\. لا يتغير شيء في الخطط\. اضغط الزر نفسه مرة أخرى للتأكيد\.$/);eq(await p.evaluate(()=>Maqraa.d.groups.length),1,'لم تُحذف بعد');
- await hush(p);await p.click('#q-gDel');await said(p,/^حذفت مجموعة الفاروق\.$/);eq(await cur(p),'q-hub');eq(await p.evaluate(()=>Maqraa.d.groups.length),0);
+ await hush(p);await p.click('#q-gDel');eq(await sure(p,1),'احذف المجموعة؟ ستُحذف مجموعة الفاروق وأزواجها. لا يتغير شيء في الخطط.');eq(await p.evaluate(()=>Maqraa.d.groups.length),1,'لم تُحذف بعد');
+ await hush(p);await p.click('#q-gDel');await sure(p);await said(p,/^حذفت مجموعة الفاروق\.$/);eq(await cur(p),'q-hub');eq(await p.evaluate(()=>Maqraa.d.groups.length),0);
  eq(await p.evaluate(()=>Plans.mq.students()),['أحمد','خالد','سالم'],'الخطط كما هي');noErr(p);await close(p)});
 
 await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغيير الشريك لهذا الأسبوع وحده، والغياب يعيد التوزيع والتركيز يبقى، والتثبيت، والإرجاع، والأسبوع القادم، والرسائل تُعدَّل وتُنسخ وتُشارك',async()=>{const p=await page({init:SH});await p.context().grantPermissions(['clipboard-read','clipboard-write']);await setup(p);
@@ -253,7 +254,7 @@ await T('2.4 مقرأة البيت ونصوص الرسائل بالشاشة: أ�
  ok((await p.inputValue('#q-hm-'+fid)).includes('تحفظ أمه معه ٤ آيات من درسه، ثم يسمّع كل منهما للآخر.'),await p.inputValue('#q-hm-'+fid));
  ok(!(await p.isChecked('#q-hLine')),'السطر مطفأ');await hush(p);await p.check('#q-hLine');await said(p,/^صار في «رسالة اليوم» لهؤلاء الطلاب سطر مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.S.dailyLine('سالم')),'مقرأة البيت: تحفظ أمه معه ٤ آيات من درسه، ثم يسمّع كل منهما للآخر.');
  eq(await p.evaluate(()=>Maqraa.S.dailyLine('خالد')),'');
- const oid=await p.evaluate(()=>Maqraa.d.fams[1].id);await hush(p);await p.click('#q-fx-'+oid);await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await p.click('#q-fx-'+oid);await said(p,/^حذفت أسرة عمر من مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.d.fams.map(f=>f.name)),['سالم']);
+ const oid=await p.evaluate(()=>Maqraa.d.fams[1].id);await hush(p);await p.click('#q-fx-'+oid);await sure(p);await said(p,/^حذفت أسرة عمر من مقرأة البيت\.$/);eq(await p.evaluate(()=>Maqraa.d.fams.map(f=>f.name)),['سالم']);
  /* النصوص */
  await p.evaluate(()=>App.go('q-texts'));await p.fill('#q-tHome','أخبرونا بعد التسميع.');await p.fill('#q-tRules','قاعدة واحدة.');await p.waitForTimeout(150);
  ok(await p.evaluate(()=>Maqraa.S.homeMsg(Maqraa.d.fams[0]).includes('\nأخبرونا بعد التسميع.\n')),'نص البيت');

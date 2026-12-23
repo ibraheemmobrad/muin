@@ -1,7 +1,7 @@
 // شاشات تبويب التصميم. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal)، فيبقى التنقل بين الشاشات كما هو
 // في بقية التطبيق (App.go)، وتبقى معرّفات الأزرار والحقول كما كانت.
 import { host, PartHead } from '../ui/part';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as E from './engine';
 import * as M from './model';
@@ -946,7 +946,7 @@ function File() {
           id="d-fDel"
           label="احذف التصميم"
           title={'احذف التصميم «' + S.nameNow() + '»؟'}
-          sure="لا رجعة في حذفه."
+          sure="لا يمكن التراجع عن حذفه."
           onGo={del}
         />
       </div>

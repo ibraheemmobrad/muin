@@ -1320,8 +1320,6 @@
     if (p.sched) p.sched = { days: p.sched.days, cal: p.sched.cal, inCal: p.sched.inCal };
     return p;
   }
-  let tplDel = null,
-    tplDelT = 0;
   function myTplUI() {
     const L = tpls(),
       ul = $('myTpl');
@@ -1341,14 +1339,15 @@
       d.className = 'alt';
       d.id = 'p-tplDel' + i;
       d.textContent = 'احذف القالب «' + t.name + '»';
-      d.onclick = () => {
-        if (tplDel !== t.id || Date.now() - tplDelT > 8000) {
-          tplDel = t.id;
-          tplDelT = Date.now();
-          announce('اضغط «احذف القالب» مرة أخرى ليُحذف «' + t.name + '». الخطط التي بدأت منه تبقى.');
+      d.onclick = async () => {
+        if (
+          !(await window.ask({
+            title: 'احذف القالب «' + t.name + '»؟',
+            text: 'الخطط التي بدأت منه تبقى.',
+            yes: 'احذف القالب'
+          }))
+        )
           return;
-        }
-        tplDel = null;
         const R2 = tpls().filter(x => x.id !== t.id);
         if (LS.set(TPK, JSON.stringify(R2), 'قوالبي')) {
           myTplUI();
@@ -1803,7 +1802,8 @@
       await navigator.clipboard.writeText(t);
       return true;
     } catch (e) {
-      const ta = document.createElement('textarea');
+      const was = document.activeElement,
+        ta = document.createElement('textarea');
       ta.value = t;
       ta.setAttribute('aria-hidden', 'true');
       ta.style.cssText = 'position:fixed;opacity:0;top:0';
@@ -1814,6 +1814,8 @@
         ok = document.execCommand('copy');
       } catch (e2) {}
       ta.remove();
+      /* الخانة المؤقتة أخذت التركيز */
+      if (was) was.focus({ preventScroll: true });
       return ok;
     }
   }
@@ -5725,17 +5727,20 @@
           ': ما تغيّره هنا يصل إليهم كلهم. لتعثّر طالب واحد افتح خطته من صفحته في «الطلاب»، أو من «تعثّر الطلاب».'
         : '');
     $('slipN').value = String(slipRi + 1);
+    $('slipN').setAttribute('aria-invalid', 'false');
     $('slipSay').textContent = slipRowSay(plan, slipRi);
     $('slipWord').value = slipSet().word;
   }
   R['p-slip'] = slipUI;
   App.on('p-slip', slipUI);
-  /** رقم الصف المكتوب، أو -1 مع تنبيه */
-  function slipPick() {
-    const n = slipInt($('slipN'));
-    if (!(n >= 1 && n <= plan.rows.length)) {
+  /** رقم الصف المكتوب، أو -1 مع تنبيه. وعند الإجراء ينتقل التركيز إلى الخانة، لا حين يغادرها المعلّم */
+  function slipPick(leaving) {
+    const n = slipInt($('slipN')),
+      bad = !(n >= 1 && n <= plan.rows.length);
+    $('slipN').setAttribute('aria-invalid', String(bad));
+    if (bad) {
       announce('رقم الصف غير صالح. اكتب رقمًا من ١ إلى ' + A(plan.rows.length) + '.');
-      $('slipN').focus();
+      if (!leaving) $('slipN').focus();
       return -1;
     }
     slipRi = n - 1;
@@ -5747,7 +5752,7 @@
     announce(t);
   };
   $('slipN').onchange = () => {
-    const i = slipPick();
+    const i = slipPick(true);
     if (i < 0) return;
     $('slipSay').textContent = slipRowSay(plan, i);
     announce($('slipSay').textContent);
@@ -6947,34 +6952,28 @@
     App.go('p-hub', { replace: true });
     announce('فُتحت الخطة «' + plan.name + '» وأُضيفت إلى خططك.');
   };
-  $('fDel').onclick = () => {
-    const b = $('fDel'),
-      aid = plan.__asg || plan.own || '',
+  $('fDel').onclick = async () => {
+    const aid = plan.__asg || plan.own || '',
       S = STU(),
       nA = !aid && S ? S.d.asg.filter(a => a.pid === plan.id).length : 0;
-    if (b.dataset.sure !== '1') {
-      b.dataset.sure = '1';
-      b.textContent = 'تأكيد: احذف الخطة نهائيًا';
-      announce(
-        (aid
-          ? 'ستُزال «' + plan.name + '» من خطط ' + (slipStud(plan) || 'الطالب') + '، ولا تُحذف خطة المنهج.'
-          : 'ستُحذف الخطة «' +
-            plan.name +
-            '».' +
+    const sure = aid
+      ? {
+          title: 'أزل «' + plan.name + '» من خطط ' + (slipStud(plan) || 'الطالب') + '؟',
+          text: 'لا تُحذف خطة المنهج.',
+          yes: 'أزلها من الطالب'
+        }
+      : {
+          title: 'احذف الخطة «' + plan.name + '»؟',
+          text:
+            'لا يمكن التراجع عن حذفها.' +
             (nA
               ? ' وهي مسندة إلى ' +
                 (nA === 1 ? 'طالب واحد' : nA === 2 ? 'طالبين' : A(nA) + (nA <= 10 ? ' طلاب' : ' طالبًا')) +
                 ': تُزال منهم، إلا من له نسخة خاصة منها فتبقى له.'
-              : '')) + ' اضغط الزر مرة أخرى للتأكيد.'
-      );
-      setTimeout(() => {
-        b.dataset.sure = '';
-        b.textContent = 'احذف الخطة';
-      }, 8000);
-      return;
-    }
-    b.dataset.sure = '';
-    b.textContent = 'احذف الخطة';
+              : ''),
+          yes: 'احذف الخطة'
+        };
+    if (!(await window.ask(sure))) return;
     if (aid) {
       /* خطة طالب: يُزال الإسناد (ونسخته الخاصة إن كانت)، وتبقى خطة المنهج */
       const a = asgGet(aid),
@@ -7085,9 +7084,7 @@
   const nSteps = n => C0(n, 'لا خطوات', 'خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة');
 
   /* --- شاشة «طريقة الحفظ» --- */
-  let mtM = null,
-    mtArm = '',
-    mtArmT = null;
+  let mtM = null;
   const mtId = (...a) => 'p-mt' + a.join('-');
   function mtLabeled(parent, id, label, value, num) {
     const l = document.createElement('label'),
@@ -7114,29 +7111,12 @@
     parent.append(b);
     return b;
   }
-  /** حذف بضغطتين: الأولى تسأل، والثانية تحذف، وتُلغى بعد ست ثوانٍ أو بأي تغيير */
-  function mtConfirm(key, btn, ask, run) {
-    if (mtArm !== key) {
-      mtArm = key;
-      clearTimeout(mtArmT);
-      const was = btn.textContent;
-      btn.textContent = 'اضغط مرة أخرى للحذف';
-      announce(ask + ' اضغط الزر مرة أخرى للحذف، أو اتركه فيُلغى.');
-      mtArmT = setTimeout(() => {
-        if (mtArm === key) {
-          mtArm = '';
-          if (btn.isConnected) btn.textContent = was;
-        }
-      }, 6000);
-      return;
-    }
-    mtArm = '';
-    clearTimeout(mtArmT);
-    run();
+  /** يسأل في نافذة ثم يحذف */
+  async function mtConfirm(title, text, yes, run) {
+    if (await window.ask({ title, text, yes })) run();
   }
   function mtPaint(focusId) {
     const box = $('mtGroups');
-    mtArm = '';
     box.textContent = '';
     const save = () => mthSave(mtM);
     mtM.groups.forEach((g, gi) => {
@@ -7188,7 +7168,7 @@
         mtButton(row, mtId('Up', gi, si), 'قدّمها', move(-1), { off: si === 0, label: 'قدّم ' + who });
         mtButton(row, mtId('Dn', gi, si), 'أخّرها', move(1), { off: si === g.steps.length - 1, label: 'أخّر ' + who });
         const del = mtButton(row, mtId('Rm', gi, si), 'احذفها', () =>
-          mtConfirm('s' + gi + '-' + si, del, 'ستُحذف ' + who + '.', () => {
+          mtConfirm('احذف ' + who + '؟', '', 'احذف الخطوة', () => {
             g.steps.splice(si, 1);
             save();
             mtPaint(g.steps.length ? mtId('T', gi, Math.min(si, g.steps.length - 1)) : mtId('Add', gi));
@@ -7230,7 +7210,7 @@
       );
       card.append(acts);
       const dg = mtButton(card, mtId('Del', gi), 'احذف هذه الفئة', () =>
-        mtConfirm('g' + gi, dg, 'ستُحذف الفئة «' + (g.name.trim() || 'بلا اسم') + '» بخطواتها.', () => {
+        mtConfirm('احذف الفئة «' + (g.name.trim() || 'بلا اسم') + '»؟', 'تُحذف بخطواتها كلها.', 'احذف الفئة', () => {
           mtM.groups.splice(gi, 1);
           save();
           mtPaint(mtId('Gn', Math.min(gi, mtM.groups.length - 1)));
@@ -7312,8 +7292,7 @@
     PRT_BYTES = 2 * 1024 * 1024;
   let prtG = '',
     prtRec = null,
-    prtAud = null,
-    prtArm = null;
+    prtAud = null;
   const prtSecs = n => C0(n, 'أقل من ثانية', 'ثانية واحدة', 'ثانيتان', 'ثوانٍ', 'ثانية');
   const prtVoice = () => {
     const o = jget(VOK);
@@ -7354,11 +7333,6 @@
   function prtUI() {
     const m = mthGet(),
       sel = $('prtG');
-    if (prtArm != null) {
-      clearTimeout(prtArm);
-      prtArm = null;
-    }
-    $('prtDel').textContent = 'احذف الرسالة الصوتية';
     if (!m.groups.some(x => x.id === prtG)) prtG = m.groups[0].id;
     sel.textContent = '';
     m.groups.forEach(g => {
@@ -7684,19 +7658,9 @@
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     announce('نزّلت الرسالة الصوتية: ' + f.name + '. أرسلها من الواتساب كملف صوتي.');
   };
-  $('prtDel').onclick = () => {
-    const b = $('prtDel');
-    if (prtArm == null) {
-      prtArm = setTimeout(() => {
-        prtArm = null;
-        b.textContent = 'احذف الرسالة الصوتية';
-      }, 6000);
-      b.textContent = 'اضغط مرة أخرى للحذف';
-      return announce('ستُحذف الرسالة الصوتية. اضغط الزر مرة أخرى للحذف، أو اتركه فيُلغى.');
-    }
-    clearTimeout(prtArm);
-    prtArm = null;
-    b.textContent = 'احذف الرسالة الصوتية';
+  $('prtDel').onclick = async () => {
+    if (!(await window.ask({ title: 'احذف الرسالة الصوتية؟', text: 'لا يمكن التراجع عن حذفها.', yes: 'احذف الرسالة' })))
+      return;
     prtStop();
     LS.del(VOK);
     prtVSay();

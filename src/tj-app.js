@@ -2724,7 +2724,7 @@ $('vidBtn').onclick = async () => {
     );
   const fmt = await pickFormat(Wd, Hd, hasA);
   if (!fmt) {
-    announce('لم أجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
+    announce('لا توجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
     return;
   }
   const warns = warnAll();
@@ -3006,15 +3006,16 @@ $('dupLesson').onclick = () => {
   App.go('t-hub', { replace: true });
   announce('نُسخ الدرس، وأنت الآن في النسخة: «' + l.name + '».');
 };
-$('delLesson').onclick = () => {
+$('delLesson').onclick = async () => {
   const nm = lesson.name || 'درس بلا اسم';
-  window.askThen(
-    $('delLesson'),
-    { title: 'احذف الدرس «' + nm + '»؟', text: 'يُحذف بشرائحه وتسجيلاته، ولا رجعة في ذلك.', yes: 'احذف الدرس' },
-    () => delLesson(nm)
-  );
-};
-function delLesson(nm) {
+  if (
+    !(await window.ask({
+      title: 'احذف الدرس «' + nm + '»؟',
+      text: 'يُحذف بشرائحه وتسجيلاته، ولا يمكن التراجع عنه.',
+      yes: 'احذف الدرس'
+    }))
+  )
+    return;
   /* الدرس وفهرس الدروس ووسائطه التي لا يشير إليها غيره تُحذف معًا في معاملة واحدة */
   const keep = new Set();
   Store.keys().forEach(k => {
@@ -3048,7 +3049,7 @@ function delLesson(nm) {
       '». ' +
       (next ? 'الدرس المفتوح الآن «' + (l.name || 'درس بلا اسم') + '».' : 'بدأ درس جديد فارغ.')
   );
-}
+};
 /* نص الدرس */
 const R_LBL = Object.fromEntries(Object.entries(LBL).map(([k, v]) => [v, k]));
 function toText() {
@@ -3127,7 +3128,7 @@ $('txtOut').onclick = () => {
 $('txtIn').onclick = () => {
   const r = fromText($('txt').value);
   if (!r.slides.length) {
-    announce('لم أجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
+    announce('لا توجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
     return;
   }
   const keep = lesson.slides;
