@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-NPlz6RCe.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C1CBYFqm.css">
+  <script type="module" crossorigin src="./assets/index-B4QmTDwM.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DYjRQTaJ.css">
 <link rel="preload" as="script" href="./assets/libs-121b3281.js">
-<link rel="preload" as="script" href="./assets/core-df473060.js">
+<link rel="preload" as="script" href="./assets/core-dc092c0c.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
 <link rel="preload" as="script" href="./assets/tj-render-e79170dd.js">
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
@@ -24,10 +24,10 @@
 <link rel="preload" as="script" href="./assets/tj-more-914e09f8.js">
 <link rel="preload" as="script" href="./assets/plans-core-b002ba7a.js">
 <link rel="preload" as="script" href="./assets/plans-draw-040234d3.js">
-<link rel="preload" as="script" href="./assets/plans-252c165e.js">
+<link rel="preload" as="script" href="./assets/plans-a641625a.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
 <link rel="preload" as="script" href="./assets/exam-223ebc3a.js">
-<link rel="preload" as="script" href="./assets/release-c79ebb05.js">
+<link rel="preload" as="script" href="./assets/release-072b4dc2.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -35,6 +35,7 @@
 <header class="appbar">
  <button class="iconbtn" id="backBtn" type="button" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  <h1 id="scrTitle" tabindex="-1">مُعين المعلّم</h1>
+ <nav id="ws" class="ws" aria-label="الأقسام" hidden><ul></ul><span id="wsNote" class="sr" role="status" aria-live="polite"></span></nav>
 </header>
 <main id="main">
 
@@ -43,7 +44,7 @@
  <div class="hello"><h2>أهلًا بك</h2><p>ماذا تريد أن تصنع اليوم؟</p></div>
  <div id="today-board"></div>
  <div class="card" id="bkRemind" hidden><h2>احفظ نسخة احتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="block" id="bkRemindBtn">احفظ نسخة احتياطية الآن</button></div>
- <ul class="tiles" aria-label="ابدأ تصميمًا">
+ <ul class="tiles" aria-label="ابدأ عملًا جديدًا">
   <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
   <li><button class="tile" data-new="card"><span class="ic" style="background:#c0841a" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg></span><span><b>بطاقة تشجيع</b><small>مربعة للواتساب</small></span></button></li>
   <li><button class="tile" data-new="letter"><span class="ic" style="background:#1d4e7a" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
@@ -515,6 +516,7 @@
 
 <section class="screen" id="p-daily" data-title="رسالة اليوم" data-tab="studs" hidden>
  <p class="hint" style="margin:0 8px 10px" id="p-dlHint">رسالة واتساب قصيرة لولي كل طالب: درسه في اليوم الذي تختاره، وخطوات حفظه، وطلبك منه، مثل «رد بكلمة تم». تنسخها أو تشاركها، ويصلك ردّ الولي في الواتساب. لا يُحفظ شيء من الردود، ولا أرقام الهواتف.</p>
+ <button type="button" class="tonal block" id="p-dlJump" hidden>انتقل إلى الرسائل</button>
  <div id="p-dlDate"></div>
  <div class="grid2" style="margin:0 4px 10px"><button type="button" class="alt" id="p-dlToday">اليوم</button><button type="button" class="alt" id="p-dlTomorrow">الغد</button></div>
  <p class="hint" id="p-dlSum" style="margin:0 8px 10px"></p>
@@ -1077,7 +1079,7 @@
   <p class="hint">درس قصير في الإظهار الحلقي بأنماط مختلفة، تجرّب عليه كل شيء دون أن يتأثر عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
   <li>في أسفل الشاشة أربعة أقسام: اليوم، والطلاب، والأدوات، والمزيد. وفي «الأدوات» الخطط والاختبارات والسرد والتجويد والتصاميم. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع ١ لليوم، و٢ للتصميم، و٣ للتجويد، و٤ للمناهج، و٥ للاختبارات، و٦ للسرد، و٧ للطلاب، و٨ للمزيد.</li>
-  <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال.</li>
+  <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال، ويعود التركيز إلى العنصر الذي فتحت منه.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
   <li>من الرئيسية اختر «شهادة تقدير».</li>
@@ -1162,7 +1164,7 @@
 </nav>
 </div>
 <script type="text/plain" data-app data-part="libs" data-src="./assets/libs-121b3281.js"></script>
-<script type="text/plain" data-app data-part="core" data-src="./assets/core-df473060.js"></script>
+<script type="text/plain" data-app data-part="core" data-src="./assets/core-dc092c0c.js"></script>
 <script type="text/plain" data-app data-part="quran" data-src="./assets/quran-d8587e33.js"></script>
 <script type="text/plain" data-app data-part="tj-render" data-src="./assets/tj-render-e79170dd.js"></script>
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
@@ -1170,9 +1172,9 @@
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-914e09f8.js"></script>
 <script type="text/plain" data-app data-part="plans-core" data-src="./assets/plans-core-b002ba7a.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-040234d3.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-252c165e.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-a641625a.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-223ebc3a.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-c79ebb05.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-072b4dc2.js"></script>
 </body>
 </html>
