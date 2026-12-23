@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import * as E from './engine';
 import * as M from './model';
 import * as S from './state';
-import { ICONS } from '../../tools/ui-icons.mts';
+import { Item } from '../ui/item';
+import { AR, cnt } from '../lib/ar';
+import { ago } from '../lib/date';
 import type { Kind } from './engine';
 import { Store } from '../data/store';
 
@@ -15,66 +17,6 @@ const useStudio = () => {
 };
 
 /* ---------- قطع مشتركة ---------- */
-const Svg = ({ d }: { d: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    dangerouslySetInnerHTML={{ __html: d }}
-  />
-);
-const Chev = () => (
-  <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M15 5l-7 7 7 7"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-type ItemProps = {
-  icon?: string;
-  bg?: string;
-  title: string;
-  small?: ReactNode;
-  smallId?: string;
-  go?: string;
-  id?: string;
-  onClick?: () => void;
-  /** هو المحدد الآن (يُعلَن لقارئ الشاشة، ويلوّن السطر) */
-  current?: boolean;
-};
-/** سطر في قائمة: يفتح شاشة (go) أو ينفّذ شيئًا */
-export function Item({ icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
-  return (
-    <button
-      type="button"
-      className="item"
-      id={id}
-      data-go={go}
-      onClick={onClick}
-      aria-current={current ? 'true' : undefined}
-    >
-      {icon && (
-        <span className="ic" aria-hidden="true" style={bg ? { background: bg, color: '#fff' } : undefined}>
-          <Svg d={ICONS[icon]} />
-        </span>
-      )}
-      <span className="tx">
-        <b>{title}</b>
-        {small != null && <small id={smallId}>{small}</small>}
-      </span>
-      <Chev />
-    </button>
-  );
-}
 /** زر الإملاء لخانة: يظهر حين تتاح خدمة الإملاء */
 export function Mic({ t, label }: { t: string; label: string }) {
   const st = useStudio(),
@@ -109,20 +51,7 @@ const fontOpts = Object.entries(E.FONTS).map(([k, f]) => (
 ));
 
 /* ---------- الأعداد والأوقات ---------- */
-const AR = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
-const cnt = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;
 export const nDesigns = (n: number) => cnt(n, 'تصميم واحد', 'تصميمان', 'تصاميم', 'تصميمًا');
-export function ago(t: number) {
-  const d = Math.max(0, (Date.now() - t) / 60000);
-  return d < 1
-    ? 'الآن'
-    : d < 60
-      ? 'قبل ' + cnt(Math.round(d), 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')
-      : d < 1440
-        ? 'قبل ' + cnt(Math.round(d / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة')
-        : 'قبل ' + cnt(Math.round(d / 1440), 'يوم', 'يومين', 'أيام', 'يومًا');
-}
 /** ما في التصميم بكلمات قليلة: لمن هو، أو كم شريحة فيه */
 function what(id: string) {
   const d = M.normDesign(M.parse(Store.get(M.key(id))), id);

@@ -4,6 +4,9 @@ import * as E from './engine';
 import * as M from './model';
 import type { Kind, Doc, Vals, Field, AnyField, Align } from './engine';
 import { Store } from '../data/store';
+import { announce, hush } from '../data/say';
+export { announce };
+import { restoring } from '../data/restoring';
 
 /* ---------- الاشتراك ---------- */
 type Fn = () => void;
@@ -19,19 +22,6 @@ export const version = () => ver;
 export function bump() {
   ver++;
   subs.forEach(f => f());
-}
-
-/* ---------- الإعلان ---------- */
-let annT: ReturnType<typeof setTimeout> | undefined;
-/** يُقرأ في منطقة الحالة: آخر إعلان هو ما يُقال */
-export function announce(m: string) {
-  const s = document.getElementById('status');
-  if (!s) return;
-  clearTimeout(annT);
-  s.textContent = '';
-  annT = setTimeout(() => {
-    s.textContent = m;
-  }, 60);
 }
 
 /* ---------- الحالة ---------- */
@@ -117,7 +107,6 @@ export const later = () => {
 const checks = () => (st.d ? E.runChecks(st.d.type, vals(), st.docs) : []);
 
 /* ---------- الحفظ ---------- */
-const restoring = () => !!window.__restoring;
 function upsert(e: M.Entry) {
   const i = st.idx.list.findIndex(x => x.id === e.id);
   if (i < 0) st.idx.list.unshift(e);
@@ -718,9 +707,7 @@ export async function redo() {
 /* ---------- عين التصميم ---------- */
 export function showEye(e: Eye) {
   st.eye = e;
-  clearTimeout(annT);
-  const s = document.getElementById('status');
-  if (s) s.textContent = '';
+  hush();
   bump();
 }
 export async function check() {

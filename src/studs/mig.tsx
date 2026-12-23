@@ -5,19 +5,7 @@ import { createPortal } from 'react-dom';
 import * as S from './state';
 import * as M from './model';
 
-interface Scan {
-  groups: Array<{ tpl: string; name: string; plans: Array<{ id: string; who: string; name: string }> }>;
-  n: number;
-  names: string[];
-  undo: boolean;
-}
-interface MigApi {
-  scan(): Scan;
-  run(): { ok?: boolean; error?: string; plans?: number; asg?: number; added?: number; old?: number };
-  undo(): { ok?: boolean; error?: string };
-  done(): { ok?: boolean; error?: string; n?: number };
-}
-const api = () => (S.P()?.asg as unknown as { mig?: MigApi } | undefined)?.mig || null;
+const api = () => S.P()?.asg.mig || null;
 const AR = M.AR;
 const nCopies = (n: number) => (n === 1 ? 'نسخة واحدة' : n === 2 ? 'نسختان' : AR(n) + (n <= 10 ? ' نسخ' : ' نسخة'));
 
@@ -54,11 +42,11 @@ export function autoMove(): string {
 }
 
 /* يُحسب مرة لكل زيارة لقائمة الطلاب: قراءة كل الخطط ليست رخيصة */
-let cache: Scan | null = null;
+let cache: PlansScan | null = null;
 export const resetScan = () => {
   cache = null;
 };
-function scan(): Scan {
+function scan(): PlansScan {
   if (!cache) {
     try {
       cache = api()?.scan() || null;

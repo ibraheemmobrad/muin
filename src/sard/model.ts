@@ -1,14 +1,16 @@
 // مجالس السرد: الطلاب الذين أتمّوا مستوى ومواعيدهم، وسلّم النتائج، ونصوص الرسائل، وشكل البطاقات.
 // كلها في مفتاح واحد. لا درجات ولا سجل: الطالب يبقى في القائمة حتى يحذفه المعلّم.
 import { natDigits } from '../data/digits';
+import { AR, cnt } from '../lib/ar';
+import { uid } from '../lib/id';
+import { DAYS, dateOf, dayText, iso, strip, today } from '../lib/date';
 export const KEY = 'muin-sard';
 
-export const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 /** الأرقام العربية والفارسية إلى لاتينية، لقراءة ما يكتبه المعلّم */
 export const LAT = (s: string) => natDigits(s);
-export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const cnt = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? AR(n) + ' ' + few : AR(n) + ' ' + many;
+export { AR };
+export { uid };
+export { DAYS, dateOf, dayText, iso, today };
 
 /* ---------- الطالب ---------- */
 /** ينتظر: له موعد تقديري. مؤكد: اتُّفق على يومه وساعته. سرد: انتهى مجلسه وله نتيجة. موعد جديد: أُلغي مجلسه */
@@ -175,7 +177,6 @@ export interface Sard {
   upd: number;
 }
 
-export const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 /** ترتيب الأسبوع كما يُعرض: من الأحد */
 export const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
@@ -484,38 +485,12 @@ export function route(cur: string): { from: string; to: string } | null {
 }
 
 /* ---------- التواريخ ---------- */
-export const iso = (d: Date) =>
-  d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-export const dateOf = (s: string) => {
-  const m = ISO.exec(s || '') && s.split('-').map(Number);
-  return m ? new Date(m[0], m[1] - 1, m[2], 12) : null;
-};
-export const today = () => iso(new Date());
 /** أقرب يوم مجلس بعد مدة الاستعداد. بلا أيام مجالس: بعد المدة نفسها */
 export function estimate(from: string, prep: number, days: number[]) {
   const d = dateOf(from) || dateOf(today())!;
   d.setDate(d.getDate() + Math.max(0, prep));
   if (days.length) for (let i = 0; i < 7 && !days.includes(d.getDay()); i++) d.setDate(d.getDate() + 1);
   return iso(d);
-}
-const strip = (s: string) => s.replace(/[\u200e\u200f\u061c]/g, '');
-/** «الجمعة ٢٥ ديسمبر» (والسنة إن لم تكن السنة الحالية) */
-export function dayText(s: string, year?: boolean) {
-  const d = dateOf(s);
-  if (!d) return '';
-  const y = year ?? d.getFullYear() !== new Date().getFullYear();
-  try {
-    return strip(
-      d.toLocaleDateString('ar-u-nu-arab-ca-gregory', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        ...(y ? { year: 'numeric' } : {})
-      })
-    ).replace('،', '');
-  } catch {
-    return DAYS[d.getDay()] + ' ' + AR(s);
-  }
 }
 export function hijri(s: string) {
   const d = dateOf(s);
