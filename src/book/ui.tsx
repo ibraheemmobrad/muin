@@ -726,7 +726,7 @@ const titleField = (e: Ed) => (
     hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
   />
 );
-const TITLED = ['para', 'list', 'box', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
+const TITLED = ['para', 'list', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
 function SecFields({ e }: { e: Ed }) {
   const s = e.s,
     T = e.slot ? titleField(e) : null;
