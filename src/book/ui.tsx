@@ -812,7 +812,7 @@ function SecFields({ e }: { e: Ed }) {
       return (
         <>
           {T}
-          <F e={e} k="rawi" label="الراوي" hint="مثل: عن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ:" />
+          <F e={e} k="rawi" label="الراوي" hint="اسم الراوي كما تكتبه" />
           <F e={e} k="t" label="نص الحديث" area rows={5} dict />
           <F e={e} k="src" label="التخريج" hint="مثل: رواه البخاري ومسلم." />
         </>

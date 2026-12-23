@@ -208,11 +208,18 @@ export function fresh(type: Kind, now = Date.now()): Design {
       slides: TYPES.slides.def.slides || '',
       date: hijri()
     },
-    look: freshLook(),
+    look: noBism(freshLook()),
     sard: sardFresh(type),
     created: now,
     upd: now
   };
+}
+/** البسملة المرسومة في الشهادة والخطاب خيار يفعّله المعلّم من «تعديل العناصر»: التصميم الجديد يبدأ بها مخفية.
+ *  والتصميم القديم المحفوظ (أو المنقول) لا يُلمس: غياب التعديل فيه يعني أنها ظاهرة كما كانت */
+function noBism(l: Look): Look {
+  l.ov.certificate.bism = { hidden: true };
+  l.ov.letter.bism = { hidden: true };
+  return l;
 }
 
 /** معرّف التصميم المنقول: ثابت لما حُفظ نفسه، فلا يتكرر التصميم إن نُقل مرة ثانية من نسخة احتياطية قديمة */

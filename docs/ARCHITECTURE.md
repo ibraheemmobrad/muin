@@ -8,19 +8,21 @@
 ### الطبقات
 ```
 src/index.html (~١١٠ شاشة، قشرة واحدة)          ← المصمم: العلامات والبنية
-src/main.ts → data/boot.ts                       ← بدء التطبيق
+src/main.ts → app/boot.ts                        ← بدء التطبيق، ويضع PlanCore العام قبل الأقسام القديمة
 │
 ├─ data/           الطبقة الأدنى: Store (IndexedDB + ذاكرة)، Media، open (النقل)، idb، say، kinds
 │                  + keys (سجل المفاتيح) + digits + dates          ← لا تستورد شيئًا من الأقسام *
 │
 ├─ سكربتات قديمة عامة (تُنفَّذ بترتيب ثابت: tools/vite-muin.mts → LEGACY)
-│    libs → core → quran → tj-render → tj-hl → tj-app → tj-more → plans-core → plans-draw → plans → exam-core → exam → release
+│    libs → core → quran → tj-render → tj-hl → tj-app → tj-more → plans-draw → plans → exam-core → exam → release
 │    تعرّف globals: App, Files, Ident, Libs, Q, PlanCore, PlanDraw, Plans, Exams, REL، وكلها على window أو var عامة
 │
 └─ أقسام حديثة (React + TypeScript)، كل قسم: model (نقي) ← state (مخزن + اشتراك) ← engine (رسم/حساب) ← ui (JSX) ← mount (ربط بالشاشات + window.X)
      curr(المناهج)  studs(الطلاب)  sard(مجالس السرد)  maqraa(المقرأة)  today(اليوم)  design(تصاميمي)  book(كتبي)  tajweed(مكتشف الأمثلة)
 ```
-\* استثناء قائم: `data/boot.ts` يستورد `mount*` من كل قسم (مقبول: هو نقطة التركيب، لكن الأنسب فصله إلى `app/boot.ts`).
+\* نقطة التركيب `app/boot.ts` وحدها تستورد `mount*` من كل قسم. واتجاه الاستيراد يفحصه `tests/arch.test.js`.
+
+ومحرّك الخطط `src/plans/core/` وحدات TypeScript: المصحف `mushaf`، والمواضع `place`، والمد والجزر `madd`، والتقطيع `cut`، والتقسيم `split`، والعدّاد `walk`، والتعديل `edit`، والفحص `check`. يفحصها `tests/plans-core.test.js` ببصمات السلوك السابق.
 
 ### من يكلّم من، وعبر ماذا (اتجاه السهم: «يقرأ من»)
 | المستهلك | المصدر | الوسيلة | ملاحظة |
@@ -140,7 +142,7 @@ src/main.ts → data/boot.ts                       ← بدء التطبيق
 | ٧ | `renameStudent(sid)` ذرّية + `sid` في أعضاء المقرأة (يحتاج ترحيلًا: نسخة `v` وترقية عند القراءة، مع اختبار نسخة قديمة) | **عالٍ** (تغيير صيغة بيانات) | studs, sard, maqraa, release (استعادة نسخة قديمة), data |
 | ٨ | `codec` لكل مفتاح؛ `Store.read` | متوسط | data, release |
 | ٩ | تقسيم الملفات الضخمة (انظر ٧) | منخفض لكل ملف على حدة إن اقتُصر على نقل | المجموعة المعنية + typecheck + build |
-| ١٠ | نقل `plans-core` → TS ثم `plans-draw` ثم `exam-core` | **عالٍ** | plans, exam, book, design, tajweed، على النسختين |
+| ١٠ | نقل `plans-core` → TS (تم) ثم `plans-draw` ثم `exam-core` | **عالٍ** | plans, exam, book, design, tajweed، على النسختين |
 
 استراتيجية الاختبار العامة: كل خطوة تُشغَّل مجموعاتها على النسختين (`dist` و`APP=site`) بتشغيل واحد في كل مرة؛ وخطوات تغيّر صيغة بيانات تبدأ باختبار «ملف نسخة احتياطية قديمة يُستعاد» قبل التغيير.
 

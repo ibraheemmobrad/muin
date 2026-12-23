@@ -929,8 +929,7 @@
   <label class="chk"><input type="checkbox" id="t-sfx" checked> مؤثرات صوتية في هذا الدرس مع المهلات</label></div>
  <div class="card" id="t-fxCard"><h2>المؤثرات الصوتية (لكل الدروس)</h2>
   <fieldset class="opts one" id="t-fxStyle"><legend>نوع المؤثرات</legend>
-   <label class="opt"><input type="radio" name="fxstyle" value="soft"> هادئة: أجراس ناعمة ودقات خشبية خفيفة</label>
-   <label class="opt"><input type="radio" name="fxstyle" value="fun"> مرحة: نغمات إكسيليفون للأطفال</label>
+   <label class="opt"><input type="radio" name="fxstyle" value="none"> بلا مؤثرات</label>
    <label class="opt"><input type="radio" name="fxstyle" value="mine"> أصواتي: ملفات صوتية أختارها بنفسي</label></fieldset>
   <div id="t-fxMineBox" hidden>
    <p class="hint" id="t-fxMineSum" aria-live="polite"></p>
@@ -938,10 +937,10 @@
    <button type="button" class="block" id="t-fxPickRepeat">اختر صوت «ردّد»</button>
    <button type="button" class="block" id="t-fxClearMine">احذف أصواتي</button>
    <input type="file" id="t-fxFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="ملف صوت المؤثر"></div>
-  <label for="t-fxTicks">دقات العدّ التنازلي</label><select id="t-fxTicks"><option value="last3">في آخر ثلاث ثوانٍ فقط</option><option value="all">مع كل ثانية</option><option value="none">بلا دقات</option></select>
+
   <label for="t-fxVol">مستوى صوت المؤثرات</label><select id="t-fxVol"><option value="low">منخفض</option><option value="mid">متوسط</option><option value="high">مرتفع</option></select>
-  <button type="button" class="block" id="t-fxTry">استمع: مهلة تفكير ثم ظهور الإجابة</button>
-  <button type="button" class="block" id="t-fxTryRep">استمع: نغمة «ردّد»</button></div>
+  <button type="button" class="block" id="t-fxTry">استمع إلى صوت ظهور الإجابة</button>
+  <button type="button" class="block" id="t-fxTryRep">استمع إلى صوت «ردّد»</button></div>
  <button type="button" class="block" data-back>تم</button>
 </div>
 </section>
