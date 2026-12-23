@@ -19,8 +19,16 @@ run() { # $1=ONLY أو فارغ ، $2=ملف السجل
   ONLY="$1" "${L[@]}" timeout "${TMAX:-295}" node "tests/$S.test.js" > "$2" 2>&1; echo $?
 }
 fails() { grep -E '^- ❌' "$1" | sed -E 's/^- ❌ //'; }
-t0=$(date +%s)
-rc=$(run "$ONLY_ARG" "$LOG")
+# مجموعات أطول من المهلة تُشغَّل أجزاءً: كانت المهلة تغلق المتصفح في منتصفها فيبدو ما بعدها «متقلّبًا»
+PARTS=("$ONLY_ARG")
+if [ -z "$ONLY_ARG" ]; then case "$S" in
+  muin) PARTS=(1.,2.,3.,4.,5. 6.,7.,8.,9. 10.,11. 12.,13.,14.,15.) ;;
+  plans) PARTS=(1.,2.1,2.5,2.6,2.7,2.8,2.9 2.2 2.3 2.4 3.,4.,5.) ;;
+  tajweed) PARTS=(1.,2.,3.,4.,5.,6.,7.,8.,9. 10.,11.,12. 13.,14.,15.,16.,17.,18.) ;;
+esac; fi
+t0=$(date +%s); rc=0; CUT=""
+if [ ${#PARTS[@]} = 1 ]; then rc=$(run "$ONLY_ARG" "$LOG"); [ "$rc" = 124 ] && CUT=1
+else : > "$LOG"; for o in "${PARTS[@]}"; do r=$(run "$o" "$LOG.part"); [ "$r" = 124 ] && CUT="$CUT $o"; [ "$r" != 0 ] && rc=$r; cat "$LOG.part" >> "$LOG"; done; rm -f "$LOG.part"; fi
 npass=$(grep -c '^- ✅' "$LOG"); nfail=$(grep -c '^- ❌' "$LOG")
 if [ "$rc" != 0 ] && [ "$npass$nfail" = "00" ]; then # انهيار قبل أي نتيجة: أعد المجموعة كلها مرة
   crash=$(grep -m1 -E 'Target crashed|timeout|ENOMEM|Killed' "$LOG"); rc=$(run "$ONLY_ARG" "$LOG.2")
@@ -47,6 +55,7 @@ git checkout -q tests/results-*.md 2>/dev/null
 total=$((npass+nfail))
 if [ ${#HARD[@]} -gt 0 ]; then V=FAIL; elif [ ${#FLAKY[@]} -gt 0 ]; then V=FLAKY; else V=PASS; fi
 echo "$V $S$SUF: $total اختبارًا، فشل أول مرة $nfail، فشل نهائي ${#HARD[@]}، متقلّب ${#FLAKY[@]} — ${secs}ث"
+[ -n "$CUT" ] && echo "  ! بلغت المهلة وقُطعت: $CUT"
 for l in "${FLAKY[@]}"; do echo "  ~ متقلّب: ${l:0:200}"; done
 for l in "${HARD[@]}"; do echo "  ✗ ${l:0:300}"; done
 [ $V = FAIL ] && exit 1; exit 0
