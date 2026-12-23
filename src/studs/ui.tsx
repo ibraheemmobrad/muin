@@ -10,9 +10,10 @@ import * as S from './state';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
-import { Twice, DateBox, Days, Radios, WD, focusSoon } from './bits';
+import { DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
 import { StudExtra, AsgMsg, PlanExport, MoreTools, MoreApp } from './more';
+import { Danger } from '../ui/danger';
 export { openStud, showStud };
 
 const AR = M.AR;
@@ -319,7 +320,7 @@ function UGroups() {
               >
                 أسند خطة للمجموعة
               </button>
-              <Twice
+              <Danger
                 id={'u-gDel' + i}
                 label="احذف المجموعة"
                 sure={'ستُحذف المجموعة «' + (g.name.trim() || 'بلا اسم') + '»، ولا يُحذف طلابها: يصيرون بلا مجموعة.'}
@@ -466,7 +467,7 @@ function UStud() {
         </div>
       </section>
       <StudExtra sid={s.id} name={s.name} />
-      <Twice
+      <Danger
         id="u-sdel"
         label="احذف الطالب"
         sure={
@@ -1051,6 +1052,7 @@ function UAsg() {
                   return;
                 }
                 S.bump();
+                focusSoon('u-aOwn');
                 S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
               }}
             >
@@ -1069,6 +1071,7 @@ function UAsg() {
                   return;
                 }
                 S.bump();
+                focusSoon('u-aUnown');
                 S.announce('صارت خطته نسخة خاصة به. افتحها بـ«افتح خطته» وعدّلها كما تشاء.');
               }}
             >
@@ -1096,7 +1099,7 @@ function UAsg() {
       <Fold id="u-aF3" title="رسالة الخطة لولي الأمر">
         <AsgMsg aid={a.id} />
       </Fold>
-      <Twice
+      <Danger
         id="u-aDel"
         label="أزل هذه الخطة من الطالب"
         sure={

@@ -9,12 +9,13 @@ export function Danger({
   yes,
   className = 'block danger',
   aria,
+  calm,
   onGo
 }: {
   id?: string;
   label: string;
-  /** السؤال باسم الشيء: «احذف أحمد علي؟» */
-  title: string;
+  /** السؤال باسم الشيء: «احذف أحمد علي؟». وإلا فاسم الزر سؤالًا، ويذكر sure اسم الشيء */
+  title?: string;
   /** ما يُحذف معه وما يبقى */
   sure?: string;
   /** اسم زر التأكيد، وإلا فاسم الزر نفسه */
@@ -22,6 +23,8 @@ export function Danger({
   className?: string;
   /** اسم الزر للقارئ حين يتكرر نصه في صفوف قائمة: «احذف أحمد علي» */
   aria?: string;
+  /** لا يحذف شيئًا، فلا يأخذ زر التأكيد لون الخطر */
+  calm?: boolean;
   onGo: () => unknown;
 }) {
   return (
@@ -31,7 +34,9 @@ export function Danger({
       id={id}
       aria-label={aria}
       aria-haspopup="dialog"
-      onClick={e => void askThen(e.currentTarget, { title, text: sure, yes: yes || label }, onGo)}
+      onClick={e =>
+        void askThen(e.currentTarget, { title: title || label + '؟', text: sure, yes: yes || label, calm }, onGo)
+      }
     >
       {label}
     </button>

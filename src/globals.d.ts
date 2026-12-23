@@ -11,6 +11,8 @@ declare const App: {
   go(id: string, o?: { replace?: boolean; focus?: boolean }): void;
   /** يعيد false إن لم يكن قبلها شاشة */
   back(o?: { keep?: boolean }): boolean;
+  /** رجوع بيد المعلّم: يستهلك خطوة من سجل المتصفح */
+  up(): boolean;
   /** يطوي قسمًا مفتوحًا ويبقى في وجهته */
   close(id: string): boolean;
   /** رأس القسم: سطر حاله، وإخفاؤه حين لا يصلح (انظر PartHead في src/ui/part.tsx) */

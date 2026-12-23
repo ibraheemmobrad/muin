@@ -1065,6 +1065,7 @@
       return;
     }
     if (E.AYAH_T.has(t)) $('qPos').value = E.posT(q.k, ex.look);
+    $('qPos').setAttribute('aria-invalid', 'false');
     if (t === 'read' || t === 'surah') {
       $('qW').value = E.qWords(q);
       $('qW').max = E.nWords(q.k);
@@ -1175,11 +1176,9 @@
       return;
     }
     const p = E.posOf(v);
-    if (p.error) {
-      announce(p.error);
-      $('qPos').focus();
-      return;
-    }
+    /* لا يُسحب التركيز إلى الخانة وقد غادرها المعلّم: يُعلن الخطأ وتُعلَّم */
+    $('qPos').setAttribute('aria-invalid', String(!!p.error));
+    if (p.error) return announce(p.error);
     if (p.k === q.k && (!p.typed || q.t !== 'read' || p.typed === q.w)) return;
     edit(
       'تغيير الموضع',
@@ -2692,7 +2691,8 @@
       await navigator.clipboard.writeText(t);
       return true;
     } catch (e) {
-      const ta = document.createElement('textarea');
+      const was = document.activeElement,
+        ta = document.createElement('textarea');
       ta.value = t;
       ta.setAttribute('aria-hidden', 'true');
       ta.style.cssText = 'position:fixed;opacity:0;top:0';
@@ -2703,6 +2703,8 @@
         ok = document.execCommand('copy');
       } catch (e2) {}
       ta.remove();
+      /* الخانة المؤقتة أخذت التركيز */
+      if (was) was.focus({ preventScroll: true });
       return ok;
     }
   }
@@ -2818,20 +2820,15 @@
         '.'
     );
   };
-  $('fDel').onclick = () => {
-    const b = $('fDel');
-    if (b.dataset.sure !== '1') {
-      b.dataset.sure = '1';
-      b.textContent = 'تأكيد: احذف الاختبار نهائيًا';
-      announce('سيُحذف الاختبار «' + ex.name + '». اضغط الزر مرة أخرى للتأكيد.');
-      setTimeout(() => {
-        b.dataset.sure = '';
-        b.textContent = 'احذف الاختبار';
-      }, 8000);
+  $('fDel').onclick = async () => {
+    if (
+      !(await window.ask({
+        title: 'احذف الاختبار «' + ex.name + '»؟',
+        text: 'لا يمكن التراجع عن حذفه.',
+        yes: 'احذف الاختبار'
+      }))
+    )
       return;
-    }
-    b.dataset.sure = '';
-    b.textContent = 'احذف الاختبار';
     const id = ex.id,
       nm = ex.name;
     clearTimeout(saveT);

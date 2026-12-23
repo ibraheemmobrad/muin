@@ -11,6 +11,7 @@ import type { Family, Group } from './model';
 import { COLORS as COL } from '../lib/color';
 import { toBlob } from '../lib/canvas';
 import { Item } from '../ui/item';
+import { Danger } from '../ui/danger';
 
 const AR = M.AR;
 const useMq = () => useSyncExternalStore(S.subscribe, S.version);
@@ -25,32 +26,6 @@ const nStud = (n: number) =>
   n === 0 ? 'لا طلاب' : n === 1 ? 'طالب واحد' : n === 2 ? 'طالبان' : AR(n) + (n <= 10 ? ' طلاب' : ' طالبًا');
 
 /* ---------- أدوات ---------- */
-function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
 function Radios<T extends string>(p: {
   name: string;
   legend: string;
@@ -422,7 +397,7 @@ function QGroup() {
           </select>
         </div>
       </Fold>
-      <Twice
+      <Danger
         id="q-gDel"
         label="احذف المجموعة"
         sure={'ستُحذف ' + g.name + ' وأزواجها. لا يتغير شيء في الخطط.'}
@@ -672,7 +647,7 @@ function Fam({ f }: { f: Family }) {
       <button type="button" className="tonal block" id={'q-hc-' + f.id} onClick={() => openCard('home', 0, f.id)}>
         بطاقة البيت
       </button>
-      <Twice
+      <Danger
         id={'q-fx-' + f.id}
         label={'احذف أسرة ' + f.name}
         sure={'ستُحذف أسرة ' + f.name + ' من مقرأة البيت.'}

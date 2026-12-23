@@ -1,5 +1,5 @@
 // اختبارات الوصول (docs/a11y-spec.md): كل وجهة وكل قسم وكل نافذة في الصفحة، بلا قائمة مكتوبة باليد.
-//   ONLY=2 node tests/a11y.test.js   مجموعة واحدة      FILE_URL=file:///… ملف آخر
+//   ONLY=2,7 node tests/a11y.test.js   مجموعتان      FILE_URL=file:///… ملف آخر
 // لا تُغني عن قارئ شاشة حقيقي: تفحص التركيز والأسماء والحالات وما يُكتب في منطقة الإعلان.
 process.env.KEEP_FOLDS = '1';
 const fs = require('fs');
@@ -15,7 +15,7 @@ const ok = (c, m) => {
 };
 const none = (bad, m = '') => ok(!bad.length, m + bad.length + ': ' + bad.slice(0, 25).join(' | '));
 async function T(name, f) {
-  if (ONLY && !name.startsWith(ONLY)) return;
+  if (ONLY && !ONLY.split(',').some(o => name.startsWith(o))) return;
   try {
     await f();
     results.push(['✅', name]);
@@ -32,6 +32,8 @@ async function T(name, f) {
 }
 /* في الوقفات التي لها سبب: المعرّف ← الحد */
 const STOPS = {};
+/* أقسام لا تُفتح برابط بلا سياق ليس في البيانات التجريبية */
+const NEED = { 'c-lved': 'مستوى مفتوح' };
 /* أول ما يُفعل في الشاشة: رأس القسم زر، فيُعدّ */
 const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
 
@@ -140,6 +142,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         if (ctx) continue;
         await enter(of);
         const h = head(id);
+        /* رأس أخفاه قسمه لأنه بلا سياق الآن (بطاقة نتيجة قبل النتيجة) */
+        if (await p.evaluate(id => document.getElementById(id).hasAttribute('data-ctx'), id)) continue;
         if (!(await h.isVisible())) {
           bad.push(id + ' رأسه مخفي');
           continue;
@@ -175,7 +179,9 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await T('2.3 قسم فُتح برابط من شاشة أخرى: التركيز على رأسه أو حقله، ورجوع واحد يعيد إلى الأصل', async () => {
     const bad = [];
     for (const { id, of } of M.part) {
-      const from = of === 's-guide' ? 's-more' : 's-guide';
+      /* «الأعمال» لا أقسام فيها، ومنها يُفتح كل شيء بخطوة */
+      const from = 's-tools';
+      if (NEED[id]) continue;
       await enter(from, 40);
       await enter(id);
       if ((await cur()) !== id) {
@@ -209,7 +215,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         }
         if (!(await inn())) bad.push(id + ' التركيز خارجها');
         const t = await X.flatTree(p),
-          d = t.find(e => e.role === 'dialog' && e.kind === 'open');
+          d = t.find(e => /dialog/.test(e.role) && e.kind === 'open');
         if (!d || !d.name) bad.push(id + ' بلا اسم');
         if (t.some(e => e.role === 'main' || e.name === 'الأقسام')) bad.push(id + ' ما وراءها مقروء');
         if (!t.some(e => e.role === 'button' && /إغلاق|إلغاء/.test(e.name))) bad.push(id + ' بلا زر إغلاق');

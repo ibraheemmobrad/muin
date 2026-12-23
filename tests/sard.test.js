@@ -2,6 +2,7 @@
 // وسلّم النتائج وفحصه، وبطاقة النتيجة ورسالتها، والتعليمات وتصميمها، والمشاركة، والحفظ والنوافذ والنسخ الاحتياطي،
 // وقارئ الشاشة (axe، والتمرير الأفقي، وحجم الأزرار).
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/sard.test.js
+const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');
 const results=[];let browser;const t0=Date.now();
@@ -109,7 +110,7 @@ await T('2.4 نسخة من السلّم باسم تصير المستعملة، �
  await p.fill('#r-schCopy','الختمة');await hush(p);await p.click('#r-schSave');await said(p,/^حفظت نسخة من السلّم باسم «الختمة»، وصارت هي السلّم المستعمل\./);
  await p.fill('#r-rw1','ممتاز');eq(await p.evaluate(()=>Sard.d.schemes.map(s=>s.name+':'+s.rows[1].word)),['سلّمي:متقن','الختمة:ممتاز']);
  eq(await p.evaluate(id=>Sard.M.resultOf(Sard.d,Sard.d.students.find(s=>s.id===id)).word,id),'متقن','الطالب على سلّمه');
- await hush(p);await p.click('#r-schDel');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$/);await hush(p);await p.click('#r-schDel');await said(p,/^حذفت السلّم «الختمة»\. صار المستعمل «سلّمي»\.$/);
+ await hush(p);await p.click('#r-schDel');ok(/سيُحذف السلّم «الختمة»/.test(await sure(p)),'السؤال');await said(p,/^حذفت السلّم «الختمة»\. صار المستعمل «سلّمي»\.$/);
  eq(await p.evaluate(()=>Sard.d.schemes.length),1);noErr(p);await close(p)});
 
 /* ---------- ٣) البطاقة والرسائل والتعليمات ---------- */

@@ -7,7 +7,10 @@ function wrap(p,prefix){for(const m of ['click','fill','check','uncheck','select
     await p.evaluate(s=>{const el=document.querySelector(s);if(el&&typeof App!=='undefined')App.reveal(el)},sel).catch(()=>{});
    return o(sel,...a)}}
  const oe=p.waitForEvent.bind(p);return p}
-module.exports={wrap,mapSel};
+/** نافذة التأكيد (src/ui/ask.ts): تُنتظر، ويُضغط زر الحذف فيها، ويعود نصها. وno يضغط «إلغاء» */
+async function sure(p,no){await p.waitForSelector('#s-ask[open]',{timeout:5000});const t=await p.evaluate(()=>document.getElementById('s-askT').textContent+' '+document.getElementById('s-askP').textContent);
+ await p.evaluate(no=>document.getElementById(no?'s-askNo':'s-askYes').click(),!!no);await p.waitForSelector('#s-ask:not([open])',{state:'attached'});await p.waitForTimeout(160);return t.trim()}
+module.exports={wrap,mapSel,sure};
 
 // نسخة التطبيق التي تُختبر: الملف الواحد dist/index.html (الأصل)، أو الرابط المثبت site/ (APP=site)
 // يُقدَّم من خادم محلي تحت /muin/ كما في GitHub Pages، وفيه عامل الخدمة والملفات المستقلة.
