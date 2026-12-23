@@ -1,4 +1,4 @@
-// شاشات «مناهج الحلقة»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
+// شاشات «المناهج»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
 // التنقل بالفتح: يُفتح الفرع فتظهر محتوياته وفوقها مكانه، و«رجوع» يصعد درجة.
 import { host } from '../ui/part';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -39,7 +39,7 @@ export const itemName = (r: Ref) => (r.t === 'f' ? folderName(r.id) : S.meta(r.i
 /** عنوان الفرع المفتوح */
 export const branchTitle = () => {
   const c = S.cur();
-  return c ? folderName(c) : 'مناهج الحلقة';
+  return c ? folderName(c) : 'المناهج';
 };
 function folderSmall(id: string) {
   const f = S.st.d.f[id],
@@ -162,7 +162,7 @@ function Tree({ fid, id }: { fid: string | null; id: string }) {
   const L = M.itemsOf(S.st.d, fid);
   if (!L.length) return null;
   return (
-    <ol className="list" id={id} aria-label={fid ? folderName(fid) : 'مناهج الحلقة'}>
+    <ol className="list" id={id} aria-label={fid ? folderName(fid) : 'المناهج'}>
       {L.map(r => (
         <Row key={r.t + r.id} r={r} />
       ))}
@@ -314,7 +314,7 @@ function Branch() {
     <>
       <p className="hint" style={{ margin: '0 8px 10px' }} id="c-path">
         {'في: ' +
-          ['مناهج الحلقة', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
+          ['المناهج', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
           '. ' +
           (c.plans || c.folders
             ? 'فيه ' +
@@ -406,7 +406,7 @@ function ItemScreen() {
     isF = r.t === 'f',
     f = isF ? d.f[id] : null,
     L = M.itemsOf(d, w.parent),
-    here = w.parent ? folderName(w.parent) : 'مناهج الحلقة',
+    here = w.parent ? folderName(w.parent) : 'المناهج',
     targets = M.allFolders(d).filter(x => x.f.id !== w.parent && !(isF && M.within(d, x.f.id, id)));
   const shiftBy = (by: -2 | -1 | 1 | 2) => {
     let j = -1;
@@ -617,7 +617,7 @@ function ItemScreen() {
         </label>
         <select id="c-to" value={to} onChange={e => setTo(e.target.value)}>
           <option value="">اختر الفرع</option>
-          {w.parent && <option value="~">الأعلى: مناهج الحلقة</option>}
+          {w.parent && <option value="~">الأعلى: المناهج</option>}
           {targets.map(x => (
             <option key={x.f.id} value={x.f.id}>
               {'— '.repeat(x.depth) + (x.f.name.trim() || 'فرع بلا اسم')}
@@ -640,7 +640,7 @@ function ItemScreen() {
               err = M.move(d2, id, dest);
             });
             setTo('');
-            S.announce(err || 'نُقل إلى «' + (dest ? folderName(dest) : 'مناهج الحلقة') + '».');
+            S.announce(err || 'نُقل إلى «' + (dest ? folderName(dest) : 'المناهج') + '».');
           }}
         >
           انقل

@@ -91,7 +91,7 @@ export function init() {
     bump();
   });
 }
-function save(what = 'مناهج الحلقة') {
+function save(what = 'المناهج') {
   if (restoring()) return false;
   return Store.set(KEY, JSON.stringify(st.d), what);
 }
