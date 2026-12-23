@@ -1,8 +1,9 @@
 // أدوات شاشات «الطلاب»: زر يُضغط مرتين للتأكيد، وخانة التاريخ، وأيام الدراسة، والخيارات.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as S from './state';
+import { DAYS as WD } from '../lib/date';
 
-export const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export { WD };
 const cal0 = () => 'hijri';
 export const focusSoon = (id: string) =>
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()));

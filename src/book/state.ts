@@ -5,10 +5,11 @@ import * as E from './engine';
 import * as D from './docx';
 import type { Book, Lesson, Sec, SecKind } from './model';
 import { Store } from '../data/store';
-import { announce } from '../design/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
+import { AR } from '../lib/ar';
 
 export { announce };
-const AR = (n: number | string) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 /* ---------- الاشتراك ---------- */
 type Fn = () => void;
@@ -44,7 +45,6 @@ export const st = {
 };
 
 /* ---------- الحفظ ---------- */
-const restoring = () => !!window.__restoring;
 function upsert(e: M.Entry) {
   const i = st.idx.list.findIndex(x => x.id === e.id);
   if (i < 0) st.idx.list.unshift(e);
