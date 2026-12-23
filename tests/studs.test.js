@@ -74,7 +74,7 @@ await T('2.1 الطلاب: Alt+7 للقسم، ولصق الأسماء بأرقا
  ok((await txt(p,'#u-hint')).startsWith('لا طلاب بعد.'),await txt(p,'#u-hint'));
  await p.click('#u-addGo');eq(await cur(p),'u-add');await p.fill('#u-names','١. أحمد\n2- محمد\nخالد\nأحمد');await p.selectOption('#u-addGrp','+');await p.fill('#u-addNewG','المجموعة أ');
  await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف ٣ طلاب إلى «المجموعة أ»\.$/);eq(await cur(p),'u-list');
- eq(await lis(p,'#u-list h2.sec-title, #u-list ol li'),['المجموعة أ (٣)','أحمد لا خطة مسندة','خالد لا خطة مسندة','محمد لا خطة مسندة','السرد والمِقرأة']);
+ eq(await lis(p,'#u-list h2.sec-title, #u-list ol li'),['المجموعة أ (٣)','أحمد لا خطة مسندة','خالد لا خطة مسندة','محمد لا خطة مسندة','الإسناد والسرد والمِقرأة']);
  await p.click('#u-addGo');await p.fill('#u-names','أحمد\nسعد');await hush(p);await p.click('#u-addSave');await said(p,/^أُضيف طالب واحد إلى «المجموعة أ»\. لم أضف أحمد: اسمه في القائمة\.$/);eq(await p.$eval('#u-addGrp',e=>e.selectedOptions[0].textContent),'المجموعة أ','تبقى المجموعة التي صُنعت');
  await p.click('#u-list ol li:first-child .item');eq(await cur(p),'u-stud');eq(await txt(p,'#scrTitle'),'أحمد');
  await p.fill('#u-sname','محمد');await hush(p);await p.press('#u-sname','Tab');await said(p,/^في القائمة طالب بهذا الاسم\.$/);eq(await p.inputValue('#u-sname'),'أحمد','يرجع الاسم');eq(await txt(p,'#scrTitle'),'أحمد');

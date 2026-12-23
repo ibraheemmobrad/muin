@@ -575,7 +575,7 @@ await T('2.8h تعثّر الطلاب دفعة واحدة: الخطط المؤر
  await mkD('أحمد',true);await mkD('سالم',true);await mkD('يوسف',false);
  const st=()=>p.evaluate(()=>Object.fromEntries(Plans.load().list.map(m=>{const x=JSON.parse(Store.get('muin-plan-'+m.id)||'null')||null;return[m.id,x]})));
  const byWho=async()=>{const S=await st();return Object.fromEntries(Object.values(S).filter(Boolean).map(x=>[x.info[0].v,x]))};
- await go(p,'s-home');ok(await p.isVisible('#td-slips'),'لا رابط في اليوم');await p.click('#td-slips');await onScreen(p,'p-slips');
+ await go(p,'s-home');ok(await p.isVisible('#td-slips'),'لا رابط في «اليوم»');await p.click('#td-slips');await onScreen(p,'p-slips');
  let L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>[i.disabled,i.checked,i.parentElement.textContent.trim()]));eq(L.length,2,'الخطتان المؤرختان وحدهما');ok(L.every(x=>!x[0]&&!x[1]),JSON.stringify(L));ok(/أحمد/.test(L[0][2])&&/الدرس ١/.test(L[0][2])&&/سالم/.test(L[1][2]),JSON.stringify(L));
  ok(/خطة واحدة بلا تاريخ لأول درس/.test(await p.textContent('#p-slipsNone2')),await p.textContent('#p-slipsNone2'));ok(/الموافق/.test(await p.textContent('#p-slipsDateF-say')),'خانة اليوم');
  /* بلا تحديد: ينبّه ولا يغيّر */

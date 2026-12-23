@@ -188,7 +188,7 @@ await T('2.1 المجموعة بالشاشة: من أدوات الطلاب إل�
 
 await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغيير الشريك لهذا الأسبوع وحده، والغياب يعيد التوزيع والتركيز يبقى، والتثبيت، والإرجاع، والأسبوع القادم، والرسائل تُعدَّل وتُنسخ وتُشارك',async()=>{const p=await page({init:SH});await p.context().grantPermissions(['clipboard-read','clipboard-write']);await setup(p);
  const g=await mkGroup(p,['أحمد','سالم','خالد','عمر'],{name:'الفاروق'});const id=n=>g.members.find(m=>m.name===n).id;
- await p.evaluate(()=>App.go('q-pairs'));eq(await cur(p),'q-pairs');eq(await txt(p,'#q-pairs .part-h span'),'أزواج الفاروق');
+ await p.evaluate(()=>App.go('q-pairs'));eq(await cur(p),'q-pairs');eq(await txt(p,'#q-goPairs span'),'أزواج الفاروق');
  eq(await txt(p,'#q-pHint'),'الفاروق، دوري. هذا الأسبوع: زوجان. تكتمل الدورة في ٣ أسابيع، ثم تبدأ من جديد.');
  const U=()=>p.evaluate(()=>{const g=Maqraa.d.groups[0];return Maqraa.S.units(g).map(u=>u.map(x=>g.members.find(m=>m.id===x).name))});
  const u0=await U();eq(await p.$$eval('.q-units h3',l=>l.map(x=>x.textContent)),u0.map((u,i)=>AR(i+1)+'. '+u.join(' و')));
@@ -206,11 +206,11 @@ await T('2.2 الأزواج بالشاشة: أزواج الأسبوع، وتغي
  eq(await p.evaluate(()=>Maqraa.d.groups[0].lock.length),1);await p.click('#q-pl-0');await said(p,/^فككت ثبات /);
  await p.selectOption('#q-ps-'+id(a),id(c));await p.waitForSelector('#q-pReset');await hush(p);await p.click('#q-pReset');await said(p,/^أرجعت أزواج هذا الأسبوع كما تضعها الطريقة، بلا غياب ولا تبديل\.$/);eq(await U(),u0);ok(!(await p.$('#q-pReset')),'زر الإرجاع يختفي');
  /* الرسائل: لكل طالب رسالة ولرسالة المجموعة، تُعدَّل ثم تُنسخ وتُشارك */
- eq(await p.$$eval('.q-msg summary',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'رسالة ولي '+n),'رسالة واحدة لمجموعة الأولياء']);
+ eq(await p.$$eval('.q-msg summary',l=>l.map(x=>x.textContent)),[...u0.flat().map(n=>'اقرأ أو عدّل رسالة ولي '+n),'اقرأ أو عدّل رسالة واحدة لمجموعة الأولياء']);
  eq(await p.inputValue('#q-m-'+id(a)),await p.evaluate(a=>{const S=Maqraa.S,g=Maqraa.d.groups[0];return S.peerMsg(g,a,S.units(g).find(u=>u.includes(a)))},id(a)));
- await p.click('#q-m-'+id(a)+'-t');await p.fill('#q-m-'+id(a),'نص معدّل للتجربة');await hush(p);await p.click('#q-m-'+id(a)+'-c');await said(p,new RegExp('^نسخت رسالة ولي '+a+'\\. ألصقها في الواتساب\\.$'));
+ await p.fill('#q-m-'+id(a),'نص معدّل للتجربة');await hush(p);await p.click('#q-m-'+id(a)+'-c');await said(p,new RegExp('^نسخت رسالة ولي '+a+'\\. ألصقها في الواتساب\\.$'));
  eq(await p.evaluate(()=>navigator.clipboard.readText()),'نص معدّل للتجربة');
- await p.click('#q-gm-t');await hush(p);await p.click('#q-gm-s');await said(p,/^شاركت رسالة المجموعة\.$/);eq(await p.evaluate(()=>window.__shared[0]),{n:[],t:await p.inputValue('#q-gm')});noErr(p);await close(p)});
+ await hush(p);await p.click('#q-gm-s');await said(p,/^شاركت رسالة المجموعة\.$/);eq(await p.evaluate(()=>window.__shared[0]),{n:[],t:await p.inputValue('#q-gm')});noErr(p);await close(p)});
 
 await T('2.3 البطاقتان: بطاقة الزوج والثلاثة والطالب وحده وبطاقة البيت بلا نص مقصوص، والبطاقة تطول حين لا تتسع الدروس، والوصف المسموع، واللون، والمشاركة والتنزيل',async()=>{const p=await page({init:SH});await setup(p);
  const g=await mkGroup(p,['أحمد','سالم','خالد'],{name:'الفاروق',what:'both'});
