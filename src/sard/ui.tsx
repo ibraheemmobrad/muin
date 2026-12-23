@@ -2051,15 +2051,19 @@ function RSet() {
     <>
       <fieldset className="card">
         <legend>أيام المجالس</legend>
-        {M.WEEK.map(k => (
-          <Chk
-            key={k}
-            id={'r-day' + k}
-            label={M.DAYS[k]}
-            on={d.days.includes(k)}
-            set={on => S.setDays(on ? [...d.days, k] : d.days.filter(x => x !== k))}
-          />
-        ))}
+        <div className="opts">
+          {M.WEEK.map(k => (
+            <label className="opt" key={k}>
+              <input
+                type="checkbox"
+                id={'r-day' + k}
+                checked={d.days.includes(k)}
+                onChange={e => S.setDays(e.target.checked ? [...d.days, k] : d.days.filter(x => x !== k))}
+              />
+              {M.DAYS[k]}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <div className="card">
         <NumField

@@ -105,9 +105,20 @@ function Tools() {
   return (
     <>
       <h2 className="sec-title" id="u-toolsH">
-        السرد والمِقرأة
+        الإسناد والسرد والمِقرأة
       </h2>
       <ul className="list" aria-labelledby="u-toolsH">
+        {S.st.d.list.length > 0 && (
+          <li>
+            <Item
+              id="u-bulkGo"
+              icon="plus"
+              title="أسند خطة لعدد من الطلاب"
+              small="خطة واحدة لمن تختار، ولكل طالب تواريخه"
+              onClick={() => pickFor([], true)}
+            />
+          </li>
+        )}
         <li>
           <Item go="r-list" icon="sard" title="مجالس السرد" small="المواعيد والنتائج وبطاقاتها ورسائلها" />
         </li>
@@ -166,18 +177,6 @@ function UList() {
             </section>
           ) : null
         )}
-      <div className="grid2">
-        <button
-          type="button"
-          className="tonal"
-          id="u-bulkGo"
-          onClick={() => pickFor([], true)}
-          disabled={!n}
-          aria-describedby={!n ? 'u-hint' : undefined}
-        >
-          أسند خطة لعدد من الطلاب
-        </button>
-      </div>
       <div className="u-tools">
         <Tools />
       </div>
