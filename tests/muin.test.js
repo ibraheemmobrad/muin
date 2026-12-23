@@ -209,7 +209,7 @@ await T('12.1 أول فتح: في «تصاميمي» شهادة واحدة مف�
  await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='التصاميم والكتب',await p.textContent('#scrTitle'));ok(await p.isVisible('#backBtn'),'زر الرجوع من القائمة إلى «الأدوات»');
  ok(/^عندك تصميم واحد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));
  const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===1&&/^شهادة تقدير/.test(it[0])&&/باسم عبدالله محمد/.test(it[0])&&/عُدّل الآن/.test(it[0]),it.join('|'));
- ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='التصاميم والكتب'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
+ ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='تصاميمي'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
  await p.click('#d-designList li:first-child button');ok(await cur(p)==='d-hub',await cur(p));ok(await p.textContent('#scrTitle')==='شهادة تقدير',await p.textContent('#scrTitle'));
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع إلى القائمة');ok(!p.errors.length,p.errors.join('|'))});
 await T('12.2 تصميم جديد من القائمة: يُنشأ بنوعه ومحتواه الافتراضي ويُفتح ويُعلن، ويظهر أولًا، والسابق باقٍ كما هو',async()=>{const p=await page();await fill(p,'title','شهادة الحافظ');await settle(p);const first=await p.evaluate(()=>Designs.cur.id);
