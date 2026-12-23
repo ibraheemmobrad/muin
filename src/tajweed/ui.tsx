@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import * as F from './finder';
 import * as S from './state';
-import { copy, share } from '../sard/state';
+import { copy, share } from '../data/share';
 
 const AR = F.AR;
 const useFind = () => useSyncExternalStore(S.subscribe, S.version);

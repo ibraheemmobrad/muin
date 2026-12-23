@@ -11,3 +11,4 @@ tests/.*.log
 /tests/results.md
 tests/.plans-fx/
 tests/.exam-fx/
+tests/.logs/

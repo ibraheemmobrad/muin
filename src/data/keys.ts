@@ -34,7 +34,7 @@ export const KEYS: KeyInfo[] = [
     fmt: 'text',
     note: 'المظهر: light أو dark أو auto (ونسخة منه في localStorage ليُرسم من أول لحظة)'
   },
-  { key: 'muin-moved', owner: 'data/boot.ts', fmt: 'text', note: 'علامة: نُقلت بيانات ما قبل «الطلاب» مرة واحدة' },
+  { key: 'muin-moved', owner: 'app/boot.ts', fmt: 'text', note: 'علامة: نُقلت بيانات ما قبل «الطلاب» مرة واحدة' },
   { key: 'muin-id', owner: 'core.js', fmt: 'json', note: 'الهوية: اسم المعلّم والحلقة وإعدادات التوقيع' },
   {
     key: 'muin-id-logo',

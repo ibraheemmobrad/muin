@@ -8,7 +8,7 @@
 //
 // أقسام التطبيق المكتوبة قبل الانتقال (src/*.js) سكربتات عادية تتشارك النطاق العام: يبقى كل قسم سكربتًا مستقلًا بترتيبه
 // كما كان (فلا يوقف خطأ في قسم ما بعده، ويبقى وضع 'use strict' لكل ملف)، ويخرج منها كل قسم حين يُعاد بناؤه بـ React وTypeScript.
-// في الصفحة كتلٌ لا تُنفَّذ بنفسها (<script type="text/plain" data-part>)، يشغّلها src/data/boot.ts بترتيبها
+// في الصفحة كتلٌ لا تُنفَّذ بنفسها (<script type="text/plain" data-part>)، يشغّلها src/app/boot.ts بترتيبها
 // بعد أن يفتح مخزن البيانات ويملأ الذاكرة منه، فتجد الأقسام بياناتها جاهزة.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -287,7 +287,7 @@ export function muin(mode: Mode): Plugin {
       const page = bundle['index.html'];
       if (!page || page.type !== 'asset') throw new Error('index.html missing from bundle');
       let html = String(page.source);
-      /* الأقسام القديمة في آخر الصفحة كتلًا، يشغّلها src/data/boot.ts بعد أن يجهز مخزن البيانات */
+      /* الأقسام القديمة في آخر الصفحة كتلًا، يشغّلها src/app/boot.ts بعد أن يجهز مخزن البيانات */
       if (!html.includes('</body>') || !html.includes('</head>')) throw new Error('</body> or </head> missing');
       html = html.replace('</body>', () => tags + '\n</body>');
       if (head) html = html.replace('</head>', () => head + '\n</head>');
