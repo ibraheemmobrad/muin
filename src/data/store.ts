@@ -389,7 +389,12 @@ function write(): Promise<boolean> {
     clearTimeout(retryT);
     if (!dirty.size) ls.del(JOURNAL);
     recovered();
-    for (const f of savedFns.splice(0)) f();
+    for (const f of savedFns.splice(0))
+      try {
+        f();
+      } catch {
+        /* الحفظ نجح: لا يُفشله ما يُستدعى بعده */
+      }
     post({ rev, vals: Object.fromEntries(kv), media: [...md] });
     return true;
   })();
