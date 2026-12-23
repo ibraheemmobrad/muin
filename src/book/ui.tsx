@@ -13,6 +13,8 @@ import { Item } from '../ui/item';
 import { natDigits } from '../data/digits';
 import { AR } from '../lib/ar';
 import { ago } from '../lib/date';
+import { askThen } from '../ui/ask';
+import { Danger } from '../ui/danger';
 
 const useBook = () => {
   useSyncExternalStore(S.subscribe, S.version);
@@ -132,7 +134,6 @@ const DOCX_HINT =
 /** «قوالبي»: ما حفظه المعلّم من نماذج الدروس وأشكال الكتب */
 function UTpls() {
   useBook();
-  const [sure, setSure] = useState('');
   const list = S.utpls();
   if (!list.length) return null;
   return (
@@ -159,17 +160,20 @@ function UTpls() {
               type="button"
               className="danger"
               id={'b-utplDel-' + t.id}
-              onClick={() => {
-                if (sure !== t.id) {
-                  setSure(t.id);
-                  S.announce('اضغط مرة أخرى لحذف القالب «' + t.name + '».');
-                  return;
-                }
-                setSure('');
-                S.delUTpl(t.id);
-              }}
+              aria-haspopup="dialog"
+              onClick={e =>
+                void askThen(
+                  e.currentTarget,
+                  {
+                    title: 'احذف القالب «' + t.name + '»؟',
+                    text: 'الكتب التي بدأت منه تبقى كما هي.',
+                    yes: 'احذف القالب'
+                  },
+                  () => S.delUTpl(t.id)
+                )
+              }
             >
-              {sure === t.id ? 'تأكيد حذف القالب' : 'احذف القالب «' + t.name + '»'}
+              {'احذف القالب «' + t.name + '»'}
             </button>
           </li>
         ))}
@@ -367,20 +371,13 @@ function BFront() {
 /* ---------- الدروس ---------- */
 function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean; last: boolean }) {
   const st = useBook(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     a = st.lay && st.lay.lessons.find(x => x.id === l.id);
-  const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف ' + S.lessonName(l, n) + ' بكل أقسامه. اضغط «احذف» مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
-    void S.delLesson(l.id).then(() => focusSoon('b-addLesson'));
-  };
+  const del = (e: { currentTarget: Element }) =>
+    void askThen(
+      e.currentTarget,
+      { title: 'احذف ' + S.lessonName(l, n) + '؟', text: 'يُحذف بكل أقسامه، ويمكنك التراجع بعدها.', yes: 'احذف الدرس' },
+      () => S.delLesson(l.id)
+    );
   const mv = (by: -1 | 1) =>
     void S.moveLesson(l.id, by).then(() => focusSoon('b-lmv' + (by < 0 ? 'u' : 'd') + '-' + l.id));
   return (
@@ -415,10 +412,11 @@ function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean
         <button
           type="button"
           className="danger"
-          aria-label={(sure ? 'تأكيد: احذف الدرس ' : 'احذف الدرس ') + AR(n)}
+          aria-label={'احذف الدرس ' + AR(n)}
+          aria-haspopup="dialog"
           onClick={del}
         >
-          {sure ? 'تأكيد الحذف' : 'احذف'}
+          احذف
         </button>
       </div>
     </li>
@@ -1604,8 +1602,6 @@ function BPages() {
 /* ---------- ملف الكتاب ---------- */
 function BFile() {
   const st = useBook(),
-    [sure, setSure] = useState(false),
-    t = useRef<ReturnType<typeof setTimeout>>(undefined),
     b = st.b;
   if (!b) return null;
   const dup = () => {
@@ -1614,14 +1610,6 @@ function BFile() {
     S.announce('نُسخ الكتاب، وأنت الآن في النسخة: ' + S.nameNow() + '.');
   };
   const del = () => {
-    clearTimeout(t.current);
-    if (!sure) {
-      setSure(true);
-      S.announce('سيُحذف الكتاب «' + S.nameNow() + '» بكل دروسه. اضغط الزر مرة أخرى للتأكيد.');
-      t.current = setTimeout(() => setSure(false), 8000);
-      return;
-    }
-    setSure(false);
     const nm = S.remove();
     App.go('b-list');
     S.announce('حُذف الكتاب «' + nm + '».');
@@ -1654,9 +1642,13 @@ function BFile() {
         </li>
       </ul>
       <div className="card">
-        <button type="button" className="block danger" id="b-fDel" onClick={del}>
-          {sure ? 'تأكيد: احذف الكتاب نهائيًا' : 'احذف الكتاب'}
-        </button>
+        <Danger
+          id="b-fDel"
+          label="احذف الكتاب"
+          title={'احذف الكتاب «' + S.nameNow() + '»؟'}
+          sure="يُحذف بكل دروسه، ولا يمكن التراجع."
+          onGo={del}
+        />
       </div>
     </>
   );

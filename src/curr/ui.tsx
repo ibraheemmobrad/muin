@@ -1,7 +1,7 @@
 // شاشات «مناهج الحلقة»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
 // التنقل بالفتح: يُفتح الفرع فتظهر محتوياته وفوقها مكانه، و«رجوع» يصعد درجة.
 import { host } from '../ui/part';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
 import * as S from './state';
@@ -11,6 +11,7 @@ import { natDigits } from '../data/digits';
 import { C0 } from '../lib/ar';
 import { ago } from '../lib/date';
 import { ICONS } from '../../tools/ui-icons.mts';
+import { Danger } from '../ui/danger';
 
 const AR = M.AR;
 const useCurr = () => useSyncExternalStore(S.subscribe, S.version);
@@ -346,32 +347,6 @@ function Branch() {
 }
 
 /* ---------- خيارات العنصر ---------- */
-function Twice({ id, label, sure, onGo }: { id: string; label: string; sure: string; onGo: () => void }) {
-  const [arm, setArm] = useState(false);
-  useEffect(() => {
-    if (!arm) return;
-    const t = setTimeout(() => setArm(false), 6000);
-    return () => clearTimeout(t);
-  }, [arm]);
-  return (
-    <button
-      type="button"
-      className="block danger"
-      id={id}
-      onClick={() => {
-        if (!arm) {
-          setArm(true);
-          S.announce(sure + ' اضغط الزر نفسه مرة أخرى للتأكيد.');
-          return;
-        }
-        setArm(false);
-        onGo();
-      }}
-    >
-      {arm ? 'تأكيد: ' + label : label}
-    </button>
-  );
-}
 /** يعود إلى الفرع الذي فيه العنصر (أو الأعلى) */
 function backTo(parent: string | null) {
   if (parent) enter(parent);
@@ -640,7 +615,7 @@ function ItemScreen() {
         </div>
       </fieldset>
       {isF && (
-        <Twice
+        <Danger
           id="c-del"
           label="احذف الفرع"
           sure={
@@ -769,7 +744,7 @@ function LvlsScreen() {
             مستوى جديد
           </button>
           {multi && (
-            <Twice
+            <Danger
               id={'c-delLad' + i}
               label="احذف هذا النظام"
               sure={
@@ -902,7 +877,7 @@ function LvedScreen() {
             بعد
           </button>
         </div>
-        <Twice
+        <Danger
           id="c-lvDel"
           label="احذف المستوى"
           sure={
