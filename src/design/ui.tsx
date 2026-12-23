@@ -7,11 +7,12 @@ import * as E from './engine';
 import * as M from './model';
 import * as S from './state';
 import { Item } from '../ui/item';
+import { Fold } from '../ui/fold';
+import { Danger } from '../ui/danger';
 import { AR, cnt } from '../lib/ar';
 import { ago } from '../lib/date';
 import type { Kind } from './engine';
 import { Store } from '../data/store';
-import { Danger } from '../ui/danger';
 
 const useStudio = () => {
   useSyncExternalStore(S.subscribe, S.version);
@@ -69,13 +70,13 @@ function what(id: string) {
   return n.length === 1 ? 'باسم ' + n[0] : n.length ? cnt(n.length, '', 'نسختان', 'نسخ', 'نسخة') : 'بلا اسم طالب';
 }
 /** بطاقات الأنواع: كما في الرئيسية */
-export const TILE: Record<Kind, { icon: string; bg: string; small: string }> = {
-  certificate: { icon: 'award', bg: '#0f5a43', small: 'لإتمام حفظ أو تفوق' },
-  card: { icon: 'star', bg: '#c0841a', small: 'مربعة للواتساب' },
-  letter: { icon: 'mail', bg: '#1d4e7a', small: 'دعوة أو تنبيه أو تهنئة' },
-  slides: { icon: 'slides', bg: '#7a1f2b', small: 'عرض سريع من نص' },
-  remind: { icon: 'cal', bg: '#0c6e7a', small: 'لمجلس السرد، لكل طالب موعده' },
-  pass: { icon: 'award', bg: '#2b8a3e', small: 'بلون كل طالب: أخضر أو أزرق أو غيرهما' }
+export const TILE: Record<Kind, { icon: string; small: string }> = {
+  certificate: { icon: 'award', small: 'لإتمام حفظ أو تفوق' },
+  card: { icon: 'star', small: 'مربعة للواتساب' },
+  letter: { icon: 'mail', small: 'دعوة أو تنبيه أو تهنئة' },
+  slides: { icon: 'slides', small: 'عرض سريع من نص' },
+  remind: { icon: 'cal', small: 'لمجلس السرد، لكل طالب موعده' },
+  pass: { icon: 'award', small: 'بلون كل طالب: أخضر أو أزرق أو غيرهما' }
 };
 /** تصميم جديد من نوعه، ويُفتح */
 export function newDesign(k: Kind) {
@@ -99,6 +100,21 @@ function List() {
   };
   return (
     <>
+      <Fold id="d-newF" title="تصميم جديد" open={!list.length}>
+        <ul className="list" aria-label="أنواع التصاميم">
+          {E.KINDS.map(k => (
+            <li key={k}>
+              <Item
+                id={'d-new-' + k}
+                icon={TILE[k].icon}
+                title={E.TYPES[k].label}
+                small={TILE[k].small}
+                onClick={() => newDesign(k)}
+              />
+            </li>
+          ))}
+        </ul>
+      </Fold>
       <p className="hint" id="d-listHint">
         {list.length
           ? 'عندك ' + nDesigns(list.length) + '. اختر تصميمًا لفتحه، أو ابدأ تصميمًا جديدًا.'
@@ -117,23 +133,6 @@ function List() {
           ))}
         </ol>
       )}
-      <h2 className="sec-title" id="d-newH">
-        تصميم جديد
-      </h2>
-      <ul className="list" aria-labelledby="d-newH">
-        {E.KINDS.map(k => (
-          <li key={k}>
-            <Item
-              id={'d-new-' + k}
-              icon={TILE[k].icon}
-              bg={TILE[k].bg}
-              title={E.TYPES[k].label}
-              small={TILE[k].small}
-              onClick={() => newDesign(k)}
-            />
-          </li>
-        ))}
-      </ul>
     </>
   );
 }
@@ -167,22 +166,10 @@ function Hub() {
   return (
     <>
       <PartHead id="d-ai" off={!st.caps.sample} />
-      <fieldset className="card">
-        <legend>نوع المستند</legend>
-        <div className="opts two" id="types">
-          {E.KINDS.map(k => (
-            <label className="opt" key={k}>
-              <input type="radio" name="type" value={k} checked={d.type === k} onChange={() => S.setType(k)} />
-              {E.TYPES[k].label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="card preview">
-        <Gallery />
-        <p id="warn" hidden={!st.warn}>
-          {st.warn}
-        </p>
+      <p id="warn" hidden={!st.warn}>
+        {st.warn}
+      </p>
+      <div className="card">
         <div className="grid2">
           <button type="button" id="sumBtn" className="tonal" onClick={() => S.announce(S.summary())}>
             راجع المحتوى
@@ -198,11 +185,6 @@ function Hub() {
           </button>
         </div>
       </div>
-      <ul className="list">
-        <li>
-          <Item go="d-look" icon="palette" title="الشكل والألوان" small={lookSub(d.look)} smallId="lookSub" />
-        </li>
-      </ul>
       <div className="card">
         <h2>تنزيل</h2>
         <div className="grid2" id="dl">
@@ -224,6 +206,29 @@ function Hub() {
           </button>
         </div>
       </div>
+      <ul className="list">
+        <li>
+          <Item go="d-look" icon="palette" title="الشكل والألوان" small={lookSub(d.look)} smallId="lookSub" />
+        </li>
+      </ul>
+      <Fold id="d-typeF" title="نوع المستند" hint={E.TYPES[d.type].label}>
+        <fieldset>
+          <legend className="sr">نوع المستند</legend>
+          <div className="opts two" id="types">
+            {E.KINDS.map(k => (
+              <label className="opt" key={k}>
+                <input type="radio" name="type" value={k} checked={d.type === k} onChange={() => S.setType(k)} />
+                {E.TYPES[k].label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </Fold>
+      <Fold id="d-galF" title="المعاينة">
+        <div className="preview">
+          <Gallery />
+        </div>
+      </Fold>
     </>
   );
 }
@@ -492,38 +497,41 @@ function Content() {
           </label>
           <input type="text" id="date" value={f.date} onChange={e => S.setField('date', e.target.value)} />
         </div>
-        <div>
-          <label className="f" htmlFor="signer">
-            اسم المعلّم
-          </label>
-          <input
-            type="text"
-            id="signer"
-            autoComplete="name"
-            aria-describedby="h-ident"
-            value={S.identText('signer')}
-            onChange={e => S.setField('signer', e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="f" htmlFor="org">
-            اسم الحلقة أو المسجد
-          </label>
-          <input
-            type="text"
-            id="org"
-            aria-describedby="h-ident"
-            value={S.identText('org')}
-            onChange={e => S.setField('org', e.target.value)}
-          />
-          <p className="hint" id="h-ident">
-            اسمك واسم حلقتك من «هويتي»: تكتبهما مرة، فيظهران في كل تصاميمك وخططك واختباراتك.
-          </p>
-        </div>
+        <Fold
+          id="d-idF"
+          title="اسمك واسم حلقتك"
+          hint={[S.identText('signer'), S.identText('org')].filter(Boolean).join('، ') || 'لم يُكتبا'}
+        >
+          <div>
+            <label className="f" htmlFor="signer">
+              اسم المعلّم
+            </label>
+            <input
+              type="text"
+              id="signer"
+              autoComplete="name"
+              aria-describedby="h-ident"
+              value={S.identText('signer')}
+              onChange={e => S.setField('signer', e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="f" htmlFor="org">
+              اسم الحلقة أو المسجد
+            </label>
+            <input
+              type="text"
+              id="org"
+              aria-describedby="h-ident"
+              value={S.identText('org')}
+              onChange={e => S.setField('org', e.target.value)}
+            />
+            <p className="hint" id="h-ident">
+              اسمك واسم حلقتك من «هويتي»: تكتبهما مرة، فيظهران في كل تصاميمك وخططك واختباراتك.
+            </p>
+          </div>
+        </Fold>
       </div>
-      <button type="button" className="block" data-back>
-        تم
-      </button>
     </>
   );
 }
@@ -532,7 +540,7 @@ function Content() {
 function Ai() {
   const st = useStudio();
   return (
-    <div className="card">
+    <div className="card" id="aiSec" hidden={!st.caps.sample}>
       <label className="f" htmlFor="desc">
         اكتب أو أمْلِ طلبك بكلماتك
       </label>
@@ -608,7 +616,7 @@ function Look() {
           </div>
         </fieldset>
       </div>
-      <div className="card">
+      <Fold id="d-fontsF" title="الخطوط والزخرفة" hint={(E.FONTS[L.tf]?.l || '') + '، ' + (E.DECORS[L.decor] || '')}>
         <label className="f" htmlFor="tf">
           خط العناوين
         </label>
@@ -644,7 +652,7 @@ function Look() {
         <p className="hint" id="h-decor">
           تظهر الزخرفة في الشهادة والبطاقة، وللخطاب والشرائح تصميم ثابت بألوانك وخطوطك.
         </p>
-      </div>
+      </Fold>
       <div className="card">
         <h2>اقتراحات</h2>
         <button type="button" className="alt block" id="varBtn" ref={varRef} onClick={() => S.variations()}>
@@ -938,7 +946,7 @@ function File() {
           id="d-fDel"
           label="احذف التصميم"
           title={'احذف التصميم «' + S.nameNow() + '»؟'}
-          sure="لا يمكن التراجع عن حذفه."
+          sure="لا رجعة في حذفه."
           onGo={del}
         />
       </div>

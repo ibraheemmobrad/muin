@@ -6,6 +6,8 @@ import { flushSync } from 'react-dom';
 import { useEffect, useReducer } from 'react';
 import { Store } from '../data/store';
 import { onDayChange } from '../data/dates';
+import { AR } from '../lib/ar';
+import { Item } from '../ui/item';
 
 interface Row {
   key: string;
@@ -56,6 +58,36 @@ export function planRows(): Row[] {
   }));
 }
 
+/** آخر عمل حُفظ في الخطط أو الاختبارات أو دروس التجويد أو التصاميم: صف واحد «أكمل». القائمة كلها في «الأعمال».
+    يُقرأ من فهارس الأقسام كما هي، فلا يُحفظ شيء جديد */
+const WORKS: Array<[string, string, string]> = [
+  ['muin-plans', 'الخطة', 'p-hub'],
+  ['muin-exams', 'الاختبار', 'e-hub'],
+  ['ts-lessons-v2', 'درس التجويد', 't-hub'],
+  ['muin-designs', 'التصميم', 'd-hub']
+];
+export function lastWork(): { what: string; name: string; go: string } | null {
+  let best: { what: string; name: string; go: string } | null = null,
+    at = 0;
+  for (const [key, what, go] of WORKS) {
+    try {
+      const idx = JSON.parse(Store.get(key) || 'null') as {
+        cur?: string;
+        list?: Array<{ id: string; name?: string; title?: string; upd?: number }>;
+      } | null;
+      /* الرابط يفتح العمل المفتوح في قسمه، فلا يُذكر غيره ولو كان أحدث منه */
+      const m = idx?.list?.find(x => x.id === idx.cur);
+      if (m && (m.upd || 0) > at) {
+        at = m.upd || 0;
+        best = { what, name: (m.name || m.title || '').trim() || 'بلا اسم', go };
+      }
+    } catch {
+      /* فهرس تالف: القسم نفسه يعالجه */
+    }
+  }
+  return best;
+}
+
 function Board() {
   const [, tick] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
@@ -72,7 +104,8 @@ function Board() {
   const A = sardRows(),
     B = planRows(),
     day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
-    noStuds = !!window.Studs && !window.Studs.all().list.length;
+    noStuds = !!window.Studs && !window.Studs.all().list.length,
+    last = lastWork();
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
@@ -91,7 +124,7 @@ function Board() {
       {A.length > 0 && (
         <>
           <h3 className="sec-title" id="td-sardH">
-            مجالس السرد <span className="pill">{A.length}</span>
+            مجالس السرد <span className="pill">{AR(A.length)}</span>
           </h3>
           <ul className="list" id="td-sard" aria-labelledby="td-sardH">
             {A.map(r => (
@@ -110,7 +143,7 @@ function Board() {
       {B.length > 0 && (
         <>
           <h3 className="sec-title" id="td-planH">
-            خطط تحتاج إسنادًا <span className="pill">{B.length}</span>
+            خطط تحتاج إسنادًا <span className="pill">{AR(B.length)}</span>
           </h3>
           <ul className="list" id="td-plan" aria-labelledby="td-planH">
             {B.slice(0, 3).map(r => (
@@ -128,7 +161,7 @@ function Board() {
           </ul>
           {B.length > 3 && (
             <button type="button" className="alt block" id="td-more" onClick={() => App.go('u-need')}>
-              {'وبقي ' + (B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+              {'وبقي ' + AR(B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
             </button>
           )}
         </>
@@ -147,6 +180,16 @@ function Board() {
           فحص الاستعداد
         </button>
       </div>
+      <ul className="list" aria-label="متابعة ودليل">
+        {last && (
+          <li>
+            <Item id="td-last" title={'أكمل ' + last.what} small={last.name} onClick={() => App.go(last.go)} />
+          </li>
+        )}
+        <li>
+          <Item id="td-guide" title="كيف أبدأ" small="دليل قصير ودرس نموذجي تجرّب عليه" go="s-guide" />
+        </li>
+      </ul>
     </section>
   );
 }

@@ -9,13 +9,6 @@
 }
 .screen {
   padding: var(--s3);
-  animation: in 0.15s ease-out;
-}
-/* شفافية وحدها: الإزاحة تحرّك الزر العائم مع الشاشة */
-@keyframes in {
-  from {
-    opacity: 0.5;
-  }
 }
 .skip {
   position: absolute;
@@ -51,6 +44,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   border-radius: var(--r-sm);
+}
+/* قبل العنوان في الترتيب المقروء، فلا يصير وقفة بين العنوان والمحتوى. وفي الصورة آخر الشريط */
+#findBtn {
+  order: 1;
+}
+/* عدد النتائج ظاهر فوقها، فلا يغطيها صندوق الإعلان. ويبقى مقروءًا */
+#s-find > #status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .appbar h1:focus:not(:focus-visible) {
   outline: none;

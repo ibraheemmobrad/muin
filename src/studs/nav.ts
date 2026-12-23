@@ -9,9 +9,8 @@ export function openStud(sid: string, replace = false) {
   if (replace) App.go('u-stud', { replace: true });
   else App.go('u-stud');
 }
-/** صفحة الطالب من أي مكان: «رجوع» منها إلى قائمة الطلاب */
+/** صفحة الطالب من أي مكان: «رجوع» منها إلى حيث كان (docs/ia.md: رجوع واحد يعود إلى المصدر) */
 export function showStud(sid: string) {
-  App.go('u-list', { focus: false });
   openStud(sid);
 }
 export function openAsg(id: string) {

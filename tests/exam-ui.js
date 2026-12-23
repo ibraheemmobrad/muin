@@ -3,13 +3,13 @@
 const fs=require('fs'),path=require('path');
 module.exports=async({T,ok,eq,AR,E,P,FILE,FX,browser})=>{
 const ROOT=path.resolve(__dirname,'..');
+const {sure}=require('./lib');
 const JSZip=require(path.join(ROOT,'node_modules/jszip'));const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
 fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});
 
 /* ---------- أدوات ---------- */
 async function page(o={}){const ctx=await browser.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.dark?'dark':'light',acceptDownloads:true});const p=await ctx.newPage();p.errors=[];p.net=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text()))p.errors.push('console: '+m.text())});
-const {sure}=require('./lib');
  await p.route(require('./lib').external,r=>{p.net.push(r.request().url());r.abort()});await p.goto(FILE);await ready(p);return p}
 const ready=p=>p.waitForSelector('body[data-ready]',{timeout:60000});
 const close=p=>p.context().close();
@@ -32,10 +32,10 @@ const ESCR=['e-hub','e-qs','e-q','e-gen','e-models','e-exam','e-head','e-cols','
 await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
  eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
- await p.click('#e-list .fab');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
+ await p.click('#e-new-h');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
- await p.click('.tabbar button[data-tab=home]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
- await p.click('.tabbar button[data-tab=home]');await p.click('.tile[data-go=e-new]');eq(await cur(p),'e-new');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=tools]');ok(/^لا اختبارات بعد/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));await p.click('#homeExamBtn');eq(await cur(p),'e-new');
+ await p.click('.tabbar button[data-tab=tools]');await p.click('.tile[data-go=e-new]');eq(await cur(p),'e-new');noErr(p);await close(p)});
 
 await T('2.2 سطر واحد يصنع الاختبار: «اختبار الحزب ٥٣، ٥ أسئلة» يفتح شاشة الاختبار بخمسة أسئلة «اقرأ» موزعة على أخماس الحزب بالأسطر، ويُعلَن أولها، ويظهر في القائمة والرئيسية',async()=>{const p=await page();await go(p,'e-new');
  await p.fill('#e-quick','اختبار الحزب ٥٣، ٥ أسئلة');await hush(p);await p.press('#e-quick','Enter');
@@ -45,12 +45,12 @@ await T('2.2 سطر واحد يصنع الاختبار: «اختبار الحز�
  const[a,b]=P.hizbR(53);ok(qs.every(q=>q.k>=a&&q.k<=b),'خارج الحزب');eq(new Set(qs.map(q=>q.k)).size,5);
  const segs=E.segs([[a,b]],5);qs.forEach((q,i)=>ok(segs[i].includes(q.k),'السؤال '+(i+1)+' ليس في خُمسه'));
  ok(qs.every(q=>q.w>=Math.min(3,E.nWords(q.k))&&q.amt&&q.amt.u==='line'&&q.amt.n===7.5),'البداية أو المقدار');
- eq(await p.textContent('#e-name'),'اختبار — الحزب (٥٣)');ok(/^٥ أسئلة · الهوية: [^·]+$/.test(await p.textContent('#e-info')),await p.textContent('#e-info'));
+ eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');ok(/^٥ أسئلة · الهوية: [^·]+$/.test(await p.textContent('#e-info')),await p.textContent('#e-info'));
  await p.waitForSelector('body[data-exam-ready]',{timeout:30000});ok(/^معاينة ورقة الممتحن: صفحة واحدة، الهوية /.test(await p.getAttribute('#e-cv','aria-label')),await p.getAttribute('#e-cv','aria-label'));
  ok(/^٥ أسئلة، اقرأ من: «/.test(await p.textContent('#e-qsSub')),await p.textContent('#e-qsSub'));ok(/الدرجة/.test(await p.textContent('#e-colsSub')),await p.textContent('#e-colsSub'));
  await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['اختبار — الحزب (٥٣)']);ok(/^٥ أسئلة · عُدّل الآن$/.test(await p.textContent('#e-examList small')),await p.textContent('#e-examList small'));
  ok(/^عندك اختبار واحد\./.test(await p.textContent('#e-listHint')),'');await p.click('#e-examList button');eq(await cur(p),'e-hub');
- await p.click('.tabbar button[data-tab=home]');eq(await p.textContent('#homeExam'),'اختبار — الحزب (٥٣) · ٥ أسئلة');await p.click('#homeExamBtn');eq(await cur(p),'e-hub');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=tools]');eq(await p.textContent('#homeExam'),'اختبار — الحزب (٥٣) · ٥ أسئلة');await p.click('#homeExamBtn');eq(await cur(p),'e-hub');noErr(p);await close(p)});
 
 await T('2.3 فهم سطر الطلب: الأنواع بترتيب ورودها، والمسابقة بعدّادها، والنماذج بلا آية مشتركة، والصعوبة بطول البداية، والمقدار، والمقرران معًا، والأخطاء المفهومة',async()=>{const p=await page();
  const r=await p.evaluate(async()=>{const out={};const mk=async l=>{const r=await Exams.create(l);if(r.error)return{error:r.error};const x=Exams.exam;
@@ -198,7 +198,7 @@ await T('2.11 العنوان والرأس والمستوى: لكل مستوى ه
  ok(!(await p.isChecked('#e-bism')),'البسملة مفعّلة افتراضيًا');await p.check('#e-bism');await said(p,/^البسملة ظاهرة\.$/);await p.uncheck('#e-bism');await said(p,/^البسملة مخفية\.$/);await p.uncheck('#e-badge');await said(p,/^الشارة مخفية\.$/);await p.uncheck('#e-ident');await said(p,/^لا يظهر اسمك/);
  const pl=await p.evaluate(()=>Exams.toPlan(Exams.exam,0));eq([pl.title,pl.sub,pl.foot,pl.bism,pl.look.badge,pl.look.ident],['اختبار نهاية الفصل','الفصل الأول','بالتوفيق',false,false,false]);
  const d=await p.evaluate(async()=>{const r=await Exams.render(0);return PlanDraw.describe(Exams.toPlan(Exams.exam,0),r.meta)});ok(/العنوان «اختبار نهاية الفصل» وتحته «الفصل الأول»/.test(d)&&!/البسملة/.test(d),d.slice(0,300));
- await change(p,'#e-lvl','0');await said(p,/^بلا مستوى\. الهوية: /);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار نهاية الفصل — الفصل الأول');noErr(p);await close(p)});
+ await change(p,'#e-lvl','0');await said(p,/^بلا مستوى\. الهوية: /);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'اختبار نهاية الفصل — الفصل الأول');noErr(p);await close(p)});
 
 await T('2.12 الأعمدة: الدرجة والملاحظات موجودتان دائمًا، والنوع والجواب والإلى تختفي تلقائيًا إن فرغت أو تشابهت، وعمود يُضاف ويُسمّى ويُظهر ويُخفى ويُنقل ويُحذف بخاناته',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await go(p,'e-cols');
  eq(await p.$$eval('#e-colList b',x=>x.map(y=>y.textContent)),['١. م','٢. السؤال (مخفي الآن تلقائيًا)','٣. النص','٤. الموضع','٥. إلى','٦. الجواب (مخفي الآن تلقائيًا)','٧. الدرجة','٨. ملاحظات']);
@@ -252,7 +252,7 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
  await hush(p);await p.setInputFiles('#e-fFile',d.f);await said(p,/^فُتح الاختبار/);ok((await ex(p)).id!==id0,'المعرّف نفسه');eq(await p.evaluate(()=>Exams.load().list.length),2);
  const fp=path.join(FX,'plan.json'),fr=path.join(FX,'x.json');fs.writeFileSync(fp,JSON.stringify({app:'muin',kind:'plan',v:1,plan:{}}));fs.writeFileSync(fr,'{"a":1}');
  await hush(p);await p.setInputFiles('#e-fFile',fp);await said(p,/^هذا ملف خطة، وليس اختبارًا\. افتحه من «مناهج الحلقة»\.$/);await hush(p);await p.setInputFiles('#e-fFile',fr);await said(p,/^هذا الملف ليس ملف اختبار من مُعين المعلّم\.$/);eq(await p.evaluate(()=>Exams.load().list.length),2);
- await go(p,'e-file');await p.fill('#e-fname','اختبار أحمد الشهري');await p.waitForTimeout(500);await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار أحمد الشهري');
+ await go(p,'e-file');await p.fill('#e-fname','اختبار أحمد الشهري');await p.waitForTimeout(500);await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'اختبار أحمد الشهري');
  await go(p,'e-head');await p.fill('#e-title','عنوان آخر');await p.waitForTimeout(450);eq((await ex(p)).name,'اختبار أحمد الشهري','الاسم المكتوب تغيّر مع العنوان');
  await go(p,'e-file');await hush(p);await p.click('#e-fDup');await said(p,/^نُسخ الاختبار، وأنت الآن في النسخة: اختبار أحمد الشهري \(نسخة\)\./);eq(await p.evaluate(()=>Exams.load().list.length),3);
  const idD=(await ex(p)).id;await go(p,'e-file');await hush(p);await p.click('#e-fDel');ok((await sure(p,1)).startsWith('احذف الاختبار «اختبار أحمد الشهري (نسخة)»؟'),'السؤال');eq(await p.evaluate(()=>Exams.load().list.length),3);
@@ -260,10 +260,10 @@ await T('2.16 ملف الاختبار: يُحفظ ويُفتح على جهاز �
  await go(p,'e-new');const[fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#e-openFile')]);ok(fc,'');noErr(p);await close(p)});
 
 await T('2.17 الحفظ: الاختبار يبقى بعد إغلاق الصفحة، وآخر ما كُتب لا يضيع ولو أُغلقت فورًا، و«آخر اختبار» في الرئيسية يفتح آخر ما عُمل عليه، والتراجع حين لا شيء',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');await mk(p,'مسابقة جزء عم ٨ أسئلة');
- await go(p,'e-head');await p.fill('#e-title','مسابقة الحلقة');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#e-name'),'مسابقة الحلقة — الجزء (٣٠)');
- await p.click('.tabbar button[data-tab=home]');ok(/^مسابقة الحلقة — الجزء \(٣٠\) · ٨ أسئلة$/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));
- await go(p,'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['مسابقة الحلقة — الجزء (٣٠)','اختبار — الحزب (٥٣)']);await p.click('#e-examList li:nth-child(2) button');eq(await p.textContent('#e-name'),'اختبار — الحزب (٥٣)');
- await p.click('.tabbar button[data-tab=home]');ok(/^اختبار — الحزب/.test(await p.textContent('#homeExam')),'');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار — الحزب (٥٣)');
+ await go(p,'e-head');await p.fill('#e-title','مسابقة الحلقة');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'مسابقة الحلقة — الجزء (٣٠)');
+ await p.click('.tabbar button[data-tab=tools]');ok(/^مسابقة الحلقة — الجزء \(٣٠\) · ٨ أسئلة$/.test(await p.textContent('#homeExam')),await p.textContent('#homeExam'));
+ await go(p,'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['مسابقة الحلقة — الجزء (٣٠)','اختبار — الحزب (٥٣)']);await p.click('#e-examList li:nth-child(2) button');eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');
+ await p.click('.tabbar button[data-tab=tools]');ok(/^اختبار — الحزب/.test(await p.textContent('#homeExam')),'');await p.reload();await ready(p);await go(p,'e-hub');eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');
  await hush(p);await p.click('#e-undo');await said(p,/^لا شيء للتراجع عنه\.$/);noErr(p);await close(p)});
 
 await T('2.18 النسخة الاحتياطية تشمل الاختبارات: تُعدّ وتُذكر، وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,'اختبار الحزب ٥٣، ٥ أسئلة');const idA=(await ex(p)).id;await mk(p,'مسابقة جزء عم ٨ أسئلة');const idB=(await ex(p)).id;
@@ -290,10 +290,10 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
   noErr(p);await close(p)}
  ok(!bad2.length,bad2.join(' | '))});
 
-await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للمزيد، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
+await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
- for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*المزيد/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
- ok(/أول اختبار أو مسابقة/.test(guide)&&/أربعة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
+ for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*الإعدادات/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
+ ok(/أول اختبار أو مسابقة/.test(guide)&&/خمسة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
 const CASES=[{name:'٥ أسئلة اقرأ',line:'اختبار الحزب ٥٣، ٥ أسئلة'},{name:'ربط بآيات طويلة',line:'اختبار الربط البقرة ١ إلى ١٠٠ ٨ أسئلة'},{name:'مسابقة منوعة',line:'مسابقة منوعة جزء عم ١٢ سؤالًا'},

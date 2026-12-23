@@ -3,7 +3,6 @@
 /* ---- بطاقة: سطح بحدّ رقيق بلا ظل ---- */
 .card,
 .list,
-.parts,
 .tile,
 details {
   background: var(--surface);
@@ -143,6 +142,9 @@ details {
   padding: 0;
   list-style: none;
 }
+.tiles.one {
+  grid-template-columns: minmax(0, 1fr);
+}
 .tile {
   width: 100%;
   height: 100%;
@@ -163,6 +165,9 @@ details {
 .tile > .ic {
   grid-column: 1;
   grid-row: 1 / span 2;
+}
+.tile:not(:has(small)) > .ic {
+  grid-row: 1;
 }
 .tile:hover {
   background: var(--surface2);
@@ -415,6 +420,10 @@ button:disabled {
 .grid2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* زر وحيد ظاهر (جاره مخفي) يأخذ السطر كله */
+.grid2 > :first-child:is(:only-child, :has(+ [hidden]:last-child)) {
+  grid-column: 1 / -1;
+}
 .grid3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -445,15 +454,25 @@ button:disabled {
 }
 
 /* ---- القسم: إخوته معًا بطاقة واحدة (docs/ui-standards.md §٢) ---- */
+/* الخط بين الأقسام هو الفراغ نفسه، فيصحّ ولو لفّ القسمَ غلاف */
 .parts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   overflow: clip;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
 }
-/* لا بطاقة فارغة إن لم يظهر من أقسامها شيء */
-.parts:not(:has(> .part > :not([hidden]))) {
+.part {
+  background: var(--surface);
+}
+.part:not(:has(> :not([hidden]))) {
   display: none;
 }
-.part:has(> :not([hidden])) ~ .part:has(> :not([hidden])) {
-  border-top: 1px solid var(--line);
+/* لا بطاقة فارغة إن لم يظهر من أقسامها شيء */
+.parts:not(:has(.part > :not([hidden]))) {
+  display: none;
 }
 .part-h {
   font-size: var(--t-base);
@@ -599,6 +618,7 @@ details.card {
 }
 .modal > header h2 {
   flex: 1;
+  border-radius: var(--r-sm);
 }
 .modal-b {
   flex: 1;

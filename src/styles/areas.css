@@ -302,7 +302,6 @@ fieldset.card > legend {
 }
 
 /* غلاف يخفي ما بداخله ولا يدخل في التخطيط */
-#p-studsLi,
 #t-hlRow {
   display: contents;
 }

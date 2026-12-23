@@ -3,6 +3,8 @@
 // رأس القسم = button[aria-expanded] داخل h2 في شاشة أمّ. الشريط الداخلي القديم = #ws. التبويبات السفلية = .tabbar button.
 // يفشل على main عمدًا (خط الأساس مقيس ويُطبع)، ويجب أن ينجح على next قبل أي RC. الاستثناءات المسمّاة في fixtures/ia-exceptions.json.
 // تشغيل: bash tests/run.sh ia
+/* المعيار «وأقسامها مغلقة»: لا يُفتح طيّ قسرًا. ويُطبع القياس والطيّ مفتوح أيضًا حتى لا يُخفي الطيّ طولًا */
+process.env.KEEP_FOLDS = '1';
 const fs = require('fs'),
   path = require('path');
 const { scan } = require('./inventory');
@@ -15,7 +17,13 @@ async function T(name, fn) {
     await fn();
     results.push(['✅', name]);
   } catch (e) {
-    results.push(['❌', name, String((e && e.message) || e).split('\n')[0].slice(0, 900)]);
+    results.push([
+      '❌',
+      name,
+      String((e && e.message) || e)
+        .split('\n')[0]
+        .slice(0, 900)
+    ]);
   }
   process.stdout.write(results[results.length - 1][0]);
 }
@@ -47,7 +55,10 @@ let measured = null; // يُقاس مرة واحدة
   await T('1.3 جدول PLAN: عدد الوجهات والأقسام يساوي ١٠٩ بالضبط (لا شاشة ضاعت ولا زيدت بلا إعلان)', () => {
     const base = FX('controls-main.json').screens || [];
     const extra = now.screens.filter(s => !base.includes(s));
-    ok(extra.length === 0 || !!process.env.ALLOW_NEW, 'شاشات جديدة لم تكن في main: ' + extra.join('، ') + ' (إن كانت مقصودة فأعلنها لـqa)');
+    ok(
+      extra.length === 0 || !!process.env.ALLOW_NEW,
+      'شاشات جديدة لم تكن في main: ' + extra.join('، ') + ' (إن كانت مقصودة فأعلنها لـqa)'
+    );
   });
   const { chromium } = require('playwright');
   const { FILE, external } = require('./lib');
@@ -60,37 +71,42 @@ let measured = null; // يُقاس مرة واحدة
   await p.goto(FILE);
   await p.waitForSelector('body[data-ready]', { timeout: 60000 });
   /* بيانات واقعية صغيرة + سياق لكل شاشة تحتاج سياقًا */
-  const seedInfo = await p.evaluate(async () => {
-    await PlanCore.init();
-    const T = Plans.asg.today();
-    const ids = [];
-    for (const [por, n] of [['الحزب ٦٠', 12], ['الحزب ٥٩', 10]]) {
-      await Plans.create({ type: 'split', portion: por, n, extra: 'end', snap: false, rev: false, ms: 'auto' });
-      Plans.plan.sched = { start: T, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg' };
-      Plans.save();
-      ids.push(Plans.plan.id);
-    }
-    Studs.S.change(d => {
-      Studs.M.addStuds(d, ['أحمد', 'خالد', 'سعد'], Studs.M.addGroup(d, 'المجموعة أ'));
+  const D = fs.readFileSync(path.join(__dirname, 'density.test.js'), 'utf8'),
+    seed = eval(
+      '(' +
+        D.slice(D.indexOf('const seed = p =>'), D.indexOf('const enter ='))
+          .replace('const seed =', '')
+          .trim()
+          .replace(/;$/, '') +
+        ')'
+    ),
+    S = await seed(p);
+  const enter = eval(
+    '(' +
+      D.slice(D.indexOf('const enter ='), D.indexOf('const prim ='))
+        .replace('const enter =', '')
+        .trim()
+        .replace(/;$/, '') +
+      ')'
+  );
+  const fid = await p.evaluate(ids => {
+    let f = '';
+    Curr.S.change(d => {
+      f = Curr.M.addFolder(d, null, 'المستوى الأول', 1);
+      for (const id of ids) Curr.M.place(d, id, f);
     });
-    const sid = Studs.byName('أحمد').id;
-    let aid = '';
-    Studs.S.change(d => {
-      aid = Studs.M.addAsg(d, { sid, pid: ids[0], name: 'خطة', sched: { start: T, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } }).id;
-    });
-    Studs.S.st.sid = sid;
-    Studs.S.st.aid = aid;
-    Studs.S.st.pid = ids[0];
-    Studs.S.st.nw = { pid: ids[0], sids: [sid], multi: false, from: '' };
-    return { sid, aid, pid: ids[0] };
-  });
+    return f;
+  }, S.ids);
   async function measure() {
     if (measured) return measured;
     const out = {};
     for (const s of dest) {
+      /* بسياقها كما يصل إليها المعلّم */
+      if (s === 'c-branch') await p.evaluate(f => Curr.show(f), fid);
+      else await enter(p, s, S);
       out[s] = await p.evaluate(async id => {
         try {
-          App.go(id);
+          if (id !== 'c-branch') App.go(id);
         } catch (e) {
           return { err: e.message };
         }
@@ -103,7 +119,24 @@ let measured = null; // يُقاس مرة واحدة
         const heads = [...el.querySelectorAll('h2 button[aria-expanded]')].filter(vis);
         const ws = document.getElementById('ws');
         const r = (top || el).getBoundingClientRect();
-        return { cur: c, redirected: c !== id, h: Math.round((top || el).scrollHeight || r.height), heads: heads.length, ws: !!(ws && vis(ws) && ws.querySelector('button')), open: heads.filter(b => b.getAttribute('aria-expanded') === 'true').length, tabs: [...document.querySelectorAll('.tabbar button')].filter(vis).map(b => b.textContent.replace(/\s+/g, ' ').trim()) };
+        const h = Math.round((top || el).scrollHeight || r.height);
+        const folds = [...(top || el).querySelectorAll('details.fold:not([open])')];
+        folds.forEach(d => (d.open = true));
+        const hOpen = (top || el).scrollHeight;
+        folds.forEach(d => (d.open = false));
+        /* القسم المفتوح تلقائيًا يُحسب، فهو ما يراه المعلّم. ووجهته هي المقيسة */
+        return {
+          cur: c,
+          redirected: (top || el).id !== id,
+          h,
+          hOpen,
+          heads: heads.length,
+          ws: !!(ws && vis(ws) && ws.querySelector('button')),
+          open: heads.filter(b => b.getAttribute('aria-expanded') === 'true').length,
+          tabs: [...document.querySelectorAll('.tabbar button')]
+            .filter(vis)
+            .map(b => b.textContent.replace(/\s+/g, ' ').trim())
+        };
       }, s);
     }
     return (measured = out);
@@ -115,41 +148,67 @@ let measured = null; // يُقاس مرة واحدة
   });
   await T('2.2 لا شريط تبويبات داخلي في أي وجهة (#ws)', async () => {
     const m = await measure(),
-      bad = Object.entries(m).filter(([, v]) => v.ws).map(([k]) => k);
+      bad = Object.entries(m)
+        .filter(([, v]) => v.ws)
+        .map(([k]) => k);
     console.log('\n[قياس] وجهات فيها شريط داخلي: ' + bad.length);
     ok(!bad.length, 'شريط داخلي في: ' + bad.join('، '));
   });
   await T('2.3 الأقسام الظاهرة الرؤوس في أي وجهة ≤ ٥', async () => {
     const m = await measure(),
-      bad = Object.entries(m).filter(([k, v]) => v.heads > ((EXC.sections || {})[k] || {}).max || v.heads > 5).filter(([k, v]) => v.heads > (((EXC.sections || {})[k] || {}).max || 5)).map(([k, v]) => k + '=' + v.heads);
-    const top = Object.entries(m).sort((a, b) => (b[1].heads || 0) - (a[1].heads || 0)).slice(0, 5).map(([k, v]) => k + ':' + v.heads);
+      bad = Object.entries(m)
+        .filter(([k, v]) => v.heads > ((EXC.sections || {})[k] || {}).max || v.heads > 5)
+        .filter(([k, v]) => v.heads > (((EXC.sections || {})[k] || {}).max || 5))
+        .map(([k, v]) => k + '=' + v.heads);
+    const top = Object.entries(m)
+      .sort((a, b) => (b[1].heads || 0) - (a[1].heads || 0))
+      .slice(0, 5)
+      .map(([k, v]) => k + ':' + v.heads);
     console.log('\n[قياس] أكثر الوجهات رؤوسًا: ' + top.join('، '));
     ok(!bad.length, bad.join('، '));
   });
-  await T('2.4 ارتفاع الوجهة عند ٣٩٠ وأقسامها مغلقة: الجذر ≤ ١١٠٠ وغيره ≤ ١٥٠٠ (الاستثناءات مسمّاة بقياسها)', async () => {
-    const m = await measure(),
-      bad = [],
-      unm = [];
-    for (const [k, v] of Object.entries(m)) {
-      if (v.err) {
-        bad.push(k + ' خطأ ' + v.err);
-        continue;
+  await T(
+    '2.4 ارتفاع الوجهة عند ٣٩٠ وأقسامها مغلقة: الجذر ≤ ١١٠٠ وغيره ≤ ١٥٠٠ (الاستثناءات مسمّاة بقياسها)',
+    async () => {
+      const m = await measure(),
+        bad = [],
+        unm = [];
+      for (const [k, v] of Object.entries(m)) {
+        if (v.err) {
+          bad.push(k + ' خطأ ' + v.err);
+          continue;
+        }
+        if (v.redirected) {
+          unm.push(k);
+          continue;
+        }
+        const lim = ((EXC.height || {})[k] || {}).max || (ROOTS.has(k) ? 1100 : 1500);
+        if (v.h > lim) bad.push(k + '=' + v.h + '>' + lim);
       }
-      if (v.redirected) {
-        unm.push(k);
-        continue;
-      }
-      const lim = ((EXC.height || {})[k] || {}).max || (ROOTS.has(k) ? 1100 : 1500);
-      if (v.h > lim) bad.push(k + '=' + v.h + '>' + lim);
+      const hs = Object.entries(m)
+        .filter(([, v]) => !v.err && !v.redirected)
+        .sort((a, b) => b[1].h - a[1].h)
+        .slice(0, 6)
+        .map(([k, v]) => k + ':' + v.h + '/' + v.hOpen);
+      console.log(
+        '\n[قياس] (مغلق/مفتوح) أطول الوجهات: ' +
+          hs.join('، ') +
+          ' | لم تُقَس (تحتاج سياقًا): ' +
+          unm.length +
+          (unm.length ? ' [' + unm.join('،') + ']' : '')
+      );
+      ok(!bad.length, bad.length + ' وجهة: ' + bad.slice(0, 20).join('، '));
     }
-    const hs = Object.entries(m).filter(([, v]) => !v.err && !v.redirected).sort((a, b) => b[1].h - a[1].h).slice(0, 6).map(([k, v]) => k + ':' + v.h);
-    console.log('\n[قياس] أطول الوجهات: ' + hs.join('، ') + ' | لم تُقَس (تحتاج سياقًا): ' + unm.length + (unm.length ? ' [' + unm.join('،') + ']' : ''));
-    ok(!bad.length, bad.length + ' وجهة: ' + bad.slice(0, 20).join('، '));
-  });
+  );
   await T('2.5 كل وجهة تُقاس فعلًا (لا وجهة تتحوّل إلى أمّها لغياب سياق في هذا الاختبار) — يُطبع غير المقاس', async () => {
     const m = await measure(),
-      unm = Object.entries(m).filter(([, v]) => v.redirected).map(([k]) => k);
-    ok(unm.length <= (+process.env.UNMEASURED_MAX || 8), unm.length + ' وجهة بلا قياس: ' + unm.join('، ') + ' — أضِف سياقها إلى seedInfo');
+      unm = Object.entries(m)
+        .filter(([, v]) => v.redirected)
+        .map(([k]) => k);
+    ok(
+      unm.length <= (+process.env.UNMEASURED_MAX || 0),
+      unm.length + ' وجهة بلا قياس: ' + unm.join('، ') + ' — أضِف سياقها إلى enter في density.test.js'
+    );
   });
   await T('2.6 لا أخطاء برمجية أثناء الجولة', async () => {
     ok(!p.errors.length, p.errors.slice(0, 3).join(' | '));
@@ -157,7 +216,17 @@ let measured = null; // يُقاس مرة واحدة
   await browser.close();
   const pass = results.filter(r => r[0] === '✅').length,
     fail = results.length - pass;
-  const md = '# نتائج اختبارات معايير البنية (PLAN §٦)\n\nنجح ' + pass + ' من ' + results.length + (fail ? '، وفشل ' + fail : '') + ' — ' + ((Date.now() - t0) / 1000).toFixed(0) + ' ثانية\n\n' + results.map(r => '- ' + r[0] + ' ' + r[1] + (r[2] ? '\n  - ' + r[2] : '')).join('\n') + '\n';
+  const md =
+    '# نتائج اختبارات معايير البنية (PLAN §٦)\n\nنجح ' +
+    pass +
+    ' من ' +
+    results.length +
+    (fail ? '، وفشل ' + fail : '') +
+    ' — ' +
+    ((Date.now() - t0) / 1000).toFixed(0) +
+    ' ثانية\n\n' +
+    results.map(r => '- ' + r[0] + ' ' + r[1] + (r[2] ? '\n  - ' + r[2] : '')).join('\n') +
+    '\n';
   if (!process.env.ONLY) fs.writeFileSync(require('./lib').results('ia'), md);
   console.log('\n' + md);
   process.exit(fail ? 1 : 0);
