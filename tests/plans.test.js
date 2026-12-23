@@ -255,7 +255,7 @@ await T('1.18 الدرس المُعاد بعد تعثّر الطالب: لا ي�
 await T('2.1 قسم الخطط فارغًا: يدعو لأول خطة، و«خطة جديدة» تفتح سطر الطلب والتركيز فيه، وكل شاشات الخطة بلا خطة تعيد إليه',async()=>{const p=await page();
  await p.evaluate(()=>App.tab('plans'));eq(await cur(p),'p-list');ok(/^لا خطط بعد/.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
  ok(/^لا خطط بعد/.test(await p.textContent('#homePlan')),'الرئيسية');eq(await p.getAttribute('#homePlanBtn','data-go'),'p-new');
- await p.click('#p-list .fab');eq(await cur(p),'p-new');await p.waitForTimeout(150);eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
+ await p.click('#p-newBtn');eq(await cur(p),'p-new');await p.waitForTimeout(150);eq(await p.evaluate(()=>document.activeElement.id),'p-quick');
  for(const s of ['p-hub','p-rows','p-row','p-gen','p-head','p-cols','p-col','p-sched','p-text','p-look','p-export','p-file']){await go(p,s);eq(await cur(p),'p-new',s)}
  noErr(p);await close(p)});
 await T('2.2 سطر واحد يصنع الخطة: «تثبيت الحزب ٥٣» تفتح شاشة الخطة بسبعة عشر درسًا بالمد والجزر، ويُعلَن أولها وآخرها، والوصف المسموع سليم',async()=>{const p=await page();await go(p,'p-new');
@@ -280,9 +280,9 @@ await T('2.3 فهم سطر الطلب: المراجعة بعدد الدروس، 
  noErr(p);await close(p)});
 await T('2.4 القوالب: المد والجزر يفتح المقرر والتركيز فيه، والجدول الحر بأربعة أعمدة وثلاثة صفوف، والخطة الفارغة بلا صفوف',async()=>{const p=await page();
  await go(p,'p-new');await p.click('[data-tpl=madd]');await onScreen(p,'p-gen');eq(await p.evaluate(()=>document.activeElement.id),'p-portion');
- let pl=await plan(p);eq([pl.title,pl.gen.type,pl.rows.length],['خطة التثبيت','madd',0]);ok(await p.isChecked('[name=pgen][value=madd]'),'المد والجزر غير مختار');
+ let pl=await plan(p);eq([pl.title,pl.gen.type,pl.rows.length],['خطة التثبيت','madd',0]);ok((await p.inputValue('#p-genType'))==='madd','المد والجزر غير مختار');
  await go(p,'p-new');await p.click('[data-tpl=free]');await onScreen(p,'p-hub');pl=await plan(p);eq([pl.title,pl.cols.length,pl.rows.length,pl.ms.every],['جدول',4,3,0]);
- await go(p,'p-new');await p.click('[data-tpl=blank]');await onScreen(p,'p-hub');pl=await plan(p);eq([pl.title,pl.rows.length],['خطة',0]);eq(await p.textContent('#p-rowsSub'),'لا صفوف بعد');
+ await go(p,'p-new');await p.click('[data-tpl=blank]');await onScreen(p,'p-hub');pl=await plan(p);eq([pl.title,pl.rows.length],['خطة',0]);eq(await p.textContent('#p-rowsSub'),'لا دروس بعد');
  eq((await p.evaluate(()=>Plans.load().list)).length,3);noErr(p);await close(p)});
 await T('2.5 تحرير صف: الملاحظة، والموضع يُقرأ من المصحف مع صفحته وتنبيه إن سبقت النهايةُ البداية، والنص الحر يُكتب كما هو ويغلب الحساب، والمدى كاملًا في «من»، والتراجع',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const a0=(await plan(p)).rows[1];
  await go(p,'p-rows');eq(await p.$$eval('#p-rowList li',l=>l.length),17);const t1=await p.textContent('#p-rowList li:first-child b');ok(/^الدرس ١: من الفتح( ١)? إلى الفتح ١٧$/.test(t1),t1);
@@ -303,16 +303,16 @@ await T('2.6 ترتيب الصفوف: نقل لأعلى ولأسفل، وتكر�
  let a=(await plan(p)).rows.map(r=>r.a);eq([a[0],a[1]],[r0[1],r0[0]],'النقل لأعلى');
  await hush(p);await p.click('#p-rowDown');eq(await said(p,/^نُقل/),'نُقل الصف إلى المكان ٢.');eq((await plan(p)).rows.map(r=>r.a),r0,'النقل لأسفل');
  await hush(p);await p.click('#p-rowDup');eq(await said(p,/^كُرّر/),'كُرّر الصف، وأنت الآن في نسخته: الصف ٣.');eq((await plan(p)).rows.length,18);
- await hush(p);await p.click('#p-rowIns');await said(p,/^أُدرج صف فارغ برقم ٤\./);let pl=await plan(p);eq([pl.rows.length,pl.rows[3].a==null],[19,true]);
+ await hush(p);await p.click('#p-rowIns');await said(p,/^أُدرج درس فارغ برقم ٤\./);let pl=await plan(p);eq([pl.rows.length,pl.rows[3].a==null],[19,true]);
  await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الصف\. أنت الآن في: الدرس ٤: /);eq((await plan(p)).rows.length,18);
  await hush(p);await p.click('#p-rowNext');await said(p,/^الدرس ٥: /);eq(await p.textContent('#p-rowTitle'),'الصف ٥ من ١٨');
  await go(p,'p-rows');await p.click('#p-addHead');await p.waitForTimeout(250);eq(await cur(p),'p-row');await p.fill('#p-rf-head','الأسبوع الأول');await hush(p);await p.press('#p-rf-head','Tab');await said(p,/^حُفظ العنوان الفاصل\.$/);
  await p.evaluate(()=>{const R=Plans.plan.rows;R.unshift(R.pop());Plans.save()});const C=await cells(p);eq([C[0].head,C[1].n,C[18].n],['الأسبوع الأول','١','١٨'],'الترقيم بعد العنوان');
  await go(p,'p-rows');eq(await p.textContent('#p-rowList li:first-child b'),'عنوان فاصل: الأسبوع الأول');
- await mk(p,null,'blank');await go(p,'p-rows');await p.click('#p-addRow');await p.waitForTimeout(200);eq(await cur(p),'p-row');await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الصف، ولم تبق صفوف/);eq(await cur(p),'p-rows');
+ await mk(p,null,'blank');await go(p,'p-rows');await p.click('#p-addRow');await p.waitForTimeout(200);eq(await cur(p),'p-row');await hush(p);await p.click('#p-rowDel');await said(p,/^حُذف الدرس، ولم تبق دروس/);eq(await cur(p),'p-rows');
  noErr(p);await close(p)});
 await T('2.7 المد والجزر بمقاطع يكتبها المعلّم: تُحفظ وتظهر عند العودة، ويُعاد حسابها تلقائيًا بزر، والنصفان بالطريقتين، ومقطع بقدر صفحة',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');
- ok(await p.isChecked('[name=pgen][value=madd]'),'');eq(await p.inputValue('#p-portion'),'الحزب ٥١');eq((await p.inputValue('#p-mSegs')).split('\n').length,5,'المقاطع التلقائية');
+ ok((await p.inputValue('#p-genType'))==='madd','');eq(await p.inputValue('#p-portion'),'الحزب ٥١');eq((await p.inputValue('#p-mSegs')).split('\n').length,5,'المقاطع التلقائية');
  await p.fill('#p-mSegs','من الأحقاف ١ إلى محمد ١٩\nمن محمد ٢٠ إلى محمد ٣٨\nمن الفتح ١ إلى الفتح ١٧');await hush(p);await p.click('#p-genGo');const m=await said(p,/^صُنعت/);
  ok(/^صُنعت ٨ صفوف بطريقة المد والجزر، أولها من الفتح( ١)? إلى الفتح ١٧، وآخرها من الأحقاف إلى الفتح ١٧\./.test(m),m);eq(await cur(p),'p-hub');
  let pl=await plan(p);eq(pl.rows.length,8);eq(pl.gen.segs.trim().split('\n').length,3,'المقاطع لم تُحفظ');
@@ -375,20 +375,20 @@ await T('2.7c إعدادات محفوظة باسم الطالب: تُحفظ وت
  await hush(p);await p.click('#p-gProfDel');await said(p,/^حُذفت إعدادات أحمد سالم\./);eq(await p.$$eval('#p-gProfSel option',o=>o.length),1);eq(await p.evaluate(()=>document.activeElement.id),'p-gProfSel');
  noErr(p);await close(p)});
 await T('2.8 المولّدات الأخرى: تقسيم المستوى بالتساوي مع معاينة، ومقاطع تُضاف بعد الصفوف، وأخطاء المقاطع والمقدار والمقرر غير المتصل',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');
- await p.check('[name=pgen][value=split]');await p.fill('#p-portion','المستوى ٨');await p.press('#p-portion','Tab');await p.waitForTimeout(300);const po=await p.textContent('#p-porOut');
+ await p.selectOption('#p-genType','split');await p.fill('#p-portion','المستوى ٨');await p.press('#p-portion','Tab');await p.waitForTimeout(300);const po=await p.textContent('#p-porOut');
  ok(/^المستوى الثامن: الأحزاب \(٥٣–٦٠\)، من الذاريات ٣١ إلى الناس، نحو [٠-٩]+ صفحة\.$/.test(po),po);
  await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع ١٠ صفوف/);eq(await p.$$eval('#p-genList li',l=>l.length),10);
  await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت ١٠ صفوف بطريقة التقسيم بالتساوي/);let pl=await plan(p);eq([pl.rows.length,pl.title,pl.level&&pl.level.n,pl.ms.every],[10,'خطة المراجعة',8,2]);
  await p.waitForTimeout(200);ok(/الهوية: سماوي · المستوى الثامن/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));
- await go(p,'p-gen');await p.check('[name=pgen][value=list]');await p.fill('#p-lText','الملك ١ - ١٥\nكلام غير مفهوم');await hush(p);await p.click('#p-genGo');ok(/^السطر ٢: /.test(await said(p,/^السطر/)),'');
+ await go(p,'p-gen');await p.selectOption('#p-genType','list');await p.fill('#p-lText','الملك ١ - ١٥\nكلام غير مفهوم');await hush(p);await p.click('#p-genGo');ok(/^السطر ٢: /.test(await said(p,/^السطر/)),'');
  eq(await p.evaluate(()=>document.activeElement.id),'p-lText');eq((await plan(p)).rows.length,10,'تغيرت الصفوف رغم الخطأ');
  await p.fill('#p-lText','الملك ١ - ١٥\nالملك ١٦ إلى الملك ٣٠');await p.check('[name=pmode][value=append]');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت صفان وأُضيفت بعد الصفوف السابقة/);eq((await plan(p)).rows.length,12);
- await go(p,'p-gen');await p.check('[name=pgen][value=amount]');await p.fill('#p-portion','جزء عم');await p.fill('#p-aN','0');await hush(p);await p.click('#p-genGo');eq(await said(p,/^اكتب المقدار/),'اكتب المقدار لكل درس رقمًا أكبر من صفر.');eq(await p.evaluate(()=>document.activeElement.id),'p-aN');
- await p.check('[name=pgen][value=madd]');await p.fill('#p-portion','الأحزاب ٥٧ و٥٩');await p.fill('#p-mSegs','');await hush(p);await p.click('#p-genGo');await said(p,/^المد والجزر يحتاج مقررًا متصلًا/);
+ await go(p,'p-gen');await p.selectOption('#p-genType','amount');await p.fill('#p-portion','جزء عم');await p.fill('#p-aN','0');await hush(p);await p.click('#p-genGo');eq(await said(p,/^اكتب المقدار/),'اكتب المقدار لكل درس رقمًا أكبر من صفر.');eq(await p.evaluate(()=>document.activeElement.id),'p-aN');
+ await p.selectOption('#p-genType','madd');await p.fill('#p-portion','الأحزاب ٥٧ و٥٩');await p.fill('#p-mSegs','');await hush(p);await p.click('#p-genGo');await said(p,/^المد والجزر يحتاج مقررًا متصلًا/);
  await p.fill('#p-portion','الحزب ٩٩');await p.press('#p-portion','Tab');await p.waitForTimeout(300);ok(/بين ١ و٦٠/.test(await p.textContent('#p-porOut')),await p.textContent('#p-porOut'));
  eq((await plan(p)).rows.length,12,'تغيرت الصفوف بعد الأخطاء');
  /* «يبدأ الطالب» يذكر أول المقرر وآخره بالاسم، والمعاينة تتجدد وحدها عند تغيير الخيار، وكل سطر فيها يذكر مقداره فيُعرف أين وقع الزائد */
- await p.check('[name=pgen][value=split]');await p.fill('#p-portion','من الزلزلة إلى الناس');await p.press('#p-portion','Tab');await p.waitForTimeout(300);
+ await p.selectOption('#p-genType','split');await p.fill('#p-portion','من الزلزلة إلى الناس');await p.press('#p-portion','Tab');await p.waitForTimeout(300);
  eq([await p.textContent('#p-ordF'),await p.textContent('#p-ordS'),await p.textContent('#p-ordR')],['من أول المقرر: الزلزلة','من آخره سورةً سورة، وآيات كل سورة بترتيبها: يبدأ من الناس','من آخره بالآيات عكسًا: الناس']);
  eq(await p.textContent('#p-porOut'),'من الزلزلة إلى الناس، نحو ٦ صفحات.','المدى لا يُقرأ مرتين');
  await p.fill('#p-sN','5');await p.check('[name=pextra][value=end]');ok(await p.isChecked('#p-sSur')&&await p.isChecked('#p-sRub'),'بداية الدرس');await p.check('[name=pord][value=fwd]');await hush(p);await p.click('#p-genPrev');await said(p,/^ستُصنع ٥ صفوف/);
@@ -430,7 +430,7 @@ await T('2.8b مقدار الدرس والصفحات الزائدة في الت�
  await p.fill('#p-sW','٠٫٥');await p.uncheck('#p-sRub');await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت ٢٠ صفًا/);
  const pl=await plan(p);eq([pl.gen.base,pl.gen.where,pl.gen.step,pl.gen.W,pl.gen.sur,pl.gen.rub,pl.gen.fall,pl.rows.length],[5,'end',2,0.5,true,false,'page',20]);
  await go(p,'p-gen');eq(await p.evaluate(()=>['sBase','sStep','sW'].map(i=>document.getElementById('p-'+i).value)),['٥','٢','٠٫٥'],'يبقى للخطة');
- await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');await p.check('[name=pgen][value=split]');
+ await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');await go(p,'p-gen');await p.selectOption('#p-genType','split');
  ok(await p.isChecked('[name=pextra][value=end]')&&!(await p.isChecked('#p-sRub')),'يبقى للخطط الجديدة');eq(await p.evaluate(()=>['sBase','sStep','sW'].map(i=>document.getElementById('p-'+i).value)),['','٢','٠٫٥'],'المقدار لكل خطة');
  noErr(p);await close(p)});
 await T('2.8c مقادير الدروس: لكل درس عدّاد، و«زد» يعلن أثره على ما بعده ويثبّت الدرس، والمثبت يبقى، والمجاور وحده، والآية، والمقدار المكتوب، والاقتراحات، والدرس الأخير، والتراجع، والحدود',async()=>{const p=await page();
@@ -474,13 +474,13 @@ await T('2.8c مقادير الدروس: لكل درس عدّاد، و«زد» �
  await go(p,'p-hub');await go(p,'p-amts');eq(await p.inputValue('#p-amStep'),'1');ok(await p.isChecked('[name=pamr][value=next]'),'القاعدة تبقى');
  noErr(p);await close(p)});
 await T('2.8d «طبّق ثم اضبط مقدار كل درس» يفتح مقادير الدروس، والمد والجزر بلا عدّاد',async()=>{const p=await page();await mk(p,GS('المستوى ٨'));await go(p,'p-hub');await go(p,'p-gen');
- await p.check('[name=pgen][value=split]');await p.fill('#p-portion','الجزء ٣٠');await p.fill('#p-sN','10');await hush(p);await p.click('#p-genGoAm');
+ await p.selectOption('#p-genType','split');await p.fill('#p-portion','الجزء ٣٠');await p.fill('#p-sN','10');await hush(p);await p.click('#p-genGoAm');
  await said(p,/^صُنعت ١٠ صفوف بطريقة التقسيم بالتساوي، .+ وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد\.$/);eq(await cur(p),'p-amts');eq(await p.$$eval('#p-amList li',l=>l.length),10);
  await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');eq(await p.textContent('#p-amtsSub'),'لا يعمل في المد والجزر');await go(p,'p-amts');
  ok(/^في المد والجزر يراجع كل درس ما قبله/.test(await p.textContent('#p-amSum')),await p.textContent('#p-amSum'));ok(await p.isHidden('#p-amMain')&&await p.isHidden('#p-amSet'),'بلا عدّاد');
  noErr(p);await close(p)});
 await T('2.8e المقرر التنازلي في شاشة الخطة: كتابة «من المرسلات إلى الجن» تختار «سورةً سورة» وتقولها، والمعاينة والخطة بترتيب السور، والفحص سليم، والعدّاد والمد والجزر لا يعملان معه، واختيار المعلّم يبقى',async()=>{const p=await page();await mk(p,GS('الجزء ٣٠'));await go(p,'p-hub');await go(p,'p-gen');
- await p.check('[name=pgen][value=split]');await hush(p);await p.fill('#p-portion','من المرسلات إلى الجن');await p.press('#p-portion','Tab');
+ await p.selectOption('#p-genType','split');await hush(p);await p.fill('#p-portion','من المرسلات إلى الجن');await p.press('#p-portion','Tab');
  ok(/^كتبت المقرر تنازليًا/.test(await said(p,/^كتبت المقرر تنازليًا/)));ok(await p.isChecked('[name=pord][value=surah]'),'اختير «سورةً سورة»');
  eq(await p.textContent('#p-ordS'),'من آخره سورةً سورة، وآيات كل سورة بترتيبها: يبدأ من المرسلات');
  await p.fill('#p-sN','6');await p.waitForTimeout(400);const si=await p.textContent('#p-sInfo');ok(/المقرر نحو ١٠ صفحات على ٦ دروس/.test(si)&&/فلا يبدأ درس ببقية سورة/.test(si),si);
@@ -497,7 +497,7 @@ await T('2.8e المقرر التنازلي في شاشة الخطة: كتابة
  await go(p,'p-amts');await p.waitForTimeout(300);ok(/تُقسم الدروس على حدود السور/.test(await p.textContent('#p-amSum')),await p.textContent('#p-amSum'));ok(await p.$eval('#p-amMain',e=>e.hidden),'لا عدّاد');
  await go(p,'p-hub');ok(/لا يعمل في «من آخره سورةً سورة»/.test(await p.textContent('#p-amtsSub')),await p.textContent('#p-amtsSub'));
  /* المد والجزر لا يظهر له الاختيار، فيُصنع بترتيبه ولو بقي «سورةً سورة» مختارًا في الخفاء */
- await go(p,'p-gen');await p.check('[name=pgen][value=madd]');ok(await p.$eval('#p-gOrder',e=>e.hidden),'بطاقة الترتيب مخفية');await p.fill('#p-portion','الحزب ٥٩');await hush(p);await p.click('#p-genGo');await onScreen(p,'p-hub');eq((await plan(p)).gen.ord,'fwd','المد والجزر بترتيبه');
+ await go(p,'p-gen');await p.selectOption('#p-genType','madd');ok(await p.$eval('#p-gOrder',e=>e.hidden),'بطاقة الترتيب مخفية');await p.fill('#p-portion','الحزب ٥٩');await hush(p);await p.click('#p-genGo');await onScreen(p,'p-hub');eq((await plan(p)).gen.ord,'fwd','المد والجزر بترتيبه');
  noErr(p);await close(p)});
 await T('2.8f المقرر التنازلي في المقدار الثابت: من الناس إلى الأعلى بصفحتين، والمراجعة والاختبار بسورة، والمركّبة، وتواريخ الخطة',async()=>{const p=await page();
  const E=await p.evaluate(async()=>{await PlanCore.init();const g0={type:'amount',portion:'من الناس إلى الأعلى',amt:2,unit:'page',nat:true,aSur:true,aRub:true,aW:.5,ord:'surah',rev:false,ms:'auto'},o={},sd=k=>PlanCore.sa(k).s;
@@ -574,7 +574,7 @@ await T('2.8h تعثّر الطلاب دفعة واحدة: الخطط المؤر
  await mkD('أحمد',true);await mkD('سالم',true);await mkD('يوسف',false);
  const st=()=>p.evaluate(()=>Object.fromEntries(Plans.load().list.map(m=>{const x=JSON.parse(Store.get('muin-plan-'+m.id)||'null')||null;return[m.id,x]})));
  const byWho=async()=>{const S=await st();return Object.fromEntries(Object.values(S).filter(Boolean).map(x=>[x.info[0].v,x]))};
- await go(p,'u-list');ok(await p.isVisible('#u-list [data-go=p-slips]'),'لا رابط في أدوات اليوم');await p.click('#u-list [data-go=p-slips]');await onScreen(p,'p-slips');
+ await go(p,'s-home');ok(await p.isVisible('#td-slips'),'لا رابط في اليوم');await p.click('#td-slips');await onScreen(p,'p-slips');
  let L=await p.$$eval('#p-slipsPick input',a=>a.map(i=>[i.disabled,i.checked,i.parentElement.textContent.trim()]));eq(L.length,2,'الخطتان المؤرختان وحدهما');ok(L.every(x=>!x[0]&&!x[1]),JSON.stringify(L));ok(/أحمد/.test(L[0][2])&&/الدرس ١/.test(L[0][2])&&/سالم/.test(L[1][2]),JSON.stringify(L));
  ok(/خطة واحدة بلا تاريخ لأول درس/.test(await p.textContent('#p-slipsNone2')),await p.textContent('#p-slipsNone2'));ok(/الموافق/.test(await p.textContent('#p-slipsDateF-say')),'خانة اليوم');
  /* بلا تحديد: ينبّه ولا يغيّر */
@@ -696,16 +696,16 @@ await T('2.17 ملف الخطة: يُحفظ ويُفتح على جهاز جدي�
  eq((await q.evaluate(()=>Plans.load().list)).length,1,'أُضيف ملف غريب');noErr(q);await close(q);
  await p.fill('#p-fname','خطة أحمد');await p.waitForTimeout(600);let pl=await plan(p);eq([pl.name,pl.autoName],['خطة أحمد',false]);await go(p,'p-list');eq(await p.textContent('#p-planList li:first-child b'),'خطة أحمد');
  await go(p,'p-file');await p.fill('#p-fname','');await p.waitForTimeout(600);pl=await plan(p);eq([pl.name,pl.autoName],['خطة التثبيت — الحزب (٥١)',true]);
- await hush(p);await p.click('#p-fDup');eq(await said(p,/^نُسخت/),'نُسخت الخطة، وأنت الآن في النسخة: خطة التثبيت — الحزب (٥١) (نسخة). غيّر مقررها من «املأ الصفوف تلقائيًا».');eq((await p.evaluate(()=>Plans.load().list)).length,2);
+ await hush(p);await p.click('#p-fDup');eq(await said(p,/^نُسخت/),'نُسخت الخطة، وأنت الآن في النسخة: خطة التثبيت — الحزب (٥١) (نسخة). غيّر مقررها من «تعبئة الدروس».');eq((await p.evaluate(()=>Plans.load().list)).length,2);
  const id=(await plan(p)).id;await go(p,'p-file');await hush(p);await p.click('#p-fDel');await said(p,/اضغط الزر مرة أخرى للتأكيد\.$/);eq(await p.textContent('#p-fDel'),'تأكيد: احذف الخطة نهائيًا');eq((await p.evaluate(()=>Plans.load().list)).length,2,'حُذفت من الضغطة الأولى');
  await hush(p);await p.click('#p-fDel');await said(p,/^حُذفت الخطة/);eq(await cur(p),'p-list');eq((await p.evaluate(()=>Plans.load().list)).length,1);ok(await p.evaluate(id=>Store.get('muin-plan-'+id)===null,id),'بقي ملف الخطة في الذاكرة');
  noErr(p);await close(p)});
 await T('2.18 الحفظ: الخطط تبقى بعد إغلاق الصفحة، وآخر تعديل لا يضيع، و«تابع عملك» في الرئيسية يفتح آخر خطة، والقائمة تفتح أي خطة',async()=>{const p=await page();
  await mk(p,GM('الحزب ٥١'));await mk(p,GS('المستوى ٨'));await go(p,'p-head');await p.fill('#p-title','خطة مراجعة محمد');await p.reload();await ready(p);
  const L=await p.evaluate(()=>Plans.load().list.map(x=>x.name));eq(L.length,2);ok(L.includes('خطة مراجعة محمد — المستوى الثامن'),L.join('، '));
- eq(await p.textContent('#homePlan'),'خطة مراجعة محمد — المستوى الثامن · ١٠ دروس');await p.click('#homePlanBtn');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة مراجعة محمد — المستوى الثامن');
+ eq(await p.textContent('#homePlan'),'خطة مراجعة محمد — المستوى الثامن · ١٠ دروس');await go(p,'s-tools');await p.click('#homePlanBtn');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#scrTitle'),'خطة مراجعة محمد — المستوى الثامن');
  await go(p,'p-list');eq(await p.$$eval('#p-planList li',l=>l.length),2);ok(/^عندك خطتان\./.test(await p.textContent('#p-listHint')),await p.textContent('#p-listHint'));
- await p.click('#p-planList li:nth-child(1) button');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#p-name'),'خطة التثبيت — الحزب (٥١)');noErr(p);await close(p)});
+ await p.click('#p-planList li:nth-child(1) button');await p.waitForTimeout(200);eq(await cur(p),'p-hub');eq(await p.textContent('#scrTitle'),'خطة التثبيت — الحزب (٥١)');noErr(p);await close(p)});
 await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ وتُستعاد، والدمج يبقي نسختك الأحدث ويضيف الناقص',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));const idA=(await plan(p)).id;await mk(p,GS('المستوى ٨'));const idB=(await plan(p)).id;
  await go(p,'s-backup');ok(/ وخطتان /.test(await p.textContent('#bkStat')),await p.textContent('#bkStat'));const d=await download(p,'#bkSave');
  const z=await JSZip.loadAsync(fs.readFileSync(d.f));const all=(await Promise.all(Object.keys(z.files).filter(n=>!z.files[n].dir&&/\.json$/.test(n)).map(n=>z.file(n).async('string')))).join('\n');ok(all.includes('muin-plan-'+idA)&&all.includes('muin-plan-'+idB),'الخطط ليست في النسخة');
@@ -791,7 +791,7 @@ await T('2.24 آخر موعد في الملء: التقسيم بعدد أيام 
  await p.check('[name=psnby][value=end]');ok(await p.isVisible('#p-sNEnd')&&!(await p.isVisible('#p-sNBox')),'الخانات');ok(/^من أول درس إلى آخر موعد ٣٥ يوم دراسة/.test(await p.textContent('#p-sNEnd')),await p.textContent('#p-sNEnd'));
  await p.selectOption('#p-wTest','hizb');await hush(p);await p.click('#p-genGo');let m=await said(p,/^صُنعت/);let pl=await plan(p);const nt=pl.rows.filter(r=>r.k==='test').length;
  ok(pl.rows.length<=35&&pl.rows.length>=33&&nt>=7,pl.rows.length+' صفًا، و'+nt+' اختبارات');ok(/تنتهي الخطة (?:في آخر موعد تمامًا|قبل آخر موعد)/.test(m),m);eq(pl.gen.nBy,'end');
- await go(p,'p-gen');ok(await p.isChecked('[name=psnby][value=end]'),'بقي الاختيار');await p.check('[name=pgen][value=amount]');await p.fill('#p-portion','المستوى ٨');await p.fill('#p-aN','١');await p.selectOption('#p-wTest','');
+ await go(p,'p-gen');ok(await p.isChecked('[name=psnby][value=end]'),'بقي الاختيار');await p.selectOption('#p-genType','amount');await p.fill('#p-portion','المستوى ٨');await p.fill('#p-aN','١');await p.selectOption('#p-wTest','');
  await hush(p);await p.click('#p-genPrev');m=await said(p,/^ستُصنع/);ok(/تتجاوز الخطة آخر موعد: تحتاج [٠-٩]+ يوم دراسة بعده\. وليكفي الموعد اجعل المقدار [^.]+\./.test(m),m);
  const sug=m.match(/اجعل المقدار ([^.]+)\./)[1],NM={'صفحتان':2,'صفحتان ونصف':2.5,'صفحة ونصف':1.5,'ثلاثة أرباع صفحة':.75},v=NM[sug]||+sug.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace('٫','.').replace(/\s*صفح.*$/,'');ok(v>1&&v<4,sug);
  await p.fill('#p-aN',String(v));await hush(p);await p.click('#p-genPrev');m=await said(p,/^ستُصنع/);ok(/تنتهي الخطة (?:في آخر موعد تمامًا|قبل آخر موعد)/.test(m),m);ok(/^الأحد ٤ رجب: من /.test(await p.textContent('#p-genList li')),await p.textContent('#p-genList li'));
@@ -807,9 +807,9 @@ await T('2.25 إعدادات الطلاب في كل الطرق: الحفظ با�
  eq(await p.$$eval('#p-gProfSel option',o=>o.map(x=>x.textContent)),['اختر لتملأ الحقول منها','سالم، المد والجزر'],'القديمة');
  await p.fill('#p-aN','٠٫٥');await p.selectOption('#p-wRv','every');await p.fill('#p-wN','٤');await p.selectOption('#p-wTest','surah');await p.click('#p-aStepAdd');
  await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');await said(p,/^حُفظت الإعدادات باسم يوسف: مقدار ثابت، نصف صفحة لكل درس مع التدرّج، ومراجعة بعد كل ٤ دروس، واختبار بعد كل سورة\.$/);
- await p.check('[name=pgen][value=split]');await p.fill('#p-sN','15');await p.selectOption('#p-wRv','');await p.selectOption('#p-wTest','');await p.fill('#p-gProfName','خالد');await p.click('#p-gProfSave');await p.waitForTimeout(150);
- await hush(p);await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: مقدار ثابت/);ok(await p.isChecked('[name=pgen][value=amount]'),'عادت الطريقة');eq(await p.inputValue('#p-aN'),'٠٫٥');eq(await p.inputValue('#p-wN'),'٤');eq(await p.inputValue('#p-wTest'),'surah');eq(await p.inputValue('#p-as0n'),'١٠');eq(await p.inputValue('#p-portion'),'جزء عم');
- await hush(p);await p.selectOption('#p-gProfSel','سالم');await said(p,/^إعدادات سالم: المد والجزر، بعد ٥ مرات: ٣ مقاطع، والسقف ٣٠ صفحة/);ok(await p.isChecked('[name=pgen][value=madd]'),'المد والجزر');eq(await p.inputValue('#p-rt0'),'٥');
+ await p.selectOption('#p-genType','split');await p.fill('#p-sN','15');await p.selectOption('#p-wRv','');await p.selectOption('#p-wTest','');await p.fill('#p-gProfName','خالد');await p.click('#p-gProfSave');await p.waitForTimeout(150);
+ await hush(p);await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: مقدار ثابت/);ok((await p.inputValue('#p-genType'))==='amount','عادت الطريقة');eq(await p.inputValue('#p-aN'),'٠٫٥');eq(await p.inputValue('#p-wN'),'٤');eq(await p.inputValue('#p-wTest'),'surah');eq(await p.inputValue('#p-as0n'),'١٠');eq(await p.inputValue('#p-portion'),'جزء عم');
+ await hush(p);await p.selectOption('#p-gProfSel','سالم');await said(p,/^إعدادات سالم: المد والجزر، بعد ٥ مرات: ٣ مقاطع، والسقف ٣٠ صفحة/);ok((await p.inputValue('#p-genType'))==='madd','المد والجزر');eq(await p.inputValue('#p-rt0'),'٥');
  await hush(p);await p.selectOption('#p-gProfSel','خالد');await said(p,/^إعدادات خالد: التقسيم بالتساوي على ١٥ درسًا/);eq(await p.inputValue('#p-sN'),'15');eq([await p.inputValue('#p-wRv'),await p.inputValue('#p-wTest')],['',''],'لا تبقى مراجعة يوسف واختباره');
  await hush(p);await p.click('#p-genGo');await said(p,/^صُنعت ١٥ صفًا/);
  const P2=await p.evaluate(()=>JSON.parse(Store.get('muin-gen-profiles')));eq(Object.keys(P2).sort(),['خالد','سالم','يوسف']);ok(!('portion' in P2['يوسف']),'المقرر لا يُحفظ');
@@ -844,7 +844,7 @@ await T('2.27 خطة لكل طالب: الاسم والمقرر حقولًا ت�
 /* ===== المرحلة ج من أفكار الخطط: الاستعداد للسرد ===== */
 await T('2.28 الاستعداد للسرد: عدد المرات وموعد المجلس، وتوزيع الدروس على المرات، وعنوان لكل مرة، وقراءة كاملة في آخر يوم، وتقصير كل مرة، والأخطاء، والإعدادات باسم الطالب',async()=>{const p=await page();
  await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.waitForFunction(()=>document.activeElement.id==='p-portion');
- ok(await p.isVisible('#p-gSard')&&await p.isVisible('#p-gSplit'),'البطاقتان');ok(!(await p.isVisible('#p-gWeave')),'لا مراجعة دورية');
+ ok(await p.isVisible('#p-gSard')&&await p.isVisible('#p-gSplitF'),'البطاقتان');ok(!(await p.isVisible('#p-gWeave')),'لا مراجعة دورية');
  ok(!(await p.isVisible('#p-sNBy'))&&!(await p.isVisible('#p-sNBox'))&&!(await p.isVisible('#p-sBaseBox'))&&!(await p.isVisible('#p-sChosenOpt')),'ما لا يلزم مخفي');
  eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper'),await p.isChecked('#p-rdFinal')],['٣','٠',true]);
  await p.fill('#p-portion','جزء عم');await hush(p);await p.click('#p-genPrev');await said(p,/^حدّد تاريخ أول درس وموعد المجلس/);eq(await p.evaluate(()=>document.activeElement.id),'p-rdStartF-set');
@@ -881,7 +881,7 @@ await T('2.28 الاستعداد للسرد: عدد المرات وموعد ال
  await p.evaluate(()=>{const S=Plans.plan.sched;delete S.end;Plans.save()});const e2=await E({});eq(e2[0],'حدّد تاريخ أول درس وموعد المجلس ليُوزَّع المقرر على أيام الدراسة بينهما.');eq(e2[1],'rdEndF-set');
  /* إعدادات باسم الطالب */
  await go(p,'p-hub');await go(p,'p-gen');await p.fill('#p-rdN','٤');await p.fill('#p-rdTaper','١٠');await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');await said(p,/^حُفظت الإعدادات باسم يوسف: الاستعداد للسرد، ٤ مرات، تقصر كل مرة ١٠٪، وقراءة كاملة في آخر يوم\.$/);
- await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: الاستعداد للسرد، ٤ مرات/);eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper')],['٤','١٠']);ok(await p.isChecked('[name=pgen][value=sard]'),'الطريقة');
+ await go(p,'p-new');await hush(p);await p.click('[data-tpl=sard]');await onScreen(p,'p-gen');await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف: الاستعداد للسرد، ٤ مرات/);eq([await p.inputValue('#p-rdN'),await p.inputValue('#p-rdTaper')],['٤','١٠']);ok((await p.inputValue('#p-genType'))==='sard','الطريقة');
  noErr(p);await close(p)});
 await T('2.29 من خطة السرد إلى بطاقة موعد السرد: الزر لخطة السرد وحدها، والمستوى وموعد المجلس وأسماء الطلاب تنتقل إلى البطاقة، ولا اسم فيكتب «اسم الطالب»',async()=>{const p=await page();
  await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');ok(!(await p.isVisible('#p-hubCard')),'لا زر لغير السرد');
@@ -990,7 +990,7 @@ await T('2.34 الخطة المركّبة: الجديد بمقداره ومعه 
  await go(p,'p-gen');await p.fill('#p-gProfName','يوسف');await hush(p);await p.click('#p-gProfSave');const m=await said(p,/^حُفظت الإعدادات باسم يوسف/);ok(/مركّبة، .*والقريبة آخر ٢ ?دروس|والقريبة آخر درسين/.test(m)&&/والبعيدة ١٠ آيات كل يوم/.test(m),m);
  await go(p,'p-new');await p.click('[data-tpl=combo]');await onScreen(p,'p-gen');eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbFar'),await p.inputValue('#p-cbFarU')],['٢','١٠','ayah'],'الخطة الجديدة تبدأ بآخر ما استعملت');
  await hush(p);await p.selectOption('#p-gProfSel','يوسف');await said(p,/^إعدادات يوسف/);eq([await p.inputValue('#p-cbNear'),await p.inputValue('#p-cbBase')],['٢','الجزء ٣٠'],'إعدادات الطالب تحمل المحفوظ قبل الخطة');
- await mk(p,GA('الجزء ٣٠',1,'page'));eq((await plan(p)).look.orient,'portrait','خطة جديدة بالطول');await go(p,'p-gen');await p.check('[name=pgen][value=combo]');await p.fill('#p-cbBase','');await hush(p);await p.click('#p-genGo');const ms=await said(p,/^صُنعت /);
+ await mk(p,GA('الجزء ٣٠',1,'page'));eq((await plan(p)).look.orient,'portrait','خطة جديدة بالطول');await go(p,'p-gen');await p.selectOption('#p-genType','combo');await p.fill('#p-cbBase','');await hush(p);await p.click('#p-genGo');const ms=await said(p,/^صُنعت /);
  ok(/ وجُعلت الورقة بالعرض لتتسع الأعمدة\./.test(ms),ms);eq((await plan(p)).look.orient,'landscape','تُطبَّق المركّبة على خطة بالطول فتصير بالعرض');
  await p.evaluate(()=>{Plans.plan.look.orient='portrait'});await go(p,'p-gen');await p.fill('#p-cbNear','0');await p.fill('#p-cbFar','0');await hush(p);await p.click('#p-genGo');ok(!/بالعرض لتتسع/.test(await said(p,/^صُنعت /)),'بلا مراجعة لا حاجة إلى العرض');
  noErr(p);await close(p)});
@@ -1264,9 +1264,9 @@ await T('2.42 فحص الاستعداد: بدايات عشوائية من درس
  ok(E.hard.length>=1&&E.hard.length<=5&&E.hard.every(x=>x.uniq),'خيار «صعب»: '+E.hard.length);
  /* الشاشة: لا خطة مؤرخة، ثم خطة مؤرخة وأخرى بلا تاريخ */
  await p.evaluate(async()=>{await PlanCore.init();await Plans.create({type:'split',portion:'الجزء ٢٩',n:6,extra:'end',snap:false,rev:false,ms:'auto'});Plans.plan.info=[{k:'اسم الطالب',v:'سالم'}];Plans.save()});
- await go(p,'u-list');await p.click('#u-list [data-go=p-ready]');await onScreen(p,'p-ready');ok(/^لا خطط فيها تاريخ أول درس/.test(await p.textContent('#p-rdyNone')),await p.textContent('#p-rdyNone'));eq(await p.$$eval('#p-rdyPick input',i=>i.length),0);
+ await go(p,'s-home');await p.click('#td-ready');await onScreen(p,'p-ready');ok(/^لا خطط فيها تاريخ أول درس/.test(await p.textContent('#p-rdyNone')),await p.textContent('#p-rdyNone'));eq(await p.$$eval('#p-rdyPick input',i=>i.length),0);
  const id=await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);
- await go(p,'u-list');await p.click('#u-list [data-go=p-ready]');await onScreen(p,'p-ready');
+ await go(p,'s-home');await p.click('#td-ready');await onScreen(p,'p-ready');
  const R=await p.$$eval('#p-rdyPick input',i=>i.map(x=>({v:x.value,dis:x.disabled,t:x.parentElement.textContent.trim()})));eq(R.length,1,'المؤرخة وحدها');eq([R[0].v,R[0].dis],[id,false]);ok(/أحمد/.test(R[0].t),R[0].t);
  eq(await p.textContent('#p-rdyNone'),'خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');
  await hush(p);await p.click('#p-rdyGo');await said(p,/^اختر الطالب أولًا من القائمة\./);eq(await p.evaluate(()=>document.activeElement.name),'rdyp','التركيز على أول خيار');eq(await p.$$eval('#p-rdyOut .card',c=>c.length),0);
@@ -1294,7 +1294,7 @@ await T('2.42 فحص الاستعداد: بدايات عشوائية من درس
  noErr(p);await close(p)});
 
 await T('2.43 الشاشات الأربع الجديدة: روابطها في المناهج وأدوات الطلاب، ولا تمرير أفقي على الجوال، والأزرار والحقول بطول ٤٤ بكسل فأكثر، وفحص axe بالفاتح والداكن',async()=>{const bad=[];
- const q=await page();for(const s of['p-ready','p-method','p-parent','p-daily']){const at=/ready|daily/.test(s)?'u-list':'p-list';await go(q,at);await q.click('#'+at+' [data-go='+s+']');await onScreen(q,s);ok((await q.textContent('#scrTitle')).trim().length>0,'عنوان '+s);await q.evaluate(()=>App.back());await onScreen(q,at)}
+ const q=await page();for(const s of['p-ready','p-method','p-parent','p-daily']){const L={'p-ready':['s-home','#td-ready'],'p-daily':['s-home','#td-daily'],'p-method':['p-list','#p-list [data-go=p-method]'],'p-parent':['p-daily','#p-daily [data-go=p-parent]']}[s],at=L[0];await go(q,at);await q.click(L[1]);await onScreen(q,s);ok((await q.textContent('#scrTitle')).trim().length>0,'عنوان '+s);await q.evaluate(()=>App.back());await onScreen(q,at)}
  noErr(q);await close(q);
  for(const dark of[false,true]){const ctx=await browser.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light',acceptDownloads:true}),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.route(external,r=>r.abort());await p.goto(FILE);await ready(p);
   await mkDated(p,GS('الجزء ٣٠',6),'أحمد',todayISO(),[0,1,2,3,4,5,6]);await p.addScriptTag({path:ROOT+'/node_modules/axe-core/axe.min.js'});

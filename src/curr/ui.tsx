@@ -60,19 +60,6 @@ function planSmall(id: string) {
   return [who ? 'الطالب: ' + who : '', p.nLess(m.n || 0), s, 'عُدّلت ' + ago(m.upd || 0)].filter(Boolean).join(' · ');
 }
 
-const Plus = () => (
-  <svg
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    dangerouslySetInnerHTML={{ __html: ICONS.plus }}
-  />
-);
-
 /* ---------- التنقل ---------- */
 /** يفتح الفرع fid (من أي مكان)، فيصير هو المعروض */
 export function enter(fid: string) {
@@ -210,16 +197,17 @@ function Root() {
       (nF ? '' : ' ولترتيبها في فروع اضغط «فرع جديد»، ثم انقل إليه الخطط من «خيارات» كل خطة.');
   return (
     <>
+      <div className="grid2">
+        <button type="button" id="p-newBtn" onClick={() => newPlanHere(null)}>
+          خطة جديدة
+        </button>
+        <button type="button" className="tonal" id="c-newF" onClick={() => newFolder(null)}>
+          فرع جديد
+        </button>
+      </div>
       <p className="hint" id="p-listHint">
         {hint}
       </p>
-      <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
-        {d.lad.some(l => l.levels.length)
-          ? 'المستويات: ' +
-            nLevels(d.lad.reduce((n, l) => n + l.levels.length, 0)) +
-            (d.lad.length > 1 ? ' في ' + AR(d.lad.length) + ' أنظمة' : '')
-          : 'المستويات: أضف أول مستوى'}
-      </button>
       {!hasLvl && loose >= 2 && (
         <div className="card" id="c-lvlCard">
           <p className="hint" id="c-lvlH">
@@ -271,11 +259,12 @@ function Root() {
         </div>
       )}
       <Tree fid={null} id="p-planList" />
-      <button type="button" className="tonal" id="c-newF" onClick={() => newFolder(null)}>
-        فرع جديد
-      </button>
-      <button type="button" className="fab" id="p-newBtn" onClick={() => newPlanHere(null)}>
-        <Plus /> خطة جديدة
+      <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
+        {d.lad.some(l => l.levels.length)
+          ? 'المستويات: ' +
+            nLevels(d.lad.reduce((n, l) => n + l.levels.length, 0)) +
+            (d.lad.length > 1 ? ' في ' + AR(d.lad.length) + ' أنظمة' : '')
+          : 'المستويات: أضف أول مستوى'}
       </button>
     </>
   );
@@ -300,6 +289,14 @@ function Branch() {
     up = M.folderLevel(S.st.d, fid);
   return (
     <>
+      <div className="grid2">
+        <button type="button" id="c-newP" onClick={() => newPlanHere(fid)}>
+          خطة جديدة هنا
+        </button>
+        <button type="button" className="tonal" id="c-newF2" onClick={() => newFolder(fid)}>
+          فرع جديد داخله
+        </button>
+      </div>
       <p className="hint" id="c-path">
         {'في: ' +
           ['المناهج', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
@@ -335,12 +332,6 @@ function Branch() {
           />
         </li>
       </ul>
-      <button type="button" className="tonal" id="c-newF2" onClick={() => newFolder(fid)}>
-        فرع جديد داخله
-      </button>
-      <button type="button" className="fab" id="c-newP" onClick={() => newPlanHere(fid)}>
-        <Plus /> خطة جديدة هنا
-      </button>
     </>
   );
 }
