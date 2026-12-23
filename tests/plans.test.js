@@ -719,7 +719,7 @@ await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ 
  eq(r,{n:2,ta:'عنوان أحدث',tb:'خطة المراجعة',rb:10});noErr(p);await close(p)});
 await T('2.20 التراجع حين لا شيء يُتراجع عنه، والدليل يشرح أول خطة، و«عن التطبيق» يذكر مصدر ترقيم الصفحات والأحزاب',async()=>{const p=await page();await mk(p,GM('الحزب ٥١'));await go(p,'p-hub');
  await hush(p);await p.click('#p-undo');eq(await said(p,/^لا شيء/),'لا شيء للتراجع عنه.');
- const g=await p.textContent('#s-guide');ok(/أول خطة حفظ أو مراجعة/.test(g)&&/«خطة جديدة»/.test(g)&&/تثبيت الحزب ٥٣/.test(g)&&/Alt\+4/.test(g),'الدليل');
+ const g=await p.textContent('#s-guide');ok(/أول خطة حفظ أو مراجعة/.test(g)&&/«خطة جديدة»/.test(g)&&/تثبيت الحزب ٥٣/.test(g)&&/Alt\+3/.test(g),'الدليل');
  const a=await p.textContent('#s-about');ok(/quran-meta/.test(a)&&/MIT/.test(a),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== المرحلة أ من أفكار الخطط: الحفظ بالمقدار، والمراجعة والاختبار، والتواريخ ===== */

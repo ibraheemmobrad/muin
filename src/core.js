@@ -413,7 +413,8 @@ document.querySelector('.skip').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   /* في النافذة يغلق Esc النافذة وحدها (cancel)، ولا تعمل الاختصارات خلفها */
   if (document.body.classList.contains('modal-open')) return;
-  const tabs = ['home', 'design', 'tajweed', 'plans', 'exams', 'sard', 'studs', 'more'];
+  /* ١ إلى ٥ التبويبات الخمسة بترتيبها على الشاشة، ثم الأقسام التي تحتها. لا يُحذف قسم من الاختصارات */
+  const tabs = ['home', 'studs', 'plans', 'tools', 'more', 'sard', 'exams', 'tajweed', 'design'];
   if (e.altKey && /^[1-9]$/.test(e.key) && tabs[e.key - 1]) {
     e.preventDefault();
     App.tab(tabs[e.key - 1]);
