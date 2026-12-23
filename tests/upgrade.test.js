@@ -514,7 +514,8 @@ const view = () => ({
       a = await disk(p);
     await pickBk(p, 'a-2026-12-11');
     await p.click('#bkReplace');
-    const m = await reloaded(p, '#bkReplace');
+    await p.waitForSelector('#s-ask[open]');
+    const m = await reloaded(p, '#s-askYes');
     ok(/حُفظت قبل ذلك نسخة تلقائية/.test(m), m);
     const L = (await p.evaluate(() => Snap.list())).filter(x => x.why === 'replace');
     eq(L.length, 1, 'اللقطة');
@@ -537,11 +538,19 @@ const view = () => ({
     });
     const a = await disk(p);
     await pickBk(p, 'a-2026-12-11');
-    await p.click('#bkReplace');
-    await p.click('#bkReplace');
-    await p.waitForFunction(() => window.__ann.some(x => /لم يتغير شيء\. تعذّر حفظ نسخة تلقائية/.test(x)));
+    /* النافذة الثانية: لا نسخة، والتركيز على «إلغاء» */
+    const second = async () => {
+      await p.click('#bkReplace');
+      await p.click('#s-askYes');
+      await p.waitForFunction(() => /تعذّر حفظ نسخة تلقائية/.test(document.getElementById('s-askP').textContent));
+      await p.waitForSelector('#s-ask[open]');
+    };
+    await second();
+    await p.click('#s-askNo');
+    await p.waitForFunction(() => window.__ann.some(x => /لم يتغير شيء/.test(x)));
     same(a.kv, (await disk(p)).kv, 'تغيّر شيء');
-    const m = await reloaded(p, '#bkReplace');
+    await second();
+    const m = await reloaded(p, '#s-askYes');
     ok(/استُبدل كل شيء/.test(m) && !/نسخة تلقائية/.test(m), m);
     await ctx.close();
   });
