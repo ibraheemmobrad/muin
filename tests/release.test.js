@@ -42,7 +42,7 @@ const META=o=>JSON.stringify(Object.assign({app:'muin',kind:'backup',v:1,created
 async function pick(p,f){await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',f)}
 async function reloadBy(p,sel){await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click(sel)]);await ready(p)}
 const SWSRC=fs.readFileSync(path.join(SITE,'sw.js'),'utf8'),BUILD=(SWSRC.match(/const V\s*=\s*'([^']+)'/)||[])[1],SWFILES=JSON.parse(SWSRC.match(/FILES\s*=\s*(\[[^\]]*\])/)[1]);
-const LEGACY=['libs','core','quran','tj-render','tj-hl','tj-app','tj-more','plans-core','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
+const LEGACY=['libs','core','quran','tj-render','tj-hl','tj-app','tj-more','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
 const SITEURL=(()=>{try{return JSON.parse(fs.readFileSync(path.join(ROOT,'site.json'),'utf8')).url||''}catch(e){return''}})(),SITESHORT=SITEURL.replace(/^https?:\/\//,'').replace(/\/$/,'');
 
 // خادم محلي يقدّم مجلد site/ تحت /muin/ كما في GitHub Pages (ومثله يخزّن الملفات عشر دقائق)

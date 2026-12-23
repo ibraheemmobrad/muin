@@ -155,7 +155,7 @@ function UMig() {
   const R = scan();
   if (R.undo || !R.n)
     return (
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
+      <p className="hint">
         {R.undo ? 'نقلت خططك من قبل. أكّده أو تراجع عنه من قائمة الطلاب.' : 'لا خطط في رأسها اسم طالب لتُنقل.'}
       </p>
     );
@@ -163,7 +163,7 @@ function UMig() {
     asg = R.groups.reduce((t, g) => t + g.plans.length, 0);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-migSum">
+      <p className="hint" id="u-migSum">
         {'ستبقى في المناهج ' +
           (R.groups.length === 1 ? 'خطة واحدة' : R.groups.length === 2 ? 'خطتان' : AR(R.groups.length) + ' خطط') +
           ' بلا اسم طالب، ويُصنع ' +
@@ -180,7 +180,7 @@ function UMig() {
           const who = g.plans.map(x => x.who),
             more = g.plans.length - 1;
           return (
-            <li key={g.tpl} className="card" style={{ margin: '0 4px 8px' }}>
+            <li key={g.tpl} className="card">
               <b>{g.name}</b>
               <p className="hint">
                 {'تبقى في المناهج بلا اسم طالب، وتُسند إلى ' +
@@ -193,7 +193,7 @@ function UMig() {
           );
         })}
       </ol>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-migNames">
+      <p className="hint" id="u-migNames">
         {R.names.length
           ? 'يُضاف إلى الطلاب: ' + M.andJoin(R.names) + '.'
           : 'كل الأسماء في قائمة الطلاب من قبل، فلا يُضاف أحد.'}
@@ -202,7 +202,6 @@ function UMig() {
         type="button"
         className="block"
         id="u-migGo"
-        style={{ margin: '0 4px 90px' }}
         onClick={() => {
           const r = api()?.run();
           resetScan();

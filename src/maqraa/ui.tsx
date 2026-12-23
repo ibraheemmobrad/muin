@@ -155,7 +155,7 @@ function QHub() {
     nf = d.fams.length;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-hubHint">
+      <p className="hint" id="q-hubHint">
         من يسمّع للطالب حين لا تسمع له: زميله في «مقرأة الأقران»، وأحد أهله في «مقرأة البيت». لكل ولي رسالة بالأسماء
         والدروس من الخطط، تنسخها أو تشاركها. لا درجات، ولا ردود تُحفظ.
       </p>
@@ -179,7 +179,7 @@ function QHub() {
           ))}
         </ul>
       ) : (
-        <p className="hint" style={{ margin: '0 8px 10px' }} id="q-noGroups">
+        <p className="hint" id="q-noGroups">
           لا مجموعات بعد. أنشئ مجموعة لكل مستوى أو صف، فلا يختلط طلاب المجموعات.
         </p>
       )}
@@ -493,18 +493,14 @@ function QPairs() {
   );
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-pHint">
+      <p className="hint" id="q-pHint">
         {g.name + '، ' + M.METHODS[g.method] + '. ' + M.weekName(S.st.w) + ': ' + pairsLine(g) + '.'}
         {g.method === 'round' && g.members.length > 2
           ? ' تكتمل الدورة في ' + AR(M.cycleOf(g)) + ' أسابيع، ثم تبدأ من جديد.'
           : ''}
       </p>
       <WeekSelect id="q-pWeek" />
-      {!g.members.length && (
-        <p className="hint" style={{ margin: '0 8px 10px' }}>
-          لا طلاب في المجموعة بعد. أضفهم من شاشة المجموعة.
-        </p>
-      )}
+      {!g.members.length && <p className="hint">لا طلاب في المجموعة بعد. أضفهم من شاشة المجموعة.</p>}
       {U.length > 0 && (
         <>
           <h2 className="sec-title" id="q-uH">
@@ -596,7 +592,7 @@ function QPairs() {
           <h2 className="sec-title" id="q-msgH">
             رسالة المجموعة
           </h2>
-          <p className="hint" style={{ margin: '0 8px 10px' }}>
+          <p className="hint">
             رسالة كل ولي مع زوجه أعلاه، وهذه واحدة للجميع. تتجدد الرسائل حين تغيّر شيئًا، فعدّلها بعد ذلك كما تشاء.
           </p>
           <Msg id="q-gm" title="رسالة واحدة لمجموعة الأولياء" text={S.groupMsg(g)} what="رسالة المجموعة" />
@@ -689,7 +685,7 @@ function QHome() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-hHint">
+      <p className="hint" id="q-hHint">
         يحفظ مع الطالب أحد أهله درسه أو بعضه، ثم يسمّع كل منهما للآخر. لكل أسرة رسالة أسبوعية، وبطاقة فيها أيام الأسبوع
         ومربع «سمّعنا».
       </p>
@@ -772,7 +768,7 @@ function QTexts() {
   const t = S.st.d.texts;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
+      <p className="hint">
         نصوصك في رسائل المقرأة. بداية الرسائل ونهايتها هما نفسهما في «رسالة اليوم» وبطاقة الأسبوع. اترك الخانة فارغة إن
         لم تُرد سطرها.
       </p>
@@ -884,7 +880,7 @@ function QCard() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-cHint">
+      <p className="hint" id="q-cHint">
         {C.title + '، ' + M.weekName(S.st.w) + '.'}
       </p>
       <div className="card">

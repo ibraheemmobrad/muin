@@ -145,6 +145,13 @@ await T('1.4 مقرأة البيت: أسرة لكل طالب بلا تكرار،
  ok(!kh.t.includes('مقرأة البيت'),'خالد بلا أسرة');
  await p.evaluate(()=>Maqraa.S.setTexts({homeLine:false}));d=await daily();ok(!d.some(x=>x.t.includes('مقرأة البيت')),'أُطفئ');noErr(p);await close(p)});
 
+await T('1.5 ربط الأسماء: همزة مختلفة لا تُضيّع دروس الطالب، والملتبس لا يُربط، والاسم المكتوب لا يتغير',async()=>{const p=await page();await setup(p);
+ const g=await mkGroup(p,['احمد','سالم']);const n=w=>p.evaluate(w=>Maqraa.S.itemsOf(w).length,w);
+ ok(await n('أحمد')>0,'المطابق حرفًا');eq(await n('احمد'),await n('أحمد'),'الهمزة');eq(await n('أحمد سالم'),0,'اسم آخر');
+ eq(g.members.map(m=>m.name),['احمد','سالم'],'المكتوب كما هو');
+ await p.evaluate(()=>Maqraa.S.addMembers(['أحمد']));eq(await n('احمد'),0,'صار في المقرأة كتابتان: قد يكونان طالبين');ok(await n('أحمد')>0);
+ eq(await p.evaluate(()=>JSON.parse(Store.get('muin-maqraa')).groups[0].members.map(m=>m.name)),['احمد','سالم','أحمد'],'المخزّن');noErr(p);await close(p)});
+
 /* ---------- ٢) الشاشات ---------- */
 await T('2.1 المجموعة بالشاشة: من أدوات الطلاب إلى المقرأة، ومجموعة جديدة يُكتب اسمها، والطلاب من الخطط أو بأسمائهم بلا تكرار، والنقل والحذف لا يضيعان التركيز، والطريقة وما يُسمَّع وعدد المرات',async()=>{const p=await page();await setup(p);
  await p.evaluate(()=>App.go('u-list'));await p.click('#u-list [data-go=q-hub]');eq(await cur(p),'q-hub');eq(await txt(p,'#scrTitle'),'المِقرأة');ok((await txt(p,'#q-noGroups')).startsWith('لا مجموعات بعد'));

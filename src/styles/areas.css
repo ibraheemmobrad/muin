@@ -1,0 +1,308 @@
+/* ما يخص قسمًا واحدًا ولا يصلح مكوّنًا عامًا */
+
+/* ---- المعاينات (الخطط والاختبارات والتصميم والتجويد) ---- */
+.preview canvas,
+#gal canvas,
+#vars canvas,
+.bk-thumb canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+/* ورقة طويلة على الجوال: مصغّرة، فلا تدفع ما تحتها شاشة كاملة */
+@media (max-width: 899px) {
+  :is(#e-hub, #p-hub) .preview > canvas {
+    max-height: 240px;
+    width: auto;
+    align-self: center;
+  }
+}
+
+/* ---- نص المصحف ووضع الممتحن ---- */
+.qtxt,
+.tf-verse,
+.xq,
+.xa {
+  font: var(--w) 1.875rem/2.1 var(--quran);
+  overflow-wrap: anywhere;
+}
+.qtxt {
+  text-align: center;
+}
+.tf-verse {
+  font-size: 1.5rem;
+}
+.xstage {
+  min-height: 42vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s2);
+  padding: var(--s4);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.xq {
+  font-size: calc(2.125rem * var(--xs, 1));
+}
+.xa {
+  font-size: calc(1.625rem * var(--xs, 1));
+  padding-top: var(--s2);
+  border-top: 2px dashed var(--line2);
+  color: var(--main);
+}
+.xa .xay {
+  display: block;
+}
+:is(.xq, .xa).plain {
+  font-family: var(--ui);
+  font-weight: var(--w-b);
+  line-height: 1.6;
+}
+.xq.plain {
+  font-size: calc(1.75rem * var(--xs, 1));
+}
+.xa.plain {
+  font-size: calc(1.5rem * var(--xs, 1));
+}
+.xnum,
+.xref {
+  font-weight: var(--w-b);
+}
+.xnum {
+  color: var(--mute);
+}
+.xref {
+  color: var(--main);
+}
+.xclock {
+  font-size: 3.5rem;
+  font-weight: var(--w-b);
+  line-height: 1;
+  color: var(--main);
+}
+.xclock.low {
+  color: var(--danger);
+}
+/* العرض على الشاشة الكبيرة أمام الطلاب: فاتح دائمًا، والمقاس من ارتفاع الشاشة */
+.xstage:fullscreen {
+  color-scheme: light;
+  padding: 4vh 5vw;
+  overflow: auto;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.xstage:fullscreen .xnum {
+  font-size: 2.4vh;
+}
+.xstage:fullscreen .xq {
+  font-size: calc(5.2vh * var(--xs, 1));
+}
+.xstage:fullscreen .xq.plain {
+  font-size: calc(4.4vh * var(--xs, 1));
+}
+.xstage:fullscreen .xa {
+  font-size: calc(4vh * var(--xs, 1));
+}
+.xstage:fullscreen .xclock {
+  font-size: 9vh;
+}
+#e-xMine ul {
+  list-style: none;
+  padding: 0;
+}
+
+/* ---- الخطط: عدّاد المقدار، وقواعد الزيادة ---- */
+.amts > li {
+  padding: var(--s2) var(--s4);
+}
+.am-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.am-row h3 {
+  flex: 1 1 120px;
+}
+.am-ctl {
+  display: grid;
+  grid-template-columns: 64px 56px 64px;
+  gap: var(--s1);
+}
+.am-ctl > * {
+  padding-inline: var(--s1);
+  text-align: center;
+}
+.am-more {
+  border: 0;
+  border-radius: 0;
+}
+.amts .am-more > * {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.am-more > summary {
+  min-height: var(--tap);
+}
+.am-sug,
+.am-adv,
+.am-adv li {
+  display: grid;
+  gap: var(--s2);
+  padding: 0;
+  list-style: none;
+}
+.am-adv li + li {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s2);
+}
+.rule-row {
+  padding-bottom: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.rule-row > button {
+  grid-column: 1 / -1;
+}
+/* رسالة طويلة تُمرَّر داخل خانتها */
+#p-dlList textarea,
+#p-dlGroup,
+#p-prtMsg,
+#p-vkMsg {
+  height: 9.5rem;
+}
+
+/* ---- الكتب ---- */
+.bk-acts {
+  margin-top: var(--s2);
+}
+.list > li.bk-row {
+  padding: 0 0 var(--s2);
+}
+.list > li.bk-row > :is(.bk-acts, button.danger) {
+  margin-inline: var(--s4);
+}
+.bk-sec {
+  border-inline-start: var(--s1) solid var(--line2);
+}
+.bk-probs,
+.r-slotList,
+.q-mems,
+.q-units {
+  list-style: none;
+  padding: 0;
+}
+.bk-probs li {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.bk-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s3);
+  padding: 0;
+  list-style: none;
+}
+.bk-pages li {
+  padding: var(--s2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.bk-pages p {
+  font-size: var(--t-sm);
+}
+
+/* ---- التصميم ---- */
+.sw {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  border: 3px solid;
+}
+.sugg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.sard-list {
+  padding-inline-start: var(--s5);
+}
+
+/* ---- التجويد ---- */
+.unit {
+  padding-block: var(--s3);
+}
+.unit + .unit {
+  border-top: 1px solid var(--line);
+}
+#gal,
+#vars {
+  display: grid;
+  gap: var(--s3);
+}
+#gal canvas:nth-child(n + 4) {
+  display: none;
+}
+#vars > div {
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+#eyeOut {
+  white-space: pre-line;
+}
+#eyeOut:empty {
+  display: none;
+}
+/* مكتشف الأمثلة: كل موضع سطر يُفتح */
+.tf-list details {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---- السرد والمِقرأة ---- */
+/* عنوان المجموعة داخل البطاقة لا على حدّها */
+fieldset.card > legend {
+  float: right;
+  width: 100%;
+  margin: 0;
+}
+.r-slotList,
+.q-units {
+  display: grid;
+  gap: var(--s3);
+}
+.q-units > li {
+  display: grid;
+  gap: var(--s3);
+}
+.q-mem {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--line);
+}
+.q-mem > span {
+  flex: 1;
+  font-weight: var(--w-b);
+}
+.q-mem > button {
+  min-width: var(--tap);
+  padding-inline: var(--s2);
+}
+
+/* غلاف يخفي ما بداخله ولا يدخل في التخطيط */
+#p-studsLi,
+#t-hlRow {
+  display: contents;
+}

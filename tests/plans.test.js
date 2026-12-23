@@ -608,7 +608,10 @@ await T('2.9 العنوان والرأس والمستوى: لكل مستوى ه�
  eq(await p.inputValue('#p-ik0'),'اسم الطالب');await hush(p);await p.click('#p-infoAdd');await said(p,/^أُضيف سطر الرأس ٢\./);eq(await p.evaluate(()=>document.activeElement.id),'p-ik1');
  await p.fill('#p-ik1','الحلقة');await p.fill('#p-iv1','حلقة الفاروق');await p.waitForTimeout(600);eq((await plan(p)).info,[{k:'اسم الطالب',v:''},{k:'الحلقة',v:'حلقة الفاروق'}]);
  await p.click('#p-infoAdd');await p.fill('#p-ik2','المعلّم');await hush(p);await p.click('#p-id2');await said(p,/^حُذف سطر الرأس ٣، «المعلّم»\./);eq(await p.evaluate(()=>document.activeElement.id),'p-ik1');eq((await plan(p)).info.length,2);
- const boxes=()=>p.evaluate(async()=>(await PlanDraw.render(Plans.plan)).meta.boxes.map(b=>b.k));let b=await boxes();ok(['bism','badge','title','sub','info'].every(k=>b.includes(k)),b.join(','));
+ const boxes=()=>p.evaluate(async()=>(await PlanDraw.render(Plans.plan)).meta.boxes.map(b=>b.k));let b=await boxes();ok(['badge','title','sub','info'].every(k=>b.includes(k))&&!b.includes('bism'),'الخطة الجديدة بلا بسملة: '+b.join(','));
+ ok(!(await p.isChecked('#p-bism')),'البسملة مفعّلة افتراضيًا');eq(await p.evaluate(()=>Plans.plan.bism),false,'القيمة تُكتب صراحة');
+ const old=await p.evaluate(async()=>{const o=JSON.parse(JSON.stringify(Plans.plan));delete o.bism;return(await PlanDraw.render(o)).meta.boxes.map(b=>b.k)});ok(old.includes('bism'),'خطة قديمة بلا الحقل يجب أن تُظهر البسملة كما كانت');
+ await hush(p);await p.check('#p-bism');eq(await said(p,/^البسملة/),'البسملة ظاهرة.');b=await boxes();ok(b.includes('bism'),b.join(','));
  await hush(p);await p.uncheck('#p-bism');eq(await said(p,/^البسملة/),'البسملة مخفية.');await hush(p);await p.uncheck('#p-badge');eq(await said(p,/^الشارة/),'الشارة مخفية.');b=await boxes();ok(!b.includes('bism')&&!b.includes('badge'),b.join(','));
  await p.fill('#p-foot','يُسلَّم لولي الأمر');await p.waitForTimeout(600);eq((await plan(p)).foot,'يُسلَّم لولي الأمر');
  await go(p,'p-hub');ok(/المستوى الثامن ب/.test(await p.textContent('#p-info')),await p.textContent('#p-info'));noErr(p);await close(p)});
@@ -657,7 +660,7 @@ await T('2.14 التنزيل: PDF بمقاس A4، وصورة PNG بدقة الط
  d=await download(p,'#p-xPng');eq(d.name,'خطة التثبيت — الحزب (٥١).png');eq(pngWH(fs.readFileSync(d.f)),[1654,2339]);
  d=await download(p,'#p-xDocx');eq(d.name,'خطة التثبيت — الحزب (٥١).docx');const z=await JSZip.loadAsync(fs.readFileSync(d.f));const x=await z.file('word/document.xml').async('string');
  ok(z.file('[Content_Types].xml')&&z.file('_rels/.rels'),'أجزاء Word ناقصة');ok(x.includes('<w:bidiVisual/>'),'الجدول ليس من اليمين');eq((x.match(/<w:tr>/g)||[]).length,18,'صفوف Word');
- ok(x.includes('خطة التثبيت')&&x.includes('بسم الله الرحمن الرحيم')&&x.includes('٢٩٫٤١٪')&&x.includes('الحزب (٥١)'),'نص Word');ok(/^<\?xml/.test(x)&&!/[\u0000-\u0008]/.test(x),'XML غير سليم');
+ ok(x.includes('خطة التثبيت')&&!x.includes('بسم الله')&&x.includes('٢٩٫٤١٪')&&x.includes('الحزب (٥١)'),'نص Word');ok(/^<\?xml/.test(x)&&!/[\u0000-\u0008]/.test(x),'XML غير سليم');
  await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__clip=t}},configurable:true});Object.defineProperty(navigator,'share',{value:async o=>{window.__share=o},configurable:true})});
  await hush(p);await p.click('#p-xCopy');eq(await said(p,/^نُسخ/),'نُسخ نص الخطة: ١٧ صفًا. الصقه في الواتساب أو في أي مكان.');const t=await p.evaluate(()=>window.__clip);eq(t,await p.evaluate(()=>Plans.plainText(Plans.plan)));
  const L=t.split('\n');eq([L[0],L[1],L[2]],['*خطة التثبيت*','الحزب (٥١)','']);ok(/^١\) من الفتح( ١)? إلى الفتح ١٧$/.test(L[3]),L[3]);ok(/^٥\) من .+ إلى .+ — الإنجاز ٢٩٫٤١٪$/.test(L[7]),L[7]);eq(L.length,20);
@@ -913,7 +916,7 @@ await T('2.31 بطاقة الأسبوع: الأسبوع الافتراضي هو 
  await p.evaluate(()=>{const t=new Date();t.setDate(t.getDate()-t.getDay()-14);const iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const P=Plans.plan;P.sched={start:iso,days:[0,1,2,3,4],cal:'greg',offL:[],off:[]};P.info=[{k:'الطالب',v:'أحمد سالم'}];Plans.save()});
  await go(p,'p-views');await pickView(p,'week');eq(await p.inputValue('#p-vkWeek'),'2','الأسبوع الافتراضي هو الذي فيه اليوم');
  const opts=await p.$$eval('#p-vkWeek option',o=>o.map(x=>x.textContent));eq(opts.length,4);ok(/^الأسبوع ١: من الأحد .* إلى الخميس .*، ٥ دروس$/.test(opts[0]),opts[0]);
- let m=await p.inputValue('#p-vkMsg'),L=m.split('\n');eq(L[0],'السلام عليكم ورحمة الله وبركاته');eq(L[1],'ولي أمر الطالب أحمد سالم');ok(/^خطة الأسبوع، من الأحد .* إلى الخميس .*:$/.test(L[2]),L[2]);eq(L.filter(x=>x.startsWith('• ')).length,5);ok(/^• الأحد .*: الدرس ١١، من /.test(L[3]),L[3]);eq(L[L.length-1],'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.');
+ let m=await p.inputValue('#p-vkMsg'),L=m.split('\n');eq(L[0],'تحية طيبة');eq(L[1],'ولي أمر الطالب أحمد سالم');ok(/^خطة الأسبوع، من الأحد .* إلى الخميس .*:$/.test(L[2]),L[2]);eq(L.filter(x=>x.startsWith('• ')).length,5);ok(/^• الأحد .*: الدرس ١١، من /.test(L[3]),L[3]);eq(L[L.length-1],'نشكر لكم متابعتكم.');
  await hush(p);await p.selectOption('#p-vkWeek','0');await said(p,/^تغيّر الأسبوع، وتجدّدت الرسالة/);await vready(p);const m0=await p.inputValue('#p-vkMsg');ok(m0!==m&&/^• الأحد .*: الدرس ١، من /.test(m0.split('\n')[3]),m0);
  await p.fill('#p-vkOpen','بسم الله الرحمن الرحيم');await p.fill('#p-vkClose','وفقكم الله');m=await p.inputValue('#p-vkMsg');ok(m.startsWith('بسم الله الرحمن الرحيم\nولي أمر الطالب أحمد سالم\n')&&m.endsWith('\nوفقكم الله'),m);
  eq(await p.evaluate(()=>JSON.parse(Store.get('muin-week-msg'))),{open:'بسم الله الرحمن الرحيم',close:'وفقكم الله'});
@@ -1146,7 +1149,7 @@ await T('2.38 بطاقة الأسبوع بخطوات الحفظ: صفحة أخي
  ok(await p.isVisible('#p-vkMethSel'),'قائمة الفئة تظهر');eq(await p.$$eval('#p-vkMethSel option',o=>o.map(x=>x.textContent)),['الفئة الأولى: ٣ خطوات']);
  const on=await p.inputValue('#p-vkMsg'),L=on.split('\n'),i0=L.indexOf('تذكير بخطوات الحفظ كل يوم قبل التسميع:');ok(i0>0,on);
  eq(L.slice(i0,i0+4),['تذكير بخطوات الحفظ كل يوم قبل التسميع:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات']);
- eq(L[L.length-1],'جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.');eq(L.slice(0,i0),base.split('\n').slice(0,i0),'ما قبل التذكير كما كان');
+ eq(L[L.length-1],'نشكر لكم متابعتكم.');eq(L.slice(0,i0),base.split('\n').slice(0,i0),'ما قبل التذكير كما كان');
  eq(await p.textContent('#p-vkOut'),'صفحتان، تُعرض الأولى هنا. لا تنبيهات.');
  await p.click('#p-vkDesc');const d=await p.textContent('#p-vkDescOut');
  ok(/وبعد ذلك صفحة خطوات الحفظ لفئة «الفئة الأولى»، فيها ٣ خطوات: الاستماع للدرس ٣ مرات، القراءة نظرًا ٥ مرات، الترديد غيبًا ٣ مرات\. لكل خطوة صف، وأعمدتها .*أيام/.test(d),d);
@@ -1184,7 +1187,7 @@ await T('2.39 ضمّ خطط الطالب إلى بطاقة الأسبوع بلو
 
 await T('2.40 رسالة الولي المكتوبة: خطوات الفئة مرقّمة بأعدادها، وبدايتها ومقدمتها ونهايتها حقول تُحفظ، والفئة تُختار، والنسخ والمشاركة، واسم المعلّم',async()=>{const p=await page();
  await go(p,'p-parent');
- const T0=['السلام عليكم ورحمة الله وبركاته','نرجو من ابنكم تنفيذ خطوات الحفظ هذه كل يوم قبل التسميع:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات','جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.'];
+ const T0=['تحية طيبة','نرجو من ابنكم تنفيذ خطوات الحفظ هذه كل يوم قبل التسميع:','١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات','نشكر لكم متابعتكم.'];
  eq(await p.inputValue('#p-prtMsg'),T0.join('\n'));eq(await p.textContent('#p-prtGH'),'٣ خطوات في هذه الفئة.');
  /* اسم المعلّم سطر أخير إن كُتب في الهوية ولم تُطفأ الهوية في المستندات */
  await p.evaluate(()=>Ident.setText('signer','أبو عمر'));await go(p,'p-list');await go(p,'p-parent');eq((await p.inputValue('#p-prtMsg')).split('\n').pop(),'المعلّم: أبو عمر');
@@ -1307,7 +1310,7 @@ await T('2.43 الشاشات الأربع الجديدة: روابطها في ا
  ok(!bad.length,bad.join(' | '))});
 await T('2.44 رسالة اليوم: رسالة لولي كل طالب بدرس يومه وخطواته، ورسالة واحدة للمجموعة، وبدايتها ونهايتها وطلبك حقول تُحفظ، وفئة كل طالب، والنسخ والمشاركة، والحالات الفارغة',async()=>{
  const t=todayISO(),all=[0,1,2,3,4,5,6],L=s=>s.split('\n'),HD='خطوات الحفظ قبل التسميع:';
- const OP='السلام عليكم ورحمة الله وبركاته',CL='جزاكم الله خيرًا على متابعتكم، وبارك الله في ابنكم.',ASK='رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات.';
+ const OP='تحية طيبة',CL='نشكر لكم متابعتكم.',ASK='رد بكلمة «تم» بعد أن ينفذ ابنك الخطوات.';
  const ST=['١. الاستماع للدرس — ٣ مرات','٢. القراءة نظرًا — ٥ مرات','٣. الترديد غيبًا — ٣ مرات'];
  const cards=p=>p.evaluate(()=>[...document.querySelectorAll('#p-dlList .card')].map((c,k)=>{const h=c.querySelector('h2');return{h:h.textContent,grp:c.getAttribute('role')==='group'&&c.getAttribute('aria-labelledby')===h.id,t:document.getElementById('p-dlMsg-'+k).value}}));
  const stored=(p,k)=>p.evaluate(k=>JSON.parse(Store.get(k)||'null'),k);

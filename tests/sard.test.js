@@ -87,7 +87,7 @@ await T('2.2 إلغاء المجلس: يرجع الطالب إلى «يحتاج 
  const id=await addStu(p,'خالد','٥','');await p.click('#r-stu-'+id);await p.selectOption('#r-sDate',{index:2});await p.click('#r-mPlus');
  await hush(p);await p.click('#r-cancel');await said(p,/^أُلغي مجلس خالد، وصار في «يحتاج موعدًا جديدًا»\. رسالة الإلغاء لولي الأمر جاهزة تحت هذا الزر\./);
  {const s=await stu(p,id);eq([s.status,s.m,s.a,s.date,s.time],['again',0,0,'',''])}
- const t=await p.inputValue('#r-laterText');ok(t.startsWith('السلام عليكم ورحمة الله وبركاته،\n\nمجلس السرد — خالد، المستوى الخامس\nتوقّف مجلس السرد اليوم'),t);
+ const t=await p.inputValue('#r-laterText');ok(t.startsWith('تحية طيبة،\n\nمجلس السرد — خالد، المستوى الخامس\nتوقّف مجلس السرد اليوم'),t);
  await hush(p);await p.click('#r-laterCopy');await said(p,/نسخت/);eq(await p.evaluate(()=>navigator.clipboard.readText()),t,'المنسوخ');
  await p.evaluate(()=>App.go('r-list'));ok(/وواحد|بحاجة إلى موعد جديد/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));noErr(p);await close(p)});
 
@@ -132,7 +132,7 @@ await T('3.2 شاشة البطاقة: الصورة لها وصف، والرسا�
  await p.evaluate(id=>Sard.S.update(id,{note:'بارك الله فيه.'}),id);await p.waitForTimeout(300);
  {const d=await p.getAttribute('#r-cardCv','aria-label')||'';ok(/^صورة للمحادثة بشكل «رحلة السرد»: خلفية بالأزرق الملكي /.test(d)&&/النتيجة متقن، ثم: بارك الله فيه\. /.test(d)&&!/\.\./.test(d),'وصف الصورة: '+d)}eq(await p.getAttribute('#r-cardCv','role'),'img');
  const t=await p.inputValue('#r-cardText');
- ok(t.startsWith('السلام عليكم ورحمة الله وبركاته،\n\nنتيجة مجلس السرد\nالطالب: عبدالله محمد\nالمستوى الثامن: من سورة الملك إلى سورة الناس\nالنتيجة: متقن\n'),t);
+ ok(t.startsWith('تحية طيبة،\n\nنتيجة مجلس السرد\nالطالب: عبدالله محمد\nالمستوى الثامن: من سورة الملك إلى سورة الناس\nالنتيجة: متقن\n'),t);
  ok(/\n\nسرد المقرر كاملًا بخطأ واحد فقط\. [^\n]+\nبارك الله فيه\.$/.test(t),t);
  await p.check('#r-showM');await p.check('#r-showA');ok((await p.inputValue('#r-cardText')).includes('\nالأخطاء: خطأ واحد، التنبيهات: بلا تنبيهات\n'),await p.inputValue('#r-cardText'));
  await p.uncheck('#r-showM');await p.uncheck('#r-showA');ok(!/الأخطاء:/.test(await p.inputValue('#r-cardText')),'العددان باقيان');
@@ -151,7 +151,7 @@ await T('3.3 التعليمات: الخمس الأولى صورة واحدة، �
  eq(r.order,Array.from({length:17},(_,i)=>i),'كل تعليمة مرة واحدة بترتيبها');eq(r.heads,2);eq(r.nums,Array.from({length:15},(_,i)=>i+1));eq(r.warns,[]);ok(r.st<=r.n,'الطولية أقل صفحات');
  ok(r.own.includes('\n١. اقرأ المقرر.\n٢. ادخل في موعدك.\n٣) جهّز السماعة.\n'),r.own);ok(/^(صورتان|[٠-٩]+ صور) للمحادثة/.test(r.desc),r.desc);
  await p.evaluate(()=>App.go('r-list'));await p.click('#r-stu-'+id);await p.click('#r-toIns');eq(await cur(p),'r-ins');await p.waitForSelector('#r-insCv0');
- eq(await p.$$eval('#r-ins canvas',c=>c.length),1);const t=await p.inputValue('#r-insText');ok(t.startsWith('السلام عليكم ورحمة الله وبركاته،\n\nتعليمات مجلس السرد — سعد\nالمستوى الثالث\nالمقرر: جزء عمّ\nالموعد التقديري: '),t);
+ eq(await p.$$eval('#r-ins canvas',c=>c.length),1);const t=await p.inputValue('#r-insText');ok(t.startsWith('تحية طيبة،\n\nتعليمات مجلس السرد — سعد\nالمستوى الثالث\nالمقرر: جزء عمّ\nالموعد التقديري: '),t);
  noErr(p);await close(p)});
 
 await T('3.4 المشاركة: الصورة والنص معًا حين يتيحها الجهاز، وإلا تُنزَّل الصورة ويُنسخ النص ويُعلن ذلك',async()=>{
@@ -282,7 +282,7 @@ await T('7.2 شاشة الموعد والتذكير: من ملف الطالب، 
  const id=await addStu(p,'يوسف','٥','من سورة النبأ إلى سورة الناس');await p.click('#r-stu-'+id);
  ok(/^تقديريًا /.test(await p.textContent('#r-toAppt small')),await p.textContent('#r-toAppt small'));await p.click('#r-toAppt');eq(await cur(p),'r-appt');await p.waitForTimeout(300);
  {const d=await p.getAttribute('#r-apCv','aria-label');ok(/^صورة للمحادثة، بطاقة موعد بشكل «رحلة السرد»: خلفية بالأزرق السماوي /.test(d)&&/الحالة تقديرية\./.test(d),d)}
- {const t=await p.inputValue('#r-apText');ok(/^السلام عليكم ورحمة الله وبركاته،\n\nموعد مجلس السرد — يوسف، المستوى الخامس\nالموعد التقديري: [^\n]+، ونتفق معكم على الساعة قبله بيوم\nالمقرر: من سورة النبأ إلى سورة الناس$/.test(t),t)}
+ {const t=await p.inputValue('#r-apText');ok(/^تحية طيبة،\n\nموعد مجلس السرد — يوسف، المستوى الخامس\nالموعد التقديري: [^\n]+، ونتفق معكم على الساعة قبله بيوم\nالمقرر: من سورة النبأ إلى سورة الناس$/.test(t),t)}
  await hush(p);await p.click('#r-apSay');{const t=await said(p,/ملاحظات الفحص: /);ok(/الموعد تقديري ولم يُتفق عليه بعد/.test(t),t)}
  const tm=await tmr(p);await p.evaluate(([id,tm])=>Sard.S.agreeTime(id,tm,'17:00'),[id,tm]);await p.check('input[name=r-akind][value=remind]');await p.waitForTimeout(200);
  {const d=await p.getAttribute('#r-apCv','aria-label');ok(/^صورة للمحادثة، بطاقة تذكير بشكل «رحلة السرد»/.test(d)&&/«تذكير: رحلتك غدًا»/.test(d)&&/الموعد ٥ عصرًا، /.test(d),d)}
