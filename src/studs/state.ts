@@ -209,7 +209,7 @@ export function roll(force = '') {
       if (seen.has(key)) continue;
       seen.add(key);
       last = ps.last;
-      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب أو أُسند له ولم يبدأ لا يُسند ثانيةً */
+      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً. ولا ما أسنده المعلّم بموعد قادم: فالموعد اختياره */
       pids = ps.nx.pids.filter(
         pid =>
           !ps.ph.pids.includes(pid) &&

@@ -32,10 +32,10 @@ async function done(p,id,m,a){await p.evaluate(id=>Sard.open(id)&&App.go('r-stud
 (async()=>{browser=await chromium.launch();
 
 /* ---------- ١) التبويب والقائمة والإضافة والمواعيد ---------- */
-await T('1.1 تبويب «السرد»: Alt+6 يفتح «مجالس السرد» وهي تدعو لأول طالب، والتبويب معلَّم، وبلاطة الرئيسية تفتحها',async()=>{const p=await page();
- await p.keyboard.press('Alt+6');eq(await cur(p),'r-list');eq(await p.textContent('#scrTitle'),'مجالس السرد');eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
+await T('1.1 تبويب «السرد»: Alt+6 يفتح «مجالس السرد» وهي تدعو لأول طالب، وتبويب «الطلاب» معلَّم، ومنه تُفتح',async()=>{const p=await page();
+ await p.keyboard.press('Alt+6');eq(await cur(p),'r-list');eq(await p.textContent('#scrTitle'),'مجالس السرد');eq(await p.getAttribute('.tabbar button[data-tab=studs]','aria-current'),'page');
  ok(/^لا طلاب بعد\. حين يُتمّ طالب مستوى، أضفه هنا/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));ok(!(await p.$('#r-students')),'قائمة طلاب وهي فارغة');
- await p.click('.tabbar button[data-tab=home]');await p.click('#homeSard');eq(await cur(p),'r-list');noErr(p);await close(p)});
+ await p.click('.tabbar button[data-tab=studs]');await p.click('#u-list [data-go=r-list]');eq(await cur(p),'r-list');noErr(p);await close(p)});
 
 await T('1.2 إضافة طالب: الاسم أولًا، والموعد التقديري أقرب يوم مجلس بعد مدة الاستعداد، والتركيز عليه في القائمة، والمقرر يُتذكَّر للمستوى ولو كُتب بطريقة أخرى',async()=>{const p=await page();
  await p.keyboard.press('Alt+6');await p.click('#r-addBtn');eq(await cur(p),'r-add');await hush(p);await p.click('#r-addGo');await said(p,/^اكتب اسم الطالب أولًا\.$/);eq(await focused(p),'r-name');
@@ -93,7 +93,7 @@ await T('2.2 إلغاء المجلس: يرجع الطالب إلى «يحتاج 
  await p.evaluate(()=>App.go('r-list'));ok(/وواحد|بحاجة إلى موعد جديد/.test(await p.textContent('#r-listHint')),await p.textContent('#r-listHint'));noErr(p);await close(p)});
 
 await T('2.3 سلّم النتائج: الصف الأول الذي يطابق العددين معًا، والفحص يكشف الأعداد بلا صف والصف الذي لا يُختار واللونين المتقاربين والاجتياز عند الحد',async()=>{const p=await page();
- await p.keyboard.press('Alt+6');await p.click('#r-schBtn');eq(await cur(p),'r-scheme');await hush(p);await p.click('#r-schCheck');await said(p,/^السلّم سليم: كل عدد له صف واحد يُختار، والألوان متمايزة\.$/);
+ await p.keyboard.press('Alt+6');await p.click('#r-setBtn');await p.click('#r-schBtn');eq(await cur(p),'r-scheme');await hush(p);await p.click('#r-schCheck');await said(p,/^السلّم سليم: كل عدد له صف واحد يُختار، والألوان متمايزة\.$/);
  await p.fill('#r-ra10','٠');eq(await p.evaluate(()=>Sard.S.scheme().rows[0].a1),0,'التنبيهات إلى صفر');
  eq(await p.evaluate(()=>{const M=Sard.M,sc=Sard.S.scheme();return[[0,0],[0,1],[1,5],[3,0]].map(([m,a])=>(M.rowFor(sc,m,a)||{word:'—'}).word)}),['إتقان تام','—','متقن','موعد جديد']);
  await p.selectOption('#r-rc1','emerald');await p.fill('#r-rm02','١');await p.fill('#r-rm12','١');await p.check('#r-rp3');

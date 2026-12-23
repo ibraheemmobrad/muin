@@ -1,11 +1,14 @@
 /* ما يتبع جهاز المعلّم وإعداداته. آخر طبقة، فتغلب كل ما قبلها */
-.tile,
-.item,
-.opt,
-button {
-  transition:
-    background-color var(--ease),
-    border-color var(--ease);
+/* في استعلامه: `*` أدناه أضعف من .item وأخواتها، فلا يوقف انتقالها */
+@media (prefers-reduced-motion: no-preference) {
+  .tile,
+  .item,
+  .opt,
+  button {
+    transition:
+      background-color var(--ease),
+      border-color var(--ease);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

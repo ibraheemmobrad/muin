@@ -1,5 +1,4 @@
 // اختبارات مُعين المعلّم — تشغيل: node tests/run.js  (يحتاج NODE_PATH لحزم jszip و pdf-lib و axe-core)
-const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');
 const NM=path.resolve(__dirname,'../node_modules');const {wrap,FILE,external}=require('./lib');
@@ -31,7 +30,7 @@ const fill=(p,id,v)=>p.fill('#'+id,v);
 (async()=>{browser=await chromium.launch();
 // ---------- 1. التحميل والأساسيات
 await T('1.1 الصفحة تفتح دون أخطاء برمجية',async()=>{const p=await page();ok(!p.errors.length,p.errors.join('|'));ok(await p.$$eval('#gal canvas',c=>c.length)===1,'لا توجد معاينة')});
-await T('1.2 الصفحة تعمل دون خدمات Claude (بلا mock)',async()=>{const p=await page({nomock:1});ok(!p.errors.length,p.errors.join('|'));ok(await p.isHidden('#aiSec'),'قسم الصياغة ظاهر رغم عدم توفره')});
+await T('1.2 الصفحة تعمل دون خدمات Claude (بلا mock)',async()=>{const p=await page({nomock:1});ok(!p.errors.length,p.errors.join('|'));ok(await p.isHidden('#d-ai-h'),'قسم الصياغة ظاهر رغم عدم توفره')});
 await T('1.3 اللغة والاتجاه عربي RTL',async()=>{const p=await page();ok(await p.evaluate(()=>document.documentElement.lang==='ar'&&document.dir==='rtl'),'lang/dir')});
 await T('1.4 التاريخ الهجري يُملأ تلقائيًا',async()=>{const p=await page();ok(/\d|[٠-٩]/.test(await p.inputValue('#date')),'التاريخ فارغ')});
 // ---------- 2. سهولة الوصول
@@ -106,7 +105,7 @@ await T('6.13 التصدير يعمل والشبكة مقطوعة تمامًا (
 // ---------- 7. الصياغة الذكية
 const withSample=async(fnSrc,extra='')=>{const ctx=await browser.newContext({viewport:{width:1300,height:1000}});const pg=await ctx.newPage();pg.errors=[];pg.on('pageerror',e=>pg.errors.push(e.message));await pg.route(/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/,r=>r.abort());await pg.addInitScript(MOCK+`;window.__m.sample=${fnSrc};${extra}`);await pg.goto(FILE);await pg.waitForSelector('body[data-ready]');await pg.waitForTimeout(400);return wrap(pg)};
 await T('7.1 الصياغة تملأ الحقول وتغيّر النوع',async()=>{const p=await withSample('()=>({type:"letter",title:"تنبيه بالغياب",intro:"المكرّم ولي أمر الطالب",names:["خالد","سعد"],body:"السلام عليكم\\n\\nنود إفادتكم",org:"",signer:""})');
- ok(await p.isVisible('#aiSec'),'قسم الصياغة مخفي');await fill(p,'desc','خطاب غياب لخالد وسعد');await p.click('#aiBtn');await p.waitForTimeout(900);
+ ok(await p.isVisible('#d-ai-h'),'قسم الصياغة مخفي');await fill(p,'desc','خطاب غياب لخالد وسعد');await p.click('#aiBtn');await p.waitForTimeout(900);
  ok(await p.isChecked('input[value=letter]'),'النوع');ok(await p.inputValue('#names')==='خالد\nسعد','الأسماء');ok(await p.$$eval('#gal canvas',c=>c.length)===2,'العدد');ok((await status(p)).includes('تمت الصياغة'),'')});
 await T('7.2 الصياغة: وصف فارغ يطلب الكتابة',async()=>{const p=await withSample('()=>({})');await p.click('#aiBtn');await p.waitForTimeout(200);ok((await status(p)).includes('اكتب'),'')});
 await T('7.3 الصياغة: نتيجة غير سليمة لا تكسر الصفحة',async()=>{const p=await withSample('()=>null');await fill(p,'desc','x');await p.click('#aiBtn');await p.waitForTimeout(400);ok((await status(p)).includes('تعذّر'),await status(p));ok(!await p.isDisabled('#aiBtn'),'')});
@@ -210,7 +209,7 @@ await T('12.1 أول فتح: في «تصاميمي» شهادة واحدة مف�
  await tabD(p);ok(await cur(p)==='d-list',await cur(p));ok(await p.textContent('#scrTitle')==='التصاميم والكتب',await p.textContent('#scrTitle'));ok(await p.isVisible('#backBtn'),'زر الرجوع من القائمة إلى «الأدوات»');
  ok(/^عندك تصميم واحد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));
  const it=await p.$$eval('#d-designList li',l=>l.map(x=>x.textContent));ok(it.length===1&&/^شهادة تقدير/.test(it[0])&&/باسم عبدالله محمد/.test(it[0])&&/عُدّل الآن/.test(it[0]),it.join('|'));
- ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='تصاميمي'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
+ ok(await p.$eval('#d-designList',e=>e.tagName==='OL'&&e.getAttribute('aria-label')==='التصاميم والكتب'),'اسم القائمة');ok((await p.$$('[id^=d-new-]')).length===6,'أنواع التصميم الجديد');
  await p.click('#d-designList li:first-child button');ok(await cur(p)==='d-hub',await cur(p));ok(await p.textContent('#scrTitle')==='شهادة تقدير',await p.textContent('#scrTitle'));
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع إلى القائمة');ok(!p.errors.length,p.errors.join('|'))});
 await T('12.2 تصميم جديد من القائمة: يُنشأ بنوعه ومحتواه الافتراضي ويُفتح ويُعلن، ويظهر أولًا، والسابق باقٍ كما هو',async()=>{const p=await page();await fill(p,'title','شهادة الحافظ');await settle(p);const first=await p.evaluate(()=>Designs.cur.id);
@@ -236,11 +235,11 @@ await T('12.4 «ملف التصميم»: الاسم يظهر في القائمة
  ok(await p.evaluate(id=>JSON.parse(Store.get('muin-design-'+id)).f.title,id1)==='شهادة تقدير','تغيّر الأصل بتعديل النسخة');
  await p.click('#backBtn');ok(await cur(p)==='d-list','الرجوع بعد النسخ');ok((await p.$$('#d-designList li')).length===2,'');
  await p.click('#d-designList li:first-child button');await p.evaluate(()=>App.go('d-file'));await status(p);
- await p.click('#d-fDel');{const t=await sure(p,1);ok(t.startsWith('احذف التصميم «شهادات الحفل (نسخة)»؟'),t)}ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف بعد «إلغاء»');
- await p.click('#d-fDel');await sure(p);ok(await cur(p)==='d-list',await cur(p));await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
+ await p.click('#d-fDel');ok(await p.textContent('#s-askT')==='احذف التصميم «شهادات الحفل (نسخة)»؟',await p.textContent('#s-askT'));ok(await p.evaluate(()=>Designs.list.length)===2,'حُذف قبل التأكيد');
+ await p.click('#s-askYes');await until(async()=>await cur(p)==='d-list',5000,'لم يعد إلى القائمة');await said(p,/^حُذف التصميم «شهادات الحفل \(نسخة\)»\.$/);
  const r=await p.evaluate(id=>({n:Designs.list.length,doc:Store.get('muin-design-'+id),idx:JSON.parse(Store.get('muin-designs')).list.map(e=>e.id)}),id2);ok(r.n===1&&r.doc===null&&r.idx.join()===id1,JSON.stringify(r));ok(!p.errors.length,p.errors.join('|'))});
 await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقولان إنه لا تصاميم، وشاشات التصميم تعود إلى القائمة، ولا يعود مثال بعد إعادة الفتح، ثم يُبدأ تصميم جديد',async()=>{const p=await page();
- await p.click('#d-fDel');await sure(p);await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
+ await p.click('#d-fDel');await p.click('#s-askYes');await said(p,/^حُذف التصميم/);ok(await cur(p)==='d-list',await cur(p));
  ok(/^لا تصاميم بعد\./.test(await p.textContent('#d-listHint')),await p.textContent('#d-listHint'));ok(!(await p.$('#d-designList')),'القائمة الفارغة ظاهرة');ok(await p.textContent('#homeDoc')==='لا تصاميم بعد',await p.textContent('#homeDoc'));
  ok(await p.evaluate(()=>JSON.parse(Store.get('muin-designs')).list.length===0&&!Store.keys().some(k=>/^muin-design-(?!v1$)/.test(k))),'في المخزن');
  for(const s of['d-hub','d-look','d-file']){await p.evaluate(s=>App.go(s),s);ok(await cur(p)==='d-list','فُتحت '+s+' بلا تصميم')}
@@ -267,7 +266,7 @@ await T('12.8 نافذتان: تعديل التصميم المفتوح يصل ا
  await fill(a,'title','عنوان من الأولى');await until(async()=>await b.inputValue('#title')==='عنوان من الأولى',5000,'التعديل في الثانية');
  await tabD(a);await a.click('#d-new-letter');await until(async()=>(await b.evaluate(()=>Designs.list.length))===2,5000,'التصميم الجديد في الثانية');ok(await b.evaluate(()=>Designs.cur.id)===id,'تغيّر المفتوح في الثانية');
  await b.evaluate(()=>App.go('d-list'));await until(async()=>(await b.$$('#d-designList li')).length===2,3000,'قائمة الثانية');await b.evaluate(()=>App.go('d-hub'));
- await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await sure(a);await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
+ await a.evaluate(id=>Designs.open(id),id);await a.evaluate(()=>App.go('d-file'));await a.click('#d-fDel');await a.click('#s-askYes');await said(a,/^حُذف التصميم «عنوان من الأولى»\.$/);
  await until(async()=>await cur(b)==='d-list',5000,'الثانية لم تعد إلى القائمة');await said(b,/^حُذف هذا التصميم في نافذة أخرى\.$/);ok(await b.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'');
  await b.evaluate(()=>Store.flush());await a.reload();await a.waitForSelector('body[data-ready]');ok(await a.evaluate(()=>Designs.list.length===1&&Designs.list[0].type==='letter'),'بعد إعادة الفتح');ok(!a.errors.length&&!b.errors.length,a.errors.concat(b.errors).join('|'))});
 // ---------- 13. مجالس السرد: بطاقة الموعد وبطاقة الاجتياز، بحقول يسمّيها المعلّم وسطر لكل طالب

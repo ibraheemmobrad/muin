@@ -1311,7 +1311,7 @@ document.addEventListener('keydown', e => {
     go(cur + (e.key === 'PageDown' ? 1 : -1));
   }
 });
-$('prevSlide').onclick = () => go(cur - 1);
+$('prevSlide').onclick = () => (go(cur - 1), $('prevSlide').disabled && $('nextSlide').focus());
 $('nextSlide').onclick = () => go(cur + 1);
 async function setPic(f) {
   if (!f) return;
@@ -3006,16 +3006,15 @@ $('dupLesson').onclick = () => {
   App.go('t-hub', { replace: true });
   announce('نُسخ الدرس، وأنت الآن في النسخة: «' + l.name + '».');
 };
-$('delLesson').onclick = async () => {
+$('delLesson').onclick = () => {
   const nm = lesson.name || 'درس بلا اسم';
-  if (
-    !(await window.ask({
-      title: 'احذف الدرس «' + nm + '»؟',
-      text: 'يُحذف بشرائحه وتسجيلاته، ولا يمكن التراجع عنه.',
-      yes: 'احذف الدرس'
-    }))
-  )
-    return;
+  window.askThen(
+    $('delLesson'),
+    { title: 'احذف الدرس «' + nm + '»؟', text: 'يُحذف بشرائحه وتسجيلاته، ولا رجعة في ذلك.', yes: 'احذف الدرس' },
+    () => delLesson(nm)
+  );
+};
+function delLesson(nm) {
   /* الدرس وفهرس الدروس ووسائطه التي لا يشير إليها غيره تُحذف معًا في معاملة واحدة */
   const keep = new Set();
   Store.keys().forEach(k => {
@@ -3049,7 +3048,7 @@ $('delLesson').onclick = async () => {
       '». ' +
       (next ? 'الدرس المفتوح الآن «' + (l.name || 'درس بلا اسم') + '».' : 'بدأ درس جديد فارغ.')
   );
-};
+}
 /* نص الدرس */
 const R_LBL = Object.fromEntries(Object.entries(LBL).map(([k, v]) => [v, k]));
 function toText() {

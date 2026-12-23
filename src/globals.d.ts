@@ -63,6 +63,8 @@ interface Window {
   claude?: { use?(n: string): Promise<unknown> } & Record<string, unknown>;
   /** وعود الأقسام التي يُنتظر اكتمالها قبل أن يُعلَن أن التطبيق جاهز (data-ready) */
   __ready?: Array<Promise<unknown>>;
+  /** الاختبارات (src/exam.js): ما يقرؤه البحث منها */
+  Exams?: { load(): { list: Array<{ id: string; name: string; upd: number }> }; open(id: string): boolean };
   /** إعلان بعد اكتمال الفتح، يُجمع مع إعلانات البدء الأخرى في إعلان واحد (src/data/say.ts) */
   sayWhenReady?: (m: string) => void;
 }
@@ -112,6 +114,8 @@ declare const qn: (s: string) => string;
 
 /** محرّك الخطط (src/plans/core): يضعه src/app/boot.ts في الاسم العام قبل الأقسام القديمة */
 declare var PlanCore: typeof import('./plans/core/index').PlanCore;
+/** منطق الخطط بلا شاشات (src/plans/logic): للأقسام القديمة وحدها */
+declare var PlanLogic: typeof import('./plans/logic/index').PlanLogic;
 
 /** خطط التطبيق (src/plans.js، سكربت قديم): ما تقرؤه الأقسام الحديثة منه. الأنواع هنا لا تغيّر شيئًا في plans.js */
 interface PlansAsg {

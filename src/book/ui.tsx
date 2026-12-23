@@ -14,7 +14,6 @@ import { Item } from '../ui/item';
 import { natDigits } from '../data/digits';
 import { AR } from '../lib/ar';
 import { ago } from '../lib/date';
-import { askThen } from '../ui/ask';
 
 const useBook = () => {
   useSyncExternalStore(S.subscribe, S.version);
@@ -156,25 +155,15 @@ function UTpls() {
                 S.announce('كتاب جديد من قالبك «' + t.name + '»، فيه درس واحد بأقسام القالب.');
               }}
             />
-            <button
-              type="button"
+            <Danger
               className="danger"
               id={'b-utplDel-' + t.id}
-              aria-haspopup="dialog"
-              onClick={e =>
-                void askThen(
-                  e.currentTarget,
-                  {
-                    title: 'احذف القالب «' + t.name + '»؟',
-                    text: 'الكتب التي بدأت منه تبقى كما هي.',
-                    yes: 'احذف القالب'
-                  },
-                  () => S.delUTpl(t.id)
-                )
-              }
-            >
-              {'احذف القالب «' + t.name + '»'}
-            </button>
+              label={'احذف القالب «' + t.name + '»'}
+              title={'احذف القالب «' + t.name + '»؟'}
+              sure="الكتب التي بدأت منه تبقى."
+              yes="احذف القالب"
+              onGo={() => S.delUTpl(t.id)}
+            />
           </li>
         ))}
       </ul>
@@ -373,12 +362,6 @@ function BFront() {
 function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean; last: boolean }) {
   const st = useBook(),
     a = st.lay && st.lay.lessons.find(x => x.id === l.id);
-  const del = (e: { currentTarget: Element }) =>
-    void askThen(
-      e.currentTarget,
-      { title: 'احذف ' + S.lessonName(l, n) + '؟', text: 'يُحذف بكل أقسامه، ويمكنك التراجع بعدها.', yes: 'احذف الدرس' },
-      () => S.delLesson(l.id)
-    );
   const mv = (by: -1 | 1) =>
     void S.moveLesson(l.id, by).then(() => focusSoon('b-lmv' + (by < 0 ? 'u' : 'd') + '-' + l.id));
   return (
@@ -410,15 +393,15 @@ function LessonRow({ l, n, first, last }: { l: Lesson; n: number; first: boolean
         >
           أخّر
         </button>
-        <button
-          type="button"
+        <Danger
           className="danger"
-          aria-label={'احذف الدرس ' + AR(n)}
-          aria-haspopup="dialog"
-          onClick={del}
-        >
-          احذف
-        </button>
+          label="احذف"
+          aria={'احذف الدرس ' + AR(n)}
+          title={'احذف ' + S.lessonName(l, n) + '؟'}
+          sure="يُحذف بكل أقسامه، ويمكنك التراجع بعدها."
+          yes="احذف الدرس"
+          onGo={() => S.delLesson(l.id).then(() => focusSoon('b-addLesson'))}
+        />
       </div>
     </li>
   );
@@ -726,6 +709,7 @@ const titleField = (e: Ed) => (
     hint={e.slot ? 'يأخذه القسم في كل درس جديد.' : 'اتركه فارغًا إن لم ترد عنوانًا.'}
   />
 );
+/* المربع ليس فيها: «عنوان المربع» هو الحقل نفسه، وتكراره كرّر معرّفه فبقي بلا اسم */
 const TITLED = ['para', 'list', 'quran', 'hadith', 'dhikr', 'poem', 'table', 'quiz', 'track', 'space', 'image'];
 function SecFields({ e }: { e: Ed }) {
   const s = e.s,
@@ -1190,7 +1174,7 @@ function SecCard({ e, i, count }: { e: Ed; i: number; count: number }) {
       <SecFields e={e} />
       <details className="fold bk-more">
         <summary>
-          <span>خيارات القسم</span>
+          <span>{'خيارات القسم ' + AR(i + 1)}</span>
           <small>{e.slot ? 'النقل والحذف' : 'العنوان والتحويل والنقل والحذف'}</small>
         </summary>
         <div className="fold-body">
@@ -1650,7 +1634,7 @@ function BFile() {
           id="b-fDel"
           label="احذف الكتاب"
           title={'احذف الكتاب «' + S.nameNow() + '»؟'}
-          sure="يُحذف بكل دروسه، ولا يمكن التراجع."
+          sure="يُحذف بكل دروسه، ولا رجعة في ذلك."
           onGo={del}
         />
       </div>

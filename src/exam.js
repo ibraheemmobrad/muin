@@ -348,6 +348,7 @@
     $('listHint').textContent = idx.list.length
       ? 'عندك ' + nX(idx.list.length) + '. اختر اختبارًا لفتحه، أو اصنع اختبارًا جديدًا.'
       : 'لا اختبارات بعد. اضغط «اختبار جديد» واكتب الاختبار في سطر، مثل: اختبار الحزب ٥٣، ٥ أسئلة.';
+    ol.hidden = !idx.list.length;
     idx.list.forEach(m => {
       const li = document.createElement('li'),
         b = document.createElement('button');
@@ -841,7 +842,7 @@
   function hubUI() {
     const T = PlanDraw.look(toPlan(ex, ex.mi)),
       n = nOf(qsOf());
-    $('name').textContent = ex.name || autoName(ex);
+    App.retitle('e-hub', ex.name || autoName(ex));
     $('info').textContent =
       nQ(n) +
       (ex.models.length > 1 ? ' في ' + modelName(M(), ex.mi) + ' من ' + nM(ex.models.length) : '') +
@@ -1036,9 +1037,12 @@
     }
     const n = qs.length;
     const num = qs.slice(0, qi + 1).filter(x => !x.head).length;
-    $('qTitle').textContent = q.head
-      ? 'عنوان فاصل (' + A(qi + 1) + ' من ' + A(n) + ')'
-      : 'السؤال ' + A(num) + ' من ' + A(nOf(qs)) + (ex.models.length > 1 ? ' — ' + modelName(M(), ex.mi) : '');
+    App.retitle(
+      'e-q',
+      q.head
+        ? 'عنوان فاصل (' + A(qi + 1) + ' من ' + A(n) + ')'
+        : 'السؤال ' + A(num) + ' من ' + A(nOf(qs)) + (ex.models.length > 1 ? ' — ' + modelName(M(), ex.mi) : '')
+    );
     $('qPrev').disabled = qi === 0;
     $('qNext').disabled = qi >= n - 1;
     $('qUp').disabled = qi === 0;
@@ -2109,6 +2113,7 @@
   };
   $('xSmaller').onclick = () => xsSet(xs - 0.2);
   $('xBigger').onclick = () => xsSet(xs + 0.2);
+  $('xStage').addEventListener('fullscreenchange', () => document.fullscreenElement || $('xFull').focus());
   $('xFull').onclick = async () => {
     const s = $('xStage');
     try {
@@ -2117,6 +2122,9 @@
         return;
       }
       await s.requestFullscreen();
+      /* الأزرار خارج الشاشة الكاملة لا تقبل التركيز: ينتقل إلى السؤال، ويعود إلى الزر عند الخروج */
+      s.tabIndex = -1;
+      s.focus();
       announce('ملء الشاشة. PageDown للسؤال التالي، وPageUp للسابق، وEsc للخروج.');
     } catch (e) {
       announce('ملء الشاشة غير متاح هنا.');
@@ -2288,7 +2296,7 @@
       App.go('e-cols', { replace: true });
       return;
     }
-    $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c);
+    App.retitle('e-col', 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c));
     $('colDesc').textContent = ECOLD[c.t] || '';
     $('colN').value = c.name || '';
     $('colN').placeholder = ECOL[c.t] || '';
@@ -2303,7 +2311,7 @@
     e => {
       const c = ex.cols[ci];
       c.name = e.value.trim() || undefined;
-      $('colTitle').textContent = 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c);
+      App.retitle('e-col', 'العمود ' + A(ci + 1) + ' من ' + A(ex.cols.length) + ': ' + colName(c));
     },
     'تسمية العمود'
   );

@@ -3,6 +3,8 @@
 // رأس القسم = button[aria-expanded] داخل h2 في شاشة أمّ. الشريط الداخلي القديم = #ws. التبويبات السفلية = .tabbar button.
 // يفشل على main عمدًا (خط الأساس مقيس ويُطبع)، ويجب أن ينجح على next قبل أي RC. الاستثناءات المسمّاة في fixtures/ia-exceptions.json.
 // تشغيل: bash tests/run.sh ia
+/* المعيار «وأقسامها مغلقة»: لا يُفتح طيّ قسرًا. ويُطبع القياس والطيّ مفتوح أيضًا حتى لا يُخفي الطيّ طولًا */
+process.env.KEEP_FOLDS = '1';
 const fs = require('fs'),
   path = require('path');
 const { scan } = require('./inventory');
@@ -60,6 +62,17 @@ let measured = null; // يُقاس مرة واحدة
   await p.goto(FILE);
   await p.waitForSelector('body[data-ready]', { timeout: 60000 });
   /* بيانات واقعية صغيرة + سياق لكل شاشة تحتاج سياقًا */
+  const D = fs.readFileSync(path.join(__dirname, 'density.test.js'), 'utf8'),
+    seed = eval('(' + D.slice(D.indexOf('const seed = p =>'), D.indexOf('const enter =')).replace('const seed =', '').trim().replace(/;$/, '') + ')'),
+    S = await seed(p);
+  await p.evaluate(S => {
+    Exams.open(S.eid);
+    Designs.open(S.did);
+    Books.open(S.bid);
+    Books.openLesson(S.lid);
+    Sard.open(S.r1);
+    Maqraa.open && Maqraa.open(S.gid);
+  }, S);
   const seedInfo = await p.evaluate(async () => {
     await PlanCore.init();
     const T = Plans.asg.today();
@@ -103,7 +116,13 @@ let measured = null; // يُقاس مرة واحدة
         const heads = [...el.querySelectorAll('h2 button[aria-expanded]')].filter(vis);
         const ws = document.getElementById('ws');
         const r = (top || el).getBoundingClientRect();
-        return { cur: c, redirected: c !== id, h: Math.round((top || el).scrollHeight || r.height), heads: heads.length, ws: !!(ws && vis(ws) && ws.querySelector('button')), open: heads.filter(b => b.getAttribute('aria-expanded') === 'true').length, tabs: [...document.querySelectorAll('.tabbar button')].filter(vis).map(b => b.textContent.replace(/\s+/g, ' ').trim()) };
+        const h = Math.round((top || el).scrollHeight || r.height);
+        const folds = [...(top || el).querySelectorAll('details.fold:not([open])')];
+        folds.forEach(d => (d.open = true));
+        const hOpen = (top || el).scrollHeight;
+        folds.forEach(d => (d.open = false));
+        /* القسم المفتوح تلقائيًا يُحسب، فهو ما يراه المعلّم. ووجهته هي المقيسة */
+        return { cur: c, redirected: (top || el).id !== id, h, hOpen, heads: heads.length, ws: !!(ws && vis(ws) && ws.querySelector('button')), open: heads.filter(b => b.getAttribute('aria-expanded') === 'true').length, tabs: [...document.querySelectorAll('.tabbar button')].filter(vis).map(b => b.textContent.replace(/\s+/g, ' ').trim()) };
       }, s);
     }
     return (measured = out);
@@ -142,14 +161,14 @@ let measured = null; // يُقاس مرة واحدة
       const lim = ((EXC.height || {})[k] || {}).max || (ROOTS.has(k) ? 1100 : 1500);
       if (v.h > lim) bad.push(k + '=' + v.h + '>' + lim);
     }
-    const hs = Object.entries(m).filter(([, v]) => !v.err && !v.redirected).sort((a, b) => b[1].h - a[1].h).slice(0, 6).map(([k, v]) => k + ':' + v.h);
-    console.log('\n[قياس] أطول الوجهات: ' + hs.join('، ') + ' | لم تُقَس (تحتاج سياقًا): ' + unm.length + (unm.length ? ' [' + unm.join('،') + ']' : ''));
+    const hs = Object.entries(m).filter(([, v]) => !v.err && !v.redirected).sort((a, b) => b[1].h - a[1].h).slice(0, 6).map(([k, v]) => k + ':' + v.h + '/' + v.hOpen);
+    console.log('\n[قياس] (مغلق/مفتوح) أطول الوجهات: ' + hs.join('، ') + ' | لم تُقَس (تحتاج سياقًا): ' + unm.length + (unm.length ? ' [' + unm.join('،') + ']' : ''));
     ok(!bad.length, bad.length + ' وجهة: ' + bad.slice(0, 20).join('، '));
   });
   await T('2.5 كل وجهة تُقاس فعلًا (لا وجهة تتحوّل إلى أمّها لغياب سياق في هذا الاختبار) — يُطبع غير المقاس', async () => {
     const m = await measure(),
       unm = Object.entries(m).filter(([, v]) => v.redirected).map(([k]) => k);
-    ok(unm.length <= (+process.env.UNMEASURED_MAX || 8), unm.length + ' وجهة بلا قياس: ' + unm.join('، ') + ' — أضِف سياقها إلى seedInfo');
+    ok(unm.length <= (+process.env.UNMEASURED_MAX || 0), unm.length + ' وجهة بلا قياس: ' + unm.join('، ') + ' — أضِف سياقها إلى seedInfo');
   });
   await T('2.6 لا أخطاء برمجية أثناء الجولة', async () => {
     ok(!p.errors.length, p.errors.slice(0, 3).join(' | '));

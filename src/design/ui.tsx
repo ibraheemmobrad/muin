@@ -946,7 +946,7 @@ function File() {
           id="d-fDel"
           label="احذف التصميم"
           title={'احذف التصميم «' + S.nameNow() + '»؟'}
-          sure="لا يمكن التراجع عن حذفه."
+          sure="لا رجعة في حذفه."
           onGo={del}
         />
       </div>
