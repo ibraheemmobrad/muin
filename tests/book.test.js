@@ -1,7 +1,6 @@
 // اختبارات مصمم الكتب: ترتيب الصفحات (لا آية تُقطع، ولا بيت، ولا عنوان وحده في آخر الصفحة، ولا نص خارج حدوده)،
 // والحفظ والنسخ الاحتياطي، والشاشات بقارئ الشاشة: ما يُعلَن بعد كل خطوة، وبقاء التركيز، وملف PDF.
 // تشغيل: LANG=C.UTF-8 NODE_PATH=/opt/node22/lib/node_modules node tests/book.test.js
-const {sure}=require('./lib');
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'),{FILE,external}=require('./lib');const {PDFDocument}=require(path.join(ROOT,'node_modules/pdf-lib'));
 const results=[];let browser;const t0=Date.now();
@@ -142,7 +141,7 @@ await T('3.3 الدروس والوحدات: إضافة درس ونقله وحذ�
  await p.evaluate(()=>{Books.create('lessons');App.go('b-lessons')});await p.waitForSelector('#b-addLesson');await hush(p);await p.click('#b-addLesson');
  ok(/^أُضيف الدرس ٢ بأقسام نموذج الدرس\./.test(await said(p,/^أُضيف الدرس/)),'إعلان الدرس');const ids=await p.evaluate(()=>Books.cur.units[0].lessons.map(l=>l.id));
  await hush(p);await p.click('#b-lmvu-'+ids[1]);await said(p,/^صار الدرس ١\./);eq(await p.evaluate(()=>Books.cur.units[0].lessons.map(l=>l.id)),[ids[1],ids[0]]);
- await hush(p);await p.click('[aria-label="احذف الدرس ٢"]');ok(/^احذف الدرس ٢؟/.test(await sure(p)),'السؤال');await said(p,/^حُذف الدرس ٢\. يمكنك التراجع\./);
+ await hush(p);await p.click('[aria-label="احذف الدرس ٢"]');eq(await p.textContent('#s-askT'),'احذف الدرس ٢؟');eq(await p.evaluate(()=>Books.cur.units[0].lessons.length),2,'حُذف قبل التأكيد');await p.click('#s-askYes');await said(p,/^حُذف الدرس ٢\. يمكنك التراجع\./);
  eq(await p.evaluate(()=>Books.cur.units[0].lessons.length),1);
  await hush(p);await p.check('#b-unitsOn');await said(p,/^الكتاب مقسّم إلى وحدات، وفيه وحدة واحدة\./);await hush(p);await p.click('#b-addLesson');await said(p,/^أُضيفت الوحدة ٢، وفيها درس جديد/);
  const u=await p.evaluate(()=>Books.cur.units.map(u=>u.id));await p.fill('#b-ut-'+u[1],'العقيدة');await hush(p);await p.click('[aria-label="احذف الوحدة الثانية: العقيدة وانقل دروسها"], [aria-label^="احذف الوحدة الثانية"]');
@@ -180,7 +179,7 @@ await T('3.7 PDF للطباعة بعدد الصفحات ومقاس A4، والأ
 await T('3.8 ملف الكتاب: الاسم، والنسخ، والحذف بتأكيد',async()=>{const p=await page();
  await p.evaluate(()=>{Books.create('adhkar');App.go('b-file')});await p.fill('#b-fname','أذكار الصباح');await p.evaluate(()=>App.go('b-hub'));eq(await p.textContent('#scrTitle'),'أذكار الصباح');
  await p.evaluate(()=>App.go('b-file'));await hush(p);await p.click('#b-fDup');await said(p,/^نُسخ الكتاب، وأنت الآن في النسخة: أذكار الصباح \(نسخة\)\.$/);eq(await p.evaluate(()=>Books.list.length),2);
- await p.evaluate(()=>App.go('b-file'));await hush(p);await p.click('#b-fDel');ok(/^احذف الكتاب «/.test(await sure(p)),'السؤال');await said(p,/^حُذف الكتاب «أذكار الصباح \(نسخة\)»\.$/);
+ await p.evaluate(()=>App.go('b-file'));await hush(p);await p.click('#b-fDel');eq(await p.textContent('#s-askT'),'احذف الكتاب «أذكار الصباح (نسخة)»؟');eq(await p.evaluate(()=>Books.list.length),2,'حُذف قبل التأكيد');await p.click('#s-askYes');await said(p,/^حُذف الكتاب «أذكار الصباح \(نسخة\)»\.$/);
  eq(await cur(p),'b-list');eq(await p.evaluate(()=>Books.list.map(e=>e.name)),['أذكار الصباح']);noErr(p);await close(p)});
 
 await T('3.9 على شاشة هاتف صغيرة (٣٦٠ بكسل) لا يخرج شيء من شاشات الكتاب عن الشاشة',async()=>{const p=await page({vp:{width:360,height:740}});
@@ -356,7 +355,7 @@ await T('6.3 «قوالبي»: يُحفظ نموذج الدرس وشكل الك�
  await hush(p);await p.click('#b-utpl-'+tid);await said(p,/^كتاب جديد من قالبك «كراسة الحروف»/);eq(await cur(p),'b-hub');
  eq(await p.evaluate(()=>{const b=Books.cur;return [b.title,b.tpl.map(s=>s.k).join(),JSON.stringify(b.look),Books.M.lessonsOf(b).length]}),['كراسة الحروف',src[0],src[1],1]);
  eq(await p.evaluate(()=>Books.list.length),n0+1,'كتاب واحد جديد، والقالب ليس كتابًا');
- await p.evaluate(()=>App.go('b-list'));await hush(p);await p.click('#b-utplDel-'+tid);ok(/^احذف القالب «كراسة الحروف/.test(await sure(p)),'السؤال');await said(p,/^حُذف القالب «كراسة الحروف»/);
+ await p.evaluate(()=>App.go('b-list'));await hush(p);await p.click('#b-utplDel-'+tid);eq(await p.textContent('#s-askT'),'احذف القالب «كراسة الحروف»؟');await hush(p);await p.click('#s-askYes');await said(p,/^حُذف القالب «كراسة الحروف»/);
  eq(await p.evaluate(()=>[Books.utpls().length,Books.M.normUTpls({v:1,list:[{id:'x',name:'',slots:[{k:'para'}]},{id:'y',name:'ب',slots:[]},'z']}).length]),[0,0]);noErr(p);await close(p)});
 
 await T('6.4 الجدول من ملف CSV أو نص بمسافات الجدولة، بترميز UTF-8 أو UTF-16',async()=>{const p=await page();

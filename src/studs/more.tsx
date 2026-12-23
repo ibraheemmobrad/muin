@@ -106,7 +106,7 @@ function addSard(sid: string, name: string) {
       (s.level ? '، ' + Sd.M.levelTitle(s.level) : '') +
       '، وموعده التقديري ' +
       Sd.M.dayText(s.est) +
-      ' بعد آخر درس في خطته. افتحه من تبويب السرد لتكمل المقرر وترسل التعليمات.'
+      ' بعد آخر درس في خطته. افتحه من «مجالس السرد» لتكمل المقرر وترسل التعليمات.'
   );
 }
 /** يُسند التالية في فرعها مباشرة: تبدأ بعد آخر درس (ولا تبدأ قبل اليوم)، بأيام دراسته نفسها */
@@ -229,6 +229,7 @@ function UOff() {
   useStuds();
   const [sel, setSel] = useState<string[]>([]);
   const r = useRef({ f: '', t: '' });
+  /* gen يفرّغ خانتي التاريخ بعد الإضافة وحدها: لو تغيّر مع كل اختيار لأُعيد بناؤهما وضاع التركيز */
   const [gen, tick] = useState(0);
   const api = S.P();
   if (!api) return null;
@@ -284,7 +285,6 @@ function UOff() {
           get={() => r.current.f}
           set={v => {
             r.current.f = v;
-            tick(x => x + 1);
             return '';
           }}
           init={() => S.today()}
@@ -296,7 +296,6 @@ function UOff() {
           get={() => r.current.t}
           set={v => {
             r.current.t = v;
-            tick(x => x + 1);
             return '';
           }}
           init={() => r.current.f || S.today()}
@@ -372,7 +371,6 @@ function UHol() {
           get={() => r.current.f}
           set={v => {
             r.current.f = v;
-            tick(x => x + 1);
             return '';
           }}
           init={() => S.today()}
@@ -384,7 +382,6 @@ function UHol() {
           get={() => r.current.t}
           set={v => {
             r.current.t = v;
-            tick(x => x + 1);
             return '';
           }}
           init={() => r.current.f || S.today()}

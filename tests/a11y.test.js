@@ -302,6 +302,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     for (const id of all) {
       await enter(id, 60);
       await p.evaluate(() => document.querySelectorAll('.screen:not([hidden]) details').forEach(d => (d.open = true)));
+      /* الشاشة تظهر بتدرّج شفافية: يُقاس التباين بعد تمامه */
+      await p.evaluate(() => document.getAnimations().forEach(a => a.finish()));
       const r = await p.evaluate(async () =>
         (await axe.run({ include: ['body'] }, { resultTypes: ['violations'] })).violations
           .filter(v => ['serious', 'critical'].includes(v.impact))
@@ -455,7 +457,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await browser.close();
 
   await T('6.1 داكن: axe بلا مخالفة تباين في الوجهات', async () => {
-    const d = await A.open({ file, dark: true });
+    const d = await A.open({ file, dark: true, reduced: true });
     const bad = [];
     await d.page.addScriptTag({ path: require.resolve('axe-core') });
     for (const id of all) {

@@ -6,6 +6,7 @@ export function Fold({
   id,
   title,
   hint,
+  of,
   open,
   children
 }: {
@@ -13,6 +14,8 @@ export function Fold({
   title: string;
   /** سطر قصير يظهر مع العنوان ويُقرأ معه (مثل «٣ حقول») */
   hint?: string;
+  /** لمن هذا القسم، حين يتكرر عنوانه في الشاشة: يُقرأ ولا يُرى، لأن ما فوقه يبيّنه للعين */
+  of?: string;
   open?: boolean;
   children: ReactNode;
 }) {
@@ -21,6 +24,7 @@ export function Fold({
       <summary>
         <span>{title}</span>
         {hint && <small>{hint}</small>}
+        {of && <span className="sr">{': ' + of}</span>}
       </summary>
       <div className="fold-body">{children}</div>
     </details>

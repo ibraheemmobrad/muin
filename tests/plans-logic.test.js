@@ -10,7 +10,7 @@ const fs = require('fs'),
 const GOLD = path.join(__dirname, 'fixtures/plans-logic.json');
 const SAVE = process.argv.includes('--save'),
   EMIT = process.argv.includes('--emit');
-const ZONES = ['Asia/Riyadh', 'UTC', 'America/New_York'];
+const ZONES = ['Asia/Riyadh', 'UTC', 'America/New_York', 'Pacific/Auckland'];
 const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 /** ساعة ثابتة وعشوائية ثابتة داخل القسم: لا تعتمد النتيجة على يوم التشغيل */
@@ -105,6 +105,19 @@ async function collect() {
   ];
   out['تاريخ/أول يوم دراسة'] = ['2026-12-23', '2026-12-25', '2026-12-26'].map(d => A.studyFrom(d, [0, 1, 2, 3, 4]));
 
+  {
+    /* off المحفوظة منزاحة يومًا (حسبها إصدار سابق في أوكلاند) وoffL صحيحة: الدروس تتبع offL */
+    await P().create(PLANS.split);
+    const p = P().plan;
+    p.sched = { start: '2026-12-20', days: [0, 1, 2, 3, 4], cal: 'hijri', offL: [{ f: '2026-12-22', t: '' }], off: ['2026-12-21'] };
+    const a = P().slip.dates(p);
+    p.sched = { start: '2026-12-20', days: [0, 1, 2, 3, 4], cal: 'hijri', off: ['2026-12-21'] };
+    const b = P().slip.dates(p);
+    x.keys.set('muin-hol', JSON.stringify({ list: [{ f: '2026-12-20', t: '2026-12-21' }] }));
+    out['تاريخ/إجازة محفوظة'] = [a, b, P().slip.dates(p)];
+    x.keys.delete('muin-hol');
+    P().slip.dates(p);
+  }
   /* ٣) التعثّر: كل عملية على كل صف */
   const S = P().slip,
     fresh = async k => {
@@ -149,7 +162,8 @@ async function collect() {
   give({ id: 'a1', sid: 's1', pid, own: null, sched: JSON.parse(JSON.stringify(DATED)), dead: '2026-12-30' });
   give({ id: 'a2', sid: 's2', pid: pid2, own: null, sched: null });
   give({ id: 'a3', sid: 's2', pid: 'لا-وجود', own: null, sched: null });
-  const B = P().asg,
+  const B = new Proxy({}, { get: (_, k) => P().asg[k] }),
+    B2 = own => own && P().asg.own('a1'),
     ids = { [pid]: '#١', [pid2]: '#٢' },
     snap = v => JSON.parse(JSON.stringify(v ?? null).replaceAll(pid, ids[pid]).replaceAll(pid2, ids[pid2]));
   out['إسناد/حال'] = snap(['2026-12-19', '2026-12-20', '2026-12-25', '2026-12-29', '2026-12-30', '2026-12-31', '2027-02-01'].map(d => [d, B.info('a1', d)]));
@@ -180,6 +194,41 @@ async function collect() {
   out['إسناد/تعثّر'] = snap([e.ok, e.at, e.was && [e.was.last, e.was.n], e.now && [e.now.last, e.now.n], !!asgs.a2.own]);
   out['مقرأة/أسبوع'] = P().mq.week('2026-12-20', '2026-12-26');
   out['مقرأة/طلاب'] = P().mq.students();
+  /* ٥) تعذّر الحفظ في كل خطوة: ما يعود، وما يبقى في المخزن وفي الإسناد. لا يُمحى شيء محفوظ */
+  const ACT = {
+    نسخة: () => B.own('a1'), رجوع: () => B.unown('a1'), تواريخ: () => B.sched('a1', s => { s.start = '2027-02-01'; }), موعد: () => B.fit('a1'),
+    تعثّر: () => P().slip.edit(B.view('a1'), 'إعادة', p => P().slip.repeat(p, 0)), فتح: () => B.open('a1')
+  };
+  for (const own0 of [false, true])
+    for (const [act, run] of Object.entries(ACT))
+      for (const fail of ['المخزن', 'الإسناد', 'لا شيء']) {
+        x = await mk({}, true);
+        Studs.d.asg.length = 0;
+        for (const k in asgs) delete asgs[k];
+        await P().create(PLANS.split);
+        const tpl = P().plan.id;
+        give({ id: 'a1', sid: 's1', pid: tpl, own: null, sched: JSON.parse(JSON.stringify(DATED)), dead: '2026-12-30' });
+        B2(own0);
+        await P().create(PLANS.amount);
+        const set = x.Store.set,
+          setA = Studs.setAsg,
+          keys0 = [...x.keys.keys()].filter(k => k.startsWith('muin-plan-'));
+        const tpl0 = x.keys.get('muin-plan-' + tpl);
+        if (fail === 'المخزن') x.Store.set = (k, v) => (k.startsWith('muin-plan-') ? false : set(k, v));
+        if (fail === 'الإسناد') Studs.setAsg = () => false;
+        const res = P() && ACT[act]();
+        x.Store.set = set;
+        Studs.setAsg = setA;
+        const gone = keys0.filter(k => !x.keys.has(k)).length,
+          v = P().asg.view('a1');
+        /* «ارجع إلى خطة المنهج» يحذف النسخة الخاصة بطلب المعلّم، بعد أن يُكتب الإسناد */
+        if (fail !== 'لا شيء' && gone && !(act === 'رجوع' && fail === 'المخزن')) throw new Error('ضاعت خطة محفوظة: ' + act + ' مع تعذّر ' + fail);
+        if (x.keys.get('muin-plan-' + tpl) !== tpl0) throw new Error('تغيّرت خطة المنهج: ' + act);
+        out['حفظ/' + act + '/' + (own0 ? 'خاصة' : 'مرتبطة') + '/' + fail] = [
+          typeof res === 'string' ? !!res : clean(res && res.ok ? { ...res, was: 0, now: 0, key: 0 } : res),
+          !!asgs.a1.own, asgs.a1.sched && asgs.a1.sched.start, x.keys.size, gone, v && v.rows.length, v && v.sched && v.sched.start
+        ];
+      }
   return JSON.parse(JSON.stringify(out));
 }
 
@@ -189,6 +238,7 @@ if (EMIT)
     e => (console.error(e), process.exit(1))
   );
 else {
+  /* أوكلاند تسبق UTC بثلاث عشرة ساعة صيفًا: فيها ينكشف كل يوم أُخذ من toISOString (كانت الإجازة تنزاح يومًا) */
   const run = tz => {
     const r = spawnSync(process.execPath, [__filename, '--emit'], { env: { ...process.env, TZ: tz }, maxBuffer: 1 << 28, encoding: 'utf8' });
     if (r.status) throw new Error(tz + ': ' + r.stderr.slice(0, 1500));

@@ -348,6 +348,7 @@
     $('listHint').textContent = idx.list.length
       ? 'عندك ' + nX(idx.list.length) + '. اختر اختبارًا لفتحه، أو اصنع اختبارًا جديدًا.'
       : 'لا اختبارات بعد. اضغط «اختبار جديد» واكتب الاختبار في سطر، مثل: اختبار الحزب ٥٣، ٥ أسئلة.';
+    ol.hidden = !idx.list.length;
     idx.list.forEach(m => {
       const li = document.createElement('li'),
         b = document.createElement('button');
@@ -841,7 +842,7 @@
   function hubUI() {
     const T = PlanDraw.look(toPlan(ex, ex.mi)),
       n = nOf(qsOf());
-    $('name').textContent = ex.name || autoName(ex);
+    App.retitle('e-hub', ex.name || autoName(ex));
     $('info').textContent =
       nQ(n) +
       (ex.models.length > 1 ? ' في ' + modelName(M(), ex.mi) + ' من ' + nM(ex.models.length) : '') +

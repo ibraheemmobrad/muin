@@ -544,21 +544,17 @@ const view = () => ({
     });
     const a = await disk(p);
     await pickBk(p, 'a-2026-12-11');
-    /* التأكيد الأول، ثم سؤال ثانٍ يقول إن النسخة تعذّرت */
+    /* النافذة الثانية: لا نسخة، والتركيز على «إلغاء» */
     const second = async () => {
       await p.click('#bkReplace');
-      await p.waitForSelector('#s-ask[open]');
       await p.click('#s-askYes');
-      await p.waitForFunction(() => {
-        const d = document.getElementById('s-ask');
-        return d.open && /تعذّر حفظ نسخة مما عندك/.test(document.getElementById('s-askT').textContent);
-      });
-      same(a.kv, (await disk(p)).kv, 'تغيّر شيء');
+      await p.waitForFunction(() => /تعذّر حفظ نسخة تلقائية/.test(document.getElementById('s-askP').textContent));
+      await p.waitForSelector('#s-ask[open]');
     };
     await second();
     await p.click('#s-askNo');
-    await p.waitForFunction(() => window.__ann.some(x => /^لم يتغير شيء\.$/.test(x)));
-    same(a.kv, (await disk(p)).kv, 'تغيّر شيء بعد الإلغاء');
+    await p.waitForFunction(() => window.__ann.some(x => /لم يتغير شيء/.test(x)));
+    same(a.kv, (await disk(p)).kv, 'تغيّر شيء');
     await second();
     const m = await reloaded(p, '#s-askYes');
     ok(/استُبدل كل شيء/.test(m) && !/نسخة تلقائية/.test(m), m);

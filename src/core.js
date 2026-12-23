@@ -178,7 +178,11 @@ const App = (() => {
          وغيره: ما كان مفتوحًا فوق وجهته يُطوى، فلا تتراكم خطوات «رجوع» */
       const inCtx = id !== page && isCtx(id) && pageOf(current()) === page && !isCtx(current());
       if (!inCtx && !isDlg(id)) {
-        const i = Math.max(stack.lastIndexOf(id), stack.lastIndexOf(page));
+        /* قسم في وجهة أخرى فُتح برابط (التواريخ من «تعبئة الدروس»): «رجوع» منه إلى حيث كان الرابط، ولو كانت وجهته تحته */
+        const i =
+          id === page || pageOf(current()) === page
+            ? Math.max(stack.lastIndexOf(id), stack.lastIndexOf(page))
+            : stack.lastIndexOf(id);
         if (i >= 0) stack.length = i + 1;
         else if (partOf(current()) === page) stack.pop();
       }
@@ -258,7 +262,8 @@ const App = (() => {
       d = el && el.closest && el.closest('dialog.modal');
     if (d && !d.open) return go(d.id, { focus: false });
     if (!s) return;
-    const id = p && p.hidden ? p.parentElement.id : s.id;
+    /* قسم تُرك مفتوحًا في وجهة مخفية يُطوى حين تُعرض وحدها، فيُطلب هو لا وجهته */
+    const id = p && (p.hidden || (s.hidden && !p.parentElement.hasAttribute('data-open'))) ? p.parentElement.id : s.id;
     if (!s.hidden && !(p && p.hidden)) return;
     if (s.hidden) {
       const root = roots[s.dataset.tab];
