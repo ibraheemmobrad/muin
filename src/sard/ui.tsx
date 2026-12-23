@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
+import { Fold } from '../ui/fold';
 import * as E from './engine';
 import * as S from './state';
 import type { Student } from './model';
@@ -820,7 +821,7 @@ function RStudent() {
           {s.status === 'done' ? 'افتح بطاقة النتيجة' : 'انتهى المجلس: اصنع بطاقة النتيجة'}
         </button>
         {s.status !== 'done' && (
-          <>
+          <Fold id="r-cancelBox" title="إلغاء المجلس">
             <label className="f" htmlFor="r-why">
               سبب الإلغاء (اختياري)
             </label>
@@ -846,7 +847,7 @@ function RStudent() {
             >
               ألغِ المجلس
             </button>
-          </>
+          </Fold>
         )}
         {s.status === 'done' && (
           <button
@@ -961,10 +962,7 @@ function RStudent() {
           />
         </li>
       </ul>
-      <h2 className="sec-title" id="r-dataH">
-        بيانات الطالب
-      </h2>
-      <div className="card" aria-labelledby="r-dataH">
+      <Fold id="r-data" title="بيانات الطالب" hint="الاسم والمستوى والموعد والحالة">
         <label className="f" htmlFor="r-sName">
           الاسم
         </label>
@@ -1027,7 +1025,7 @@ function RStudent() {
         <p className="hint" id="r-noteH">
           اختيارية. تظهر في بطاقة النتيجة وفي رسالتها.
         </p>
-      </div>
+      </Fold>
       <Twice
         id="r-del"
         label="احذف الطالب من القائمة"
@@ -1855,8 +1853,7 @@ function RScheme() {
         </div>
       )}
       {sc.rows.map((r, i) => (
-        <fieldset className="card" key={r.id} id={'r-row' + i}>
-          <legend>{'الصف ' + M.ordinal(i + 1) + ': ' + (r.word.trim() || 'بلا كلمة')}</legend>
+        <Fold key={r.id} id={'r-row' + i} title={'الصف ' + M.ordinal(i + 1) + ': ' + (r.word.trim() || 'بلا كلمة')}>
           <label className="f" htmlFor={'r-rw' + i}>
             الكلمة
           </label>
@@ -1939,7 +1936,7 @@ function RScheme() {
               احذف
             </button>
           </div>
-        </fieldset>
+        </Fold>
       ))}
       <button
         type="button"

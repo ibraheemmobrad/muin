@@ -1,6 +1,6 @@
 // اختبارات الإصدار الأول: النسخ الاحتياطي والاستعادة، و«كيف أبدأ» والدرس النموذجي، و«عن التطبيق»، والتطبيق المستقل القابل للتثبيت
 // تشغيل: npm run build && node tests/release.test.js
-const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),http=require('http');
+const {chromium}=require('playwright');require('./lib');const fs=require('fs'),path=require('path'),http=require('http');
 const ROOT=path.resolve(__dirname,'..'),FILE='file://'+ROOT+'/dist/index.html',SITE=path.join(ROOT,'site');
 const JSZip=require(path.join(ROOT,'node_modules','jszip'));
 const FX=path.join(__dirname,'.fixtures','release');fs.rmSync(FX,{recursive:true,force:true});fs.mkdirSync(FX,{recursive:true});

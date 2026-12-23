@@ -24,3 +24,25 @@ const external=u=>!(['file:','data:','blob:'].includes(u.protocol)||(ORIGIN&&u.o
 /** ملف النتائج: لكل نسخة ملفها */
 const results=name=>path.join(__dirname,'results-'+name+(APP==='site'?'-site':'')+'.md');
 Object.assign(module.exports,{APP,FILE,ORIGIN,external,results});
+
+/* الأقسام المطويّة (details.fold، معايير docs/ui-standards.md): الاختبارات الوظيفية تفتحها عند ظهورها
+   لتصل إلى حقولها كما يفتحها المعلّم، وفتحها وطيّها وإعلان حالتها يُختبر في density.test.js الذي يضع KEEP_FOLDS=1. */
+if (!process.env.KEEP_FOLDS) {
+  const {chromium}=require('playwright');
+  if (!chromium.__foldsPatched) {
+    chromium.__foldsPatched = true;
+    const OPEN = () => {
+      const o = () => document.querySelectorAll('details.fold:not([open])').forEach(d => (d.open = true));
+      new MutationObserver(o).observe(document, {childList: true, subtree: true});
+      document.addEventListener('DOMContentLoaded', o);
+    };
+    const L = chromium.launch.bind(chromium);
+    chromium.launch = async (...a) => {
+      const b = await L(...a), nc = b.newContext.bind(b);
+      b.newContext = async (...x) => { const c = await nc(...x); await c.addInitScript(OPEN); return c; };
+      const np = b.newPage.bind(b);
+      b.newPage = async (...x) => { const p = await np(...x); await p.context().addInitScript(OPEN); return p; };
+      return b;
+    };
+  }
+}

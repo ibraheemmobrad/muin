@@ -1,5 +1,5 @@
 // اختبارات المصحف والتظليل والهوية والسلاسل والمخرجات — تشغيل: npm run build && node tests/quran.test.js
-const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),{execFileSync}=require('child_process');
+const {chromium}=require('playwright');require('./lib');const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),{execFileSync}=require('child_process');
 const JSZip=require('../node_modules/jszip');const {PDFDocument}=require('../node_modules/pdf-lib');const {wrap,FILE,external}=require('./lib');
 const ROOT=path.resolve(__dirname,'..'),FX=path.join(__dirname,'.fixtures');fs.mkdirSync(FX,{recursive:true});
 const results=[];let browser;const t0=Date.now();

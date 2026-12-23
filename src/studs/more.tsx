@@ -83,7 +83,7 @@ export function need(): Need[] {
         why: z
           ? 'انتهت خطته «' + S.planName(z.a) + '» ' + (z.i.lastSay || '') + '، ولا خطة جارية له.'
           : L.length
-            ? 'خطته بلا تواريخ، فلا تظهر في أدوات اليوم.'
+            ? 'خطته المسندة بلا تاريخ بدء. حدّد البدء من صفحته، فتظهر في أدوات اليوم.'
             : 'لا خطة مسندة إليه.',
         last: z ? z.a : null,
         lastDay: z?.i.last || '',
@@ -552,7 +552,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
     return null;
   })();
   return (
-    <div className="card" id="u-sExtra">
+    <div className="card slim" id="u-sExtra">
       <h2>في الأقسام الأخرى</h2>
       {sard.map(x => (
         <div key={x.id}>

@@ -4,6 +4,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
+import { Fold } from '../ui/fold';
 import * as S from './state';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
@@ -136,13 +137,10 @@ function UList() {
           ? 'عندك ' +
             M.nStud(n) +
             (many ? ' في ' + (d.groups.length === 2 ? 'مجموعتين' : M.nGroups(d.groups.length)) : '') +
-            '. اختر طالبًا لترى خططه وتسند إليه خطة من المناهج.'
+            '.'
           : 'لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «مناهج الحلقة».'}
       </p>
       <Mig />
-      <div className="u-tools">
-        <Tools />
-      </div>
       {n > 0 &&
         G.map(({ g, list }) =>
           list.length || g ? (
@@ -175,6 +173,9 @@ function UList() {
             </section>
           ) : null
         )}
+      <div className="u-tools">
+        <Tools />
+      </div>
       <div className="grid2" style={{ margin: '0 4px 110px' }}>
         <button type="button" className="tonal" id="u-grpGo" onClick={() => App.go('u-groups')}>
           المجموعات
@@ -402,7 +403,7 @@ function UStud() {
   return (
     <>
       <p className="hint" style={{ margin: '0 8px 10px' }} id="u-studH">
-        {(L.length
+        {L.length
           ? 'له ' +
             M.nPlans(L.length) +
             ' (' +
@@ -414,7 +415,7 @@ function UStud() {
               .filter(Boolean)
               .join('، ') +
             ').'
-          : 'لا خطط مسندة إليه بعد.') + ' أسند إليه خطة من «مناهج الحلقة»، وله أكثر من خطة معًا إن شئت.'}
+          : 'لا خطط مسندة إليه بعد.'}
       </p>
       <button
         type="button"
@@ -429,61 +430,67 @@ function UStud() {
       <AsgList L={up} title="القادمة" id="u-up" />
       <AsgList L={done} title="المنتهية" id="u-done" />
       <AsgList L={bad} title="خطط لم أجدها" id="u-bad" />
-      <div className="card">
-        <h2>الطالب</h2>
-        <label className="f" htmlFor="u-sname">
-          الاسم
-        </label>
-        <input
-          type="text"
-          id="u-sname"
-          autoComplete="off"
-          defaultValue={s.name}
-          key={'n' + s.id}
-          onBlur={e => {
-            const v = e.target.value;
-            /* الاسم القديم قبل التغيير: الطالب نفسه يتغير في مكانه */
-            const old = s.name;
-            if (M.cleanName(v) === old) return;
-            let err = '';
-            S.change(d2 => {
-              err = M.rename(d2, s.id, v);
-            }, 'اسم الطالب');
-            if (err) {
-              S.announce(err);
-              e.target.value = s.name;
-              return;
-            }
-            const to = S.stud(s.id)?.name || '';
-            App.retitle('u-stud', to || 'الطالب');
-            /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
-            window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to } }));
-            S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
-          }}
-        />
-        <label className="f" htmlFor="u-sgrp">
-          المجموعة
-        </label>
-        <select
-          id="u-sgrp"
-          value={s.grp}
-          onChange={e => {
-            const v = e.target.value;
-            S.change(d2 => {
-              const x = d2.list.find(z => z.id === s.id);
-              if (x) x.grp = v;
-            }, 'مجموعة الطالب');
-            S.announce(v ? 'صار في «' + M.groupName(S.st.d, v) + '».' : 'صار بلا مجموعة.');
-          }}
-        >
-          <option value="">بلا مجموعة</option>
-          {d.groups.map(g => (
-            <option key={g.id} value={g.id}>
-              {g.name.trim() || 'مجموعة بلا اسم'}
-            </option>
-          ))}
-        </select>
-      </div>
+      <section className="card slim" aria-label="بيانات الطالب">
+        <h2 className="sr">بيانات الطالب</h2>
+        <div className="grid2">
+          <div>
+            <label className="f" htmlFor="u-sname">
+              الاسم
+            </label>
+            <input
+              type="text"
+              id="u-sname"
+              autoComplete="off"
+              defaultValue={s.name}
+              key={'n' + s.id}
+              onBlur={e => {
+                const v = e.target.value;
+                /* الاسم القديم قبل التغيير: الطالب نفسه يتغير في مكانه */
+                const old = s.name;
+                if (M.cleanName(v) === old) return;
+                let err = '';
+                S.change(d2 => {
+                  err = M.rename(d2, s.id, v);
+                }, 'اسم الطالب');
+                if (err) {
+                  S.announce(err);
+                  e.target.value = s.name;
+                  return;
+                }
+                const to = S.stud(s.id)?.name || '';
+                App.retitle('u-stud', to || 'الطالب');
+                /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
+                window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to } }));
+                S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
+              }}
+            />
+          </div>
+          <div>
+            <label className="f" htmlFor="u-sgrp">
+              المجموعة
+            </label>
+            <select
+              id="u-sgrp"
+              value={s.grp}
+              onChange={e => {
+                const v = e.target.value;
+                S.change(d2 => {
+                  const x = d2.list.find(z => z.id === s.id);
+                  if (x) x.grp = v;
+                }, 'مجموعة الطالب');
+                S.announce(v ? 'صار في «' + M.groupName(S.st.d, v) + '».' : 'صار بلا مجموعة.');
+              }}
+            >
+              <option value="">بلا مجموعة</option>
+              {d.groups.map(g => (
+                <option key={g.id} value={g.id}>
+                  {g.name.trim() || 'مجموعة بلا اسم'}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
       <StudExtra sid={s.id} name={s.name} />
       <Twice
         id="u-sdel"
@@ -858,249 +865,255 @@ function UAsg() {
           cal={cal}
         />
       </div>
-      <Days
-        id="u-aDays"
-        value={days}
-        onPick={x => {
-          const more = setS(s => (s.days = x), 'أيام الدراسة');
-          S.announce('أيام الدراسة: ' + x.map(z => WD[z]).join('، ') + '. ' + more);
-        }}
-      />
-      <div className="card" id="u-aOff">
-        <h2>{'غياب ' + who + ' وإجازاته'}</h2>
-        <p className="hint" id="u-aOffH">
-          {offL.length
-            ? 'مسجّل له ' +
-              (offL.length === 1 ? 'غياب واحد' : offL.length === 2 ? 'غيابان' : AR(offL.length) + ' غيابات') +
-              ' في هذه الخطة. لا درس له فيها، وتتأخر دروسه بعدها.'
-            : 'لا غياب ولا إجازة له في هذه الخطة. أضف ما يخصه هو، وتتأخر دروسه بعده وحده.'}
-        </p>
-        {offL.length > 0 && (
-          <ul className="list" aria-labelledby="u-aOffH">
-            {offL.map((x, k) => (
-              <li key={k} className="two">
-                <span className="item" style={{ cursor: 'default' }}>
-                  <span className="tx">
-                    <b>{offSay(x)}</b>
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="mini"
-                  aria-label={'احذف: ' + offSay(x)}
-                  onClick={() => {
-                    const more = setS(s => (s.offL = (s.offL || []).filter((_, z) => z !== k)), 'الغياب');
-                    S.announce('حُذف: ' + offSay(x) + '. ' + more);
-                  }}
-                >
-                  احذف
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <DateBox
-          id="u-aOffF"
-          label="من"
-          key={'f' + a.id + gen}
-          get={() => off.current.f}
-          set={x => {
-            off.current.f = x;
-            setTick(t => t + 1);
-            return '';
+      <Fold id="u-aF1" title="أيام الدراسة والغياب وآخر موعد">
+        <Days
+          id="u-aDays"
+          value={days}
+          onPick={x => {
+            const more = setS(s => (s.days = x), 'أيام الدراسة');
+            S.announce('أيام الدراسة: ' + x.map(z => WD[z]).join('، ') + '. ' + more);
           }}
-          init={() => api.asg.today()}
-          cal={cal}
         />
-        <DateBox
-          id="u-aOffT"
-          label="إلى"
-          key={'t' + a.id + gen}
-          get={() => off.current.t}
-          set={x => {
-            off.current.t = x;
-            setTick(t => t + 1);
-            return '';
-          }}
-          init={() => off.current.f || api.asg.today()}
-          opt
-          empty="يوم واحد. حدّده إن كان الغياب أكثر من يوم."
-          cal={cal}
-        />
-        <button
-          type="button"
-          className="tonal"
-          id="u-aOffAdd"
-          onClick={() => {
-            const fromD = off.current.f,
-              toD = off.current.t;
-            if (!fromD) {
-              S.announce('حدّد أول يوم.');
-              focusSoon('u-aOffF-set');
-              return;
-            }
-            const t = toD && toD > fromD ? toD : '';
-            const more = setS(s => (s.offL = [...(s.offL || []), { f: fromD, t }]), 'الغياب');
-            S.announce('أُضيف: ' + offSay({ f: fromD, t }) + '. ' + more);
-            off.current = { f: '', t: '' };
-            setTick(t => t + 1);
-          }}
-        >
-          أضف الغياب أو الإجازة
-        </button>
-      </div>
-      <div className="card" id="u-aDeadC">
-        <h2>آخر موعد</h2>
-        <DateBox
-          id="u-aDead"
-          label="آخر موعد"
-          key={'d' + a.id}
-          get={() => S.asg(a.id)?.dead || ''}
-          set={x => {
-            S.change(d2 => {
-              const y = d2.asg.find(z => z.id === a.id);
-              if (y) y.dead = x;
-            }, 'آخر موعد');
-            const j = S.info(a.id);
-            return x && j.late
-              ? 'ينتهي بعده بـ' + nLess(j.late).replace(/^درس واحد$/, 'درس') + '.'
-              : x && j.last
-                ? 'تنتهي قبله.'
-                : '';
-          }}
-          init={() => i.last || api.asg.today()}
-          opt
-          empty="لم يُحدَّد: تنتهي الخطة متى انتهت دروسها."
-          cal={cal}
-        />
-        {!a.dead && v?.gen?.type === 'sard' && (
-          <p className="hint" id="u-aSardHint">
-            هذه خطة استعداد للسرد: دروسها وتكرارها وقراءتها الكاملة موزّعة على أيام بين أول درس وموعد المجلس كما في خطة
-            المنهج. إذا كان موعد هذا الطالب غير ذلك، اكتب موعد مجلسه في «آخر موعد» ثم اضغط «وزّع دروسه حتى آخر موعد»
-            فتُعاد القسمة على أيامه.
+        <div className="card" id="u-aOff">
+          <h2>{'غياب ' + who + ' وإجازاته'}</h2>
+          <p className="hint" id="u-aOffH">
+            {offL.length
+              ? 'مسجّل له ' +
+                (offL.length === 1 ? 'غياب واحد' : offL.length === 2 ? 'غيابان' : AR(offL.length) + ' غيابات') +
+                ' في هذه الخطة. لا درس له فيها، وتتأخر دروسه بعدها.'
+              : 'لا غياب ولا إجازة له في هذه الخطة. أضف ما يخصه هو، وتتأخر دروسه بعده وحده.'}
           </p>
-        )}
-        {a.dead && (i.late || 0) > 0 && (
-          <>
-            <p className="hint" id="u-aLate">
-              {'تنتهي ' +
-                i.lastSay +
-                '، بعد آخر موعد بـ' +
-                nLess(i.late || 0) +
-                '. ' +
-                (split
-                  ? 'اضغط «وزّع دروسه حتى آخر موعد» فيُقسم مقرره على أيام الدراسة حتى الموعد، فتكبر دروسه وتقل، وتصير نسخة خاصة به.'
-                  : 'زد أيام دراسته، أو افتح خطته وزد مقدار الدرس من «املأ الصفوف تلقائيًا».')}
-            </p>
-            {split && (
-              <button
-                type="button"
-                className="tonal"
-                id="u-aFit"
-                aria-describedby="u-aLate"
-                onClick={() => {
-                  const r = api.asg.fit(a.id);
-                  S.bump();
-                  if (r.error) {
-                    S.announce(r.error);
-                    return;
-                  }
-                  const j = S.info(a.id);
-                  S.announce('وُزّع مقرره على ' + nLess(r.n || 0) + '، آخرها ' + (j.lastSay || '') + '.');
-                }}
-              >
-                وزّع دروسه حتى آخر موعد
-              </button>
-            )}
-          </>
-        )}
-      </div>
-      <Radios
-        name="u-aAfter"
-        legend="بعد انتهاء الخطة"
-        value={a.after}
-        opts={afterOpts(a.pid || '')}
-        onPick={x => {
-          S.change(d2 => {
-            const y = d2.asg.find(z => z.id === a.id);
-            if (y) {
-              y.after = x;
-              y.rolled = false;
-            }
-          }, 'ما بعد الخطة');
-          S.announce(
-            x === 'none'
-              ? 'لا شيء بعد انتهائها.'
-              : x === 'next'
-                ? 'تبدأ الخطة التالية في فرعها في أول يوم دراسة بعد انتهائها.'
-                : 'تُعاد من أولها في أول يوم دراسة بعد انتهائها.'
-          );
-        }}
-        hint="تُصنع الخطة التالية حين ينتهي آخر درس، فتظهر في قائمته ورسالة اليوم."
-      />
-      <div className="card" id="u-aTplC">
-        <h2>خطة المنهج</h2>
-        <p className="hint" id="u-aTplH">
-          {a.own
-            ? a.pid
-              ? 'هذه نسخة خاصة به من خطة المنهج: تعديلها لا يمس المنهج، وتعديل المنهج لا يصلها.'
-              : 'حُذفت خطة المنهج، وبقيت له نسخته الخاصة.'
-            : 'مرتبطة بخطة المنهج: ما تعدّله في المنهج يصلها. وإن غيّرت في خطته غير التواريخ صارت نسخة خاصة به.'}
-        </p>
-        {a.own && a.pid && (
+          {offL.length > 0 && (
+            <ul className="list" aria-labelledby="u-aOffH">
+              {offL.map((x, k) => (
+                <li key={k} className="two">
+                  <span className="item" style={{ cursor: 'default' }}>
+                    <span className="tx">
+                      <b>{offSay(x)}</b>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="mini"
+                    aria-label={'احذف: ' + offSay(x)}
+                    onClick={() => {
+                      const more = setS(s => (s.offL = (s.offL || []).filter((_, z) => z !== k)), 'الغياب');
+                      S.announce('حُذف: ' + offSay(x) + '. ' + more);
+                    }}
+                  >
+                    احذف
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <DateBox
+            id="u-aOffF"
+            label="من"
+            key={'f' + a.id + gen}
+            get={() => off.current.f}
+            set={x => {
+              off.current.f = x;
+              setTick(t => t + 1);
+              return '';
+            }}
+            init={() => api.asg.today()}
+            cal={cal}
+          />
+          <DateBox
+            id="u-aOffT"
+            label="إلى"
+            key={'t' + a.id + gen}
+            get={() => off.current.t}
+            set={x => {
+              off.current.t = x;
+              setTick(t => t + 1);
+              return '';
+            }}
+            init={() => off.current.f || api.asg.today()}
+            opt
+            empty="يوم واحد. حدّده إن كان الغياب أكثر من يوم."
+            cal={cal}
+          />
           <button
             type="button"
             className="tonal"
-            id="u-aUnown"
-            aria-describedby="u-aTplH"
+            id="u-aOffAdd"
             onClick={() => {
-              if (!api.asg.unown(a.id)) {
-                S.announce('تعذّر الرجوع إلى خطة المنهج.');
+              const fromD = off.current.f,
+                toD = off.current.t;
+              if (!fromD) {
+                S.announce('حدّد أول يوم.');
+                focusSoon('u-aOffF-set');
                 return;
               }
-              S.bump();
-              S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
+              const t = toD && toD > fromD ? toD : '';
+              const more = setS(s => (s.offL = [...(s.offL || []), { f: fromD, t }]), 'الغياب');
+              S.announce('أُضيف: ' + offSay({ f: fromD, t }) + '. ' + more);
+              off.current = { f: '', t: '' };
+              setTick(t => t + 1);
             }}
           >
-            ارجع إلى خطة المنهج
+            أضف الغياب أو الإجازة
           </button>
-        )}
-        {!a.own && a.pid && (
-          <button
-            type="button"
-            className="alt"
-            id="u-aOwn"
-            aria-describedby="u-aTplH"
-            onClick={() => {
-              if (!api.asg.own(a.id)) {
-                S.announce('تعذّر صنع نسخة خاصة.');
-                return;
+        </div>
+        <div className="card" id="u-aDeadC">
+          <h2>آخر موعد</h2>
+          <DateBox
+            id="u-aDead"
+            label="آخر موعد"
+            key={'d' + a.id}
+            get={() => S.asg(a.id)?.dead || ''}
+            set={x => {
+              S.change(d2 => {
+                const y = d2.asg.find(z => z.id === a.id);
+                if (y) y.dead = x;
+              }, 'آخر موعد');
+              const j = S.info(a.id);
+              return x && j.late
+                ? 'ينتهي بعده بـ' + nLess(j.late).replace(/^درس واحد$/, 'درس') + '.'
+                : x && j.last
+                  ? 'تنتهي قبله.'
+                  : '';
+            }}
+            init={() => i.last || api.asg.today()}
+            opt
+            empty="لم يُحدَّد: تنتهي الخطة متى انتهت دروسها."
+            cal={cal}
+          />
+          {!a.dead && v?.gen?.type === 'sard' && (
+            <p className="hint" id="u-aSardHint">
+              هذه خطة استعداد للسرد: دروسها وتكرارها وقراءتها الكاملة موزّعة على أيام بين أول درس وموعد المجلس كما في خطة
+              المنهج. إذا كان موعد هذا الطالب غير ذلك، اكتب موعد مجلسه في «آخر موعد» ثم اضغط «وزّع دروسه حتى آخر موعد»
+              فتُعاد القسمة على أيامه.
+            </p>
+          )}
+          {a.dead && (i.late || 0) > 0 && (
+            <>
+              <p className="hint" id="u-aLate">
+                {'تنتهي ' +
+                  i.lastSay +
+                  '، بعد آخر موعد بـ' +
+                  nLess(i.late || 0) +
+                  '. ' +
+                  (split
+                    ? 'اضغط «وزّع دروسه حتى آخر موعد» فيُقسم مقرره على أيام الدراسة حتى الموعد، فتكبر دروسه وتقل، وتصير نسخة خاصة به.'
+                    : 'زد أيام دراسته، أو افتح خطته وزد مقدار الدرس من «املأ الصفوف تلقائيًا».')}
+              </p>
+              {split && (
+                <button
+                  type="button"
+                  className="tonal"
+                  id="u-aFit"
+                  aria-describedby="u-aLate"
+                  onClick={() => {
+                    const r = api.asg.fit(a.id);
+                    S.bump();
+                    if (r.error) {
+                      S.announce(r.error);
+                      return;
+                    }
+                    const j = S.info(a.id);
+                    S.announce('وُزّع مقرره على ' + nLess(r.n || 0) + '، آخرها ' + (j.lastSay || '') + '.');
+                  }}
+                >
+                  وزّع دروسه حتى آخر موعد
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </Fold>
+      <Fold id="u-aF2" title="ما بعد الخطة وخطة المنهج">
+        <Radios
+          name="u-aAfter"
+          legend="بعد انتهاء الخطة"
+          value={a.after}
+          opts={afterOpts(a.pid || '')}
+          onPick={x => {
+            S.change(d2 => {
+              const y = d2.asg.find(z => z.id === a.id);
+              if (y) {
+                y.after = x;
+                y.rolled = false;
               }
-              S.bump();
-              S.announce('صارت خطته نسخة خاصة به. افتحها بـ«افتح خطته» وعدّلها كما تشاء.');
-            }}
-          >
-            اجعلها نسخة خاصة به
-          </button>
-        )}
-        {a.pid && (
-          <button
-            type="button"
-            className="alt"
-            id="u-aTpl"
-            onClick={() => {
-              if (!api.open(a.pid!)) {
-                S.announce('تعذّر فتح خطة المنهج.');
-                return;
-              }
-              App.go('p-hub');
-            }}
-          >
-            افتح خطة المنهج
-          </button>
-        )}
-      </div>
-      <AsgMsg aid={a.id} />
+            }, 'ما بعد الخطة');
+            S.announce(
+              x === 'none'
+                ? 'لا شيء بعد انتهائها.'
+                : x === 'next'
+                  ? 'تبدأ الخطة التالية في فرعها في أول يوم دراسة بعد انتهائها.'
+                  : 'تُعاد من أولها في أول يوم دراسة بعد انتهائها.'
+            );
+          }}
+          hint="تُصنع الخطة التالية حين ينتهي آخر درس، فتظهر في قائمته ورسالة اليوم."
+        />
+        <div className="card" id="u-aTplC">
+          <h2>خطة المنهج</h2>
+          <p className="hint" id="u-aTplH">
+            {a.own
+              ? a.pid
+                ? 'هذه نسخة خاصة به من خطة المنهج: تعديلها لا يمس المنهج، وتعديل المنهج لا يصلها.'
+                : 'حُذفت خطة المنهج، وبقيت له نسخته الخاصة.'
+              : 'مرتبطة بخطة المنهج: ما تعدّله في المنهج يصلها. وإن غيّرت في خطته غير التواريخ صارت نسخة خاصة به.'}
+          </p>
+          {a.own && a.pid && (
+            <button
+              type="button"
+              className="tonal"
+              id="u-aUnown"
+              aria-describedby="u-aTplH"
+              onClick={() => {
+                if (!api.asg.unown(a.id)) {
+                  S.announce('تعذّر الرجوع إلى خطة المنهج.');
+                  return;
+                }
+                S.bump();
+                S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
+              }}
+            >
+              ارجع إلى خطة المنهج
+            </button>
+          )}
+          {!a.own && a.pid && (
+            <button
+              type="button"
+              className="alt"
+              id="u-aOwn"
+              aria-describedby="u-aTplH"
+              onClick={() => {
+                if (!api.asg.own(a.id)) {
+                  S.announce('تعذّر صنع نسخة خاصة.');
+                  return;
+                }
+                S.bump();
+                S.announce('صارت خطته نسخة خاصة به. افتحها بـ«افتح خطته» وعدّلها كما تشاء.');
+              }}
+            >
+              اجعلها نسخة خاصة به
+            </button>
+          )}
+          {a.pid && (
+            <button
+              type="button"
+              className="alt"
+              id="u-aTpl"
+              onClick={() => {
+                if (!api.open(a.pid!)) {
+                  S.announce('تعذّر فتح خطة المنهج.');
+                  return;
+                }
+                App.go('p-hub');
+              }}
+            >
+              افتح خطة المنهج
+            </button>
+          )}
+        </div>
+      </Fold>
+      <Fold id="u-aF3" title="رسالة الخطة لولي الأمر">
+        <AsgMsg aid={a.id} />
+      </Fold>
       <Twice
         id="u-aDel"
         label="أزل هذه الخطة من الطالب"

@@ -812,9 +812,13 @@ layoutOptions($('layout'));
   const box = $('addList');
   Object.entries(GROUPS).forEach(([g, a]) => {
     const h = document.createElement('h2');
-    h.className = 'sec-title';
     h.textContent = g;
     h.id = 't-ag-' + Object.keys(GROUPS).indexOf(g);
+    const det = document.createElement('details');
+    det.className = 'fold';
+    const sum = document.createElement('summary');
+    sum.appendChild(h);
+    det.appendChild(sum);
     const ul = document.createElement('ul');
     ul.className = 'list';
     ul.setAttribute('aria-labelledby', h.id);
@@ -833,7 +837,8 @@ layoutOptions($('layout'));
       li.appendChild(b);
       ul.appendChild(li);
     });
-    box.append(h, ul);
+    det.appendChild(ul);
+    box.appendChild(det);
   });
 })();
 Object.entries(WORLDS).forEach(([k, w]) => {

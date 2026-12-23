@@ -276,6 +276,8 @@ const App = (() => {
   }
   /* يُظهر الشاشة التي فيها العنصر (للتركيز عليه أو للاختبارات) */
   function reveal(el) {
+    /* عنصر داخل قسم مطويّ: يُفتح القسم ليصل إليه المعلّم والاختبارات */
+    for (let d = el && el.closest && el.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true;
     const s = el && el.closest && el.closest('.screen');
     if (s && s.hidden) {
       const root = roots[s.dataset.tab];

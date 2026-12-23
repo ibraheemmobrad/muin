@@ -20,20 +20,22 @@
 
 <!-- ================= الرئيسية ================= -->
 <section class="screen" id="s-home" data-title="مُعين المعلّم" data-tab="home" data-root>
- <div class="hello"><h2>أهلًا بك</h2><p>ماذا تريد أن تصنع اليوم؟</p></div>
  <div id="today-board"></div>
  <div class="card" id="bkRemind" hidden><h2>احفظ نسخة احتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="block" id="bkRemindBtn">احفظ نسخة احتياطية الآن</button></div>
- <ul class="tiles" aria-label="ابدأ عملًا جديدًا">
+ <details class="fold" id="homeNew">
+ <summary>ابدأ عملًا جديدًا</summary>
+ <ul class="tiles compact" aria-label="ابدأ عملًا جديدًا">
   <li><button class="tile" data-new="certificate"><span class="ic" style="background:#0f5a43" aria-hidden="true">__I_award__</span><span><b>شهادة تقدير</b><small>لإتمام حفظ أو تفوق</small></span></button></li>
   <li><button class="tile" data-new="card"><span class="ic" style="background:#c0841a" aria-hidden="true">__I_star__</span><span><b>بطاقة تشجيع</b><small>مربعة للواتساب</small></span></button></li>
   <li><button class="tile" data-new="letter"><span class="ic" style="background:#1d4e7a" aria-hidden="true">__I_mail__</span><span><b>خطاب لولي الأمر</b><small>دعوة أو تنبيه أو تهنئة</small></span></button></li>
   <li><button class="tile" data-new="slides"><span class="ic" style="background:#7a1f2b" aria-hidden="true">__I_slides__</span><span><b>شرائح عرض</b><small>عرض سريع من نص</small></span></button></li>
-  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="r-list" id="homeSard"><span class="ic" style="background:#0c6e7a" aria-hidden="true">__I_sard__</span><span><b>مجالس السرد</b><small>الطلاب ومواعيدهم، ورسالة التعليمات وتصميمها، وبطاقة النتيجة بألوانك</small></span></button></li>
-  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
-  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true">__I_table__</span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
-  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="u-list" id="homeStuds"><span class="ic" style="background:#2b5fa6" aria-hidden="true">__I_rows__</span><span><b>الطلاب وخططهم</b><small>قائمة واحدة، وأسند إلى كل طالب خطة من مناهج الحلقة بتواريخه</small></span></button></li>
-  <li class="wide-li" style="grid-column:1/-1"><button class="tile wide" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true">__I_quiz__</span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="r-list" id="homeSard"><span class="ic" style="background:#0c6e7a" aria-hidden="true">__I_sard__</span><span><b>مجالس السرد</b><small>الطلاب ومواعيدهم، ورسالة التعليمات وتصميمها، وبطاقة النتيجة بألوانك</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="t-lessons"><span class="ic" style="background:#5b3fa0" aria-hidden="true">__I_video__</span><span><b>درس تجويد مسجّل</b><small>شرائح بأنماط كثيرة وتسجيلك، ثم فيديو أو PowerPoint</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="p-new"><span class="ic" style="background:#0e6b6b" aria-hidden="true">__I_table__</span><span><b>خطة حفظ أو مراجعة</b><small>جدول منسّق من سطر واحد: تثبيت بالمد والجزر، أو مراجعة، أو حفظ</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="u-list" id="homeStuds"><span class="ic" style="background:#2b5fa6" aria-hidden="true">__I_rows__</span><span><b>الطلاب وخططهم</b><small>قائمة واحدة، وأسند إلى كل طالب خطة من مناهج الحلقة بتواريخه</small></span></button></li>
+  <li class="wide-li"><button class="tile" data-go="e-new"><span class="ic" style="background:#8a4b0f" aria-hidden="true">__I_quiz__</span><span><b>أسئلة اختبار أو مسابقة</b><small>من المصحف في سطر واحد: «اقرأ من قوله تعالى»، وما بعدها وما قبلها، والسور، ووضع الممتحن</small></span></button></li>
  </ul>
+ </details>
  <h2 class="sec-title">تابع عملك</h2>
  <ul class="list">
   <li><button class="item" data-go="d-hub"><span class="ic" aria-hidden="true">__I_brush__</span><span class="tx"><b>آخر تصميم</b><small id="homeDoc"></small></span>__I_chev__</button></li>
@@ -586,7 +588,7 @@
   <p class="hint" id="p-mSegsHint">كل مقطع في سطر، مثل: من الأحقاف ١ إلى الأحقاف ٢٠. تُحسب من المقرر تلقائيًا، ويمكنك تعديلها أو زيادتها أو إنقاصها.</p>
   <button type="button" class="alt" id="p-mReseg">احسب المقاطع من جديد</button>
   <fieldset class="opts two" id="p-mHalves"><legend>النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</legend><label class="opt"><input type="radio" name="phalf" value="less" checked> الأقل أولًا</label><label class="opt"><input type="radio" name="phalf" value="more-first"> الأكثر أولًا</label></fieldset>
-  <h3 id="p-mGrowH">زيادة مقدار المراجعة مع كثرة المرور</h3>
+  <details class="fold" id="p-mGrowBox"><summary><h3 id="p-mGrowH">زيادة مقدار المراجعة مع كثرة المرور</h3></summary><div class="fold-body">
   <p class="hint">كل مرور ناجح يقوّي الحفظ ويسهّل القراءة، فالمقطع الذي مرّ عليه الطالب مرات أكثر يُراجع مع مقاطع أكثر في الدرس. المقطع الجديد يبقى وحده دائمًا.</p>
   <label for="p-mProf">ابدأ من سرعة جاهزة</label><select id="p-mProf"></select>
   <h4 id="p-mRulesH">قواعد الزيادة</h4>
@@ -598,7 +600,7 @@
   <div><label for="p-mMin">تبدأ الزيادة من عدد المقاطع</label><input type="text" id="p-mMin" value="٩" inputmode="numeric" aria-describedby="p-mMinHint"></div></div>
   <p class="hint" id="p-mCapHint">لا يكبر درس المراجعة فوق السقف، إلا مقطعين متجاورين كما في الطريقة الأصلية.</p>
   <p class="hint" id="p-mMinHint">تُطبَّق القواعد إن كانت مقاطع الخطة بهذا العدد فأكثر: ١ لكل خطة، و٩ للخطط الطويلة فقط.</p>
-  <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div>
+  <p class="hint">ما تستعمله في آخر خطة يصير بداية الخطط الجديدة.</p></div></details></div>
  <div class="card" id="p-gSard" hidden><h3 id="p-rdH">الاستعداد للسرد</h3>
   <p class="hint" id="p-rdHint">يمر الطالب على المقرر عدة مرات، وتُوزَّع المرات على أيام الدراسة بين أول درس وموعد المجلس. وتكتب في آخر يوم قراءة كاملة للمقرر.</p>
   <div id="p-rdStartBox"></div>
@@ -1060,60 +1062,60 @@
   <li>في أسفل الشاشة أربعة أقسام: اليوم، والطلاب، والأدوات، والمزيد. وفي «الأدوات» الخطط والاختبارات والسرد والتجويد والتصاميم. ومن لوحة المفاتيح: <kbd>Alt</kbd> مع ١ لليوم، و٢ للتصميم، و٣ للتجويد، و٤ للمناهج، و٥ للاختبارات، و٦ للسرد، و٧ للطلاب، و٨ للمزيد.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال، ويعود التركيز إلى العنصر الذي فتحت منه.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
- <div class="card prose"><h2>أول شهادة في دقيقة</h2><ol>
+ <details class="fold prose"><summary><h2>أول شهادة في دقيقة</h2></summary><div class="fold-body"><ol>
   <li>من الرئيسية اختر «شهادة تقدير».</li>
   <li>افتح «المحتوى»، واكتب أسماء الطلاب، كل اسم في سطر، ثم النص.</li>
   <li>اضغط «راجع المحتوى» لتسمع وصف الشهادة كاملًا.</li>
   <li>اضغط «تنزيل صورة» أو «PDF للطباعة».</li>
-  <li>كل ما تصممه يبقى في «تصاميمي» من تبويب التصميم: افتح منه أي تصميم، أو اختر «ملف التصميم» لتنسخه أو تسمّيه أو تحذفه.</li></ol></div>
- <div class="card prose"><h2>أول درس تجويد</h2><ol>
+  <li>كل ما تصممه يبقى في «تصاميمي» من تبويب التصميم: افتح منه أي تصميم، أو اختر «ملف التصميم» لتنسخه أو تسمّيه أو تحذفه.</li></ol></div></details>
+ <details class="fold prose"><summary><h2>أول درس تجويد</h2></summary><div class="fold-body"><ol>
   <li>من قسم التجويد اضغط «درس جديد»، واكتب اسمه واختر الفئة العمرية، ثم «أنشئ الدرس».</li>
   <li>اضغط «شريحة جديدة» واختر النمط، ثم اكتب حقوله.</li>
   <li>في شاشة الشريحة: «ابدأ التسجيل» لتسجّل صوتك، أو «أرفق ملف تسجيل».</li>
   <li>من «الظهور والاختفاء والمهلات» حدّد متى يظهر كل عنصر، واضبط الأوقات بالاستماع.</li>
   <li>اضغط «صفها وافحصها» لتطمئن على الشريحة، ثم «شغّل الدرس» لتسمعه كاملًا.</li>
-  <li>من «التصدير» اضغط «صدّر الفيديو» أو «صدّر PowerPoint».</li></ol></div>
- <div class="card prose"><h2>المصحف والتظليل</h2><ol>
+  <li>من «التصدير» اضغط «صدّر الفيديو» أو «صدّر PowerPoint».</li></ol></div></details>
+ <details class="fold prose"><summary><h2>المصحف والتظليل</h2></summary><div class="fold-body"><ol>
   <li>في الشرائح التي فيها آية اضغط «أدرج من المصحف»، واكتب اسم السورة ورقم الآية، مثل: الفاتحة ٧، أو كلمات من الآية.</li>
   <li>تُدرج الآية بالرسم العثماني من مصحف مجمع الملك فهد كما هي دون تعديل.</li>
   <li>من «التظليل» ظلّل كلمة أو حرفًا أو حركة، أو اختر قاعدة جاهزة مثل «كل تنوين بعده ألف».</li>
-  <li>تحتاج أمثلة لحكم؟ اضغط «أدرج مثالًا» بجانب حقل الآية، أو افتح «مكتشف الأمثلة» من قائمة الدروس. اختر الحكم والسورة واضغط «اعرض الأمثلة»، ثم افتح الموضع الذي تريده واضغط زر الإدراج فيه، فتُدرج الآية ويُظلَّل الموضع بعينه.</li></ol></div>
- <div class="card prose"><h2>أول خطة حفظ أو مراجعة</h2><ol>
+  <li>تحتاج أمثلة لحكم؟ اضغط «أدرج مثالًا» بجانب حقل الآية، أو افتح «مكتشف الأمثلة» من قائمة الدروس. اختر الحكم والسورة واضغط «اعرض الأمثلة»، ثم افتح الموضع الذي تريده واضغط زر الإدراج فيه، فتُدرج الآية ويُظلَّل الموضع بعينه.</li></ol></div></details>
+ <details class="fold prose"><summary><h2>أول خطة حفظ أو مراجعة</h2></summary><div class="fold-body"><ol>
   <li>من «مناهج الحلقة» اضغط «خطة جديدة». ولترتيب خططك في مستويات أو مسارات اضغط «فرع جديد»، ثم افتح الفرع وأضف إليه خططه. وإن كان في المستوى خطط تسير معًا وخطط تأتي بعدها، ففي خيارات كل خطة رقم مرحلتها: الخطط بالرقم نفسه معًا، والأكبر بعدها، ويبدأ الطالب المرحلة التالية حين تنتهي كل خطط مرحلته.</li>
   <li>المستوى درجة في سلّم تقدّم الطالب، وله اسم وهوية ومقرر. تضيفه من أول زر في مناهج الحلقة، وتجمع المستويات في نظامين أو أكثر إن شئت، مثل الحفظ والتجويد. ثم تختاره لأي فرع من خيارات الفرع، فتأخذ خططه هويته. والفرع درج لترتيب الخطط فقط، وقد لا يشير إلى مستوى.</li>
   <li>اكتب الخطة في سطر، مثل: «تثبيت الحزب ٥٣» أو «مراجعة المستوى ٨»، ثم «أنشئ الخطة». أو ابدأ من قالب.</li>
   <li>اضغط «صفها وافحصها» لتسمع وصف الصفحة، وتعرف إن كان فيها خطأ في المواضع أو نص لا يتسع.</li>
   <li>عدّل ما تشاء من «الصفوف» و«العنوان والرأس والمستوى» و«الأعمدة»، ولكل مستوى هوية تلقائية تغيّرها من «الهوية والشكل».</li>
-  <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div>
- <div class="card prose"><h2>الطلاب وإسناد الخطط</h2><ol>
+  <li>اضغط «نزّل PDF»، أو انسخ نص الخطة للواتساب.</li></ol></div></details>
+ <details class="fold prose"><summary><h2>الطلاب وإسناد الخطط</h2></summary><div class="fold-body"><ol>
   <li>من قسم الطلاب اضغط «أضف طلابًا»، والصق أسماءهم، كل اسم في سطر، واختر مجموعتهم إن شئت.</li>
   <li>افتح الطالب واضغط زر إسناد خطة، واختر الخطة من المناهج، ثم حدّد أول درس وأيام دراسته. ولإسنادها إلى مجموعة كاملة افتح «المجموعات».</li>
   <li>تبقى الخطة واحدة في المناهج، ولكل طالب تواريخه. فإذا عدّلت الخطة وصل التعديل طلابها، إلا من صارت له نسخة خاصة.</li>
   <li>وفي صفحة الإسناد: غياب الطالب، وآخر موعد، وما يحدث بعد انتهاء الخطة.</li>
   <li>ومن أدوات اليوم في قسم الطلاب: «رسالة اليوم»، و«تعثّر الطلاب»، و«من يحتاج خطة؟»، و«إجازات الحلقة».</li>
-  <li>وللسرد: من تبويب السرد اضغط «أضف طالبًا للسرد»، ثم اختر الطالب أو مجموعته من قائمة الطلاب، فيأخذ التطبيق مستواه وموعد مجلسه من خطته. ومن أتمّ مستواه يظهر في أعلى قائمة السرد.</li></ol></div>
- <div class="card prose"><h2>المِقرأة: من يسمّع للطالب حين لا تسمع له</h2><ol>
+  <li>وللسرد: من تبويب السرد اضغط «أضف طالبًا للسرد»، ثم اختر الطالب أو مجموعته من قائمة الطلاب، فيأخذ التطبيق مستواه وموعد مجلسه من خطته. ومن أتمّ مستواه يظهر في أعلى قائمة السرد.</li></ol></div></details>
+ <details class="fold prose"><summary><h2>المِقرأة: من يسمّع للطالب حين لا تسمع له</h2></summary><div class="fold-body"><ol>
   <li>من قسم الطلاب افتح «المِقرأة»، ثم اضغط «مجموعة جديدة».</li>
   <li>اكتب اسم المجموعة، وأضف طلابها من قائمة الطلاب أو بأسمائهم، واختر طريقة الأزواج.</li>
   <li>في شاشة «الأزواج» شريك كل طالب هذا الأسبوع. غيّر الشريك أو علّم الغائب، فيُعاد التوزيع.</li>
   <li>لكل ولي رسالة فيها شريك ابنه وما يسمّعه كل منهما من خطته. انسخها أو شاركها، ومعها «بطاقة الزوج» إن شئت.</li>
-  <li>وفي «مقرأة البيت» يحفظ مع الطالب أحد أهله، ولكل أسرة رسالة أسبوعية وبطاقة فيها مربع «سمّعنا».</li></ol></div>
- <div class="card prose"><h2>أول اختبار أو مسابقة</h2><ol>
+  <li>وفي «مقرأة البيت» يحفظ مع الطالب أحد أهله، ولكل أسرة رسالة أسبوعية وبطاقة فيها مربع «سمّعنا».</li></ol></div></details>
+ <details class="fold prose"><summary><h2>أول اختبار أو مسابقة</h2></summary><div class="fold-body"><ol>
   <li>من قسم الاختبارات اضغط «اختبار جديد».</li>
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة» أو «مسابقة جزء عم عشرة أسئلة منوعة صعبة»، ثم «اصنع الاختبار».</li>
   <li>بداية كل سؤال لا تحتمل إلا موضعًا واحدًا في المقرر، وتُنبَّه إلى الآيات المتشابهة. وتسمع كل سؤال بالنص الإملائي من «الأسئلة».</li>
   <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وتسمع أنت السؤال، ثم «التالي» و«الجواب لي» (ينقلك إلى الجواب آيةً آية تتابع به قراءة الطالب، ولا يراه الطلاب) و«اكشف الجواب» (يظهر على الشاشة).</li>
-  <li>من «النماذج والطلاب» الصق أسماء الطلاب، أو خذها من قائمة الطلاب، فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div>
- <div class="card prose"><h2>احفظ عملك</h2>
+  <li>من «النماذج والطلاب» الصق أسماء الطلاب، أو خذها من قائمة الطلاب، فيصير لكل طالب نموذج لا يشترك مع غيره في آية، ثم نزّل الأوراق PDF أو Word، ورقة باسم كل طالب، أو انسخ الأسئلة للواتساب.</li></ol></div></details>
+ <details class="fold prose"><summary><h2>احفظ عملك</h2></summary><div class="fold-body">
   <p>دروسك وخططك واختباراتك وتسجيلاتك محفوظة في هذا المتصفح على جهازك وحده. احفظ نسخة احتياطية كل أسبوعين، واحتفظ بالملف في بريدك أو في Drive، فتستعيد منه كل شيء على أي جهاز.</p>
-  <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div>
- <div class="card prose"><h2>ثبّت التطبيق على جوالك</h2><ul>
+  <button type="button" class="block tonal" data-go="s-backup">النسخ الاحتياطي</button></div></details>
+ <details class="fold prose"><summary><h2>ثبّت التطبيق على جوالك</h2></summary><div class="fold-body"><ul>
   <li>أندرويد: افتح رابط التطبيق في كروم، ثم قائمة المتصفح، ثم «تثبيت التطبيق».</li>
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
-  <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div>
- <div class="card prose"><h2>اختصارات لوحة المفاتيح</h2>
+  <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div></details>
+ <details class="fold prose"><summary><h2>اختصارات لوحة المفاتيح</h2></summary><div class="fold-body">
   <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المناهج، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> المزيد.</p>
-  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
+  <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div></details>
 </section>
 
 <section class="screen" id="s-about" data-title="عن التطبيق" data-tab="more" hidden>

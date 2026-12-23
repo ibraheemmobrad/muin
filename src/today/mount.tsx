@@ -113,7 +113,7 @@ function Board() {
             خطط تحتاج إسنادًا <span className="pill">{B.length}</span>
           </h3>
           <ul className="list" id="td-plan" aria-labelledby="td-planH">
-            {B.slice(0, 5).map(r => (
+            {B.slice(0, 3).map(r => (
               <li key={r.key}>
                 <button type="button" className="item" onClick={r.go}>
                   <span className="tx">
@@ -126,9 +126,9 @@ function Board() {
               </li>
             ))}
           </ul>
-          {B.length > 5 && (
+          {B.length > 3 && (
             <button type="button" className="alt block" id="td-more" onClick={() => App.go('u-need')}>
-              {'وبقي ' + (B.length - 5) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+              {'وبقي ' + (B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
             </button>
           )}
         </>
