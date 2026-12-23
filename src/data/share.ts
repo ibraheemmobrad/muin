@@ -7,6 +7,8 @@ export async function copy(t: string) {
     await navigator.clipboard.writeText(t);
     return true;
   } catch {
+    /* الخانة المؤقتة تأخذ التركيز، فيُعاد إلى زره */
+    const was = document.activeElement as HTMLElement | null;
     try {
       const a = document.createElement('textarea');
       a.value = t;
@@ -17,6 +19,7 @@ export async function copy(t: string) {
       a.select();
       const ok = document.execCommand('copy');
       a.remove();
+      was?.focus?.({ preventScroll: true });
       return ok;
     } catch {
       return false;
