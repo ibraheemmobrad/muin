@@ -118,8 +118,11 @@ function showBar() {
   bar = b;
 }
 
-function gotNew() {
-  if (api.ready) return;
+let told: ServiceWorker | null = null;
+function gotNew(w: ServiceWorker | null) {
+  /* الإصدار نفسه يصل من طريقين (ينتظر، ثم يتولى الصفحة) فيُعلن مرة. وإصدار آخر بعده والصفحة مفتوحة يُعلن أيضًا */
+  if (api.ready && w === told) return;
+  told = w;
   api.ready = true;
   showBar();
   say('وصل إصدار جديد من التطبيق. اضغط «حدّث الآن» حين تناسبك، أو أعد فتح التطبيق.');
@@ -137,13 +140,13 @@ export function startUpdates() {
   /* فتحة أولى: إن وُجد عامل خدمة يتحكم بالصفحة فأي تغيير للمتحكّم لاحقًا تحديث */
   let had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (had) gotNew();
+    if (had) gotNew(navigator.serviceWorker.controller);
     had = true;
   });
   /* عامل ينتظر من قبل (تثبيت انتهى والصفحة مفتوحة قبله) */
   void navigator.serviceWorker.getRegistration().then(r => {
     reg = r || null;
-    if (r && r.waiting && had) gotNew();
+    if (r && r.waiting && had) gotNew(r.waiting);
   });
   addEventListener('online', maybeCheck);
   /* يكمل المخزن ما لم يكتمل من مكتبات التصدير عند العودة إلى التطبيق */

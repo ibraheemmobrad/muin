@@ -286,13 +286,11 @@ const REL = (() => {
       mode === 'replace' &&
       !(await window.ask({
         title: 'احذف كل ما عندك واستبدله بالنسخة؟',
-        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبله نسخة تلقائية مما عندك.',
+        text: 'يُحذف كل ما في التطبيق الآن، ويحل محله ما في النسخة. وتُحفظ قبل ذلك نسخة تلقائية مما عندك.',
         yes: 'احذف ما عندي واستبدله'
       }))
     )
       return;
-    /* تُحفظ قبل الاستبدال نسخة تلقائية، إلا أن يتعذر ذلك */
-    let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
       announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
@@ -301,24 +299,24 @@ const REL = (() => {
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
     /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
-    if (kept)
+    let kept = false;
+    if (mode === 'replace')
       try {
         await Snap.take();
+        kept = true;
       } catch (e) {
-        kept = false;
+        bs.forEach(b => (b.disabled = false));
         if (
           !(await window.ask({
-            title: 'استبدل بلا نسخة مما عندك؟',
-            text: 'لم يتغير شيء بعد. تعذّر حفظ نسخة تلقائية مما عندك الآن، فإن استبدلته لم يمكن استرجاعه. الأفضل أن تلغي وتحفظ نسخة احتياطية أولًا.',
+            title: 'تعذّر حفظ نسخة مما عندك. استبدله بلا نسخة؟',
+            text: 'لم يتغير شيء بعد. إن استبدلته الآن لم يمكن استرجاع ما عندك. الأسلم أن تلغي وتحفظ نسخة احتياطية أولًا.',
             yes: 'استبدل بلا نسخة، ولا رجعة'
           }))
         ) {
-          bs.forEach(b => (b.disabled = false));
-          el('bkReplace').focus();
           announce('لم يتغير شيء.');
           return;
         }
-        announce('جارٍ الاستعادة…');
+        bs.forEach(b => (b.disabled = true));
       }
     /* لا يكتب أي جزء من التطبيق في التخزين حتى تكتمل الاستعادة ويُعاد فتحه */
     window.__exp = true;
@@ -859,7 +857,6 @@ const REL = (() => {
   function about() {
     el('abVer').textContent = `الإصدار ${vAr()}${VER.date ? '، بتاريخ ' + dateAr(VER.date) : ''}.`;
     el('abSub').textContent = 'الإصدار ' + vAr();
-    if (!el('updSub').textContent) el('updSub').textContent = 'عندك الإصدار ' + vAr();
     const s = el('abSite');
     if (VER.site) {
       s.hidden = false;
@@ -912,27 +909,6 @@ const REL = (() => {
   el('updBtn').onclick = () => {
     flush();
     location.reload();
-  };
-  /* التحقق اليدوي من التحديث: النتيجة تُعلن دائمًا وتبقى مكتوبة تحت الزر */
-  el('updCheck').onclick = async () => {
-    const b = el('updCheck'),
-      put = t => {
-        el('updSub').textContent = t;
-        announce(t);
-      };
-    if (b.getAttribute('aria-disabled') === 'true') return;
-    b.setAttribute('aria-disabled', 'true');
-    put('جارٍ التحقق…');
-    const r = window.MuinUpdate ? await window.MuinUpdate.check().catch(() => 'error') : 'unsupported';
-    b.removeAttribute('aria-disabled');
-    put(
-      {
-        new: 'وصل إصدار جديد. اضغط «حدّث التطبيق الآن» في أعلى الإعدادات.',
-        same: 'عندك أحدث إصدار.',
-        offline: 'لا اتصال بالإنترنت الآن. أعد المحاولة حين تتصل.',
-        unsupported: 'هذه النسخة لا تتحدّث بنفسها. افتح التطبيق من رابطه المثبت لتصلك التحديثات.'
-      }[r] || 'تعذّر التحقق الآن. أعد المحاولة بعد قليل.'
-    );
   };
   App.on('s-home', remind);
   measure();

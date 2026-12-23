@@ -248,7 +248,7 @@ await T('12.5 حذف آخر تصميم: القائمة والرئيسية تقو
 await T('12.6 نقل تصميم الإصدار السابق: المحتوى والشكل وتعديلات العناصر في تصميم واحد، والاسمان في «هويتي»، مرة واحدة، ويبقى الأصل',async()=>{
  const V1=JSON.stringify({type:'letter',theme:'green',title:'دعوة الحفل',intro:'إلى ولي الأمر',names:'سعد\nخالد',body:'نص الخطاب',date:'١ رمضان',signer:'أبو أحمد',org:'حلقة الفجر'}),
   D1=JSON.stringify({style:'heritage',theme:'maroon',tf:'ruqaa',bf:'naskh',decor:'geometric',ov:{letter:{subject:{s:1.2}}}});
- const p=await legacyPage(V1,D1);ok(!p.errors.length,p.errors.join('|'));await said(p,/^تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/);
+ const p=await legacyPage(V1,D1);ok(!p.errors.length,p.errors.join('|'));await said(p,/^تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/);
  const r=await p.evaluate(()=>{const d=Designs.cur;return{n:Designs.list.length,id:d.id,type:d.type,f:d.f,style:d.look.style,s:d.look.ov.letter.subject.s,name:d.name,v1:Store.get('muin-v1'),d1:Store.get('muin-design-v1'),ident:[Ident.name(),Ident.org()]}});
  ok(r.n===1&&/^old/.test(r.id)&&r.type==='letter'&&r.name==='','التصميم '+JSON.stringify(r));ok(r.f.title==='دعوة الحفل'&&r.f.names==='سعد\nخالد'&&r.f.body==='نص الخطاب'&&r.f.date==='١ رمضان'&&r.f.intro==='إلى ولي الأمر','المحتوى '+JSON.stringify(r.f));
  ok(r.style==='heritage'&&r.s===1.2,'الشكل');ok(r.v1===V1&&r.d1===D1,'تغيّر الأصل');ok(r.ident.join('|')==='أبو أحمد|حلقة الفجر',r.ident.join('|'));

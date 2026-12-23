@@ -36,7 +36,7 @@ async function open(ctx,o={}){const p=await ctx.newPage();p.errors=[];p.on('page
  await p.goto(o.url||FILE);if(o.url!==BLANK)await ready(p);return p}
 const old=ctx=>(needOld(),open(ctx,{url:OLD}));
 const prev=ctx=>{if(!PREVHTML)throw new Error('SKIP:الإصدار السابق لـ«تصاميمي» غير موجود في هذه النسخة من المستودع ('+PREV_REV+' في gh-pages)');return open(ctx,{url:PREV})};
-const NOTE='تصميمك السابق صار في «تصاميمي» من تبويب التصميم، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.';
+const NOTE='تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.';
 // تُغلق نافذة الإصدار السابق: ما تحفظه عند الإغلاق يصل النوافذ الأخرى بعد لحظة (لا يفتح أحد التطبيق في أقل منها)
 const shut=async p=>{await p.close();await sleep(400)};
 const ann=p=>p.evaluate(()=>window.__ann||[]);
