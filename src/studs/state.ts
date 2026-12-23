@@ -142,7 +142,8 @@ export function info(id: string): Info {
     } catch {
       i = { ok: false };
     }
-    infos.set(id, i);
+    /* لا يُحفظ الفشل: قد يكون لأن الخطط لم تُحمَّل بعد عند الإقلاع، فيبقى «بلا تاريخ» وهو غير صحيح حتى يُفتح الطالب */
+    if (i.ok) infos.set(id, i);
   }
   return i;
 }

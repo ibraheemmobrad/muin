@@ -440,6 +440,11 @@ await T('4.17 «رسالة اليوم» لا تعدّ خطط المنهج غير
  const t1=await say();ok(!/بلا تاريخ/.test(t1),'خطتان في المنهج لم تُسندا: '+t1);
  await assign(p,sid,a,'');await p.evaluate(()=>{const d=Studs.d.asg.slice(-1)[0];Studs.setAsg(d.id,{sched:null})});
  const t2=await say();ok(/خطة واحدة بلا تاريخ/.test(t2),'المسندة بلا تاريخ تُذكر: '+t2);noErr(p);await close(p)});
+await T('4.18 بعد إعادة فتح التطبيق: خطة الطالب المؤرّخة لا توصف «بلا تاريخ بدء» (لا يُحفظ فشل الحال عند الإقلاع)', async()=>{const p=await page();
+ const [pid]=await mk(p,[['الحزب ٦٠',5,'']]);const [sid]=await studs(p,['فلان']);await assign(p,sid,pid,await today(p));await W(p,1200);
+ await p.reload();await p.waitForSelector('body[data-ready]',{timeout:60000});
+ const why=await p.evaluate(()=>Studs.needs().map(n=>n.why));ok(!why.some(w=>/بلا تاريخ/.test(w)),why);
+ eq(await p.evaluate(()=>Plans.asg.info(Studs.d.asg[0].id).status),'run');noErr(p);await close(p)});
 await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إعادة الفتح، وتصل نافذة أخرى، والبيانات التالفة لا تكسر القسم، والنسخة الاحتياطية تعيدها في جهاز آخر',async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
  let p=await page({ctx});const t=await today(p);const [pid]=await mk(p,[['الحزب ٦٠',3,t]]);const [A]=await studs(p,['أحمد','خالد'],'الصديق');await assign(p,A,pid,t);
  await p.evaluate(pid=>{Curr.S.change(d=>{const f=Curr.M.addFolder(d,null,'المستوى الأول',1);Curr.M.place(d,pid,f)});Store.set('muin-hol',JSON.stringify({v:1,list:[{id:'h1',name:'العيد',f:'2027-03-10',t:'2027-03-12'}]}))},pid);
