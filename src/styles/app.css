@@ -187,7 +187,7 @@ details,
 }
 .card {
   padding: var(--s4);
-  margin: 0 0 var(--s3);
+  margin: 0 0 10px;
 }
 .card > h2 {
   font-size: var(--t-lg);
@@ -1697,4 +1697,28 @@ details.fold > summary > h2 {
   margin: 0;
   font: inherit;
   color: inherit;
+}
+/* قائمة مختصرة: وصف كل صف سطر واحد مقتطع (ما يلزم من حال الصف يبقى في اسمه المقروء) */
+.list.terse .item {
+  min-height: 56px;
+}
+.list.terse .item .tx small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+/* معاينة الخطة والاختبار على الجوال: مصغّرة، فلا تدفع الإجراءات تحتها شاشة كاملة */
+@media (max-width: 899px) {
+  #e-hub > .card.preview > canvas,
+  #p-hub > .card.preview > canvas {
+    max-height: 240px;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+/* الشارة داخل وصف صف قائمة تلتف على سطرين بدل أن تُقتطع */
+.item .tx small .pill {
+  white-space: normal;
 }

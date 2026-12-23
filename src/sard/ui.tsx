@@ -1163,56 +1163,58 @@ function RCard() {
           بيانات المجلس يكتبها التطبيق، ثم رسالة هذه النتيجة من سلّم النتائج، ثم العبارة الخاصة بالطالب إن كتبتها.
         </p>
       </div>
-      <Radios
-        name="r-dir"
-        legend="شكل البطاقة"
-        value={L.dir}
-        opts={[
-          ['trip', 'رحلة السرد: تذكرة سفر وختم'],
-          ['big', 'البسيط الكبير: الاسم والنتيجة بخط كبير']
-        ]}
-        onPick={dir => S.setLook({ dir })}
-      />
-      <Radios
-        name="r-bg"
-        legend="الخلفية"
-        value={L.bg}
-        opts={[
-          ['color', 'بلون النتيجة'],
-          ['dark', 'داكنة يتوهج فيها اللون'],
-          ['light', 'فاتحة بإطار ملوّن']
-        ]}
-        onPick={bg => S.setLook({ bg })}
-      />
-      <Radios
-        name="r-size"
-        legend="المقاس"
-        value={L.size}
-        opts={[
-          ['chat', 'للمحادثة'],
-          ['status', 'طولية للحالة']
-        ]}
-        onPick={size => S.setLook({ size })}
-      />
-      <fieldset className="card">
-        <legend>ما يظهر في البطاقة والرسالة</legend>
-        <Chk id="r-showM" label="عدد الأخطاء" on={L.showM} set={showM => S.setLook({ showM })} />
-        <Chk id="r-showA" label="عدد التنبيهات" on={L.showA} set={showA => S.setLook({ showA })} />
-        <Chk id="r-showHijri" label="التاريخ الهجري" on={L.showHijri} set={showHijri => S.setLook({ showHijri })} />
-        <Chk id="r-showTeacher" label="اسمك" on={L.showTeacher} set={showTeacher => S.setLook({ showTeacher })} />
-        <Chk id="r-showOrg" label="اسم الحلقة" on={L.showOrg} set={showOrg => S.setLook({ showOrg })} />
-        <label className="f" htmlFor="r-cardTitle">
-          عنوان البطاقة
-        </label>
-        <input
-          type="text"
-          id="r-cardTitle"
-          autoComplete="off"
-          value={L.title}
-          onChange={e => S.setLook({ title: e.target.value })}
+      <Fold id="r-lookF" title="شكل البطاقة والخلفية والمقاس وما يظهر">
+        <Radios
+          name="r-dir"
+          legend="شكل البطاقة"
+          value={L.dir}
+          opts={[
+            ['trip', 'رحلة السرد: تذكرة سفر وختم'],
+            ['big', 'البسيط الكبير: الاسم والنتيجة بخط كبير']
+          ]}
+          onPick={dir => S.setLook({ dir })}
         />
-        <p className="hint">الشكل والخلفية والمقاس وما يظهر: تبقى لكل البطاقات بعدها، حتى تغيّرها.</p>
-      </fieldset>
+        <Radios
+          name="r-bg"
+          legend="الخلفية"
+          value={L.bg}
+          opts={[
+            ['color', 'بلون النتيجة'],
+            ['dark', 'داكنة يتوهج فيها اللون'],
+            ['light', 'فاتحة بإطار ملوّن']
+          ]}
+          onPick={bg => S.setLook({ bg })}
+        />
+        <Radios
+          name="r-size"
+          legend="المقاس"
+          value={L.size}
+          opts={[
+            ['chat', 'للمحادثة'],
+            ['status', 'طولية للحالة']
+          ]}
+          onPick={size => S.setLook({ size })}
+        />
+        <fieldset className="card">
+          <legend>ما يظهر في البطاقة والرسالة</legend>
+          <Chk id="r-showM" label="عدد الأخطاء" on={L.showM} set={showM => S.setLook({ showM })} />
+          <Chk id="r-showA" label="عدد التنبيهات" on={L.showA} set={showA => S.setLook({ showA })} />
+          <Chk id="r-showHijri" label="التاريخ الهجري" on={L.showHijri} set={showHijri => S.setLook({ showHijri })} />
+          <Chk id="r-showTeacher" label="اسمك" on={L.showTeacher} set={showTeacher => S.setLook({ showTeacher })} />
+          <Chk id="r-showOrg" label="اسم الحلقة" on={L.showOrg} set={showOrg => S.setLook({ showOrg })} />
+          <label className="f" htmlFor="r-cardTitle">
+            عنوان البطاقة
+          </label>
+          <input
+            type="text"
+            id="r-cardTitle"
+            autoComplete="off"
+            value={L.title}
+            onChange={e => S.setLook({ title: e.target.value })}
+          />
+          <p className="hint">الشكل والخلفية والمقاس وما يظهر: تبقى لكل البطاقات بعدها، حتى تغيّرها.</p>
+        </fieldset>
+      </Fold>
     </>
   );
 }
@@ -1771,58 +1773,60 @@ function RAppt() {
             : 'التأكيد: الموعد المتفق عليه والمقرر، ثم نص التأكيد من «نص التعليمات والرسائل». وقبل الاتفاق: الموعد التقديري.'}
         </p>
       </div>
-      <Radios
-        name="r-adir"
-        legend="شكل البطاقة"
-        value={L.dir}
-        opts={[
-          ['trip', 'رحلة السرد: تذكرة سفر'],
-          ['big', 'البسيط الكبير: الاسم والموعد بخط كبير']
-        ]}
-        onPick={dir => S.setLook({ dir })}
-      />
-      <Radios
-        name="r-abg"
-        legend="الخلفية"
-        value={L.bg}
-        opts={[
-          ['color', 'باللون المختار'],
-          ['dark', 'داكنة يتوهج فيها اللون'],
-          ['light', 'فاتحة بإطار ملوّن']
-        ]}
-        onPick={bg => S.setLook({ bg })}
-      />
-      <Radios
-        name="r-asize"
-        legend="المقاس"
-        value={L.size}
-        opts={[
-          ['chat', 'للمحادثة'],
-          ['status', 'طولية للحالة']
-        ]}
-        onPick={size => S.setLook({ size })}
-      />
-      <fieldset className="card">
-        <legend>اللون والعنوان وما يظهر</legend>
-        <ColorSelect id="r-apColor" value={A.color} onPick={color => S.setALook({ color })} />
-        <label className="f" htmlFor="r-apTitle">
-          عنوان البطاقة
-        </label>
-        <input
-          type="text"
-          id="r-apTitle"
-          autoComplete="off"
-          value={A.title}
-          onChange={e => S.setALook({ title: e.target.value })}
+      <Fold id="r-alookF" title="شكل البطاقة واللون والعنوان">
+        <Radios
+          name="r-adir"
+          legend="شكل البطاقة"
+          value={L.dir}
+          opts={[
+            ['trip', 'رحلة السرد: تذكرة سفر'],
+            ['big', 'البسيط الكبير: الاسم والموعد بخط كبير']
+          ]}
+          onPick={dir => S.setLook({ dir })}
         />
-        <Chk id="r-apHijri" label="التاريخ الهجري" on={L.showHijri} set={showHijri => S.setLook({ showHijri })} />
-        <Chk id="r-apTeacher" label="اسمك" on={L.showTeacher} set={showTeacher => S.setLook({ showTeacher })} />
-        <Chk id="r-apOrg" label="اسم الحلقة" on={L.showOrg} set={showOrg => S.setLook({ showOrg })} />
-        <p className="hint">
-          الشكل والخلفية والمقاس وما يظهر مشتركة مع بطاقة النتيجة، لتكون بطاقات الطالب من سلسلة واحدة. اللون والعنوان
-          لبطاقتي الموعد والتذكير وحدهما.
-        </p>
-      </fieldset>
+        <Radios
+          name="r-abg"
+          legend="الخلفية"
+          value={L.bg}
+          opts={[
+            ['color', 'باللون المختار'],
+            ['dark', 'داكنة يتوهج فيها اللون'],
+            ['light', 'فاتحة بإطار ملوّن']
+          ]}
+          onPick={bg => S.setLook({ bg })}
+        />
+        <Radios
+          name="r-asize"
+          legend="المقاس"
+          value={L.size}
+          opts={[
+            ['chat', 'للمحادثة'],
+            ['status', 'طولية للحالة']
+          ]}
+          onPick={size => S.setLook({ size })}
+        />
+        <fieldset className="card">
+          <legend>اللون والعنوان وما يظهر</legend>
+          <ColorSelect id="r-apColor" value={A.color} onPick={color => S.setALook({ color })} />
+          <label className="f" htmlFor="r-apTitle">
+            عنوان البطاقة
+          </label>
+          <input
+            type="text"
+            id="r-apTitle"
+            autoComplete="off"
+            value={A.title}
+            onChange={e => S.setALook({ title: e.target.value })}
+          />
+          <Chk id="r-apHijri" label="التاريخ الهجري" on={L.showHijri} set={showHijri => S.setLook({ showHijri })} />
+          <Chk id="r-apTeacher" label="اسمك" on={L.showTeacher} set={showTeacher => S.setLook({ showTeacher })} />
+          <Chk id="r-apOrg" label="اسم الحلقة" on={L.showOrg} set={showOrg => S.setLook({ showOrg })} />
+          <p className="hint">
+            الشكل والخلفية والمقاس وما يظهر مشتركة مع بطاقة النتيجة، لتكون بطاقات الطالب من سلسلة واحدة. اللون والعنوان
+            لبطاقتي الموعد والتذكير وحدهما.
+          </p>
+        </fieldset>
+      </Fold>
     </>
   );
 }
