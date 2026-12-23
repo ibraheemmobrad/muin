@@ -291,6 +291,7 @@ const REL = (() => {
       }))
     )
       return;
+    /* تُحفظ قبل الاستبدال نسخة تلقائية، إلا أن يتعذر ذلك */
     let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
