@@ -480,6 +480,10 @@ summary::-webkit-details-marker {
   font: var(--w) var(--t-sm) / 1.5 var(--ui);
   color: var(--mute);
 }
+/* قسم بلا سطر حال */
+:is(.part-h > button, summary) > small:empty {
+  display: none;
+}
 :is(.part-h > button, summary)::after {
   content: '';
   grid-column: 2;
