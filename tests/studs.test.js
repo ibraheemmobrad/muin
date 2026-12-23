@@ -118,7 +118,7 @@ await T('2.4 الغياب لطالب يؤخر دروسه وحده، والغيا
  const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);
  const L0=(await info(p,a)).last;eq((await info(p,b)).last,L0);
  await p.evaluate(()=>App.go('p-slips'));await p.click('[data-go="u-off"]');eq(await cur(p),'u-off');
- await p.check('#u-offWho label:has-text("محمد") input');await p.click('#u-offF-set');await hush(p);await p.click('#u-offGo');await said(p,/^لا خطط جارية أو قادمة لمن اخترت، فلم يتغير شيء\.$/);
+ await p.check('#u-offWho label:has-text("محمد") input');await p.click('#u-offF-set');eq(await p.evaluate(()=>document.activeElement.id),'u-offF-d','التركيز على اليوم بعد «حدّد»');await hush(p);await p.click('#u-offGo');await said(p,/^لا خطط جارية أو قادمة لمن اخترت، فلم يتغير شيء\.$/);
  await p.uncheck('#u-offWho label:has-text("محمد") input');await p.check('#u-offWho label:has-text("أحمد") input');if(await p.$('#u-offF-set'))await p.click('#u-offF-set');
  await hush(p);await p.click('#u-offGo');await said(p,/^أُضيف الغياب .* إلى خطة واحدة لـطالب واحد\./);
  const L1=await plus(p,L0,1);eq([(await info(p,a)).last,(await info(p,b)).last],[L1,L0],'أحمد وحده');

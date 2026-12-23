@@ -4,7 +4,9 @@ const fs = require('fs'),
   path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const { chromium } = require('playwright');
-const { FILE, external } = require(ROOT + '/tests/lib');
+const lib = require(ROOT + '/tests/lib'),
+  external = lib.external,
+  FILE = process.env.DIST ? 'file://' + process.env.DIST : lib.FILE; /* DIST: بناء آخر للمقارنة */
 /* البيانات التجريبية وطريقة فتح الشاشات: من tests/density.test.js نفسه حتى لا تفترق النسختان */
 const src = fs.readFileSync(process.env.SEED_FROM || ROOT + '/tests/density.test.js', 'utf8');
 const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b));
