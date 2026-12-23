@@ -1,5 +1,6 @@
 // شاشات المِقرأة: البداية، ومجموعة الأقران، وأزواج الأسبوع ورسائلها، ومقرأة البيت، ونصوص الرسائل، والبطاقة.
 // كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق، وكل إعداد حقل عادي.
+import { host, PartHead } from '../ui/part';
 import { Fold } from '../ui/fold';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -150,7 +151,7 @@ function QHub() {
     nf = d.fams.length;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-hubHint">
+      <p className="hint" id="q-hubHint">
         من يسمّع للطالب حين لا تسمع له: زميله في «مقرأة الأقران»، وأحد أهله في «مقرأة البيت». لكل ولي رسالة بالأسماء
         والدروس من الخطط، تنسخها أو تشاركها. لا درجات، ولا ردود تُحفظ.
       </p>
@@ -174,7 +175,7 @@ function QHub() {
           ))}
         </ul>
       ) : (
-        <p className="hint" style={{ margin: '0 8px 10px' }} id="q-noGroups">
+        <p className="hint" id="q-noGroups">
           لا مجموعات بعد. أنشئ مجموعة لكل مستوى أو صف، فلا يختلط طلاب المجموعات.
         </p>
       )}
@@ -191,34 +192,7 @@ function QHub() {
       >
         مجموعة جديدة
       </button>
-      <ul className="list" aria-label="المقرأة" style={{ marginTop: 12 }}>
-        <li>
-          <Item
-            id="q-homeGo"
-            icon="home"
-            title="مقرأة البيت"
-            small={
-              nf
-                ? nf === 1
-                  ? 'أسرة واحدة'
-                  : nf === 2
-                    ? 'أسرتان'
-                    : AR(nf) + ' أسر'
-                : 'يحفظ مع الطالب أحد أهله، ثم يسمّع كل منهما للآخر'
-            }
-            go="q-home"
-          />
-        </li>
-        <li>
-          <Item
-            id="q-textsGo"
-            icon="mail"
-            title="نص رسائل المقرأة"
-            small="قواعد المقرأة وطلبك من الأولياء"
-            go="q-texts"
-          />
-        </li>
-      </ul>
+      <PartHead id="q-home" say={nf ? (nf === 1 ? 'أسرة واحدة' : nf === 2 ? 'أسرتان' : AR(nf) + ' أسر') : ''} />
     </>
   );
 }
@@ -251,17 +225,7 @@ function QGroup() {
   };
   return (
     <>
-      <ul className="list" aria-label="أزواج المجموعة">
-        <li>
-          <Item
-            id="q-goPairs"
-            icon="link"
-            title="الأزواج والرسائل"
-            small={M.weekName(S.st.w) + ': ' + pairsLine(g)}
-            go="q-pairs"
-          />
-        </li>
-      </ul>
+      <PartHead id="q-pairs" say={M.weekName(S.st.w) + ': ' + pairsLine(g)} />
       <div className="card">
         <label className="f" htmlFor="q-gName">
           اسم المجموعة
@@ -525,18 +489,14 @@ function QPairs() {
   );
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-pHint">
+      <p className="hint" id="q-pHint">
         {g.name + '، ' + M.METHODS[g.method] + '. ' + M.weekName(S.st.w) + ': ' + pairsLine(g) + '.'}
         {g.method === 'round' && g.members.length > 2
           ? ' تكتمل الدورة في ' + AR(M.cycleOf(g)) + ' أسابيع، ثم تبدأ من جديد.'
           : ''}
       </p>
       <WeekSelect id="q-pWeek" />
-      {!g.members.length && (
-        <p className="hint" style={{ margin: '0 8px 10px' }}>
-          لا طلاب في المجموعة بعد. أضفهم من شاشة المجموعة.
-        </p>
-      )}
+      {!g.members.length && <p className="hint">لا طلاب في المجموعة بعد. أضفهم من شاشة المجموعة.</p>}
       {U.length > 0 && (
         <>
           <h2 className="sec-title" id="q-uH">
@@ -619,7 +579,7 @@ function QPairs() {
           <h2 className="sec-title" id="q-msgH">
             رسائل الأولياء
           </h2>
-          <p className="hint" style={{ margin: '0 8px 10px' }}>
+          <p className="hint">
             لكل طالب رسالة لوليه فيها شريكه وما يسمّعه كل منهما، ورسالة واحدة لمجموعة الأولياء. تتجدد حين تغيّر شيئًا، فعدّل
             الرسالة بعد ذلك كما تشاء.
           </p>
@@ -724,7 +684,7 @@ function QHome() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-hHint">
+      <p className="hint" id="q-hHint">
         يحفظ مع الطالب أحد أهله درسه أو بعضه، ثم يسمّع كل منهما للآخر. لكل أسرة رسالة أسبوعية، وبطاقة فيها أيام الأسبوع
         ومربع «سمّعنا».
       </p>
@@ -807,7 +767,7 @@ function QTexts() {
   const t = S.st.d.texts;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
+      <p className="hint">
         نصوصك في رسائل المقرأة. بداية الرسائل ونهايتها هما نفسهما في «رسالة اليوم» وبطاقة الأسبوع. اترك الخانة فارغة إن
         لم تُرد سطرها.
       </p>
@@ -919,7 +879,7 @@ function QCard() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="q-cHint">
+      <p className="hint" id="q-cHint">
         {C.title + '، ' + M.weekName(S.st.w) + '.'}
       </p>
       <div className="card">
@@ -997,7 +957,7 @@ export function MaqraaApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

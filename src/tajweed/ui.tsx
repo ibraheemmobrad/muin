@@ -1,5 +1,6 @@
 // شاشة مكتشف الأمثلة: الحكم والمدى وتضييق النتائج، ثم الملخص والقائمة. كل موضع سطر يُفتح فتظهر الآية
 // والسبب والموضع، ومعها «أدرج في الشريحة» و«انسخ» و«استبعد هذا الموضع». تُرسم داخل قسمها في الصفحة.
+import { host } from '../ui/part';
 import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import * as F from './finder';
@@ -331,7 +332,7 @@ function Results({ ins }: { ins: boolean }) {
       <h2 className="sec-title" id="t-fH">
         النتائج
       </h2>
-      <p className="hint tf-sum" id="t-fSum" tabIndex={-1} style={{ margin: '0 8px 10px' }}>
+      <p className="hint tf-sum" id="t-fSum" tabIndex={-1}>
         {sh.sum}
       </p>
       {ins && sh.res.hits.length > 0 && (
@@ -457,16 +458,11 @@ function Find() {
         () => S.announce('تعذّر تحميل نص المصحف. أعد فتح التطبيق.')
       );
   }, []);
-  if (!S.st.fin)
-    return (
-      <p className="hint" style={{ margin: '0 8px' }}>
-        أحمّل نص المصحف…
-      </p>
-    );
+  if (!S.st.fin) return <p className="hint">أحمّل نص المصحف…</p>;
   const t = S.st.target && window.TjBridge ? window.TjBridge.target(S.st.target) : null;
   return (
     <>
-      <p className="hint" id="t-fFor" style={{ margin: '0 8px 10px' }}>
+      <p className="hint" id="t-fFor">
         {t
           ? 'تختار مثالًا لحقل «' + t.label + '» في ' + t.slide + '. افتح الموضع الذي تريده ثم اضغط «أدرج في الشريحة».'
           : 'اختر الحكم والمدى، فأجمع لك مواضعه من نص مصحف المدينة كما هو، دون تلوين ولا تغيير.'}
@@ -493,6 +489,6 @@ function Find() {
 }
 
 export function FinderApp() {
-  const el = document.getElementById('t-find');
+  const el = host('t-find');
   return el ? createPortal(<Find />, el) : null;
 }

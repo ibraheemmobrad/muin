@@ -43,15 +43,7 @@ function sync() {
     h.textContent = e
       ? E.TYPES[e.type].label + ': ' + (e.name.trim() || e.title.trim() || 'بلا عنوان')
       : 'لا تصاميم بعد';
-  const s = document.getElementById('d-hub'),
-    t = st.d ? S.nameNow() : 'التصميم';
-  if (s && s.dataset.title !== t) {
-    s.dataset.title = t;
-    if (App.current() === 'd-hub') {
-      document.getElementById('scrTitle')!.textContent = t;
-      document.title = t + ' — مُعين المعلّم';
-    }
-  }
+  App.retitle('d-hub', st.d ? S.nameNow() : 'التصميم');
 }
 
 function wire() {

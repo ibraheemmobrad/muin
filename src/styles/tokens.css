@@ -1,0 +1,76 @@
+/* الرموز: كل لون ومقاس في الواجهة من هنا. الشرح في docs/design-system.md،
+   والتباين يُحسب من هذا الملف نفسه: node tools/contrast.mjs */
+:root {
+  color-scheme: light dark;
+  /* الأسطح: من الأبعد إلى الأقرب */
+  --bg: light-dark(#f5f6f8, #0b0c10);
+  --surface: light-dark(#ffffff, #14151b);
+  --surface2: light-dark(#eef0f4, #1d1f28);
+  /* النص */
+  --ink: light-dark(#14161d, #f1f2f6);
+  --mute: light-dark(#555b69, #a3a6b3);
+  /* العلامة: الأخضر وحده */
+  --main: light-dark(#0f5a43, #6cc9a3);
+  --main2: light-dark(#0b4836, #84d6b4);
+  --onmain: light-dark(#ffffff, #0a1512);
+  --tint: light-dark(#e0eae7, #1f2c2d);
+  --tint2: light-dark(#eff4f3, #191e22);
+  /* الحدود: line زينة تفصل، وfield حدّ ما يُملأ أو يُختار فيبلغ ٣ */
+  --line: light-dark(#dfe2e9, #282b36);
+  --line2: light-dark(#c5cad6, #3a3e4c);
+  --field: light-dark(#858b9a, #6d7283);
+  /* الأحوال */
+  --focus: light-dark(#b8521a, #ffb36b);
+  --onfocus: light-dark(#ffffff, #0a1512);
+  --danger: light-dark(#a3361a, #ff9a7a);
+  --danger-tint: light-dark(#f8efed, #2a1f22);
+  --warn: light-dark(#805300, #e8c26a);
+  --warn-tint: light-dark(#f7f1e6, #26231f);
+  /* لوح مُصمت لتحذير لا يفوت: لونه ثابت في المظهرين */
+  --alert: #a3361a;
+  --onalert: #ffffff;
+  /* زوايا: بطاقة، عنصر تحكم، صغير، حبة */
+  --r: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --r-full: 999px;
+  /* مسافات: ستّ لا سابع لها */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  /* خط: أربعة مقاسات بـrem فتكبر مع إعداد الجهاز، ووزنان هما الموجودان في ملف الخط */
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+  --w: 400;
+  --w-b: 600;
+  --ui: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --quran: 'KFGQPC HAFS Uthmanic Script', serif;
+  /* مقاس اللمس: عنصر التحكم، وسطر القائمة */
+  --tap: 48px;
+  --rowh: 60px;
+  --tabh: 68px;
+  /* عرض الشريط الجانبي في الشاشات العريضة */
+  --side: 208px;
+  /* حركة وعمق: الظل لما يطفو فوق الصفحة وحده */
+  --ease: 0.15s ease;
+  --pop: 0 8px 24px rgb(0 0 0 / 0.22);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: light-dark(#7d8493, #8a90a0);
+    --line2: light-dark(#5d6371, #a0a6b6);
+    --field: light-dark(#4b515e, #b6bbc8);
+    --mute: light-dark(#3d424e, #c9ccd6);
+  }
+}

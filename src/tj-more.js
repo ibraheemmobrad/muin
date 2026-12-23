@@ -385,8 +385,7 @@ function hlList() {
   ul.innerHTML = '';
   const hs = (s.hl || []).filter(r => t.includes(r.f));
   if (!hs.length) {
-    ul.innerHTML =
-      '<li><p class="hint" style="padding:14px 16px;margin:0">لا توجد تظليلات بعد. أنشئ واحدًا من النموذج أدناه.</p></li>';
+    ul.innerHTML = '<li><p class="hint">لا توجد تظليلات بعد. أنشئ واحدًا من النموذج أدناه.</p></li>';
     return;
   }
   hs.forEach((r, i) => {
@@ -725,8 +724,7 @@ function serList() {
   ul.innerHTML = '';
   const all = serAll();
   if (!all.length) {
-    ul.innerHTML =
-      '<li><p class="hint" style="padding:14px 16px;margin:0">لا توجد سلاسل بعد. أنشئ سلسلة من النموذج أدناه.</p></li>';
+    ul.innerHTML = '<li><p class="hint">لا توجد سلاسل بعد. أنشئ سلسلة من النموذج أدناه.</p></li>';
     return;
   }
   all.forEach((se, i) => {
@@ -872,12 +870,12 @@ function serMake(kind) {
     kind === 'intro'
       ? [
           newSlide('غلاف الدرس', { title: '[اسم الدرس]', sub: '[اسم السلسلة]، الدرس [رقم الدرس] من [عدد الدروس]' }),
-          newSlide('افتتاحية', { title: 'السلام عليكم ورحمة الله', body: 'معكم [اسم المعلم]\n[اسم الحلقة]' })
+          newSlide('افتتاحية', { title: 'مرحبًا بكم', body: 'معكم [اسم المعلم]\n[اسم الحلقة]' })
         ]
       : [
           newSlide('ختام', {
-            title: 'جزاكم الله خيرًا',
-            body: 'نلتقي في الدرس القادم بإذن الله\n[اسم المعلم]، [اسم الحلقة]'
+            title: 'شكرًا لكم',
+            body: 'نلتقي في الدرس القادم\n[اسم المعلم]، [اسم الحلقة]'
           })
         ];
   slides.forEach(s => (s.reveal = false));
@@ -1355,7 +1353,7 @@ async function wsPdf(key) {
     return;
   }
   try {
-    await document.fonts.load(`500 30px "IBM Plex Sans Arabic"`, 'بسم الله ١٢ 12');
+    await document.fonts.load(`500 30px "IBM Plex Sans Arabic"`, 'مثال ١٢ 12');
     await document.fonts.load(`400 44px "${FONTQ}"`);
     await Ident.ready;
   } catch (e) {}

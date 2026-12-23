@@ -1,5 +1,6 @@
 // شاشات تبويب التصميم. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal)، فيبقى التنقل بين الشاشات كما هو
 // في بقية التطبيق (App.go)، وتبقى معرّفات الأزرار والحقول كما كانت.
+import { host, PartHead } from '../ui/part';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as E from './engine';
@@ -97,7 +98,7 @@ function List() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="d-listHint">
+      <p className="hint" id="d-listHint">
         {list.length
           ? 'عندك ' + nDesigns(list.length) + '. اختر تصميمًا لفتحه، أو ابدأ تصميمًا جديدًا.'
           : 'لا تصاميم بعد. اختر نوع التصميم الجديد من القائمة التالية.'}
@@ -115,21 +116,6 @@ function List() {
           ))}
         </ol>
       )}
-      <h2 className="sec-title" id="d-booksH">
-        كتب الحلقة
-      </h2>
-      <ul className="list" aria-labelledby="d-booksH">
-        <li>
-          <Item
-            id="d-books"
-            go="b-list"
-            icon="book"
-            bg="#0f5e46"
-            title="كتبي"
-            small="كتب ومناهج بإطارات وألوان: حفظ ومتون وأحاديث وأذكار وأنشطة"
-          />
-        </li>
-      </ul>
       <h2 className="sec-title" id="d-newH">
         تصميم جديد
       </h2>
@@ -179,6 +165,7 @@ function Hub() {
   if (!d) return null;
   return (
     <>
+      <PartHead id="d-ai" off={!st.caps.sample} />
       <fieldset className="card">
         <legend>نوع المستند</legend>
         <div className="opts two" id="types">
@@ -212,22 +199,7 @@ function Hub() {
       </div>
       <ul className="list">
         <li>
-          <Item id="d-goContent" go="d-content" icon="edit" title="المحتوى" small="العنوان والأسماء والنص والتاريخ" />
-        </li>
-        <li id="aiSec" hidden={!st.caps.sample}>
-          <Item go="d-ai" icon="spark" title="صِف ما تريد وأنا أصوغه" small="اكتب أو أمْلِ طلبك بكلماتك" />
-        </li>
-        <li>
           <Item go="d-look" icon="palette" title="الشكل والألوان" small={lookSub(d.look)} smallId="lookSub" />
-        </li>
-        <li>
-          <Item go="d-edit" icon="move" title="تعديل العناصر" small="كبّر وحرّك وغيّر خط أي عنصر" />
-        </li>
-        <li>
-          <Item go="d-eye" icon="eye" title="عين التصميم" small="افحص التصميم واسمع وصفه" />
-        </li>
-        <li>
-          <Item go="d-file" icon="folder" title="ملف التصميم" small="اسمه في قائمتك، والنسخ والحذف" />
         </li>
       </ul>
       <div className="card">
@@ -273,7 +245,7 @@ function SardData() {
   const order = ['الاسم', ...s.fields.map((f, i) => f.label.trim() || 'حقل ' + AR(i + 1))].join('، ثم ');
   return (
     <>
-      <fieldset className="card" style={{ margin: '12px 0' }}>
+      <fieldset className="card">
         <legend>البطاقات</legend>
         <div className="opts two" id="sardMode">
           <label className="opt">
@@ -329,11 +301,11 @@ function SardData() {
         الحقول
       </h2>
       <p className="hint">كل حقل يظهر في البطاقة سطرًا: اسمه ثم قيمته. الحقل الذي لا قيمة له لا يظهر.</p>
-      <ol className="sard-list" aria-labelledby="h-fields" style={{ paddingInlineStart: 20 }}>
+      <ol className="sard-list" aria-labelledby="h-fields">
         {s.fields.map((f, i) => {
           const nm = f.label.trim() || 'حقل ' + AR(i + 1);
           return (
-            <li key={i} style={{ marginBottom: 12 }}>
+            <li key={i}>
               <label className="f" htmlFor={'fl' + i}>
                 {'اسم الحقل ' + AR(i + 1)}
               </label>
@@ -396,9 +368,9 @@ function SardData() {
           <p className="hint">
             كلمة اللون تكتبها في سطر الطالب، وعبارته تظهر في بطاقته. الطالب الذي لا لون في سطره يأخذ اللون الأول.
           </p>
-          <ol aria-labelledby="h-grades" style={{ paddingInlineStart: 20 }}>
+          <ol aria-labelledby="h-grades">
             {s.grades.map((g, i) => (
-              <li key={i} style={{ marginBottom: 12 }}>
+              <li key={i}>
                 <label className="f" htmlFor={'gn' + i}>
                   {'كلمة اللون ' + AR(i + 1)}
                 </label>
@@ -994,7 +966,7 @@ export function DesignApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

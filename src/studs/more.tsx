@@ -1,5 +1,6 @@
 // إضافات «الطلاب»: من يحتاج خطة، والغياب لعدد من الطلاب، وإجازات الحلقة، ورسالة الخطة لولي الأمر،
 // وتصميم خطط طلاب خطة المنهج في ملف واحد، وما للطالب في مجالس السرد والمقرأة.
+import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -21,37 +22,17 @@ const dayDiff = (a: string, b: string) =>
   Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 864e5);
 const say = (iso: string) => S.P()?.asg.dateSay(iso, 'hijri') || iso;
 
-/* ---------- أدوات في قائمة الطلاب ---------- */
+/* ---------- أسطر الحال في رؤوس أقسام الطلاب والإجازات ---------- */
 export function MoreTools() {
   useStuds();
   const n = need().length,
-    h = hols().length;
+    h = hols().length,
+    g = S.st.d.groups.length;
   return (
     <>
-      <li>
-        <Item
-          go="u-need"
-          icon="search"
-          title="من يحتاج خطة؟"
-          small={n ? M.nStud(n) + ': بلا خطة جارية، أو تنتهي خطته خلال أسبوع' : 'كل الطلاب لهم خطط جارية'}
-        />
-      </li>
-      <li>
-        <Item
-          go="u-off"
-          icon="cal"
-          title="غياب أو إجازة لعدد من الطلاب"
-          small="رحلة مجموعة أو غياب جماعي: تتأخر دروسهم"
-        />
-      </li>
-      <li>
-        <Item
-          go="u-hol"
-          icon="cal"
-          title="إجازات الحلقة"
-          small={(h ? 'عندك ' + AR(h) + '. ' : '') + 'تُكتب مرة، فلا درس فيها في أي خطة'}
-        />
-      </li>
+      <PartHead id="u-need" say={n ? M.nStud(n) : S.st.d.list.length ? 'كلهم لهم خطط' : ''} />
+      <PartHead id="u-groups" say={g ? AR(g) : ''} />
+      <PartHead id="u-hol" say={h ? AR(h) : ''} />
     </>
   );
 }
@@ -155,7 +136,7 @@ function UNeed() {
   const L = need();
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-needH">
+      <p className="hint" id="u-needH">
         {L.length
           ? M.nStud(L.length) +
             (L.length === 1 ? ' يحتاج' : ' يحتاجون') +
@@ -200,7 +181,6 @@ function UNeed() {
           </section>
         );
       })}
-      <div style={{ height: 90 }} />
     </>
   );
 }
@@ -289,7 +269,7 @@ function UOff() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-offH">
+      <p className="hint" id="u-offH">
         غياب أو إجازة لعدد من الطلاب معًا، مثل رحلة مجموعة. يُضاف إلى خططهم الجارية والقادمة، فلا درس لهم فيه وتتأخر
         دروسهم بعده. ولكل طالب غيابه في صفحة إسناده إن أردت حذفه.
       </p>
@@ -322,7 +302,7 @@ function UOff() {
           empty="يوم واحد. حدّده إن كان الغياب أكثر من يوم."
         />
       </div>
-      <button type="button" className="block" id="u-offGo" style={{ margin: '0 4px 90px' }} onClick={go}>
+      <button type="button" className="block" id="u-offGo" onClick={go}>
         أضف الغياب
       </button>
     </>
@@ -339,7 +319,7 @@ function UHol() {
   const sayH = (h: { f: string; t: string }) => (h.t && h.t > h.f ? 'من ' + say(h.f) + ' إلى ' + say(h.t) : say(h.f));
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-holH">
+      <p className="hint" id="u-holH">
         {(L.length ? 'عندك ' + AR(L.length) + ' من إجازات الحلقة. ' : 'لا إجازات للحلقة بعد. ') +
           'إجازة الحلقة تُكتب مرة واحدة، فلا درس فيها في أي خطة، وتتأخر الدروس بعدها. وغياب طالب وحده تكتبه في صفحة إسناده.'}
       </p>
@@ -434,7 +414,6 @@ function UHol() {
           أضف الإجازة
         </button>
       </div>
-      <div style={{ height: 90 }} />
     </>
   );
 }
@@ -605,7 +584,7 @@ export function MoreApp() {
   return (
     <>
       {MORE.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

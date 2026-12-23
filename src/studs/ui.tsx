@@ -1,6 +1,7 @@
 // شاشات «الطلاب»: القائمة بمجموعاتها، وإضافة الأسماء، والمجموعات، وصفحة الطالب، واختيار خطة من المناهج،
 // والإسناد الجديد (لطالب أو لعدد من الطلاب)، وصفحة الإسناد (التواريخ والغياب وآخر موعد وما بعد الانتهاء)،
 // و«طلاب هذه الخطة». كل إعداد حقل عادي، وكل تغيير يُعلَن.
+import { host } from '../ui/part';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -104,23 +105,17 @@ function Tools() {
   return (
     <>
       <h2 className="sec-title" id="u-toolsH">
-        أدوات اليوم
+        السرد والمِقرأة
       </h2>
       <ul className="list" aria-labelledby="u-toolsH">
         <li>
-          <Item go="p-daily" icon="cal" title="رسالة اليوم" small="رسالة واتساب لولي كل طالب بدرسه وخطوات حفظه" />
-        </li>
-        <li>
-          <Item go="p-slips" icon="move" title="تعثّر الطلاب" small="أعد دروس عدد من الطلاب أو أجّلها دفعة واحدة" />
-        </li>
-        <li>
-          <Item go="p-ready" icon="quiz" title="فحص الاستعداد" small="بدايات عشوائية من درس الطالب قبل التسميع" />
+          <Item go="r-list" icon="sard" title="مجالس السرد" small="المواعيد والنتائج وبطاقاتها ورسائلها" />
         </li>
         <li>
           <Item go="q-hub" icon="link" title="المِقرأة" small="من يسمّع للطالب حين لا تسمع له: زميله وأهله" />
         </li>
-        <MoreTools />
       </ul>
+      <MoreTools />
     </>
   );
 }
@@ -132,7 +127,7 @@ function UList() {
     n = d.list.length;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-hint">
+      <p className="hint" id="u-hint">
         {n
           ? 'عندك ' +
             M.nStud(n) +
@@ -166,20 +161,12 @@ function UList() {
                   ))}
                 </ol>
               ) : (
-                <p className="hint" style={{ margin: '0 8px 14px' }}>
-                  لا طلاب في هذه المجموعة.
-                </p>
+                <p className="hint">لا طلاب في هذه المجموعة.</p>
               )}
             </section>
           ) : null
         )}
-      <div className="u-tools">
-        <Tools />
-      </div>
-      <div className="grid2" style={{ margin: '0 4px 110px' }}>
-        <button type="button" className="tonal" id="u-grpGo" onClick={() => App.go('u-groups')}>
-          المجموعات
-        </button>
+      <div className="grid2">
         <button
           type="button"
           className="tonal"
@@ -191,9 +178,9 @@ function UList() {
           أسند خطة لعدد من الطلاب
         </button>
       </div>
-      <button type="button" className="fab" id="u-addGo" onClick={() => App.go('u-add')}>
-        أضف طلابًا
-      </button>
+      <div className="u-tools">
+        <Tools />
+      </div>
     </>
   );
 }
@@ -289,7 +276,7 @@ function UGroups() {
   const d = S.st.d;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-grpH">
+      <p className="hint" id="u-grpH">
         {d.groups.length
           ? 'عندك ' + M.nGroups(d.groups.length) + '. غيّر اسم المجموعة من خانتها. ومجموعة كل طالب تختارها من صفحته.'
           : 'لا مجموعات بعد. المجموعة تجمع الطلاب في القائمة، وتسند إليها خطة دفعة واحدة.'}
@@ -351,7 +338,6 @@ function UGroups() {
         type="button"
         className="tonal"
         id="u-grpNew"
-        style={{ margin: '0 4px 14px' }}
         onClick={() => {
           S.change(d2 => {
             M.addGroup(d2, '');
@@ -388,12 +374,7 @@ function UStud() {
   useStuds();
   const d = S.st.d,
     s = S.stud(S.st.sid);
-  if (!s)
-    return (
-      <p className="hint pane-empty" style={{ margin: '0 8px' }}>
-        اختر طالبًا من القائمة لتظهر هنا خططه وبياناته.
-      </p>
-    );
+  if (!s) return <p className="hint pane-empty">اختر طالبًا من القائمة لتظهر هنا خططه وبياناته.</p>;
   const L = M.asgOf(d, s.id),
     by = (st: string) => L.filter(a => (S.info(a.id).status || 'none') === st),
     run = by('run'),
@@ -402,7 +383,7 @@ function UStud() {
     bad = L.filter(a => !S.info(a.id).ok);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-studH">
+      <p className="hint" id="u-studH">
         {L.length
           ? 'له ' +
             M.nPlans(L.length) +
@@ -417,13 +398,7 @@ function UStud() {
             ').'
           : 'لا خطط مسندة إليه بعد.'}
       </p>
-      <button
-        type="button"
-        className="block"
-        id="u-assign"
-        style={{ margin: '0 4px 14px' }}
-        onClick={() => pickFor([s.id], false)}
-      >
+      <button type="button" className="block" id="u-assign" onClick={() => pickFor([s.id], false)}>
         أسند خطة
       </button>
       <AsgList L={run} title="الخطط الجارية" id="u-run" />
@@ -530,7 +505,7 @@ function UPick() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-pickH">
+      <p className="hint" id="u-pickH">
         {(who ? 'خطة لـ' + who + '. ' : nw.sids.length ? 'خطة لـ' + M.nStud(nw.sids.length) + '. ' : '') +
           (all.length
             ? 'اختر الخطة من مناهج الحلقة. ' +
@@ -620,7 +595,7 @@ function UNew() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-newH">
+      <p className="hint" id="u-newH">
         {'الخطة: ' +
           d0.name +
           '، ' +
@@ -742,14 +717,13 @@ function UNew() {
           redraw();
         }}
       />
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-nSay">
+      <p className="hint" id="u-nSay">
         {(last ? 'ستنتهي ' + api.asg.dateSay(last, cal()) + '.' : '') + lateSay()}
       </p>
       <button
         type="button"
         className="block"
         id="u-nGo"
-        style={{ margin: '0 4px 90px' }}
         onClick={() => {
           const sids = nw.multi ? D.sel : nw.sids;
           if (!sids.length) {
@@ -838,14 +812,14 @@ function UAsg() {
       : api.asg.dateSay(x.f, cal());
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-aH">
+      <p className="hint" id="u-aH">
         {who +
           '. ' +
           statusSay(i) +
           (i.ok ? ' ' + nLess(i.n || 0) + '.' : '') +
           (a.own ? ' نسخة خاصة به: لا يصلها تعديل خطة المنهج.' : a.pid ? ' مرتبطة بخطة المنهج.' : '')}
       </p>
-      <div className="grid2" style={{ margin: '0 4px 14px' }}>
+      <div className="grid2">
         <button type="button" className="block" id="u-aOpen" onClick={() => editAsg(a.id)} disabled={!i.ok}>
           افتح خطته
         </button>
@@ -1147,7 +1121,7 @@ function UPlan() {
   const L = M.asgOfPlan(d, pid).sort((x, y) => S.nameOf(x.sid).localeCompare(S.nameOf(y.sid), 'ar'));
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-planH">
+      <p className="hint" id="u-planH">
         {(L.length
           ? 'مسندة إلى ' + M.nStudG(L.length) + '. ما تعدّله في الخطة يصل إليهم، إلا من له نسخة خاصة.'
           : 'لم تُسند إلى أحد بعد.') + ' ولكل طالب تواريخه وغيابه في صفحة إسناده.'}
@@ -1156,7 +1130,6 @@ function UPlan() {
         type="button"
         className="block"
         id="u-pAssign"
-        style={{ margin: '0 4px 14px' }}
         disabled={!d.list.length}
         onClick={() => {
           S.st.nw = { pid, sids: [], multi: true, from: 'u-plan' };
@@ -1165,11 +1138,7 @@ function UPlan() {
       >
         أسند إلى طلاب
       </button>
-      {!d.list.length && (
-        <p className="hint" style={{ margin: '0 8px 14px' }}>
-          لا طلاب في القائمة بعد. أضفهم من تبويب «الطلاب».
-        </p>
-      )}
+      {!d.list.length && <p className="hint">لا طلاب في القائمة بعد. أضفهم من تبويب «الطلاب».</p>}
       {L.length > 0 && <PlanExport pid={pid} />}
       {L.length > 0 && (
         <ol className="list" id="u-pList" aria-label="الطلاب">
@@ -1217,7 +1186,7 @@ export function StudsApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
       <MoreApp />

@@ -1,5 +1,6 @@
 // شاشات مجالس السرد: القائمة، وإضافة طالب، وملف الطالب والمجلس، وبطاقة النتيجة، والتعليمات وتصميمها،
 // وسلّم النتائج، والنصوص، وأيام المجالس. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق.
+import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -368,7 +369,7 @@ function RList() {
     ms = S.missing();
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-listHint">
+      <p className="hint" id="r-listHint">
         {S.summary()}
       </p>
       {mine.length > 0 && (
@@ -483,50 +484,22 @@ function RList() {
           </button>
         </div>
       )}
-      <ul className="list" aria-label="مجالس السرد">
-        <li>
-          <Item
-            id="r-addBtn"
-            icon="plus"
-            bg="#0c6e7a"
-            title="أضف طالبًا للسرد"
-            small="اسمه ومستواه ومقرره، أو خذه من قائمة الطلاب"
-            go="r-add"
-          />
-        </li>
-        <li>
-          <Item id="r-soonBtn" icon="cal" bg="#7a2ff5" title="مجالس الغد" small={S.soonShort()} go="r-soon" />
-        </li>
-        <li>
-          <Item
-            id="r-schBtn"
-            icon="sliders"
-            title="سلّم النتائج"
-            small={'«' + sc.name + '»: ' + S.schemeShort(sc)}
-            go="r-scheme"
-          />
-        </li>
-        <li>
-          <Item
-            id="r-textsBtn"
-            icon="rows"
-            title="نص التعليمات والرسائل"
-            small="الافتتاح والتعليمات والختام ورسالة الإلغاء"
-            go="r-texts"
-          />
-        </li>
+      <PartHead id="r-soon" say={S.soonShort()} />
+      <PartHead id="r-scheme" say={'«' + sc.name + '»: ' + S.schemeShort(sc)} />
+      <PartHead id="r-ins" say={S.cur() ? S.cur()!.name.trim() || 'طالب' : 'عامة للمجموعة'} />
+      <ul className="list" aria-label="إعداد السرد">
         <li>
           <Item
             id="r-setBtn"
-            icon="cal"
-            title="أيام المجالس ومدة الاستعداد"
+            icon="sliders"
+            title="إعداد السرد ورسائله"
             small={S.daysText() + '، بعد ' + S.prepText()}
             go="r-set"
           />
         </li>
         <li>
           <Item
-            id="r-allIns"
+            id="r-genIns"
             icon="mail"
             title="تعليمات عامة للمجموعة"
             small="الرسالة وتصميمها دون بيانات طالب"
@@ -752,7 +725,7 @@ function RStudent() {
     set = (p: Partial<Student>) => S.update(s.id, p);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-stuHint">
+      <p className="hint" id="r-stuHint">
         {[M.levelTitle(s.level), M.STATUS[s.status], s.status === 'done' ? resultWord(s) : M.whenText(s)]
           .filter(Boolean)
           .join('، ') + '.'}
@@ -926,10 +899,9 @@ function RStudent() {
           )}
         </>
       )}
-      <h2 className="sec-title" id="r-msgH">
-        الرسائل والتصاميم
-      </h2>
-      <ul className="list" aria-labelledby="r-msgH">
+      <PartHead id="r-appt" say={M.whenText(s)} />
+      <PartHead id="r-card" say={s.status === 'done' ? resultWord(s) : ''} off={s.status !== 'done'} />
+      <ul className="list" aria-label="رسائل الطالب">
         <li>
           <Item
             id="r-toIns"
@@ -937,28 +909,6 @@ function RStudent() {
             title="رسالة التعليمات وتصميمها"
             small="للطالب أو ولي أمره، ببياناته"
             go="r-ins"
-          />
-        </li>
-        <li>
-          <Item
-            id="r-toAppt"
-            icon="cal"
-            title="بطاقة الموعد والتذكير"
-            small={M.whenText(s)}
-            onClick={() => openAppt(s.id)}
-          />
-        </li>
-        <li>
-          <Item
-            id="r-toCard"
-            icon="award"
-            title="بطاقة النتيجة ورسالتها"
-            small={s.status === 'done' ? resultWord(s) : 'بعد انتهاء المجلس'}
-            onClick={() => {
-              if (s.status !== 'done')
-                return S.announce('لم ينتهِ المجلس بعد. اضغط «انتهى المجلس: اصنع بطاقة النتيجة» حين ينتهي.');
-              App.go('r-card');
-            }}
           />
         </li>
       </ul>
@@ -1099,7 +1049,7 @@ function RCard() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-cardHint">
+      <p className="hint" id="r-cardHint">
         {s.name +
           ': ' +
           (r ? (r.word.trim() || E.colOf(r.color).l) + '، ' + E.colOf(r.color).l : 'لا صف لهذين العددين في السلّم') +
@@ -1249,7 +1199,7 @@ function RIns() {
   const files = () => S.instrFiles(s);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-insHint">
+      <p className="hint" id="r-insHint">
         {s
           ? 'تعليمات مجلس السرد لـ' + s.name + '، ومعها مستواه ومقرره وموعده التقديري.'
           : 'تعليمات عامة للمجموعة، دون بيانات طالب.'}
@@ -1298,7 +1248,6 @@ function RIns() {
                 maxWidth: d.ilook.size === 'status' ? 300 : 420,
                 height: 'auto',
                 borderRadius: 14,
-                margin: '0 auto 10px',
                 display: 'block'
               }}
             />
@@ -1471,7 +1420,7 @@ function SoonCard({ s, day, ids }: { s: Student; day: string; ids: string[] }) {
       : 'موعده التقديري هذا اليوم، ولم نتفق بعد.';
   return (
     <div className="card" role="group" aria-labelledby={hid}>
-      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+      <h3 id={hid} tabIndex={-1}>
         {s.name}
       </h3>
       <p className="hint" id={'r-ss-' + s.id}>
@@ -1530,7 +1479,7 @@ function AgainCard({ s, onMoved }: { s: Student; onMoved: (day: string) => void 
           : 'فات موعده التقديري ' + M.dayText(s.est) + '، ولم نتفق على موعد.';
   return (
     <div className="card" role="group" aria-labelledby={hid}>
-      <h3 id={hid} tabIndex={-1} style={{ marginTop: 0 }}>
+      <h3 id={hid} tabIndex={-1}>
         {s.name}
       </h3>
       <p className="hint" id={'r-ss-' + s.id}>
@@ -1584,7 +1533,7 @@ function RSoon() {
     who = (x: string) => d.students.find(s => s.date === day && s.time === x && s.status !== 'again');
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonHint">
+      <p className="hint" id="r-soonHint">
         {S.soonSummary(day)}
       </p>
       <div className="card">
@@ -1653,7 +1602,7 @@ function RSoon() {
       {list.length ? (
         list.map(s => <SoonCard key={s.id} s={s} day={day} ids={ids} />)
       ) : (
-        <p className="hint" style={{ margin: '0 8px 10px' }} id="r-soonNone">
+        <p className="hint" id="r-soonNone">
           لا طلاب في هذا اليوم. يظهر هنا من موعده التقديري أو المتفق عليه في هذا اليوم.
         </p>
       )}
@@ -1710,7 +1659,7 @@ function RAppt() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-apHint">
+      <p className="hint" id="r-apHint">
         {s.name + ': ' + M.whenText(s) + (A.kind === 'remind' && D.soon ? '، أي ' + D.soon : '') + '.'}
       </p>
       <Radios
@@ -1840,7 +1789,7 @@ function RScheme() {
   const [nm, setNm] = useState('');
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="r-schHint">
+      <p className="hint" id="r-schHint">
         {'«' + sc.name + '»: ' + S.schemeShort(sc) + ' يُختار أول صف يقع فيه عدد الأخطاء وعدد التنبيهات معًا.'}
       </p>
       {d.schemes.length > 1 && (
@@ -2064,9 +2013,7 @@ function RTexts() {
     n = items.filter(x => !x.h).length;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
-        تكتب النصوص مرة واحدة، ويضيف التطبيق بيانات كل طالب: اسمه ومستواه ومقرره وموعده.
-      </p>
+      <p className="hint">تكتب النصوص مرة واحدة، ويضيف التطبيق بيانات كل طالب: اسمه ومستواه ومقرره وموعده.</p>
       <Fold title="رسالة التعليمات" hint={'افتتاح و' + E.nItems(n) + ' وختام'}>
         {area('r-tOpen', 'open', 'افتتاح رسالة التعليمات', 'أول سطر في الرسالة، مثل التحية.', 70)}
         {area(
@@ -2209,7 +2156,7 @@ export function SardApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

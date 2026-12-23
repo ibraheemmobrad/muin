@@ -1,5 +1,6 @@
 // شاشات مصمم الكتب في تبويب التصميم: «كتبي»، والكتاب، وبياناته، ودروسه، ومحرر الدرس، ونموذج الدرس، والشكل،
 // والصفحات والفحص، وملف الكتاب. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق.
+import { host, PartHead } from '../ui/part';
 import { Fold } from '../ui/fold';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -67,7 +68,8 @@ function BList() {
   const list = S.sorted();
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="b-listHint">
+      <PartHead id="b-list" say={list.length ? nBooks(list.length) : ''} />
+      <p className="hint" id="b-listHint">
         {list.length
           ? 'عندك ' + nBooks(list.length) + '. اختر كتابًا لفتحه، أو ابدأ كتابًا جديدًا من قالب.'
           : 'لا كتب بعد. اختر قالب الكتاب الجديد من القائمة التالية، ثم غيّر فيه ما تشاء.'}
@@ -187,6 +189,24 @@ function BHub() {
     notes = lay ? lay.probs.filter(p => p.lvl !== 'info').length : 0;
   return (
     <>
+      <PartHead
+        id="b-info"
+        say={[b.title.trim() || 'بلا عنوان', b.level.trim(), b.org.trim()].filter(Boolean).join(' · ')}
+      />
+      <PartHead id="b-front" say={lay && lay.front ? E.frontSay(lay) : 'الغلاف وصفحة البيانات والمقدمة والفهرس'} />
+      <PartHead
+        id="b-lessons"
+        say={E.nLessons(n) + (b.unitsOn ? ' في ' + E.nUnits(b.units.length) : '') + '، وتضيف وتنقل وتحذف'}
+      />
+      <PartHead id="b-tpl" say={b.tpl.length ? b.tpl.map(s => S.secName(s)).join('، ') : 'بلا أقسام'} />
+      <PartHead
+        id="b-pages"
+        say={
+          lay
+            ? E.nPages(lay.pages.length) + '، ' + (notes ? 'وفي الفحص ' + E.nNotes(notes) : 'ولا ملاحظات في الفحص')
+            : 'وصف كل صفحة وما فيها'
+        }
+      />
       <div className="card">
         <p id="b-sum">{lay ? E.summary(b, lay) : 'جارٍ ترتيب الصفحات…'}</p>
         <div className="grid2">
@@ -206,58 +226,11 @@ function BHub() {
       <ul className="list">
         <li>
           <Item
-            go="b-info"
-            icon="info"
-            title="بيانات الكتاب"
-            small={[b.title.trim() || 'بلا عنوان', b.level.trim(), b.org.trim()].filter(Boolean).join(' · ')}
-          />
-        </li>
-        <li>
-          <Item
-            go="b-front"
-            icon="award"
-            title="أول الكتاب"
-            small={lay && lay.front ? E.frontSay(lay) : 'الغلاف وصفحة البيانات والمقدمة والفهرس'}
-          />
-        </li>
-        <li>
-          <Item
-            go="b-lessons"
-            icon="rows"
-            title="الدروس"
-            small={E.nLessons(n) + (b.unitsOn ? ' في ' + E.nUnits(b.units.length) : '') + '، وتضيف وتنقل وتحذف'}
-          />
-        </li>
-        <li>
-          <Item
-            go="b-tpl"
-            icon="cols"
-            title="نموذج الدرس"
-            small={b.tpl.length ? b.tpl.map(s => S.secName(s)).join('، ') : 'بلا أقسام'}
-          />
-        </li>
-        <li>
-          <Item
             go="b-look"
             icon="palette"
             title="الشكل والألوان"
             small={E.lookOf(b).n + '، ' + M.COLOR_LABEL[b.look.color] + '، ' + (b.look.size === 'a5' ? 'A5' : 'A4')}
           />
-        </li>
-        <li>
-          <Item
-            go="b-pages"
-            icon="eye"
-            title="الصفحات والفحص"
-            small={
-              lay
-                ? E.nPages(lay.pages.length) + '، ' + (notes ? 'وفي الفحص ' + E.nNotes(notes) : 'ولا ملاحظات في الفحص')
-                : 'وصف كل صفحة وما فيها'
-            }
-          />
-        </li>
-        <li>
-          <Item go="b-file" icon="folder" title="ملف الكتاب" small="اسمه في قائمتك، والنسخ والحذف" />
         </li>
       </ul>
       <div className="card">
@@ -839,7 +812,7 @@ function SecFields({ e }: { e: Ed }) {
       return (
         <>
           {T}
-          <F e={e} k="rawi" label="الراوي" hint="مثل: عن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ:" />
+          <F e={e} k="rawi" label="الراوي" hint="اسم الراوي كما تكتبه" />
           <F e={e} k="t" label="نص الحديث" area rows={5} dict />
           <F e={e} k="src" label="التخريج" hint="مثل: رواه البخاري ومسلم." />
         </>
@@ -1380,9 +1353,7 @@ function BTpl() {
   if (!b) return null;
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }}>
-        أقسام الدرس وترتيبها. كل درس جديد يبدأ بها فارغة، فتملأ حقولها.
-      </p>
+      <p className="hint">أقسام الدرس وترتيبها. كل درس جديد يبدأ بها فارغة، فتملأ حقولها.</p>
       {b.tpl.map((s, i) => (
         <SecCard key={s.id} e={{ lid: '', s, n: 0, slot: true }} i={i} count={b.tpl.length} />
       ))}
@@ -1707,7 +1678,7 @@ export function BookApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>
