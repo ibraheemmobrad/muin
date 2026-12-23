@@ -1,5 +1,6 @@
 // شاشات «مناهج الحلقة»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
 // التنقل بالفتح: يُفتح الفرع فتظهر محتوياته وفوقها مكانه، و«رجوع» يصعد درجة.
+import { host } from '../ui/part';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -958,7 +959,7 @@ export function CurrApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

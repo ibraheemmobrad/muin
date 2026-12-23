@@ -1,5 +1,6 @@
 // نقل الخطط الحالية إلى «الطلاب»: الخطة التي في رأسها اسم طالب تصير إسنادًا من خطة في المناهج.
 // يُعرض ما سيتغير قبل النقل، ولا يُحذف شيء حتى يؤكد المعلّم، ويبقى «تراجع عن النقل» إلى ذلك الحين.
+import { host } from '../ui/part';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as S from './state';
@@ -228,6 +229,6 @@ function UMig() {
 }
 
 export function MigApp() {
-  const el = document.getElementById('u-mig');
+  const el = host('u-mig');
   return el ? createPortal(<UMig />, el, 'u-mig') : null;
 }

@@ -194,7 +194,7 @@ await T('2.11 العنوان والرأس والمستوى: لكل مستوى ه
  let x=await ex(p);eq(x.name,'اختبار نهاية الفصل — المستوى الثالث');eq(x.level,{n:3,sfx:''});
  await p.fill('#e-infoT','اسم الطالب:\nالدرجة: من ١٠\nالتاريخ:');await p.fill('#e-sub','الفصل الأول');await p.fill('#e-foot','بالتوفيق');await p.waitForTimeout(450);
  x=await ex(p);eq(x.info,[{k:'اسم الطالب',v:''},{k:'الدرجة',v:'من ١٠'},{k:'التاريخ',v:''}]);
- await p.uncheck('#e-bism');await said(p,/^البسملة مخفية\.$/);await p.uncheck('#e-badge');await said(p,/^الشارة مخفية\.$/);await p.uncheck('#e-ident');await said(p,/^لا يظهر اسمك/);
+ ok(!(await p.isChecked('#e-bism')),'البسملة مفعّلة افتراضيًا');await p.check('#e-bism');await said(p,/^البسملة ظاهرة\.$/);await p.uncheck('#e-bism');await said(p,/^البسملة مخفية\.$/);await p.uncheck('#e-badge');await said(p,/^الشارة مخفية\.$/);await p.uncheck('#e-ident');await said(p,/^لا يظهر اسمك/);
  const pl=await p.evaluate(()=>Exams.toPlan(Exams.exam,0));eq([pl.title,pl.sub,pl.foot,pl.bism,pl.look.badge,pl.look.ident],['اختبار نهاية الفصل','الفصل الأول','بالتوفيق',false,false,false]);
  const d=await p.evaluate(async()=>{const r=await Exams.render(0);return PlanDraw.describe(Exams.toPlan(Exams.exam,0),r.meta)});ok(/العنوان «اختبار نهاية الفصل» وتحته «الفصل الأول»/.test(d)&&!/البسملة/.test(d),d.slice(0,300));
  await change(p,'#e-lvl','0');await said(p,/^بلا مستوى\. الهوية: /);await go(p,'e-hub');eq(await p.textContent('#e-name'),'اختبار نهاية الفصل — الفصل الأول');noErr(p);await close(p)});

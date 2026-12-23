@@ -35,15 +35,7 @@ function sync() {
       'q-pairs': g ? 'أزواج ' + (g.name.trim() || 'المجموعة') : 'الأزواج',
       'q-card': c.kind === 'home' ? 'بطاقة البيت' + (f ? ': ' + f.name : '') : 'بطاقة الزوج'
     };
-  for (const [id, t] of Object.entries(T)) {
-    const sec = document.getElementById(id);
-    if (!sec || sec.dataset.title === t) continue;
-    sec.dataset.title = t;
-    if (App.current() === id) {
-      document.getElementById('scrTitle')!.textContent = t;
-      document.title = t + ' — مُعين المعلّم';
-    }
-  }
+  for (const [id, t] of Object.entries(T)) App.retitle(id, t);
 }
 function wire() {
   for (const id of ['q-group', 'q-pairs'])

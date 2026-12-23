@@ -216,11 +216,14 @@ details,
   height: 1px;
   background: var(--line);
 }
-.screen > .sec-title:first-child {
+.screen > .sec-title:first-child,
+.host > .sec-title:first-child {
   margin-top: 4px;
 }
 /* ملاحظة أعلى الشاشة (مثل «عندك ٣ طلاب…») */
 .screen > p.hint:first-child,
+.host > p.hint:first-child,
+.host > p.more:first-child,
 .screen > p.more:first-child {
   margin: 0 6px var(--s3);
 }
@@ -885,46 +888,6 @@ body[data-screen='e-exam'] .status {
   width: 26px;
   height: 26px;
 }
-/* المحرر الموحّد: الشاشات المتتابعة تبويبات في شريط واحد تحت الرأس */
-.ws {
-  flex: 0 0 calc(100% + 16px);
-  margin: 0 -8px -6px;
-  border-top: 1px solid var(--line);
-}
-.ws ul {
-  display: flex;
-  gap: 2px;
-  list-style: none;
-  margin: 0;
-  padding: 0 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.ws li {
-  flex: none;
-}
-.ws button {
-  min-height: 48px;
-  padding: 6px 14px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--mute);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.ws button:hover {
-  color: var(--ink);
-}
-.ws button[aria-current='page'] {
-  color: var(--main);
-  border-bottom-color: var(--main);
-}
-.ws button:focus-visible {
-  outline-offset: -3px;
-  border-radius: var(--r-sm);
-}
 /* الشريط السفلي: صندوق عائم مستدير، والقسم الحالي ظاهر بالخلفية واللون معًا */
 .tabbar {
   position: fixed;
@@ -935,7 +898,7 @@ body[data-screen='e-exam'] .status {
   width: min(656px, calc(100% - 24px));
   height: var(--tabh);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -1373,13 +1336,6 @@ fieldset.card > legend ~ * {
   .appbar {
     padding-inline: 20px;
   }
-  .ws {
-    flex-basis: calc(100% + 40px);
-    margin-inline: -20px;
-  }
-  .ws ul {
-    padding-inline: 20px;
-  }
   .tabbar {
     top: 0;
     bottom: 0;
@@ -1425,14 +1381,16 @@ fieldset.card > legend ~ * {
 }
 /* شاشات النماذج: بطاقتان جنبًا إلى جنب، وما عداهما يمتد على العرض كله. ترتيب القراءة كما في المصدر */
 @media (min-width: 1000px) {
-  .screen:has(> .card ~ .card):not([data-pane]):not([data-master]) {
+  .screen:has(> .card ~ .card):not([data-pane]):not([data-master]),
+  .screen:not([data-pane]):not([data-master]) > .host:has(> .card ~ .card) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--s3);
     align-items: start;
     max-width: 900px;
   }
-  .screen:has(> .card ~ .card) > :not(.card) {
+  .screen:has(> .card ~ .card) > :not(.card),
+  .host:has(> .card ~ .card) > :not(.card) {
     grid-column: 1 / -1;
   }
 }
@@ -1551,10 +1509,6 @@ button:active:not(:disabled) {
     border: 1px solid CanvasText;
   }
   .tabbar button[aria-current='page'],
-  .ws button[aria-current='page'] {
-    outline: 2px solid Highlight;
-    outline-offset: -4px;
-  }
   .item[aria-current='true'] {
     outline: 2px solid Highlight;
     outline-offset: -3px;
@@ -1790,4 +1744,118 @@ details.fold > summary > h2 {
     grid-template-columns: 1fr 1.2fr 1fr;
     width: 100%;
   }
+}
+
+/* ---------- الأقسام والنوافذ: الضروري ليعمل السلوك (الشكل النهائي في مواصفة docs/ui-standards.md) ---------- */
+.parts {
+  margin: var(--s3) 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: clip;
+}
+.parts:not(:has(.part-h:not([hidden]))) {
+  display: none;
+}
+#p-studsLi,
+#t-hlRow {
+  display: contents;
+}
+.part-h {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.parts > .part:first-child > .part-h {
+  border-top: 0;
+}
+.part-h > button {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 44px 10px var(--s4);
+  padding-inline: var(--s4) 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+  text-align: start;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.part-h > button::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 20px;
+  top: calc(50% - 7px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--mute);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.part-h > button[aria-expanded='true']::after {
+  transform: rotate(225deg);
+  top: calc(50% - 2px);
+}
+.part-h > button[aria-expanded='true'] {
+  background: var(--tint2);
+  color: var(--main);
+}
+.part-h > button:focus-visible {
+  outline-offset: -3px;
+}
+.part-h small {
+  color: var(--mute);
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+.part-h small:empty {
+  display: none;
+}
+.part-b {
+  padding: var(--s3);
+  border-top: 1px solid var(--line);
+}
+/* الزر العائم داخل قسم يصير في مكانه، ولا يطفو زر الوجهة فوق قسم مفتوح */
+.part-b .fab,
+.has-open .fab {
+  position: static;
+  width: 100%;
+  justify-content: center;
+}
+dialog.modal {
+  width: min(560px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding: var(--s4);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+}
+dialog.modal::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+dialog.modal > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+dialog.modal > header > h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--t-lg);
+}
+dialog.modal > header > button {
+  width: auto;
+  margin: 0;
+}
+body.modal-open {
+  overflow: hidden;
 }

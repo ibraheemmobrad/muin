@@ -135,6 +135,8 @@ function wire() {
   });
   App.on('u-new', () => {
     const nw = S.st.nw;
+    /* لم تُختر الخطة بعد: القسم المفتوح هو «اختر الخطة» */
+    if (!nw.pid && App.current() === 'u-pick') return;
     if (!nw.pid) {
       App.back();
       return;
