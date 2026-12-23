@@ -134,7 +134,7 @@ const list = o => Object.keys(o).slice(0, 25).join('، ') + (Object.keys(o).leng
         });
       }
       async function explore(path, depth) {
-        if (Date.now() > budget || depth > 4) return;
+        if (Date.now() > budget || depth > 12) return;
         const here = await cur();
         const cs = await cands();
         for (const c of cs.slice(0, 60)) {
@@ -157,6 +157,7 @@ const list = o => Object.keys(o).slice(0, 25).join('، ') + (Object.keys(o).leng
           if (after !== here) {
             if (!seen.has(after)) {
               seen.set(after, path.concat(here + '>' + (c.id || c.t)));
+              await openParts(path.concat(here + '>' + (c.id || c.t)));
               await explore(path.concat(here + '>' + (c.id || c.t)), depth + 1);
             }
             // العودة إلى هنا بأمان
@@ -165,9 +166,15 @@ const list = o => Object.keys(o).slice(0, 25).join('، ') + (Object.keys(o).leng
           }
         }
       }
+      /* قسم يبدأ مفتوحًا محتواه أمام المعلّم حين تُفتح وجهته، فضغط رأسه يطويه ولا يفتحه: يُعدّ مبلوغًا بوجهته */
+      const openNow = new Map();
+      const openParts = async how => {
+        for (const id of await p.evaluate(() => [...document.querySelectorAll('.screen:not([hidden]) .part')].filter(e => e.querySelector('.part-b')?.checkVisibility()).map(e => e.id))) if (!openNow.has(id)) openNow.set(id, how);
+      };
       seen.set(await cur(), []);
       await p.evaluate(() => App.tab('home')).catch(() => {});
       await explore([], 0);
+      for (const [id, how] of openNow) if (!seen.has(id)) seen.set(id, how);
       const all = main.screens || [];
       const reached = all.filter(s => seen.has(s));
       console.log('\n[قياس] وصلنا بالنقر إلى ' + reached.length + ' من ' + all.length + ' شاشة قديمة (' + seen.size + ' معرّفًا مختلفًا) بلا App.go');
