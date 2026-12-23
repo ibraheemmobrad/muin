@@ -123,7 +123,15 @@ export const nameOf = (sid: string) => stud(sid)?.name || '';
 
 /* ---------- حال كل إسناد (يُحسب مرة لكل رسم) ---------- */
 const infos = new Map<string, Info>();
+/** حال النصوص واليوم اللذان حُسبت عليهما: إن كُتب شيء (نسخة الطالب الخاصة، أو خطة المنهج، أو الإجازات) أو مضى يوم
+ *  حُسبت من جديد، أيًّا كان من كتبه. فلا يُعرض «بلا تاريخ» لخطة أُرّخت من شاشتها */
+let infosAt = '';
 export function info(id: string): Info {
+  const at = Store.gen + '|' + today();
+  if (at !== infosAt) {
+    infosAt = at;
+    infos.clear();
+  }
   let i = infos.get(id);
   if (!i) {
     try {
@@ -201,10 +209,11 @@ export function roll(force = '') {
       if (seen.has(key)) continue;
       seen.add(key);
       last = ps.last;
-      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب لا يُسند ثانيةً */
+      /* ما كان في المرحلة نفسها (الممتدة) أو جارٍ للطالب أو أُسند له ولم يبدأ لا يُسند ثانيةً */
       pids = ps.nx.pids.filter(
         pid =>
-          !ps.ph.pids.includes(pid) && !all.some(x => x.sid === a.sid && x.pid === pid && info(x.id).status === 'run')
+          !ps.ph.pids.includes(pid) &&
+          !all.some(x => x.sid === a.sid && x.pid === pid && /^(run|up)$/.test(info(x.id).status || ''))
       );
     } else {
       done.push(a.id);

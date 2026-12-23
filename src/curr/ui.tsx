@@ -210,16 +210,10 @@ function Root() {
       (nF ? '' : ' ولترتيبها في فروع اضغط «فرع جديد»، ثم انقل إليه الخطط من «خيارات» كل خطة.');
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="p-listHint">
+      <p className="hint" id="p-listHint">
         {hint}
       </p>
-      <button
-        type="button"
-        className="tonal block"
-        id="c-lvlsGo"
-        onClick={() => App.go('c-lvls')}
-        style={{ margin: '0 4px 14px' }}
-      >
+      <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
         {d.lad.some(l => l.levels.length)
           ? 'المستويات: ' +
             nLevels(d.lad.reduce((n, l) => n + l.levels.length, 0)) +
@@ -277,13 +271,7 @@ function Root() {
         </div>
       )}
       <Tree fid={null} id="p-planList" />
-      <button
-        type="button"
-        className="tonal"
-        id="c-newF"
-        onClick={() => newFolder(null)}
-        style={{ margin: '0 4px 14px' }}
-      >
+      <button type="button" className="tonal" id="c-newF" onClick={() => newFolder(null)}>
         فرع جديد
       </button>
       <button type="button" className="fab" id="p-newBtn" onClick={() => newPlanHere(null)}>
@@ -312,7 +300,7 @@ function Branch() {
     up = M.folderLevel(S.st.d, fid);
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="c-path">
+      <p className="hint" id="c-path">
         {'في: ' +
           ['المناهج', ...p.slice(0, -1).map(x => x.name.trim() || 'فرع')].join('، ') +
           '. ' +
@@ -328,7 +316,7 @@ function Branch() {
               : '')}
       </p>
       {phaseLine(fid) && (
-        <p className="hint" style={{ margin: '0 8px 10px' }} id="c-phases">
+        <p className="hint" id="c-phases">
           {phaseLine(fid)}
         </p>
       )}
@@ -347,13 +335,7 @@ function Branch() {
           />
         </li>
       </ul>
-      <button
-        type="button"
-        className="tonal"
-        id="c-newF2"
-        onClick={() => newFolder(fid)}
-        style={{ margin: '0 4px 14px' }}
-      >
+      <button type="button" className="tonal" id="c-newF2" onClick={() => newFolder(fid)}>
         فرع جديد داخله
       </button>
       <button type="button" className="fab" id="c-newP" onClick={() => newPlanHere(fid)}>
@@ -423,7 +405,7 @@ function ItemScreen() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="c-itemH">
+      <p className="hint" id="c-itemH">
         {(isF ? 'فرع' : 'خطة') +
           ' في «' +
           here +
@@ -434,13 +416,7 @@ function ItemScreen() {
           '.' +
           (isF ? ' ' + folderSmall(id) + '.' : '')}
       </p>
-      <button
-        type="button"
-        className="block"
-        id="c-open"
-        onClick={() => (isF ? enter(id) : openPlan(id))}
-        style={{ margin: '0 4px 14px' }}
-      >
+      <button type="button" className="block" id="c-open" onClick={() => (isF ? enter(id) : openPlan(id))}>
         {isF ? 'افتح الفرع' : 'افتح الخطة'}
       </button>
       {isF && f && (
@@ -729,7 +705,7 @@ function LvlsScreen() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="c-lvlsH">
+      <p className="hint" id="c-lvlsH">
         {d.lad.some(l => l.levels.length)
           ? 'كل مستوى له اسم وهوية ومقرر. اختر مستوى لتعديله، ثم اختره لأي فرع من «خيارات» الفرع، فتأخذ خططه هويته. ' +
             (multi ? 'عندك ' + AR(d.lad.length) + ' أنظمة، وكل نظام سلّم مستويات مرتّب.' : '')
@@ -852,7 +828,7 @@ function LvedScreen() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="c-lvH">
+      <p className="hint" id="c-lvH">
         {(r.multi ? '«' + r.ladName.trim() + '»: ' : '') +
           'ترتيبه ' +
           AR(r.ord) +

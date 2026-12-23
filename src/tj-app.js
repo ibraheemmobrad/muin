@@ -1973,7 +1973,7 @@ async function over(ctx, seg, loc, SM) {
 /* صوت الشريحة كاملًا: التسجيل مع إدخال الصمت في المهلات، والمؤثرات */
 /* المؤثرات الصوتية: إعداد عام لكل الدروس */
 const FXK = 'ts-fx',
-  FXD = { style: 'soft', ticks: 'last3', vol: 'mid', mine: {} };
+  FXD = { style: 'none', ticks: 'none', vol: 'mid', mine: {} };
 const fxRead = () => {
   let o;
   try {
@@ -1982,6 +1982,8 @@ const fxRead = () => {
     o = Object.assign({}, FXD);
   }
   o.mine = o.mine || {};
+  /* لا نغمات يولّدها التطبيق: ما كان محفوظًا بنمط قديم (هادئة أو مرحة) يُفتح صامتًا، ولا تُعاد كتابة القيمة المخزّنة */
+  if (o.style !== 'mine') o.style = 'none';
   return o;
 };
 let FX = fxRead();
@@ -1989,93 +1991,6 @@ const fxSave = () => {
   Store.set(FXK, JSON.stringify(FX), 'إعدادات المؤثرات الصوتية');
 };
 const VOLS = { low: 0.55, mid: 1, high: 1.6 };
-/* نغمة مركّبة: أساس وتوافقيات، بداية ناعمة وتلاشٍ طبيعي */
-function note(B, at, f, d, g, parts, SR) {
-  const s0 = Math.round(at * SR),
-    n = Math.round(d * SR * 1.2);
-  for (let i = 0; i < n; i++) {
-    const v = s0 + i;
-    if (v < 0 || v >= B.length) continue;
-    const t = i / SR,
-      att = Math.min(1, t / 0.004);
-    let x = 0;
-    for (const [r, a, dk] of parts) {
-      if (f * r > 16000) continue;
-      x += a * Math.sin(2 * Math.PI * f * r * t) * Math.exp((-t * (dk || 1) * 4.6) / d);
-    }
-    B[v] += x * g * att;
-  }
-}
-const P = {
-  bell: [
-    [1, 1, 1],
-    [2, 0.32, 1.6],
-    [3, 0.12, 2.4],
-    [4.16, 0.07, 3.2],
-    [5.43, 0.035, 4]
-  ],
-  wood: [
-    [1, 1, 1],
-    [2.76, 0.22, 2.6],
-    [5.4, 0.06, 4]
-  ],
-  xylo: [
-    [1, 1, 1],
-    [3.93, 0.28, 2.2],
-    [9.2, 0.05, 4]
-  ],
-  soft: [
-    [1, 1, 1],
-    [2, 0.12, 2]
-  ]
-};
-/* صدى خفيف يجعل الصوت أدفأ */
-function room(B, SR) {
-  const out = new Float32Array(B.length),
-    ds = [
-      [0.031, 0.3],
-      [0.047, 0.24],
-      [0.071, 0.18],
-      [0.113, 0.12],
-      [0.167, 0.08]
-    ];
-  for (let i = 0; i < B.length; i++) {
-    let x = B[i];
-    for (const [dt, g] of ds) {
-      const j = i - Math.round(dt * SR);
-      if (j >= 0) x += out[j] * g * 0.55 + B[j] * g * 0.45;
-    }
-    out[i] = x;
-  }
-  return out;
-}
-const STY = {
-  soft: {
-    tick: (B, at, last, SR) => note(B, at, last ? 740 : 587, 0.16, last ? 0.07 : 0.045, P.wood, SR),
-    reveal: (B, at, SR) =>
-      [
-        [784, 0],
-        [988, 0.08],
-        [1175, 0.16],
-        [1568, 0.26]
-      ].forEach(([f, o], q) => note(B, at + o, f, 1.8, 0.075 - q * 0.008, P.bell, SR)),
-    repeat: (B, at, SR) => {
-      note(B, at, 659, 1.1, 0.09, P.bell, SR);
-      note(B, at + 0.32, 523, 1.4, 0.09, P.bell, SR);
-    }
-  },
-  fun: {
-    tick: (B, at, last, SR) => note(B, at, last ? 1568 : 1319, 0.14, last ? 0.09 : 0.06, P.xylo, SR),
-    reveal: (B, at, SR) => {
-      [1047, 1319, 1568, 2093].forEach((f, q) => note(B, at + q * 0.065, f, 0.55, 0.085, P.xylo, SR));
-      [2637, 3136, 3520, 4186, 3136].forEach((f, q) => note(B, at + 0.3 + q * 0.05, f, 0.35, 0.022, P.soft, SR));
-    },
-    repeat: (B, at, SR) => {
-      note(B, at, 1047, 0.5, 0.1, P.xylo, SR);
-      note(B, at + 0.16, 1568, 0.7, 0.1, P.xylo, SR);
-    }
-  }
-};
 const fxCache = new Map();
 async function fxMine(SR) {
   const o = {};
@@ -2104,63 +2019,53 @@ function fxMix(B, ab, at, SR) {
     if (v >= 0 && v < B.length) B[v] += c[j] * 0.9;
   }
 }
-/* يضيف مؤثرات مهلة واحدة إلى قناة B */
-function sfxFor(p, B, SR, mine, M) {
-  const st = STY[FX.style === 'fun' ? 'fun' : 'soft'];
+/* يضيف أصوات المعلّم لمهلة واحدة إلى القناة M. لا يولّد التطبيق أي صوت بنفسه */
+function sfxFor(p, SR, mine, M) {
+  if (!mine) return;
   if (p.kind === 'repeat') {
-    if (FX.style === 'mine' && mine && mine.repeat) fxMix(M, mine.repeat, p.s + 0.05, SR);
-    else st.repeat(B, p.s + 0.05, SR);
+    if (mine.repeat) fxMix(M, mine.repeat, p.s + 0.05, SR);
     return;
   }
-  if (FX.ticks !== 'none')
-    for (let k = Math.ceil(p.sec - 1e-6) - 1; k >= 1; k--) {
-      if (FX.ticks === 'last3' && k > 3) continue;
-      const at = p.e - k;
-      if (at > p.s + 0.05) st.tick(B, at, k === 1, SR);
-    }
-  if (FX.style === 'mine' && mine && mine.reveal) fxMix(M, mine.reveal, p.e, SR);
-  else st.reveal(B, p.e, SR);
+  if (mine.reveal) fxMix(M, mine.reveal, p.e, SR);
 }
 async function fxLayer(pauses, N, SR) {
   const mine = FX.style === 'mine' ? await fxMine(SR) : null,
-    B = new Float32Array(N),
     M = new Float32Array(N);
-  pauses.forEach(p => sfxFor(p, B, SR, mine, M));
-  const R = room(B, SR),
-    g = (VOLS[FX.vol] || 1) * 2.2,
+  pauses.forEach(p => sfxFor(p, SR, mine, M));
+  const g = (VOLS[FX.vol] || 1) * 2.2,
     L = new Float32Array(N),
     Rr = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const d = B[i] * 0.75,
-      w = R[i] - B[i];
-    L[i] = (d + w * 0.9 + M[i]) * g;
-    Rr[i] = (d + w * 1.1 + M[i]) * g;
-    const lim = 0.98;
-    if (L[i] > lim) L[i] = lim;
-    else if (L[i] < -lim) L[i] = -lim;
-    if (Rr[i] > lim) Rr[i] = lim;
-    else if (Rr[i] < -lim) Rr[i] = -lim;
+    L[i] = Math.max(-0.98, Math.min(0.98, M[i] * g));
+    Rr[i] = L[i];
   }
   return [L, Rr];
 }
 /* واجهة المؤثرات */
-const FXN = { soft: 'هادئة', fun: 'مرحة', mine: 'أصواتي' };
+const FXN = { none: 'بلا مؤثرات', mine: 'أصواتي' };
+/* عنصر من عناصر الواجهة إن وُجد: تبقى الشاشة تعمل مهما كان ما فيها */
+const fxEl = id => document.getElementById('t-' + id);
 function fxSync() {
-  document.querySelectorAll('input[name=fxstyle]').forEach(r => (r.checked = r.value === FX.style));
-  $('fxTicks').value = FX.ticks;
-  $('fxVol').value = FX.vol;
-  $('fxMineBox').hidden = FX.style !== 'mine';
+  document.querySelectorAll('input[name=fxstyle]').forEach(r => {
+    /* لا نمطين مولَّدين في الواجهة: يُخفى ما بقي من «هادئة» و«مرحة» */
+    if (r.value !== 'mine' && r.value !== 'none') (r.closest('label') || r).hidden = true;
+    else r.checked = r.value === FX.style;
+  });
+  if (fxEl('fxVol')) fxEl('fxVol').value = FX.vol;
+  if (fxEl('fxMineBox')) fxEl('fxMineBox').hidden = FX.style !== 'mine';
   const m = FX.mine;
-  $('fxMineSum').textContent =
-    'صوت ظهور الإجابة: ' +
-    (m.reveal ? m.reveal.name : 'لم تختره بعد، فيُستخدم الجرس الهادئ') +
-    '. صوت «ردّد»: ' +
-    (m.repeat ? m.repeat.name : 'لم تختره بعد، فيُستخدم الجرس الهادئ') +
-    '.';
+  if (fxEl('fxMineSum'))
+    fxEl('fxMineSum').textContent =
+      'صوت ظهور الإجابة: ' +
+      (m.reveal ? m.reveal.name : 'لم تختره بعد، فلا يُسمع شيء') +
+      '. صوت «ردّد»: ' +
+      (m.repeat ? m.repeat.name : 'لم تختره بعد، فلا يُسمع شيء') +
+      '.';
 }
 document.querySelectorAll('input[name=fxstyle]').forEach(
   r =>
     (r.onchange = () => {
+      if (r.value !== 'mine' && r.value !== 'none') return;
       FX.style = r.value;
       fxSave();
       fxSync();
@@ -2168,22 +2073,16 @@ document.querySelectorAll('input[name=fxstyle]').forEach(
         'المؤثرات: ' +
           FXN[FX.style] +
           '.' +
-          (FX.style === 'mine'
-            ? ' اختر الآن صوت ظهور الإجابة وصوت «ردّد» من الأزرار التالية.'
-            : ' اضغط «استمع» لتجربتها.')
+          (FX.style === 'mine' ? ' اختر الآن صوت ظهور الإجابة وصوت «ردّد» من الأزرار التالية.' : '')
       );
     })
 );
-$('fxTicks').onchange = () => {
-  FX.ticks = $('fxTicks').value;
-  fxSave();
-  announce('دقات العدّ: ' + $('fxTicks').selectedOptions[0].textContent + '.');
-};
-$('fxVol').onchange = () => {
-  FX.vol = $('fxVol').value;
-  fxSave();
-  announce('مستوى صوت المؤثرات: ' + $('fxVol').selectedOptions[0].textContent + '.');
-};
+if (fxEl('fxVol'))
+  fxEl('fxVol').onchange = () => {
+    FX.vol = fxEl('fxVol').value;
+    fxSave();
+    announce('مستوى صوت المؤثرات: ' + fxEl('fxVol').selectedOptions[0].textContent + '.');
+  };
 let fxWhich = 'reveal';
 $('fxPickReveal').onclick = () => {
   fxWhich = 'reveal';
@@ -2228,11 +2127,15 @@ $('fxClearMine').onclick = async () => {
   FX.mine = {};
   fxSave();
   fxSync();
-  announce('حُذفت أصواتك، ويُستخدم الجرس الهادئ مكانها.');
+  announce('حُذفت أصواتك، ولا مؤثرات صوتية الآن.');
 };
 let fxAC = null,
   fxSrc = null;
 async function fxTry(kind) {
+  if (FX.style !== 'mine' || !FX.mine[kind === 'repeat' ? 'repeat' : 'reveal']) {
+    announce('اختر صوتك لهذا الموضع أولًا.');
+    return;
+  }
   try {
     fxAC = fxAC || new (window.AudioContext || window.webkitAudioContext)();
     await fxAC.resume();
@@ -3263,7 +3166,9 @@ Store.on(c => {
   (async () => {
     await DB.open();
     lesson = loadLib();
-    save();
+    /* فتح التطبيق لا يكتب شيئًا: يُحفظ الدرس هنا فقط إن لم يكن في القائمة (أول مرة، أو درس الإصدار الأقدم) */
+    if (lib.list.some(m => m.id === lesson.id)) syncLessons();
+    else save();
     syncAll();
     /* كل خط يرسم به الاستوديو يُحمَّل قبل أول رسم: خط المصحف، و«Amiri Quran» احتياطًا للعلامات التي ليست في خط العالم،
      وخط العلامة المائية، وخطوط العوالم */
@@ -3274,9 +3179,7 @@ Store.on(c => {
     });
     try {
       await Promise.all(
-        [...fams].flatMap(f =>
-          ['400', '500', '700', '800'].map(wt => document.fonts.load(`${wt} 40px "${f}"`, 'بسم الله'))
-        )
+        [...fams].flatMap(f => ['400', '500', '700', '800'].map(wt => document.fonts.load(`${wt} 40px "${f}"`, 'مثال')))
       );
     } catch (e) {}
     await draw();

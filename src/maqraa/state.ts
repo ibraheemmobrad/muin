@@ -82,10 +82,27 @@ let cache: { w: string; map: Map<string, Item[]> } | null = null;
 export const refresh = () => {
   cache = null;
 };
+let waiting = false;
+function afterCore() {
+  if (waiting) return;
+  waiting = true;
+  PlanCore.init()
+    .then(() => {
+      refresh();
+      bump();
+    })
+    .catch(() => {})
+    .finally(() => (waiting = false));
+}
 /** دروس الطالب (باسمه في رأس خطته) في الأسبوع المختار */
 export function itemsOf(name: string, w = st.w): Item[] {
   const P = mq();
   if (!P) return [];
+  /* عند الإقلاع: حساب الدروس يحتاج نص المصحف، ولو طُلب قبل تحميله لرمى خطأً يُسقط شاشات المقرأة كلها */
+  if (!PlanCore.ready()) {
+    afterCore();
+    return [];
+  }
   if (!cache || cache.w !== w) {
     const map = new Map<string, Item[]>();
     for (const e of P.week(w, M.addDays(w, 6))) map.set(clean(e.who), e.items);
@@ -101,7 +118,7 @@ export function itemsOf(name: string, w = st.w): Item[] {
 const memberNames = () => [...st.d.groups.flatMap(g => g.members.map(m => m.name)), ...st.d.fams.map(f => f.name)];
 /** أسماء الطلاب في رؤوس الخطط */
 export const planStudents = () => (mq() ? mq()!.students() : []);
-export const msg = (): M.Msg => (mq() ? mq()!.msg() : { open: 'السلام عليكم ورحمة الله وبركاته', close: '' });
+export const msg = (): M.Msg => (mq() ? mq()!.msg() : { open: 'تحية طيبة', close: '' });
 
 /* ---------- الأسبوع ---------- */
 export function setWeek(w: string) {

@@ -34,7 +34,6 @@ export const LEGACY = [
   'tj-hl',
   'tj-app',
   'tj-more',
-  'plans-core',
   'plans-draw',
   'plans',
   'exam-core',

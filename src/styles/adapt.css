@@ -1,0 +1,52 @@
+/* ما يتبع جهاز المعلّم وإعداداته. آخر طبقة، فتغلب كل ما قبلها */
+.tile,
+.item,
+.opt,
+button {
+  transition:
+    background-color var(--ease),
+    border-color var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+/* ألوان النظام: الحال التي كانت بالخلفية تُرسم بحدّ */
+@media (forced-colors: active) {
+  .tabbar button[aria-current='page'],
+  .item[aria-current='true'],
+  .opt:has(input:checked),
+  button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+  .modal {
+    border: 2px solid CanvasText;
+  }
+  button.tonal {
+    border-color: ButtonText;
+  }
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+  .ic {
+    border: 1px solid CanvasText;
+  }
+}
+/* ٣٢٠ وما دونه */
+@media (max-width: 340px) {
+  .am-row h3 {
+    flex-basis: 100%;
+  }
+  .am-ctl {
+    width: 100%;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}

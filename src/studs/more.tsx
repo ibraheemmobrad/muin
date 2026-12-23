@@ -56,6 +56,8 @@ export function need(): Need[] {
     const live = L.filter(x => x.i.ok && (x.i.status === 'run' || x.i.status === 'up'));
     const lastOf = (X: typeof L) =>
       X.filter(x => x.i.last).sort((x, y) => ((x.i.last || '') < (y.i.last || '') ? 1 : -1))[0];
+    /* لم يُحمَّل نص المصحف بعد: حال خطته غير معروف، ولا يُقال عنه شيء حتى يُعرف (state.ts يعيد الرسم) */
+    if (!live.length && L.some(x => !x.i.ok) && !PlanCore.ready()) continue;
     if (!live.length) {
       const z = lastOf(L);
       out.push({
@@ -64,7 +66,9 @@ export function need(): Need[] {
         why: z
           ? 'انتهت خطته «' + S.planName(z.a) + '» ' + (z.i.lastSay || '') + '، ولا خطة جارية له.'
           : L.length
-            ? 'خطته بلا تاريخ بدء، فلا تظهر في أدوات اليوم.'
+            ? L.every(x => !x.i.ok)
+              ? 'تعذّرت قراءة خطته، فلا تظهر في أدوات اليوم.'
+              : 'خطته بلا تاريخ بدء، فلا تظهر في أدوات اليوم.'
             : 'لا خطة مسندة إليه.',
         last: z ? z.a : null,
         lastDay: z?.i.last || '',
@@ -134,7 +138,7 @@ function UNeed() {
   const L = need();
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-needH">
+      <p className="hint" id="u-needH">
         {L.length
           ? M.nStud(L.length) +
             (L.length === 1 ? ' يحتاج' : ' يحتاجون') +
@@ -179,7 +183,6 @@ function UNeed() {
           </section>
         );
       })}
-      <div style={{ height: 90 }} />
     </>
   );
 }
@@ -268,7 +271,7 @@ function UOff() {
   };
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-offH">
+      <p className="hint" id="u-offH">
         غياب أو إجازة لعدد من الطلاب معًا، مثل رحلة مجموعة. يُضاف إلى خططهم الجارية والقادمة، فلا درس لهم فيه وتتأخر
         دروسهم بعده. ولكل طالب غيابه في صفحة إسناده إن أردت حذفه.
       </p>
@@ -301,7 +304,7 @@ function UOff() {
           empty="يوم واحد. حدّده إن كان الغياب أكثر من يوم."
         />
       </div>
-      <button type="button" className="block" id="u-offGo" style={{ margin: '0 4px 90px' }} onClick={go}>
+      <button type="button" className="block" id="u-offGo" onClick={go}>
         أضف الغياب
       </button>
     </>
@@ -318,7 +321,7 @@ function UHol() {
   const sayH = (h: { f: string; t: string }) => (h.t && h.t > h.f ? 'من ' + say(h.f) + ' إلى ' + say(h.t) : say(h.f));
   return (
     <>
-      <p className="hint" style={{ margin: '0 8px 10px' }} id="u-holH">
+      <p className="hint" id="u-holH">
         {(L.length ? 'عندك ' + AR(L.length) + ' من إجازات الحلقة. ' : 'لا إجازات للحلقة بعد. ') +
           'إجازة الحلقة تُكتب مرة واحدة، فلا درس فيها في أي خطة، وتتأخر الدروس بعدها. وغياب طالب وحده تكتبه في صفحة إسناده.'}
       </p>
@@ -413,7 +416,6 @@ function UHol() {
           أضف الإجازة
         </button>
       </div>
-      <div style={{ height: 90 }} />
     </>
   );
 }
