@@ -3,5 +3,7 @@
 import './styles/fonts.css';
 import './styles/app.css';
 import { boot } from './app/boot';
+import { startUpdates } from './pwa/update';
 
 void boot();
+startUpdates();

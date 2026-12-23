@@ -107,6 +107,11 @@ function failed(what: string, e: unknown) {
         : ': المتصفح لا يسمح للتطبيق بالحفظ الآن.')
   );
 }
+/** تُستدعى (مرة واحدة لكل دالة) بعد أول حفظ ناجح في القاعدة */
+const savedFns: Array<() => void> = [];
+export function onSaved(fn: () => void) {
+  savedFns.push(fn);
+}
 function recovered() {
   if (!failing) return;
   failing = false;
@@ -390,6 +395,12 @@ function write(): Promise<boolean> {
     clearTimeout(retryT);
     if (!dirty.size) ls.del(JOURNAL);
     recovered();
+    for (const f of savedFns.splice(0))
+      try {
+        f();
+      } catch {
+        /* الحفظ نجح: لا يُفشله ما يُستدعى بعده */
+      }
     post({ rev, vals: Object.fromEntries(kv), media: [...md] });
     return true;
   })();
