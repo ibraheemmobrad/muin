@@ -126,7 +126,7 @@ await T('3.2 العبارة وحدها، وإضافتها بعد الموجود:
 await T('3.3 من قائمة الدروس يُفتح للتصفح ولو فُتح قبلها من شريحة: لا قسم «ما يُدرج» ولا زر إدراج، ومن شريحة بلا حقل آيات يُبلَّغ المعلّم',async()=>{const p=await page();await slide(p);
  await p.click('#t-qFind_verse');await search(p,'n-iqlab',{kind:'surah',s1:67});ok(await p.$('#t-fIns-0'),'زر الإدراج');
  await open(p);await search(p,'n-iqlab');ok(!(await p.$('#t-fIns-0'))&&!(await p.$('input[name=tfWhat]')),'بقي وضع الإدراج');
- const m=await p.evaluate(()=>{TjFind.S.st.target='verse';lesson.slides[0].layout='غلاف الدرس';return TjFind.S.insert(TjFind.S.st.shown.res.hits[0])});ok(m.startsWith('لم أجد حقل الآيات في الشريحة الحالية.'),m);noErr(p);await close(p)});
+ const m=await p.evaluate(()=>{TjFind.S.st.target='verse';lesson.slides[0].layout='غلاف الدرس';return TjFind.S.insert(TjFind.S.st.shown.res.hits[0])});ok(m.startsWith('لا يوجد حقل للآيات في الشريحة الحالية.'),m);noErr(p);await close(p)});
 
 /* ---------- ٤) قارئ الشاشة ---------- */
 await T('4.1 فحص axe للمكتشف (فاتح وداكن، تصفح وإدراج، والموضع مفتوح)، ولا تمرير أفقي في ٣٢٠ و٣٦٠ و٣٩٠، والأزرار والقوائم لا تقل عن ٤٤ نقطة',async()=>{const bad=[];

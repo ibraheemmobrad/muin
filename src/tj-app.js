@@ -2695,7 +2695,7 @@ $('vidBtn').onclick = async () => {
     );
   const fmt = await pickFormat(Wd, Hd, hasA);
   if (!fmt) {
-    announce('لم أجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
+    announce('لا توجد صيغة فيديو يدعمها متصفحك. جرّب كروم أو إيدج حديثًا.');
     return;
   }
   const warns = warnAll();
@@ -3104,7 +3104,7 @@ $('txtOut').onclick = () => {
 $('txtIn').onclick = () => {
   const r = fromText($('txt').value);
   if (!r.slides.length) {
-    announce('لم أجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
+    announce('لا توجد شرائح. ابدأ كل شريحة بسطر فيه # ثم اسم النمط، مثل: # غلاف الدرس');
     return;
   }
   const keep = lesson.slides;
