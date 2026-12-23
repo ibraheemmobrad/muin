@@ -900,7 +900,6 @@ function UAsg() {
             get={() => off.current.f}
             set={x => {
               off.current.f = x;
-              setTick(t => t + 1);
               return '';
             }}
             init={() => api.asg.today()}
@@ -913,7 +912,6 @@ function UAsg() {
             get={() => off.current.t}
             set={x => {
               off.current.t = x;
-              setTick(t => t + 1);
               return '';
             }}
             init={() => off.current.f || api.asg.today()}

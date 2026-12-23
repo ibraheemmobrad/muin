@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { useEffect, useReducer } from 'react';
 import { Store } from '../data/store';
 import { onDayChange } from '../data/dates';
+import { AR } from '../lib/ar';
 
 interface Row {
   key: string;
@@ -122,7 +123,7 @@ function Board() {
       {A.length > 0 && (
         <>
           <h3 className="sec-title" id="td-sardH">
-            مجالس السرد <span className="pill">{A.length}</span>
+            مجالس السرد <span className="pill">{AR(A.length)}</span>
           </h3>
           <ul className="list" id="td-sard" aria-labelledby="td-sardH">
             {A.map(r => (
@@ -141,7 +142,7 @@ function Board() {
       {B.length > 0 && (
         <>
           <h3 className="sec-title" id="td-planH">
-            خطط تحتاج إسنادًا <span className="pill">{B.length}</span>
+            خطط تحتاج إسنادًا <span className="pill">{AR(B.length)}</span>
           </h3>
           <ul className="list" id="td-plan" aria-labelledby="td-planH">
             {B.slice(0, 3).map(r => (
@@ -159,7 +160,7 @@ function Board() {
           </ul>
           {B.length > 3 && (
             <button type="button" className="alt block" id="td-more" onClick={() => App.go('u-need')}>
-              {'وبقي ' + (B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+              {'وبقي ' + AR(B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
             </button>
           )}
         </>
@@ -179,12 +180,16 @@ function Board() {
         </button>
       </div>
       {last && (
-        <button type="button" className="item" id="td-last" onClick={() => App.go(last.go)}>
-          <span className="tx">
-            <b>{'أكمل ' + last.what}</b>
-            <small>{last.name}</small>
-          </span>
-        </button>
+        <ul className="list" aria-label="آخر عمل">
+          <li>
+            <button type="button" className="item" id="td-last" onClick={() => App.go(last.go)}>
+              <span className="tx">
+                <b>{'أكمل ' + last.what}</b>
+                <small>{last.name}</small>
+              </span>
+            </button>
+          </li>
+        </ul>
       )}
     </section>
   );
