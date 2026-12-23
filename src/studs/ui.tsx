@@ -8,7 +8,7 @@ import { Fold } from '../ui/fold';
 import * as S from './state';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
-import { Item } from '../design/ui';
+import { Item } from '../ui/item';
 import { Twice, DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
 import { StudExtra, AsgMsg, PlanExport, MoreTools, MoreApp } from './more';

@@ -2,7 +2,8 @@
 import * as M from './model';
 import type { Curr } from './model';
 import { Store } from '../data/store';
-import { announce } from '../design/state';
+import { announce } from '../data/say';
+import { restoring } from '../data/restoring';
 export { announce };
 export const KEY = 'muin-curr';
 
@@ -56,7 +57,6 @@ export function metas(): Meta[] {
 }
 export const meta = (id: string) => metas().find(m => m.id === id) || null;
 
-const restoring = () => !!window.__restoring;
 function read(): Curr {
   let o: unknown = null;
   try {

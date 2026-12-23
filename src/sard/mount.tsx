@@ -5,7 +5,7 @@ import * as S from './state';
 import * as M from './model';
 import * as E from './engine';
 import { SardApp } from './ui';
-import { nameKey } from '../studs/model';
+import { nameKey } from '../lib/names';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
