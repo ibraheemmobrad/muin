@@ -202,7 +202,7 @@
       level: null,
       units: [],
       blocks: null,
-      bism: true,
+      bism: false,
       info: [
         { k: 'اسم الطالب', v: '' },
         { k: 'الدرجة', v: '' }

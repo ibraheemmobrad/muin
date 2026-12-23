@@ -101,7 +101,7 @@ export function itemsOf(name: string, w = st.w): Item[] {
 const memberNames = () => [...st.d.groups.flatMap(g => g.members.map(m => m.name)), ...st.d.fams.map(f => f.name)];
 /** أسماء الطلاب في رؤوس الخطط */
 export const planStudents = () => (mq() ? mq()!.students() : []);
-export const msg = (): M.Msg => (mq() ? mq()!.msg() : { open: 'السلام عليكم ورحمة الله وبركاته', close: '' });
+export const msg = (): M.Msg => (mq() ? mq()!.msg() : { open: 'تحية طيبة', close: '' });
 
 /* ---------- الأسبوع ---------- */
 export function setWeek(w: string) {
