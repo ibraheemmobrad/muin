@@ -17,6 +17,7 @@ import {
   KEEP_DAYS,
   SCHEMA,
   KIND,
+  blobOf,
   type MediaRec,
   nLessons,
   nPlans,
@@ -24,6 +25,8 @@ import {
 } from './kinds';
 import { st, ls, hydrate, watch, replay, toIdb, post, memNoted, catchUp, type Mode } from './store';
 import { say } from './say';
+import { heal } from './heal';
+import { Snap, snapOnce, current } from './snap';
 
 /** ما نُقل، ليُقال للمعلّم مرة واحدة */
 export interface Moved {
@@ -41,6 +44,10 @@ export interface Opened {
   problem?: 'move' | 'blocked' | 'open' | 'none';
   /** عدد ما عدّلته نسخة أقدم من التطبيق في localStorage بعد النقل */
   old?: number;
+  /** تعذّر حفظ اللقطة التي تسبق أول تشغيل لإصدار جديد */
+  snap?: 'fail';
+  /** فهارس ضاعت أو تلفت فأُعيد بناؤها */
+  healed?: string;
 }
 /** حالة النقل في القاعدة: وقته، وبصمة كل مفتاح في النسخة القديمة، وآخر ما قيل للمعلّم عنها */
 interface MovedRec {
@@ -60,20 +67,6 @@ function fp(v: string) {
     h = Math.imul(h, 0x01000193);
   }
   return v.length + ':' + (h >>> 0).toString(36);
-}
-
-/** صورة data URL إلى ملف */
-function blobOf(url: string): Blob | null {
-  const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(url);
-  if (!m || !m[2]) return null;
-  try {
-    const bin = atob(m[3]),
-      u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    return new Blob([u8], { type: m[1] || 'image/png' });
-  } catch {
-    return null;
-  }
 }
 
 /** يقرأ النصوص كلها من القاعدة */
@@ -331,7 +324,29 @@ function memory(why: string): Opened {
   return { mode: 'memory', problem: why === NONE ? 'none' : 'open' };
 }
 
+/** نصوص التطبيق في localStorage */
+function lsAll() {
+  const o: Record<string, string> = {};
+  for (const k of ls.keys()) {
+    const v = ls.get(k);
+    if (v != null) o[k] = v;
+  }
+  return o;
+}
+
+/** يفتح المخزن. وقبل أن يكتب الإصدار الجديد شيئًا تُحفظ لقطة مما تركه السابق (snap.ts) */
 export async function openData(): Promise<Opened> {
+  window.Snap = Snap;
+  let bad = false;
+  const o = await openStore(async kv => {
+    if ((await snapOnce(kv)) === 'fail') bad = true;
+  });
+  /* بعد اللقطة: ففيها التالف كما كان */
+  const healed = o.mode === 'memory' ? '' : heal();
+  return { ...o, ...(bad ? { snap: 'fail' as const } : {}), ...(healed ? { healed } : {}) };
+}
+
+async function openStore(snap: (kv: Record<string, string>) => Promise<void>): Promise<Opened> {
   const mark = ls.get(MARK);
   let idb = false;
   try {
@@ -377,6 +392,9 @@ export async function openData(): Promise<Opened> {
     };
     if (mark && !blocked) return memory(STALE);
     st.mode = 'local';
+    await snap(lsAll());
+    /* أُغلقت النافذة الأقدم أثناء حفظ اللقطة، فانتقلت هذه إلى المخزن الجديد (adopt) */
+    if ((st.mode as Mode) === 'idb') return { mode: 'idb' };
     return { mode: 'local', problem: blocked ? 'blocked' : 'open' };
   }
 
@@ -391,6 +409,7 @@ export async function openData(): Promise<Opened> {
       st.mode = 'idb';
       /* تعديل أخير لم يُؤكَّد حفظه قبل أن تُغلق الصفحة: يُكمَل الآن */
       replay(all.rev);
+      await snap(current());
       /* نسخة أقدم من التطبيق عدّلت نسختها بعد النقل: يُقال للمعلّم مرة واحدة لكل تعديل جديد */
       const old = oldEdits(moved),
         n = Object.keys(old).length,
@@ -399,6 +418,7 @@ export async function openData(): Promise<Opened> {
       setTimeout(() => void prune(db, moved), 3000);
       return tell ? { mode: 'idb', old: n } : { mode: 'idb' };
     }
+    await snap(lsAll());
     const r = await move(db);
     hydrate(r.kv, r.rev);
     st.mode = 'idb';
@@ -417,8 +437,14 @@ export async function openData(): Promise<Opened> {
   }
 }
 
+const NOSNAP =
+  'تنبيه: تعذّر حفظ النسخة التلقائية التي تسبق التحديث، وبياناتك كما هي. احفظ نسخة احتياطية بنفسك من «النسخ الاحتياطي».';
+
 /** ما يُقال للمعلّم بعد فتح التطبيق، أو لا شيء */
 export function message(o: Opened): string {
+  return [opened(o), o.healed || '', o.snap ? NOSNAP : ''].filter(Boolean).join(' ');
+}
+function opened(o: Opened): string {
   if (o.moved) {
     const m = o.moved,
       parts: string[] = [];
