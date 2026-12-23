@@ -133,6 +133,12 @@ async function ctxOf(name, o) {
     await ctx.route(MAIN_URL, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: MAIN }));
   return ctx;
 }
+/** يفتح المعلّم قائمة الطلاب: من انتهت خطته تُسند له التالية (S.roll). هذا وحده يكتبه التطبيق من نفسه، وفي هذا الإصدار
+ *  قد يحدث عند الفتح إن كانت له مقرأة (كان المنشور يخطئ فيها قبل تحميل المصحف)، فتُقارن البيانات بعده في الجهتين */
+const list = async () => {
+  App.go('u-list');
+  await new Promise(r => setTimeout(r, 300));
+};
 /** كل الشاشات واحدةً واحدة: فتح الشاشة وحده لا يغيّر عمل المعلّم */
 const walk = async () => {
   for (const s of [...document.querySelectorAll('section[id]')].map(x => x.id).filter(x => /^[a-z]-/.test(x)))
@@ -177,7 +183,7 @@ const view = () => ({
       needMain();
       const ctx = await ctxOf(n);
       /* الإصدار المنشور ينقل ما قبله أولًا (كما حدث عند المعلّم)، ثم يُفتح مرة ثانية فيستقر */
-      await visit(ctx, MAIN_URL);
+      await visit(ctx, MAIN_URL, list);
       const a = await visit(ctx, MAIN_URL),
         b = await visit(ctx, FILE),
         c = await visit(ctx, FILE, walk),
@@ -195,9 +201,9 @@ const view = () => ({
       needMain();
       const x = await ctxOf(n),
         y = await ctxOf(n);
-      await visit(x, MAIN_URL);
+      await visit(x, MAIN_URL, list);
       const a = (await visit(x, MAIN_URL, view)).extra;
-      await visit(y, FILE);
+      await visit(y, FILE, list);
       const b = (await visit(y, FILE, view)).extra;
       for (const k of Object.keys(a)) eq(b[k], a[k], k);
       await x.close();
