@@ -225,7 +225,8 @@ const App = (() => {
       d = el && el.closest && el.closest('dialog.modal');
     if (d && !d.open) return go(d.id, { focus: false });
     if (!s) return;
-    const id = p && p.hidden ? p.parentElement.id : s.id;
+    /* قسم تُرك مفتوحًا في وجهة مخفية يُطوى حين تُعرض وحدها، فيُطلب هو لا وجهته */
+    const id = p && (p.hidden || (s.hidden && !p.parentElement.hasAttribute('data-open'))) ? p.parentElement.id : s.id;
     if (!s.hidden && !(p && p.hidden)) return;
     if (s.hidden) {
       const root = roots[s.dataset.tab];
