@@ -51,7 +51,7 @@ function qVerifyMsg(s, k, full) {
       : src
         ? `نص «${LBL[k]}» تغيّر عمّا أُدرج من المصحف، فراجعه.`
         : '';
-  return `لم أجد نص «${LBL[k]}» في المصحف كما كُتب${r.word ? '؛ أول اختلاف عند كلمة «' + r.word + '»' : ''}. راجعه أو أدرجه من المصحف.`;
+  return `نص «${LBL[k]}» غير موجود في المصحف كما كُتب${r.word ? '؛ أول اختلاف عند كلمة «' + r.word + '»' : ''}. راجعه أو أدرجه من المصحف.`;
 }
 /* يُستدعى من checks() */
 function qChecks(s) {
@@ -83,7 +83,7 @@ async function qSearch() {
   }
   const groups = r.kind === 'ref' ? [r.items] : r.items.map(x => [x]);
   if (!groups.length || !groups[0].length) {
-    const m = 'لم أجد آية بهذه الكلمات. جرّب كلمات أقل، أو اكتب اسم السورة ورقم الآية.';
+    const m = 'لا توجد آية بهذه الكلمات. جرّب كلمات أقل، أو اكتب اسم السورة ورقم الآية.';
     $('qMsg').textContent = m;
     announce(m);
     return;
@@ -107,7 +107,7 @@ async function qSearch() {
   });
   const m =
     r.kind === 'ref'
-      ? `وجدت ${Q.ref(r.items)}. اضغط النتيجة لإدراجها.`
+      ? `وُجدت ${Q.ref(r.items)}. اضغط النتيجة لإدراجها.`
       : `${cnt(r.total, 'نتيجة واحدة', 'نتيجتان', 'نتائج', 'نتيجة')}${r.total > 30 ? '، أعرض أول ثلاثين' : ''}. اضغط النتيجة لإدراجها.`;
   $('qMsg').textContent = m;
   announce(m);
@@ -156,7 +156,7 @@ window.TjBridge = {
     const s = lesson && S(),
       k = o.k;
     if (!s || !qFields(s.layout).includes(k))
-      return 'لم أجد حقل الآيات في الشريحة الحالية. ارجع إلى الشريحة واضغط «أدرج مثالًا» بجانب الحقل.';
+      return 'لا يوجد حقل للآيات في الشريحة الحالية. ارجع إلى الشريحة واضغط «أدرج مثالًا» بجانب الحقل.';
     snap();
     const txt = o.whole ? Q.text([o.item], o.num) : o.phrase,
       old = String(s.vals[k] || '').trim(),
