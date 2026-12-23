@@ -29,8 +29,8 @@ const keysOf=x=>x.models.map(m=>m.qs.filter(q=>!q.head).map(q=>q.k!=null?q.k:q.t
 const ESCR=['e-hub','e-qs','e-q','e-gen','e-models','e-exam','e-head','e-cols','e-col','e-text','e-look','e-export','e-file'];
 
 /* ===== ٢. الشاشات ===== */
-await T('2.1 قسم الاختبارات فارغًا: Alt+5 يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
- await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
+await T('2.1 قسم الاختبارات فارغًا: Alt+4 ثم «الاختبارات» يفتحه ويدعو لأول اختبار، و«اختبار جديد» يفتح سطر الطلب والتركيز فيه، وكل شاشات الاختبار بلا اختبار تعيد إليه، والرئيسية تدعو إليه',async()=>{const p=await page();
+ await p.keyboard.press('Alt+4');await p.click('#toolExams');eq(await cur(p),'e-list');ok(/^لا اختبارات بعد\. اضغط «اختبار جديد»/.test(await p.textContent('#e-listHint')),await p.textContent('#e-listHint'));eq(await p.$$eval('#e-examList li',x=>x.length),0);
  eq(await p.getAttribute('.tabbar button[data-tab=tools]','aria-current'),'page');
  await p.click('#e-new-h');await p.waitForTimeout(120);eq(await cur(p),'e-new');eq(await p.evaluate(()=>document.activeElement.id),'e-quick');
  for(const s of ESCR){await go(p,'e-list');await go(p,s);eq(await cur(p),'e-new',s)}
@@ -48,7 +48,7 @@ await T('2.2 سطر واحد يصنع الاختبار: «اختبار الحز�
  eq(await p.textContent('#scrTitle'),'اختبار — الحزب (٥٣)');ok(/^٥ أسئلة · الهوية: [^·]+$/.test(await p.textContent('#e-info')),await p.textContent('#e-info'));
  await p.waitForSelector('body[data-exam-ready]',{timeout:30000});ok(/^معاينة ورقة الممتحن: صفحة واحدة، الهوية /.test(await p.getAttribute('#e-cv','aria-label')),await p.getAttribute('#e-cv','aria-label'));
  ok(/^٥ أسئلة، اقرأ من: «/.test(await p.textContent('#e-qsSub')),await p.textContent('#e-qsSub'));ok(/الدرجة/.test(await p.textContent('#e-colsSub')),await p.textContent('#e-colsSub'));
- await p.keyboard.press('Alt+5');eq(await cur(p),'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['اختبار — الحزب (٥٣)']);ok(/^٥ أسئلة · عُدّل الآن$/.test(await p.textContent('#e-examList small')),await p.textContent('#e-examList small'));
+ await p.keyboard.press('Alt+4');await p.click('#toolExams');eq(await cur(p),'e-list');eq(await p.$$eval('#e-examList b',x=>x.map(y=>y.textContent)),['اختبار — الحزب (٥٣)']);ok(/^٥ أسئلة · عُدّل الآن$/.test(await p.textContent('#e-examList small')),await p.textContent('#e-examList small'));
  ok(/^عندك اختبار واحد\./.test(await p.textContent('#e-listHint')),'');await p.click('#e-examList button');eq(await cur(p),'e-hub');
  await p.click('.tabbar button[data-tab=tools]');eq(await p.textContent('#homeExam'),'اختبار — الحزب (٥٣) · ٥ أسئلة');await p.click('#homeExamBtn');eq(await cur(p),'e-hub');noErr(p);await close(p)});
 
@@ -290,9 +290,9 @@ await T('2.19 الوصول: فحص axe لكل شاشات الاختبار وفي
   noErr(p);await close(p)}
  ok(!bad2.length,bad2.join(' | '))});
 
-await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+5 للاختبارات وAlt+8 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
+await T('2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+4 للأعمال وAlt+5 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',async()=>{const p=await page();
  const more=await p.textContent('#s-more'),guide=await p.textContent('#s-guide'),about=await p.textContent('#s-about');
- for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok(/Alt\+5[^A]*الاختبارات/.test(t)&&/Alt\+7[^A]*الطلاب/.test(t)&&/Alt\+8[^A]*الإعدادات/.test(t),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
+ for(const[t,n]of[[more,'المزيد'],[guide,'الدليل']]){ok([['1','اليوم'],['2','الطلاب'],['3','المناهج'],['4','الأعمال'],['5','الإعدادات'],['6','السرد'],['7','الطلاب'],['8','الإعدادات']].every(([k,w])=>t.includes('Alt+'+k+' '+w)),n+': الاختصارات');ok(/PageDown/.test(t),n+': PageDown')}
  ok(/أول اختبار أو مسابقة/.test(guide)&&/خمسة أقسام/.test(guide),'الدليل');ok(/أسئلة الاختبارات/.test(about),'عن التطبيق');noErr(p);await close(p)});
 
 /* ===== ٣. جودة الورقة ===== */
