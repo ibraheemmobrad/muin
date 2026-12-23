@@ -371,9 +371,9 @@
  <button type="button" class="fab" id="p-addRow">__I_plus__ درس جديد</button>
 <div class="parts">
 <section class="part" id="p-row" data-part-of="p-rows" data-title="الدرس" data-ctx>
-<h2 class="part-h" hidden><button type="button" id="p-row-h" data-go="p-row" aria-expanded="false" aria-controls="p-rowB"><span>الدرس</span></button></h2>
+<h2 class="part-h" hidden><button type="button" id="p-row-h" data-go="p-row" aria-expanded="false" aria-controls="p-rowB"><span id="p-rowTitle">الدرس</span></button></h2>
 <div class="part-b" id="p-rowB" hidden>
- <div class="card"><h2 id="p-rowTitle"></h2><p class="hint" id="p-rowSum"></p><p class="hint" id="p-rowLoc"></p>
+ <div class="card"><p class="hint" id="p-rowSum"></p><p class="hint" id="p-rowLoc"></p>
   <div id="p-rowFields"></div></div>
  <div class="card"><div class="grid2"><button type="button" class="tonal" id="p-rowPrev">الدرس السابق</button><button type="button" class="tonal" id="p-rowNext">الدرس التالي</button></div>
   <div class="grid2"><button type="button" class="alt" id="p-rowUp">انقله لأعلى</button><button type="button" class="alt" id="p-rowDown">انقله لأسفل</button></div>
@@ -548,9 +548,9 @@
 </div>
 </section>
 <section class="part" id="p-col" data-part-of="p-look" data-title="العمود" data-ctx>
-<h2 class="part-h" hidden><button type="button" id="p-col-h" data-go="p-col" aria-expanded="false" aria-controls="p-colB"><span>العمود</span></button></h2>
+<h2 class="part-h" hidden><button type="button" id="p-col-h" data-go="p-col" aria-expanded="false" aria-controls="p-colB"><span id="p-colTitle">العمود</span></button></h2>
 <div class="part-b" id="p-colB" hidden>
- <div class="card"><h2 id="p-colTitle"></h2><p class="hint" id="p-colDesc"></p>
+ <div class="card"><p class="hint" id="p-colDesc"></p>
   <label for="p-colN">اسم العمود</label><input type="text" id="p-colN" autocomplete="off">
   <label class="opt"><input type="checkbox" id="p-colHide"> أخفِه من الصفحة</label>
   <div class="grid2"><button type="button" class="alt" id="p-colR">انقله يمينًا</button><button type="button" class="alt" id="p-colL">انقله يسارًا</button></div>
@@ -745,9 +745,9 @@
  <button type="button" class="fab" id="e-addQ">__I_plus__ سؤال جديد</button>
 <div class="parts">
 <section class="part" id="e-q" data-part-of="e-qs" data-title="السؤال" data-ctx>
-<h2 class="part-h" hidden><button type="button" id="e-q-h" data-go="e-q" aria-expanded="false" aria-controls="e-qB"><span>السؤال</span></button></h2>
+<h2 class="part-h" hidden><button type="button" id="e-q-h" data-go="e-q" aria-expanded="false" aria-controls="e-qB"><span id="e-qTitle">السؤال</span></button></h2>
 <div class="part-b" id="e-qB" hidden>
- <div class="card"><h2 id="e-qTitle"></h2>
+ <div class="card">
   <p class="qtxt" id="e-qShow" aria-hidden="true"></p>
   <p class="hint" id="e-qSum"></p>
   <div class="grid2"><button type="button" class="tonal" id="e-qSay">اسمع السؤال</button><button type="button" class="tonal" id="e-qAns">اسمع الجواب</button></div></div>
@@ -840,9 +840,9 @@
 </div>
 </section>
 <section class="part" id="e-col" data-part-of="e-look" data-title="العمود" data-ctx>
-<h2 class="part-h" hidden><button type="button" id="e-col-h" data-go="e-col" aria-expanded="false" aria-controls="e-colB"><span>العمود</span></button></h2>
+<h2 class="part-h" hidden><button type="button" id="e-col-h" data-go="e-col" aria-expanded="false" aria-controls="e-colB"><span id="e-colTitle">العمود</span></button></h2>
 <div class="part-b" id="e-colB" hidden>
- <div class="card"><h2 id="e-colTitle"></h2><p class="hint" id="e-colDesc"></p>
+ <div class="card"><p class="hint" id="e-colDesc"></p>
   <label for="e-colN">اسم العمود</label><input type="text" id="e-colN" autocomplete="off">
   <label for="e-colShow">الظهور في الورقة</label><select id="e-colShow"><option value="auto">تلقائي</option><option value="show">ظاهر دائمًا</option><option value="hide">مخفي</option></select>
   <div class="grid2"><button type="button" class="alt" id="e-colR">انقله يمينًا</button><button type="button" class="alt" id="e-colL">انقله يسارًا</button></div>
@@ -1243,7 +1243,7 @@
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <div class="card"><h2>احتفظ بالتطبيق عندك</h2><p>نزّل التطبيق ملفًا واحدًا تفتحه بأي متصفح ولو دون إنترنت، فلا يتوقف عملك على أي خدمة.</p><button type="button" class="block" id="selfBtn">نزّل نسخة من التطبيق</button></div>
  <div class="card"><h2>اختصارات لوحة المفاتيح</h2>
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> الرئيسية، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المناهج، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> المزيد.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> اليوم، <kbd>Alt</kbd>+<kbd>2</kbd> التصميم، <kbd>Alt</kbd>+<kbd>3</kbd> التجويد، <kbd>Alt</kbd>+<kbd>4</kbd> المناهج، <kbd>Alt</kbd>+<kbd>5</kbd> الاختبارات، <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> الإعدادات. و<kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث.</p>
   <p><kbd>Alt</kbd>+<kbd>←</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div>
 <div class="parts">
 <section class="part" id="s-about" data-part-of="s-more" data-title="عن التطبيق">

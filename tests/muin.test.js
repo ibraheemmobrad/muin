@@ -316,7 +316,7 @@ await T('13.6 تغيير النوع: بيانات الموعد التي لم ت�
  await p.check('input[name=type][value=pass]');await settle(p);ok(await p.evaluate(()=>Designs.cur.sard.fields.map(f=>f.label).join())==='المستوى','');ok(await p.inputValue('#title')==='اجتاز مجلس السرد','العنوان');
  await fill(p,'sardRows','سعد، العاشر');await settle(p);await p.check('input[name=type][value=remind]');await settle(p);ok(await p.inputValue('#sardRows')==='سعد، العاشر','ضاع ما كتبه');
  await tabD(p);ok(/بطاقة موعد السرد.*باسم سعد/.test(await p.textContent('#d-designList li:first-child')),await p.textContent('#d-designList li:first-child'));
- await p.click('.tabbar button[data-tab=home]');await p.click('#homeSard');await settle(p);ok(await p.evaluate(()=>App.current())==='r-list','من الرئيسية');ok(!p.errors.length,p.errors.join('|'))});
+ await p.click('.tabbar button[data-tab=studs]');await p.click('#u-list [data-go="r-list"]');await settle(p);ok(await p.evaluate(()=>App.current())==='r-list','من الرئيسية');ok(!p.errors.length,p.errors.join('|'))});
 await T('13.7 فحص axe-core لشاشة محتوى البطاقتين، وكل الزخارف والألوان دون أخطاء',async()=>{const p=await page();await p.addScriptTag({path:NM+'/axe-core/axe.min.js'});
  for(const k of ['remind','pass']){await sardNew(p,k);await p.evaluate(()=>App.go('d-content'));await settle(p);
   const r=await p.evaluate(async()=>(await axe.run('#d-content')).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id+':'+v.nodes.length));ok(!r.length,k+': '+r.join(', '));
