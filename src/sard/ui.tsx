@@ -1,5 +1,6 @@
 // شاشات مجالس السرد: القائمة، وإضافة طالب، وملف الطالب والمجلس، وبطاقة النتيجة، والتعليمات وتصميمها،
 // وسلّم النتائج، والنصوص، وأيام المجالس. كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق.
+import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
@@ -483,50 +484,22 @@ function RList() {
           </button>
         </div>
       )}
-      <ul className="list" aria-label="مجالس السرد">
-        <li>
-          <Item
-            id="r-addBtn"
-            icon="plus"
-            bg="#0c6e7a"
-            title="أضف طالبًا للسرد"
-            small="اسمه ومستواه ومقرره، أو خذه من قائمة الطلاب"
-            go="r-add"
-          />
-        </li>
-        <li>
-          <Item id="r-soonBtn" icon="cal" bg="#7a2ff5" title="مجالس الغد" small={S.soonShort()} go="r-soon" />
-        </li>
-        <li>
-          <Item
-            id="r-schBtn"
-            icon="sliders"
-            title="سلّم النتائج"
-            small={'«' + sc.name + '»: ' + S.schemeShort(sc)}
-            go="r-scheme"
-          />
-        </li>
-        <li>
-          <Item
-            id="r-textsBtn"
-            icon="rows"
-            title="نص التعليمات والرسائل"
-            small="الافتتاح والتعليمات والختام ورسالة الإلغاء"
-            go="r-texts"
-          />
-        </li>
+      <PartHead id="r-soon" say={S.soonShort()} />
+      <PartHead id="r-scheme" say={'«' + sc.name + '»: ' + S.schemeShort(sc)} />
+      <PartHead id="r-ins" say={S.cur() ? S.cur()!.name.trim() || 'طالب' : 'عامة للمجموعة'} />
+      <ul className="list" aria-label="إعداد السرد">
         <li>
           <Item
             id="r-setBtn"
-            icon="cal"
-            title="أيام المجالس ومدة الاستعداد"
+            icon="sliders"
+            title="إعداد السرد ورسائله"
             small={S.daysText() + '، بعد ' + S.prepText()}
             go="r-set"
           />
         </li>
         <li>
           <Item
-            id="r-allIns"
+            id="r-genIns"
             icon="mail"
             title="تعليمات عامة للمجموعة"
             small="الرسالة وتصميمها دون بيانات طالب"
@@ -926,10 +899,9 @@ function RStudent() {
           )}
         </>
       )}
-      <h2 className="sec-title" id="r-msgH">
-        الرسائل والتصاميم
-      </h2>
-      <ul className="list" aria-labelledby="r-msgH">
+      <PartHead id="r-appt" say={M.whenText(s)} />
+      <PartHead id="r-card" say={s.status === 'done' ? resultWord(s) : ''} off={s.status !== 'done'} />
+      <ul className="list" aria-label="رسائل الطالب">
         <li>
           <Item
             id="r-toIns"
@@ -937,28 +909,6 @@ function RStudent() {
             title="رسالة التعليمات وتصميمها"
             small="للطالب أو ولي أمره، ببياناته"
             go="r-ins"
-          />
-        </li>
-        <li>
-          <Item
-            id="r-toAppt"
-            icon="cal"
-            title="بطاقة الموعد والتذكير"
-            small={M.whenText(s)}
-            onClick={() => openAppt(s.id)}
-          />
-        </li>
-        <li>
-          <Item
-            id="r-toCard"
-            icon="award"
-            title="بطاقة النتيجة ورسالتها"
-            small={s.status === 'done' ? resultWord(s) : 'بعد انتهاء المجلس'}
-            onClick={() => {
-              if (s.status !== 'done')
-                return S.announce('لم ينتهِ المجلس بعد. اضغط «انتهى المجلس: اصنع بطاقة النتيجة» حين ينتهي.');
-              App.go('r-card');
-            }}
           />
         </li>
       </ul>
@@ -2209,7 +2159,7 @@ export function SardApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>

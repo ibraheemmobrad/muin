@@ -1,5 +1,6 @@
 // شاشات المِقرأة: البداية، ومجموعة الأقران، وأزواج الأسبوع ورسائلها، ومقرأة البيت، ونصوص الرسائل، والبطاقة.
 // كل شاشة تُرسم داخل قسمها في الصفحة (createPortal) كبقية التطبيق، وكل إعداد حقل عادي.
+import { host, PartHead } from '../ui/part';
 import { Fold } from '../ui/fold';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -195,34 +196,7 @@ function QHub() {
       >
         مجموعة جديدة
       </button>
-      <ul className="list" aria-label="المقرأة" style={{ marginTop: 12 }}>
-        <li>
-          <Item
-            id="q-homeGo"
-            icon="home"
-            title="مقرأة البيت"
-            small={
-              nf
-                ? nf === 1
-                  ? 'أسرة واحدة'
-                  : nf === 2
-                    ? 'أسرتان'
-                    : AR(nf) + ' أسر'
-                : 'يحفظ مع الطالب أحد أهله، ثم يسمّع كل منهما للآخر'
-            }
-            go="q-home"
-          />
-        </li>
-        <li>
-          <Item
-            id="q-textsGo"
-            icon="mail"
-            title="نص رسائل المقرأة"
-            small="قواعد المقرأة وطلبك من الأولياء"
-            go="q-texts"
-          />
-        </li>
-      </ul>
+      <PartHead id="q-home" say={nf ? (nf === 1 ? 'أسرة واحدة' : nf === 2 ? 'أسرتان' : AR(nf) + ' أسر') : ''} />
     </>
   );
 }
@@ -255,17 +229,7 @@ function QGroup() {
   };
   return (
     <>
-      <ul className="list" aria-label="أزواج المجموعة">
-        <li>
-          <Item
-            id="q-goPairs"
-            icon="link"
-            title="الأزواج والرسائل"
-            small={M.weekName(S.st.w) + ': ' + pairsLine(g)}
-            go="q-pairs"
-          />
-        </li>
-      </ul>
+      <PartHead id="q-pairs" say={M.weekName(S.st.w) + ': ' + pairsLine(g)} />
       <div className="card">
         <label className="f" htmlFor="q-gName">
           اسم المجموعة
@@ -998,7 +962,7 @@ export function MaqraaApp() {
   return (
     <>
       {SCREENS.map(([id, C]) => {
-        const el = document.getElementById(id);
+        const el = host(id);
         return el ? createPortal(<C />, el, id) : null;
       })}
     </>
