@@ -384,6 +384,8 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     });
   await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
     await enter('s-more');
+    /* الزر في قسم مطويّ */
+    await p.evaluate(() => document.getElementById('selfBtn').closest('details')?.setAttribute('open', ''));
     await p.focus('#selfBtn');
     await askIt();
     await wait(250);
