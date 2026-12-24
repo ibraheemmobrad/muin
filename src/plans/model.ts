@@ -9,6 +9,12 @@ export interface Off {
   w?: number;
 }
 /** تواريخ الخطة: أول درس وأيام الدراسة والإجازات. التاريخ يوم محلي: سنة-شهر-يوم */
+export interface Joined {
+  i: number;
+  a?: number | null;
+  to: number;
+  toA?: number | null;
+}
 export interface PlanSched {
   start?: string;
   days?: number[];
@@ -24,6 +30,8 @@ export interface PlanSched {
   /** بداية الطالب من منتصف الخطة: عدد الصفوف المُنجزة قبلها، وأول آية في درس البداية */
   from?: number;
   fromA?: number | null;
+  /** دروس فاتت الطالب جُمعت مع درس بعدها: صف الفائت وأول آية فيه، وصف الذي جُمع معه وأول آية فيه */
+  with?: Joined[];
 }
 export interface Col {
   id: string;

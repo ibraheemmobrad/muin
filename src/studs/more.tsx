@@ -1,6 +1,6 @@
 // إضافات «الطلاب»: من يحتاج خطة، والغياب لعدد من الطلاب، وإجازات الحلقة، ورسالة الخطة لولي الأمر،
 // وتصميم خطط طلاب خطة المنهج في ملف واحد، وما للطالب في مجالس السرد والمقرأة.
-import { AttHead, UAtt } from './att-ui';
+import { AttHead, MissHead, UAtt, UMiss } from './att-ui';
 import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,6 +34,7 @@ export function MoreTools() {
       <PartHead id="u-need" say={n ? M.nStud(n) : S.st.d.list.length ? 'كلهم لهم خطط' : ''} />
       <PartHead id="u-groups" say={g ? AR(g) : ''} />
       <AttHead />
+      <MissHead />
       <PartHead id="u-hol" say={h ? AR(h) : ''} />
     </>
   );
@@ -542,6 +543,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
 const MORE: Array<[string, () => ReactNode]> = [
   ['u-need', UNeed],
   ['u-att', UAtt],
+  ['u-miss', UMiss],
   ['u-off', UOff],
   ['u-hol', UHol]
 ];

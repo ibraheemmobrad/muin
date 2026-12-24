@@ -5,7 +5,7 @@ import { D, amountTxt, rangeTxt } from '../core/mushaf.ts';
 import { levelTitle } from '../core/place.ts';
 import type { Cell, Col, Plan, Row } from '../model.ts';
 import { dateTxt } from './dates.ts';
-import { doneN, rowDates } from './start.ts';
+import { doneN, rowDates, rowOf } from './start.ts';
 
 /** اسم العمود إن لم يسمّه المعلّم */
 const COLN: Record<string, string> = {
@@ -33,6 +33,33 @@ const amtUnit = (plan: Plan) =>
   plan.gen && (plan.gen.type === 'amount' || plan.gen.type === 'combo') && plan.gen.unit === 'line'
     ? 'line'
     : undefined;
+/** ما جُمع مع كل صف من دروس فاتت الطالب: «ومعه الدرس ٣: من … إلى …»، برقم الصف بين التي تأخذ يومًا */
+function joined(p: Plan): Map<number, string> {
+  const out = new Map<number, string>(),
+    W = p.sched && Array.isArray(p.sched.with) ? p.sched.with : [];
+  if (!W.length) return out;
+  const R = (p.rows || []).filter(r => !r.head),
+    by = new Map<number, string[]>();
+  for (const w of W) {
+    if (!w || !Number.isInteger(w.i) || !Number.isInteger(w.to)) continue;
+    const i = rowOf(p, w.i, w.a),
+      to = rowOf(p, w.to, w.toA),
+      r = R[i];
+    if (!r || !R[to] || i === to) continue;
+    const n = R.slice(0, i + 1).filter(x => !x.k).length,
+      rg = r.a != null && r.b != null ? rangeTxt(r.a, r.b, p.look || {}) : null;
+    by.set(to, [
+      ...(by.get(to) || []),
+      'الدرس ' +
+        D(n, p.look || {}) +
+        (rg ? ': ' + (rg[0] === rg[1] ? 'سورة ' + rg[0] : 'من ' + rg[0] + ' إلى ' + rg[1]) : '')
+    ]);
+  }
+  by.forEach((L, to) => out.set(to, 'ومعه ' + L.join('، و')));
+  return out;
+}
+/** عمود الملاحظات الظاهر: يُكتب فيه ما جُمع مع الدرس */
+const noteCol = (p: Plan) => p.cols.find(c => c.id === 'x' && c.t === 'text' && !c.hide);
 /** يحسب الخانات كلها: الترقيم والإنجاز والتواريخ، والنص الذي كتبه المعلّم يغلب الحساب */
 function cells(plan: Plan): Cell[] {
   const st = plan.look || {},
@@ -43,7 +70,9 @@ function cells(plan: Plan): Cell[] {
     totL = rows.filter(r => !r.head && !r.k).length,
     ev = (plan.ms && +plan.ms.every!) || 0;
   const dates = rowDates(plan, tot),
-    done = doneN(plan);
+    done = doneN(plan),
+    J = joined(plan),
+    nc = J.size ? noteCol(plan) : undefined;
   let i = 0,
     li = 0;
   return rows.map(r => {
@@ -84,6 +113,7 @@ function cells(plan: Plan): Cell[] {
       const v = r.c && r.c[c.id];
       out[c.id] = v != null && v !== '' ? String(v) : auto(c);
     });
+    if (nc && J.has(idx)) out.x = [out.x, J.get(idx)].filter(Boolean).join('، ');
     if (r.qf) out._q = 1;
     if (k) {
       out._k = k;
@@ -120,6 +150,11 @@ function rowTextOf(p: Plan, i: number, C: Cell[]) {
     : num && c[num.id]
       ? 'الدرس ' + c[num.id]
       : 'الصف ' + A(i + 1);
+  const J = joined(p);
+  if (J.size && !noteCol(p)) {
+    const w = J.get(p.rows.slice(0, i).filter(x => !x.head).length);
+    if (w) bits.push(w);
+  }
   return lead + ': ' + (bits.join('، ') || 'فارغ');
 }
 /** الخطة كلها نصًا يُرسل */
@@ -165,4 +200,4 @@ function plainText(p: Plan) {
     .trim();
 }
 
-export { COLN, KN, colName, pctTxt, amtUnit, cells, rowTextOf, plainText };
+export { joined, COLN, KN, colName, pctTxt, amtUnit, cells, rowTextOf, plainText };

@@ -155,8 +155,8 @@ await T('2.12 الحضور: «اليوم» يذكّر بعد وقت الحلقة
  await p.evaluate(()=>{Store.set('muin-att',JSON.stringify({v:1,after:0,days:{},zz:5}));Studs.S.bump()});await p.evaluate(()=>App.tab('home'));
  eq(await lis(p,'#td-att li'),['من لم تسجَّل حضوره؟ أحمد وخالد ومحمد','أيام مضت بلا تسجيل: ٢']);
  const h=await p.evaluate(()=>new Date().getHours());if(h<23){await p.evaluate(()=>{Store.set('muin-att',JSON.stringify({v:1,after:23,days:{},zz:5}));Studs.S.bump()});eq(await lis(p,'#td-att li'),['أيام مضت بلا تسجيل: ٢'],'قبل وقت الحلقة لا يُسأل عن اليوم')}
- await p.click('#td-attL');eq(await cur(p),'u-att');eq(await p.inputValue('#u-attDay'),y);eq(await p.$$eval('#u-attL button',L=>L.map(x=>x.getAttribute('aria-label'))),['أحمد: حضر','أحمد: غاب','خالد: حضر','خالد: غاب'],'الاسم أولًا، ومن لا درس له لا يُذكر');
- const last=async id=>(await info(p,id)).last,L0=await last(a);await hush(p);await p.click('[aria-label="أحمد: غاب"]');await said(p,/^أحمد: غاب، ولم تتأخر خطته\. بقي ١\.$/);eq(await last(a),L0,'لا يؤخّر افتراضًا');eq(await p.evaluate(async()=>(await Snap.list()).filter(x=>x.why==='shift').length),0);
+ await p.click('#td-attL');eq(await cur(p),'u-att');eq(await p.inputValue('#u-attDay'),y);eq(await p.$$eval('#u-attL button',L=>L.map(x=>x.getAttribute('aria-label'))),['أحمد: حضر','أحمد: غاب','أحمد: طوّف درسه','خالد: حضر','خالد: غاب','خالد: طوّف درسه'],'الاسم أولًا، ومن لا درس له لا يُذكر');
+ const last=async id=>(await info(p,id)).last,L0=await last(a);await hush(p);await p.click('[aria-label="أحمد: غاب"]');await said(p,/^أحمد: غاب، ولم تتأخر خطته، ودرسه في «الدروس الفائتة»\. بقي ١\.$/);eq(await last(a),L0,'لا يؤخّر افتراضًا');eq(await p.evaluate(async()=>(await Snap.list()).filter(x=>x.why==='shift').length),0);
  await hush(p);await p.click('[aria-label="أحمد: أخّر خطته يومًا"]');await said(p,/^أحمد: تأخرت خطته يومًا\. درسه القادم /);eq(await last(a),await plus(p,L0,1));eq(await last(b),L0,'له وحده');eq(await p.evaluate(id=>Studs.asg(id).own,a),null,'بلا نسخة خاصة');
  const snap=await p.evaluate(async a=>{const s=(await Snap.list()).filter(x=>x.why==='shift');const kv=await Snap.texts(s[0].id);return[s.length,JSON.parse(kv['muin-studs']).asg.find(x=>x.id===a).sched.offL.length]},a);eq(snap,[1,0],'اللقطة قبل التأخير');
  await hush(p);await p.click('[aria-label="أحمد: أعد خطته كما كانت"]');await said(p,/^أحمد: رجعت خطته كما كانت، وبقي غيابه مسجَّلًا\.$/);eq(await last(a),L0);eq(await p.getAttribute('[aria-label="أحمد: غاب"]','aria-pressed'),'true');
@@ -169,6 +169,25 @@ await T('2.12 الحضور: «اليوم» يذكّر بعد وقت الحلقة
  await p.evaluate(A=>{Studs.S.st.sid=A;App.go('u-stud')},A);ok(/^غيابه المسجَّل: يومان، آخرها /.test(await txt(p,'#u-sAttH')),await txt(p,'#u-sAttH'));
  await p.evaluate(([A,y,y2])=>Studs.att.mark([[y,A],[y2,A]],'p'),[A,y,y2]);eq(await last(a),L0,'التصحيح يعيد الخطة');
  await p.click('#u-sdel');await sure(p);await said(p,/^حُذف أحمد/);eq(await p.evaluate(A=>JSON.stringify(Studs.att.att()).includes(A),A),false);noErr(p);await close(p)});
+
+await T('2.13 الدروس الفائتة: من الغياب ومن «طوّف»، واسم الخيار الطالب وتفصيله وصفه، وقرار واحد لعدة دروس: تأجيل يؤخّر الخطة، وترك يبقى مسجّلًا في صفحة الطالب، وجمع مع التالي يظهر في درسه، والتراجع عن كل منها، ولا نسخة خاصة',async()=>{const p=await page();const t=await today(p),y=await plus(p,t,-1),y2=await plus(p,t,-2);
+ const [pid]=await mk(p,[['الجزء ٣٠',20,'']]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const id=[];for(const s of[A,B,C])id.push(await assign(p,s,pid,y2));await p.evaluate(()=>Studs.S.change(d=>d.asg.forEach(x=>(x.add=1e12))));
+ const now=i=>p.evaluate(i=>{const x=Plans.asg.info(i);return[x.today,x.last,Studs.asg(i).own]},i),base=await p.evaluate(i=>Plans.asg.rows(i).map(r=>r.text),id[0]);const [T0,L0]=await now(id[0]);eq(T0,base[2]);
+ await p.evaluate(([A,B,C,y,y2])=>Studs.att.mark([[y2,A],[y,A],[y2,B]],'a').then(()=>Studs.att.mark([[y,C],[y2,C]],'m')),[A,B,C,y,y2]);await p.evaluate(()=>App.tab('home'));ok((await lis(p,'#td-att li')).includes('دروس فائتة تنتظر قرارك: ٥'),await lis(p,'#td-att li'));
+ await p.click('#td-miss');eq(await cur(p),'u-miss');eq(await lis(p,'#u-missL label'),['أحمد','خالد','محمد','أحمد','محمد']);ok(await p.$eval('#u-missL input',e=>{const d=document.getElementById(e.getAttribute('aria-describedby')).textContent;return /الدرس ١: /.test(d)}));eq(await p.$eval('[name=u-missHow]:checked',e=>e.value),'post','الافتراضي التأجيل');
+ /* تأجيل درسَي أحمد */
+ for(const n of[1,2,4])await p.uncheck('#u-missL label >> nth='+n);eq(await txt(p,'#u-missGo'),'نفّذ على درسين');await hush(p);await p.click('#u-missGo');await said(p,/^أُجّل درسان: أحمد\. درسه القادم /);eq(await now(id[0]),[base[0],await plus(p,L0,2),null],'رجع إلى الدرس الأول وتأخرت خطته يومين');eq(await now(id[1]),[T0,L0,null]);
+ eq(await p.evaluate(async()=>(await Snap.list()).filter(x=>x.why==='shift').length),1);
+ /* محمد: يُجمع الدرسان مع درس اليوم */
+ eq(await lis(p,'#u-missL label'),['خالد','محمد','محمد']);await p.uncheck('#u-missL label >> nth=0');await p.check('[name=u-missHow][value=with]');await hush(p);await p.click('#u-missGo');await said(p,/^جُمع مع ما بعده درسان: محمد\./);const m=await now(id[2]);ok(m[0]!==T0&&m[0].includes('ومعه الدرس ١: ')&&m[0].includes('، والدرس ٢: '),m[0]);eq([m[1],m[2]],[L0,null],'لا تتأخر الخطة');
+ ok(await p.evaluate(i=>{const v=Plans.asg.view(i);return PlanDraw.cells(v).filter(c=>String(c.x||'').startsWith('ومعه')).length===1&&Plans.plainText(v).includes('ومعه الدرس ١')},id[2]),'في جدول الخطة ونصها');
+ /* خالد: يُترك */
+ await p.check('[name=u-missHow][value=left]');await p.click('#u-missGo');await said(p,/^تُرك درس واحد: خالد\.$/);eq(await now(id[1]),[T0,L0,null],'الترك لا يغيّر الخطة');eq(await p.evaluate(()=>Studs.attLeft().miss),0);
+ await p.evaluate(B=>{Studs.S.st.sid=B;App.go('u-stud')},B);eq(await p.evaluate(()=>document.querySelector('#u-sLeft summary').innerText.replace(/\s+/g,' ').trim()),'دروس متروكة درس واحد');await hush(p);await p.click('#u-sLeft li .mini');await said(p,/^رجع درس خالد إلى «الدروس الفائتة»\.$/);eq(await p.evaluate(()=>Studs.attLeft().miss),1);
+ /* التراجع عن الجمع والتأجيل يعيد الخطة كما كانت */
+ await p.evaluate(async()=>{for(const m of Studs.att.decided())await Studs.att.undecide(m)});eq([await now(id[0]),await now(id[2])],[[T0,L0,null],[T0,L0,null]]);eq(await p.evaluate(i=>[Studs.asg(i).sched.with??null,Studs.asg(i).sched.offL.length],id[2]),[null,0]);
+ /* تصحيح الغياب إلى حضور بعد التأجيل يعيد الخطة ويُخرج الدرس */
+ await p.evaluate(()=>Studs.att.decide(Studs.att.misses(),'post'));await p.evaluate(([A,y,y2])=>Studs.att.mark([[y,A],[y2,A]],'p'),[A,y,y2]);eq((await now(id[0])).slice(0,2),[T0,L0]);eq(await p.evaluate(A=>Studs.att.att().miss.filter(m=>m.sid===A).length,A),0);noErr(p);await close(p)});
 
 await T('2.4 الغياب لطالب يؤخر دروسه وحده، والغياب الجماعي لمن تختار، وإجازة الحلقة تؤخر الجميع، وحذفها يعيدها',async()=>{const p=await page();const t=await today(p);
  const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);

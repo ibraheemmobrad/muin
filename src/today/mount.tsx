@@ -108,14 +108,14 @@ function Board() {
   }, []);
   const A = sardRows(),
     B = planRows(),
-    att = window.Studs?.attLeft() || { today: 0, names: '', late: 0 },
+    att = window.Studs?.attLeft() || { today: 0, names: '', late: 0, miss: 0 },
     day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
     noStuds = !!window.Studs && !window.Studs.all().list.length,
     last = lastWork();
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
-      {!A.length && !B.length && !att.today && !att.late && (
+      {!A.length && !B.length && !att.today && !att.late && !att.miss && (
         <p className="hint" id="td-empty">
           {noStuds
             ? 'لا شيء عاجل اليوم، ولا طلاب بعد. اكتب أسماء طلابك مرة واحدة، ثم أسند لكل طالب خطته.'
@@ -127,7 +127,7 @@ function Board() {
           أضف طلابك
         </button>
       )}
-      {(att.today > 0 || att.late > 0) && (
+      {(att.today > 0 || att.late > 0 || att.miss > 0) && (
         <ul className="list" id="td-att" aria-label="الحضور">
           {att.today > 0 && (
             <li>
@@ -141,6 +141,11 @@ function Board() {
                 title={'أيام مضت بلا تسجيل: ' + AR(att.late)}
                 onClick={() => window.Studs?.openAtt(true)}
               />
+            </li>
+          )}
+          {att.miss > 0 && (
+            <li>
+              <Item id="td-miss" title={'دروس فائتة تنتظر قرارك: ' + AR(att.miss)} go="u-miss" />
             </li>
           )}
         </ul>

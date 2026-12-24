@@ -6,8 +6,24 @@ import * as M from './model';
 import * as S from './state';
 
 export const KEY_A = 'muin-att';
-/** p حضر، a غاب ولم تتأخر خطته، s غاب وتأخرت خطته يومًا */
-export type St = 'p' | 'a' | 's';
+/** p حضر، a غاب ولم تتأخر خطته، s غاب وتأخرت خطته يومًا، m حضر ولم يؤدِّ درسه */
+export type St = 'p' | 'a' | 's' | 'm';
+/** ما يُفعل بدرس فائت: '' لم يُقرَّر، post أُجّل وتأخرت الخطة، left تُرك، with جُمع مع درس بعده */
+export type Fate = '' | 'post' | 'left' | 'with';
+/** درس فات الطالب في يومه */
+export interface Miss {
+  aid: string;
+  sid: string;
+  d: string;
+  /** صفه وأول آية فيه ونصه يوم فات */
+  i: number;
+  a: number | null;
+  text: string;
+  st: Fate;
+  /** ما جُمع معه */
+  to?: string;
+}
+const FATES = ['', 'post', 'left', 'with'];
 export interface Att {
   v: 1;
   /** الساعة التي يُذكَّر بعدها بحضور اليوم */
@@ -17,6 +33,7 @@ export interface Att {
   /** من تتأخر خطته يومًا كلما غاب */
   eff: Record<string, 1>;
   days: Record<string, Record<string, St>>;
+  miss: Miss[];
 }
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** كم يومًا مضى يُسأل عنه */
@@ -42,13 +59,16 @@ export function att(): Att {
     after: o.after != null && Number.isInteger(h) && h >= 0 && h <= 23 ? h : 18,
     since: ISO.test(String(o.since)) ? String(o.since) : '',
     eff: {},
-    days: {}
+    days: {},
+    miss: (Array.isArray(o.miss) ? (o.miss as Miss[]) : []).filter(
+      m => m && typeof m.aid === 'string' && ISO.test(String(m.d)) && Number.isInteger(m.i) && FATES.includes(m.st)
+    )
   };
   for (const [k, v] of Object.entries(obj(o.eff))) if (v) data.eff[k] = 1;
   for (const [d, m] of Object.entries(obj(o.days))) {
     if (!ISO.test(d)) continue;
     const out: Record<string, St> = {};
-    for (const [sid, x] of Object.entries(obj(m))) if (x === 'p' || x === 'a' || x === 's') out[sid] = x;
+    for (const [sid, x] of Object.entries(obj(m))) if (x === 'p' || x === 'a' || x === 's' || x === 'm') out[sid] = x;
     if (Object.keys(out).length) data.days[d] = out;
   }
   return data;
@@ -146,13 +166,21 @@ export async function mark(
   const kind = (sid: string): St | '' => (st === 'a' && att().eff[sid] ? 's' : st),
     todo = cells.filter(([d, s]) => stOf(d, s) !== kind(s));
   const moved = new Set<string>();
-  if (todo.some(([d, s]) => kind(s) === 's' || stOf(d, s) === 's'))
+  const was = (d: string, s: string) => att().miss.filter(m => m.sid === s && m.d === d);
+  if (
+    todo.some(
+      ([d, s]) => kind(s) === 's' || stOf(d, s) === 's' || was(d, s).some(m => m.st === 'post' || m.st === 'with')
+    )
+  )
     if (!(await backup())) return { n: 0, moved: [], error: 'تعذّر حفظ نسخة احتياطية قبل تأخير الخطط، فلم يتغير شيء.' };
-  const put: Array<[string, string, St | '']> = [];
+  /* قبل أن يتحرك شيء: تُثبَّت الدروس الفائتة التي لم تُقرَّر، فلا يتبدّل الدرس بتأخير غيره */
+  const pinned = pin(),
+    put: Array<[string, string, St | '']> = [];
   /* الأقدم أولًا: كل تأخير يحرّك ما بعده */
   for (const [d, s] of todo.sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     let k = kind(s);
     if (stOf(d, s) === 's') unshift(s, d);
+    for (const m of was(d, s)) undoFate(m);
     if (k === 's') {
       if (shiftOn(s, d)) moved.add(s);
       else k = 'a';
@@ -160,6 +188,7 @@ export async function mark(
     put.push([d, s, k]);
   }
   const ok = save(a => {
+    a.miss = [...a.miss, ...pinned].filter(m => !put.some(([d, s]) => m.d === d && m.sid === s));
     for (const [d, s, k] of put) {
       const m = (a.days[d] = a.days[d] || {});
       if (k) m[s] = k;
@@ -185,9 +214,10 @@ export function absences(sid: string) {
 /** حُذف الطالب: يُمحى حضوره */
 export function forget(sid: string) {
   const a = att();
-  if (!a.eff[sid] && !Object.values(a.days).some(m => m[sid])) return;
+  if (!a.eff[sid] && !a.miss.some(m => m.sid === sid) && !Object.values(a.days).some(m => m[sid])) return;
   save(x => {
     delete x.eff[sid];
+    x.miss = x.miss.filter(m => m.sid !== sid);
     for (const [d, m] of Object.entries(x.days)) {
       delete m[sid];
       if (!Object.keys(m).length) delete x.days[d];
@@ -198,3 +228,116 @@ export const nDays = (n: number) => C0(n, 'لا أيام', 'يوم واحد', '�
 /** «أحمد وخالد و٣ غيرهم» */
 export const names = (L: string[], max = 4) =>
   M.andJoin(L.slice(0, max).map(S.nameOf)) + (L.length > max ? ' و' + AR(L.length - max) + ' غيرهم' : '');
+
+/* ---------- الدروس الفائتة ---------- */
+const same = (m: Miss, x: Miss) => m.aid === x.aid && m.d === x.d;
+/** ما فات ولم يُثبَّت بعد: درس كل يوم سُجّل فيه غياب بلا تأخير، أو حضور بلا درس */
+let pinAt = '',
+  pinL: Miss[] = [];
+function pin(): Miss[] {
+  /* تُحسب مرة لكل تغيير في المخزن */
+  const k = Store.gen + '|' + PlanCore.ready();
+  if (k !== pinAt) {
+    pinL = pinNow();
+    pinAt = k;
+  }
+  return pinL.map(m => ({ ...m }));
+}
+function pinNow(): Miss[] {
+  const a = att(),
+    out: Miss[] = [],
+    rows = new Map<string, ReturnType<PlansFacade['asg']['rows']>>();
+  for (const [d, m] of Object.entries(a.days))
+    for (const [sid, k] of Object.entries(m)) {
+      if (k !== 'a' && k !== 'm') continue;
+      for (const x of M.asgOf(S.st.d, sid)) {
+        if (a.miss.some(z => z.aid === x.id && z.d === d)) continue;
+        if (!rows.has(x.id)) rows.set(x.id, S.P()?.asg.rows(x.id) || []);
+        const r = rows.get(x.id)!.find(z => z.d === d);
+        if (r && !r.k) out.push({ aid: x.id, sid, d, i: r.i, a: r.a, text: r.text, st: '' });
+      }
+    }
+  return out;
+}
+const live = (m: Miss) => !!S.asg(m.aid);
+/** الدروس الفائتة التي تنتظر قرار المعلّم، الأقدم أولًا */
+export const misses = (): Miss[] =>
+  [...att().miss.filter(m => !m.st), ...pin()]
+    .filter(live)
+    .sort((a, b) => (a.d === b.d ? byName(a.sid, b.sid) : a.d < b.d ? -1 : 1));
+/** ما تقرّر، الأحدث أولًا */
+export const decided = (sid?: string, st?: Fate): Miss[] =>
+  att()
+    .miss.filter(m => m.st && live(m) && (!sid || m.sid === sid) && (!st || m.st === st))
+    .sort((a, b) => (a.d < b.d ? 1 : -1));
+export const missKey = (m: Miss) => m.aid + '|' + m.d;
+
+/** يرجع عن القرار في خطة الطالب (ولا يكتب السجل) */
+function undoFate(m: Miss) {
+  const api = S.P()!,
+    is = oneDay(m.d);
+  if (m.st === 'post') api.asg.sched(m.aid, s => (s.offL = (s.offL || []).filter(x => !is(x))));
+  if (m.st === 'with')
+    api.asg.sched(m.aid, s => {
+      s.with = (s.with || []).filter(w => !(w.i === m.i && w.a === m.a));
+      if (!s.with.length) delete s.with;
+    });
+}
+/** يطبّق قرارًا واحدًا على دروس فائتة. يعيد ما تغيّر وما تعذّر بسببه */
+export async function decide(
+  L: Miss[],
+  st: Exclude<Fate, ''>
+): Promise<{ done: Miss[]; bad: string[]; error?: string }> {
+  if (st !== 'left' && !(await backup()))
+    return { done: [], bad: [], error: 'تعذّر حفظ نسخة احتياطية قبل تعديل الخطط، فلم يتغير شيء.' };
+  const api = S.P()!,
+    pinned = pin(),
+    done: Miss[] = [],
+    bad: string[] = [],
+    t = S.today();
+  for (const m of L) {
+    const x: Miss = { ...m, st },
+      nm = S.nameOf(m.sid);
+    if (st === 'post' && !api.asg.sched(m.aid, s => (s.offL = [...(s.offL || []), { f: m.d, t: '' }]))) {
+      bad.push(nm + ': تعذّر الحفظ');
+      continue;
+    }
+    if (st === 'with') {
+      const to = api.asg
+        .rows(m.aid)
+        .find(r => !r.k && r.d > m.d && (r.d > t || (r.d === t && !stOf(t, m.sid))) && r.i !== m.i);
+      if (!to) {
+        bad.push(nm + ': لا درس بعده يُجمع معه');
+        continue;
+      }
+      if (!api.asg.sched(m.aid, s => (s.with = [...(s.with || []), { i: m.i, a: m.a, to: to.i, toA: to.a }]))) {
+        bad.push(nm + ': تعذّر الحفظ');
+        continue;
+      }
+      x.to = to.text;
+    }
+    done.push(x);
+  }
+  const ok = save(a => {
+    const all = [...a.miss, ...pinned];
+    a.miss = [...all.filter(m => !done.some(x => same(m, x))), ...done];
+  }, 'الدروس الفائتة');
+  if (ok) return { done, bad };
+  done.forEach(undoFate);
+  return { done: [], bad: [], error: 'تعذّر حفظ القرار، فرجعت الخطط كما كانت.' };
+}
+/** يرجع عن قرار: ترجع الخطة كما كانت، ويعود الدرس إلى الفائتة */
+export async function undecide(m: Miss): Promise<{ error?: string }> {
+  if (m.st !== 'left' && !(await backup())) return { error: 'تعذّر حفظ نسخة احتياطية، فلم يتغير شيء.' };
+  undoFate(m);
+  return save(a => {
+    const x = a.miss.find(z => same(z, m));
+    if (x) {
+      x.st = '';
+      delete x.to;
+    }
+  }, 'الدروس الفائتة')
+    ? {}
+    : { error: 'تعذّر الحفظ.' };
+}
+export const nLessons = (n: number) => C0(n, 'لا دروس', 'درس واحد', 'درسان', 'دروس', 'درسًا');

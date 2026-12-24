@@ -5,7 +5,7 @@ import { AR } from '../lib/ar';
 import { Fold } from '../ui/fold';
 import { PartHead } from '../ui/part';
 import * as A from './att';
-import { DateBox, Pick, focusSoon } from './bits';
+import { DateBox, Pick, Radios, focusSoon } from './bits';
 import * as M from './model';
 import * as S from './state';
 
@@ -13,7 +13,7 @@ const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 const say = (iso: string) => S.P()?.asg.dateSay(iso, 'hijri') || iso;
 /** «الأحد ١١ رجب ١٤٤٨» */
 const short = (iso: string) => say(iso).split('، الموافق')[0];
-const WHAT = { p: 'حضر', a: 'غاب', s: 'غاب، وتأخرت خطته يومًا', '': 'لم يُسجَّل' };
+const WHAT = { p: 'حضر', a: 'غاب', s: 'غاب، وتأخرت خطته يومًا', m: 'طوّف درسه', '': 'لم يُسجَّل' };
 
 /** اليوم الذي تعرضه الشاشة */
 export const day = { iso: '' };
@@ -58,6 +58,7 @@ export function UAtt() {
         ': ' +
         (k ? WHAT[k] : 'مُسح تسجيله') +
         (k === 'a' ? '، ولم تتأخر خطته' : '') +
+        (k === 'a' || k === 'm' ? '، ودرسه في «الدروس الفائتة»' : '') +
         '. ' +
         (n ? 'بقي ' + AR(n) + '.' : 'سُجّل الجميع.')
     );
@@ -127,6 +128,15 @@ export function UAtt() {
                   onClick={() => one(sid, 'a')}
                 >
                   غاب
+                </button>
+                <button
+                  type="button"
+                  className="mini"
+                  aria-pressed={k === 'm'}
+                  aria-label={nm + ': طوّف درسه'}
+                  onClick={() => one(sid, 'm')}
+                >
+                  طوّف
                 </button>
                 {(k === 'a' || k === 's') && (
                   <button
@@ -312,15 +322,138 @@ function Bulk({ late }: { late: string[] }) {
   );
 }
 
+/* ---------- الدروس الفائتة ---------- */
+const FATE = {
+  post: 'أُجّل وتأخرت خطته يومًا',
+  left: 'تُرك',
+  with: 'جُمع مع درس بعده'
+};
+export function MissHead() {
+  useStuds();
+  const n = A.misses().length;
+  return <PartHead id="u-miss" say={n ? A.nLessons(n) : 'لا شيء'} />;
+}
+export function UMiss() {
+  useStuds();
+  const [off, setOff] = useState<string[]>([]),
+    [how, setHow] = useState<'post' | 'left' | 'with'>('post');
+  const L = A.misses(),
+    sel = L.filter(m => !off.includes(A.missKey(m))),
+    Z = A.decided().slice(0, 20);
+  const go = async () => {
+    if (!sel.length) return S.announce('اختر درسًا واحدًا على الأقل.');
+    const r = await A.decide(sel, how);
+    if (fail(r)) return;
+    const sids = [...new Set(r.done.map(m => m.sid))];
+    setOff([]);
+    if (A.misses().length === 0) focusSoon('u-missH');
+    S.announce(
+      (r.done.length
+        ? (how === 'post' ? 'أُجّل ' : how === 'left' ? 'تُرك ' : 'جُمع مع ما بعده ') +
+          A.nLessons(r.done.length) +
+          ': ' +
+          A.names(sids) +
+          '.' +
+          (sids.length === 1 && how !== 'left' ? nextSay(sids[0]) : '')
+        : 'لم يتغير شيء.') + (r.bad.length ? ' ' + r.bad.join('. ') + '.' : '')
+    );
+  };
+  return (
+    <>
+      <p className="hint" id="u-missH" tabIndex={-1}>
+        {L.length
+          ? 'دروس فاتت طلابًا بغياب أو لأنهم لم يؤدّوها. حدّد ما تريد، ثم اختر ما يُفعل بها.'
+          : 'لا دروس فائتة تنتظر قرارك. تظهر هنا حين تسجّل غيابًا، أو أن الطالب طوّف درسه.'}
+      </p>
+      {L.length > 0 && (
+        <>
+          <fieldset className="card" id="u-missL">
+            <legend>الدروس</legend>
+            {L.map((m, i) => (
+              <div key={A.missKey(m)}>
+                <label className="opt">
+                  <input
+                    type="checkbox"
+                    checked={!off.includes(A.missKey(m))}
+                    aria-describedby={'u-missD' + i}
+                    onChange={e =>
+                      setOff(e.target.checked ? off.filter(x => x !== A.missKey(m)) : [...off, A.missKey(m)])
+                    }
+                  />
+                  {S.nameOf(m.sid)}
+                </label>
+                <p className="hint" id={'u-missD' + i}>
+                  {short(m.d) + '، ' + m.text}
+                </p>
+              </div>
+            ))}
+          </fieldset>
+          <Radios
+            name="u-missHow"
+            legend="ماذا يُفعل بها؟"
+            value={how}
+            opts={[
+              ['post', 'أؤجّلها وتتأخر الخطة كلها'],
+              ['left', 'أتجاوزها، وتبقى مسجّلة متروكة'],
+              ['with', 'أجمع كل درس مع التالي']
+            ]}
+            onPick={setHow}
+          />
+          <button type="button" className="block" id="u-missGo" onClick={go}>
+            {'نفّذ على ' + (sel.length === 2 ? 'درسين' : A.nLessons(sel.length))}
+          </button>
+        </>
+      )}
+      {Z.length > 0 && (
+        <Fold id="u-missZ" title="ما قرّرته" hint={A.nLessons(Z.length)}>
+          <Decided L={Z} name />
+        </Fold>
+      )}
+    </>
+  );
+}
+function Decided({ L, name }: { L: A.Miss[]; name?: boolean }) {
+  return (
+    <ul className="list">
+      {L.map(m => {
+        const t = (name ? S.nameOf(m.sid) + ': ' : '') + m.text;
+        return (
+          <li key={A.missKey(m)} className="two">
+            <span className="item" style={{ cursor: 'default' }}>
+              <span className="tx">
+                <b>{t}</b>
+                <small>{short(m.d) + (name && m.st ? '، ' + FATE[m.st] : '')}</small>
+              </span>
+            </span>
+            <button
+              type="button"
+              className="mini"
+              aria-label={'تراجع: ' + t}
+              onClick={async () => {
+                if (fail(await A.undecide(m))) return;
+                focusSoon(name ? 'u-missH' : 'u-sAttH');
+                S.announce('رجع درس ' + S.nameOf(m.sid) + ' إلى «الدروس الفائتة».');
+              }}
+            >
+              تراجع
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** في صفحة الطالب: غياباته المسجَّلة، وأثر الغياب في خطته */
 export function StudAtt({ sid }: { sid: string }) {
   useStuds();
   const L = A.absences(sid),
-    on = !!A.att().eff[sid];
+    on = !!A.att().eff[sid],
+    left = A.decided(sid, 'left');
   return (
     <div className="card slim" id="u-sAtt">
       <h2>الحضور</h2>
-      <p className="hint" id="u-sAttH">
+      <p className="hint" id="u-sAttH" tabIndex={-1}>
         {L.length ? 'غيابه المسجَّل: ' + A.nDays(L.length) + '، آخرها ' + short(L[0]) + '.' : 'لا غياب مسجَّل له.'}
       </p>
       <label className="opt">
@@ -339,6 +472,11 @@ export function StudAtt({ sid }: { sid: string }) {
         />
         إذا غاب تتأخر خطته يومًا
       </label>
+      {left.length > 0 && (
+        <Fold id="u-sLeft" title="دروس متروكة" hint={A.nLessons(left.length)}>
+          <Decided L={left} />
+        </Fold>
+      )}
     </div>
   );
 }

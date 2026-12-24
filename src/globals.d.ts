@@ -135,6 +135,7 @@ interface PlansAsg {
   lessons(pid: string): import('./plans/logic/start').Lesson[];
   /** أيام دروس خطة الطالب، و'' لما أُنجز قبل بدايته */
   dates(id: string): string[];
+  rows(id: string): { i: number; d: string; a: number | null; k: boolean; text: string }[];
   lessonsOf(id: string): { L: import('./plans/logic/start').Lesson[]; from: number };
   /** بداية مقترحة للطالب بعد آخر ما أنهاه في خطة سابقة */
   suggest(sid: string, pid: string): { from: number; after: string } | null;

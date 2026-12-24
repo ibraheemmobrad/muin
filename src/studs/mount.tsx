@@ -87,7 +87,7 @@ const api = {
   attLeft() {
     const L = A.afterClass() ? A.leftOn(S.today()) : [],
       late = A.lateDays();
-    return { today: L.length, names: L.length ? A.names(L) : '', late: late.length };
+    return { today: L.length, names: L.length ? A.names(L) : '', late: late.length, miss: A.misses().length };
   },
   /** «تسجيل الحضور» لليوم، أو لأقرب يوم مضى بقي فيه من لم يُسجَّل */
   openAtt(past = false) {

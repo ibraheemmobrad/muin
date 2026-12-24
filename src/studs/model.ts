@@ -34,6 +34,8 @@ export interface Sched {
   /** يبدأ من منتصف الخطة: عدد الصفوف المُنجزة قبل بدايته، وأول آية في درس البداية */
   from?: number;
   fromA?: number | null;
+  /** دروس فاتته جُمعت مع درس بعدها (صف الفائت، وصف الذي جُمع معه، وأول آية في كل منهما) */
+  with?: { i: number; a?: number | null; to: number; toA?: number | null }[];
   [k: string]: unknown;
 }
 /** ما يحدث بعد انتهاء الخطة */

@@ -1,7 +1,7 @@
 /* مُعين المعلّم — تصميم الخطط: هوية لكل مستوى (إطار وخلفية وشارة وخطوط وألوان)، وترتيب الصفحة تلقائيًا، والوصف المسموع، وفحص التصميم */
 'use strict';
 const PlanDraw = (() => {
-  const { dateTxt, holDays, schedule, rowDates, COLN, cells, pctTxt, amtUnit } = PlanLogic;
+  const { dateTxt, holDays, schedule, rowDates, joined, COLN, cells, pctTxt, amtUnit } = PlanLogic;
   /* ---------- الهويات: لكل مستوى هوية كاملة، لا لون الجدول وحده ---------- */
   const LOOKS = {
     emerald: {
@@ -1844,6 +1844,7 @@ const PlanDraw = (() => {
     const all = plan.rows || [],
       real = all.filter(r => !r.head),
       dates = rowDates(plan, real.length),
+      J = joined(plan),
       out = [];
     let i = 0,
       n = 0;
@@ -1854,6 +1855,7 @@ const PlanDraw = (() => {
       }
       const k = r.k === 'rev' || r.k === 'test' ? (r.full ? 'full' : r.k) : '',
         o = { k, n: k ? 0 : ++n, date: dates[i] || null, txt: '', amt: '' };
+      const w = J.get(i);
       i++;
       if (r.a != null && r.b != null && r.b >= r.a) {
         const [f, t] = PlanCore.rangeTxt(r.a, r.b, plan.look);
@@ -1865,6 +1867,7 @@ const PlanDraw = (() => {
         if (nr) o.near = nr;
         if (fr) o.far = fr;
       } else if (r.c) o.txt = String(Object.values(r.c).find(v => v && String(v).trim()) || '');
+      if (w) o.txt = o.txt ? o.txt + '، ' + w : w;
       o.lab = k
         ? r.t || { rev: 'مراجعة', test: 'اختبار', full: 'قراءة كاملة' }[k]
         : 'الدرس ' + PlanCore.D(o.n, plan.look);

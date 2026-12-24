@@ -7920,6 +7920,17 @@
         const p = asgView(asgGet(id));
         return p ? slipDates(p) : [];
       },
+      /** صفوف خطة الطالب التي تأخذ يومًا: رقمها وتاريخها وأول آية فيها ونوعها ونصها */
+      rows(id) {
+        const p = asgView(asgGet(id));
+        if (!p || !PlanCore.ready()) return [];
+        const D = slipDates(p),
+          C = PlanDraw.cells(p);
+        let i = -1;
+        return p.rows.flatMap((r, x) =>
+          r.head ? [] : [{ i: ++i, d: D[i] || '', a: r.a ?? null, k: !!r.k, text: rowTextOf(p, x, C) }]
+        );
+      },
       lessonsOf: id => (PlanCore.ready() ? asgLessonsOf(id) : { L: [], from: 0 }),
       /** اقتراح بداية الخطة pid للطالب: بعد آخر ما أنهاه في أحدث خطة منتهية تتصل بها، أو null */
       suggest(sid, pid) {

@@ -62,7 +62,7 @@ export const KEYS: KeyInfo[] = [
     key: 'muin-att',
     owner: 'studs/att.ts',
     fmt: 'json',
-    note: 'الحضور: لكل يوم من حضر ومن غاب، ووقت التذكير، ومن تتأخر خطته بغيابه'
+    note: 'الحضور: لكل يوم من حضر ومن غاب، ووقت التذكير، ومن تتأخر خطته بغيابه، والدروس الفائتة وما تقرّر فيها'
   },
   { key: 'muin-curr', owner: 'curr', fmt: 'json', note: 'شجرة المناهج: الفروع والمراحل' },
   { key: 'muin-sard', owner: 'sard', fmt: 'json', note: 'مجالس السرد: طلابها ومحاولاتها ونصوصها' },

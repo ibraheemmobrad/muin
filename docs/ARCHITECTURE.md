@@ -60,6 +60,7 @@ src/main.ts → app/boot.ts                        ← بدء التطبيق، �
 | `muin-curr` | curr/state | curr؛ studs عبر `Curr.*` | نعم | إن غاب فقط |
 | `muin-sard` | sard/state | sard؛ studs (الربط)، today | نعم | دمج خاص بالطلاب |
 | `muin-maqraa` | maqraa/state | maqraa | نعم | إن غاب فقط |
+| `muin-att` | studs/att.ts | studs؛ «اليوم» عبر `Studs.attLeft` | نعم | إن غاب فقط |
 | `muin-hol` | studs/hol.ts | studs؛ **plans-draw.js يقرؤه مباشرة** | نعم | إن غاب فقط |
 | `muin-tjfind` | tajweed/state | tajweed | نعم | إن غاب فقط |
 | `muin-designs`, `muin-design-<id>`, `muin-v1`, `muin-design-v1` | design/state | design؛ release (الاستعادة) | نعم | دمج بالـ`upd`؛ القديمان خاصان |

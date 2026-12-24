@@ -13,16 +13,18 @@ function doneN(p: Plan) {
   const S: PlanSched = p.sched || {},
     f = S.from;
   if (!f || !(f > 0) || !Number.isInteger(f)) return 0;
-  const R = real(p),
-    A = S.fromA;
-  if (A != null && !hit(R[f], A)) {
-    let at = -1;
-    R.forEach((r, i) => {
-      if (hit(r, A) && (at < 0 || Math.abs(i - f) < Math.abs(at - f))) at = i;
-    });
-    if (at >= 0) return at;
-  }
-  return Math.max(0, Math.min(f, R.length - 1));
+  const n = real(p).length;
+  return Math.max(0, Math.min(rowOf(p, f, S.fromA), n - 1));
+}
+/** صف حُفظ برقمه وبأول آية فيه: رقمه الآن، ولو أُضيف قبله درس أو تغيّرت القسمة */
+function rowOf(p: Plan, i: number, a?: number | null) {
+  const R = real(p);
+  if (a == null || hit(R[i], a)) return i;
+  let at = -1;
+  R.forEach((r, k) => {
+    if (hit(r, a) && (at < 0 || Math.abs(k - i) < Math.abs(at - i))) at = k;
+  });
+  return at < 0 ? i : at;
 }
 /** يوم كل صف من أول n صفًا (دون العناوين): null لما قبل البداية، وأول درس متبقٍ في تاريخ أول درس */
 function rowDates(p: Plan, n: number): (Date | null)[] {
@@ -81,4 +83,4 @@ function startAfter(p: Plan, old: Plan) {
   while (at < R.length && R[at].k) at++;
   return at < R.length ? at : 0;
 }
-export { doneN, rowDates, lessonsBy, startAfter };
+export { doneN, rowOf, rowDates, lessonsBy, startAfter };
