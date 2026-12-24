@@ -384,10 +384,13 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         .ask({ title: 'احذف خطة المراجعة؟', text: 'تُحذف الخطة ولا يُحذف طلابها.', yes: 'احذف الخطة' })
         .then(v => (window.__ans = v));
     });
-  await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
+  const toBtn = async () => {
     await enter('s-more');
     /* الزر في قسم مطويّ */
     await p.evaluate(() => document.getElementById('selfBtn').closest('details')?.setAttribute('open', ''));
+  };
+  await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
+    await toBtn();
     await p.focus('#selfBtn');
     await askIt();
     await wait(250);
@@ -410,6 +413,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   await T(
     '7.2 نافذة التأكيد: Esc ورجوع الجوال إلغاء ويبقى في الشاشة، والتأكيد true، والانتقال بعده لا يختلط بالرجوع',
     async () => {
+      await toBtn();
       await p.evaluate(() => {
         window.__fills = 0;
         App.on('s-more', () => window.__fills++);
@@ -518,6 +522,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     );
     const r = await p.evaluate(() => ['updSub', 'status'].map(i => document.getElementById(i).textContent));
     ok(r[0] && r[0] === r[1], r.join(' / '));
+    if (/^file:/.test(p.url())) ok(/لا تتحدّث بنفسها/.test(r[0]), 'الملف المحمول: ' + r[0]);
     ok((await foc()).id === 'updCheck', 'التركيز ' + (await foc()).id);
   });
   await T('5.7 كل زر في index.html له من يعمل به في الشيفرة', async () => {

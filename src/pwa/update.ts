@@ -42,7 +42,8 @@ const api: Api = {
     if (api.ready) fn();
   },
   async check() {
-    if (!('serviceWorker' in navigator)) return 'unsupported';
+    /* الملف المحمول (file:) لا عامل خدمة له، وسؤال المتصفح عنه يُخطئ */
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return 'unsupported';
     if (api.ready) return 'new';
     if (navigator.onLine === false) return 'offline';
     try {

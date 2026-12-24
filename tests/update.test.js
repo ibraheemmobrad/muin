@@ -40,4 +40,13 @@ const upd=p=>p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegis
   ok(await p.evaluate(()=>document.getElementById('updList').hidden),'٣) فشل ملف لازم (الأنماط): لا يُعلَن تحديث ناقص');
   block=null;await p.reload();await p.waitForSelector('body[data-ready="1"]');
   ok((await entry(p))===a&&await p.evaluate(()=>Store.get('muin-probe-upd'))==='قيمة ✓','٣) القديم يبقى عاملًا وبياناته باقية');await p.context().close()}
+ /* ٤) زر «تحقق من التحديث» في الإعدادات، من البناء الحالي إلى نسخة لاحقة منه (لا يختلف فيها إلا رقم عامل الخدمة) */
+ {const NEXT=fs.mkdtempSync(path.join(require('os').tmpdir(),'muin-next-'));fs.cpSync(NEW,NEXT,{recursive:true});
+  const sw=fs.readFileSync(NEXT+'/sw.js','utf8'),sw2=sw.replace(/const V = '([^']+)'/,"const V = '$1-b'");ok(sw!==sw2,'٤) بُني إصدار لاحق');fs.writeFileSync(NEXT+'/sw.js',sw2);
+  const c=await b.newContext({viewport:{width:390,height:844}}),p=await c.newPage();dir=NEW;block=null;await p.goto(O);await p.waitForSelector('body[data-ready="1"]');await p.evaluate(()=>navigator.serviceWorker.ready);
+  await p.reload();await p.waitForSelector('body[data-ready="1"]');await p.waitForTimeout(500);await p.evaluate(()=>App.go('s-more'));
+  const press=async re=>{await p.click('#updCheck');await p.waitForFunction(r=>new RegExp(r).test(document.getElementById('updSub').textContent),re,{timeout:30000}).catch(()=>{});return p.textContent('#updSub')};
+  let t=await press('أحدث إصدار|وصل|تعذّر|لا تتحدّث');ok(t==='عندك أحدث إصدار.','٤) بلا جديد: '+t);
+  dir=NEXT;t=await press('وصل|تعذّر');ok(/^وصل إصدار جديد/.test(t)&&await p.isVisible('#updBtn'),'٤) وصل جديد: '+t);
+  await c.close();fs.rmSync(NEXT,{recursive:true,force:true})}
  await b.close();srv.close();process.exit(bad)})();
