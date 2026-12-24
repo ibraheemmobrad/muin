@@ -133,6 +133,8 @@ interface PlansAsg {
   lastIf(pid: string, start: string, days: number[], from?: { from: number; fromA?: number | null } | null): string;
   /** دروس الخطة لاختيار البداية، ودروس خطة الطالب مع عدد المُنجز قبل بدايته */
   lessons(pid: string): import('./plans/logic/start').Lesson[];
+  /** أيام دروس خطة الطالب، و'' لما أُنجز قبل بدايته */
+  dates(id: string): string[];
   lessonsOf(id: string): { L: import('./plans/logic/start').Lesson[]; from: number };
   /** بداية مقترحة للطالب بعد آخر ما أنهاه في خطة سابقة */
   suggest(sid: string, pid: string): { from: number; after: string } | null;

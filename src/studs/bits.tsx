@@ -1,5 +1,6 @@
 // أدوات شاشات «الطلاب»: زر يُضغط مرتين للتأكيد، وخانة التاريخ، وأيام الدراسة، والخيارات.
 import { useLayoutEffect, useRef } from 'react';
+import * as M from './model';
 import * as S from './state';
 import { DAYS as WD } from '../lib/date';
 
@@ -101,6 +102,45 @@ export function Radios<T extends string>(p: {
         <p className="hint" id={hid}>
           {p.hint}
         </p>
+      )}
+    </fieldset>
+  );
+}
+
+/* ---------- الطلاب المختارون (للغياب الجماعي) ---------- */
+export function Pick({ id, sel, setSel }: { id: string; sel: string[]; setSel: (v: string[]) => void }) {
+  const G = M.grouped(S.st.d);
+  const toggle = (ids: string[], on: boolean) =>
+    setSel(on ? [...new Set([...sel, ...ids])] : sel.filter(x => !ids.includes(x)));
+  return (
+    <fieldset className="card" id={id}>
+      <legend>{'الطلاب (' + M.AR(sel.length) + ' محدد)'}</legend>
+      {G.map(({ g, list }) =>
+        list.length ? (
+          <div key={g ? g.id : '-'} role="group" aria-label={g ? g.name.trim() || 'مجموعة بلا اسم' : 'بلا مجموعة'}>
+            {g && (
+              <label className="opt">
+                <input
+                  type="checkbox"
+                  checked={list.every(s => sel.includes(s.id))}
+                  onChange={e =>
+                    toggle(
+                      list.map(s => s.id),
+                      e.target.checked
+                    )
+                  }
+                />
+                {'كل «' + (g.name.trim() || 'مجموعة بلا اسم') + '» (' + M.AR(list.length) + ')'}
+              </label>
+            )}
+            {list.map(s => (
+              <label className="opt" key={s.id}>
+                <input type="checkbox" checked={sel.includes(s.id)} onChange={e => toggle([s.id], e.target.checked)} />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        ) : null
       )}
     </fieldset>
   );

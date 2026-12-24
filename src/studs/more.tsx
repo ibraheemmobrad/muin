@@ -1,5 +1,6 @@
 // إضافات «الطلاب»: من يحتاج خطة، والغياب لعدد من الطلاب، وإجازات الحلقة، ورسالة الخطة لولي الأمر،
 // وتصميم خطط طلاب خطة المنهج في ملف واحد، وما للطالب في مجالس السرد والمقرأة.
+import { AttHead, UAtt } from './att-ui';
 import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,7 +8,7 @@ import * as M from './model';
 import * as S from './state';
 import { hols, setHols, type Hol } from './hol';
 import { Item } from '../ui/item';
-import { DateBox, focusSoon, WD } from './bits';
+import { DateBox, Pick, focusSoon, WD } from './bits';
 import { openStud, pickFor } from './nav';
 import { copy, share } from '../data/share';
 import { nameKey } from '../lib/names';
@@ -32,6 +33,7 @@ export function MoreTools() {
     <>
       <PartHead id="u-need" say={n ? M.nStud(n) : S.st.d.list.length ? 'كلهم لهم خطط' : ''} />
       <PartHead id="u-groups" say={g ? AR(g) : ''} />
+      <AttHead />
       <PartHead id="u-hol" say={h ? AR(h) : ''} />
     </>
   );
@@ -187,44 +189,7 @@ function UNeed() {
   );
 }
 
-/* ---------- الطلاب المختارون (للغياب الجماعي) ---------- */
-function Pick({ sel, setSel }: { sel: string[]; setSel: (v: string[]) => void }) {
-  const G = M.grouped(S.st.d);
-  const toggle = (ids: string[], on: boolean) =>
-    setSel(on ? [...new Set([...sel, ...ids])] : sel.filter(x => !ids.includes(x)));
-  return (
-    <fieldset className="card" id="u-offWho">
-      <legend>{'الطلاب (' + AR(sel.length) + ' محدد)'}</legend>
-      {G.map(({ g, list }) =>
-        list.length ? (
-          <div key={g ? g.id : '-'} role="group" aria-label={g ? g.name.trim() || 'مجموعة بلا اسم' : 'بلا مجموعة'}>
-            {g && (
-              <label className="opt">
-                <input
-                  type="checkbox"
-                  checked={list.every(s => sel.includes(s.id))}
-                  onChange={e =>
-                    toggle(
-                      list.map(s => s.id),
-                      e.target.checked
-                    )
-                  }
-                />
-                {'كل «' + (g.name.trim() || 'مجموعة بلا اسم') + '» (' + AR(list.length) + ')'}
-              </label>
-            )}
-            {list.map(s => (
-              <label className="opt" key={s.id}>
-                <input type="checkbox" checked={sel.includes(s.id)} onChange={e => toggle([s.id], e.target.checked)} />
-                {s.name}
-              </label>
-            ))}
-          </div>
-        ) : null
-      )}
-    </fieldset>
-  );
-}
+/* ---------- غياب لعدد من الطلاب ---------- */
 function UOff() {
   useStuds();
   const [sel, setSel] = useState<string[]>([]);
@@ -276,7 +241,7 @@ function UOff() {
         غياب أو إجازة لعدد من الطلاب معًا، مثل رحلة مجموعة. يُضاف إلى خططهم الجارية والقادمة، فلا درس لهم فيه وتتأخر
         دروسهم بعده. ولكل طالب غيابه في صفحة إسناده إن أردت حذفه.
       </p>
-      <Pick sel={sel} setSel={setSel} />
+      <Pick id="u-offWho" sel={sel} setSel={setSel} />
       <div className="card">
         <DateBox
           id="u-offF"
@@ -576,6 +541,7 @@ export function StudExtra({ sid, name }: { sid: string; name: string }) {
 
 const MORE: Array<[string, () => ReactNode]> = [
   ['u-need', UNeed],
+  ['u-att', UAtt],
   ['u-off', UOff],
   ['u-hol', UHol]
 ];

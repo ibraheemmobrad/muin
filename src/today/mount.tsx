@@ -99,17 +99,23 @@ function Board() {
       window.Sard?.S.subscribe(tick),
       window.Studs?.subscribe(tick)
     ];
-    return () => offs.forEach(f => f?.());
+    /* سطر الحضور يظهر حين يمضي وقت الحلقة والصفحة مفتوحة */
+    const h = setInterval(tick, 5 * 60000);
+    return () => {
+      clearInterval(h);
+      offs.forEach(f => f?.());
+    };
   }, []);
   const A = sardRows(),
     B = planRows(),
+    att = window.Studs?.attLeft() || { today: 0, names: '', late: 0 },
     day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
     noStuds = !!window.Studs && !window.Studs.all().list.length,
     last = lastWork();
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
-      {!A.length && !B.length && (
+      {!A.length && !B.length && !att.today && !att.late && (
         <p className="hint" id="td-empty">
           {noStuds
             ? 'لا شيء عاجل اليوم، ولا طلاب بعد. اكتب أسماء طلابك مرة واحدة، ثم أسند لكل طالب خطته.'
@@ -120,6 +126,24 @@ function Board() {
         <button type="button" className="block" id="td-addStuds" onClick={() => App.go('u-add')}>
           أضف طلابك
         </button>
+      )}
+      {(att.today > 0 || att.late > 0) && (
+        <ul className="list" id="td-att" aria-label="الحضور">
+          {att.today > 0 && (
+            <li>
+              <Item id="td-attT" title="من لم تسجَّل حضوره؟" small={att.names} onClick={() => window.Studs?.openAtt()} />
+            </li>
+          )}
+          {att.late > 0 && (
+            <li>
+              <Item
+                id="td-attL"
+                title={'أيام مضت بلا تسجيل: ' + AR(att.late)}
+                onClick={() => window.Studs?.openAtt(true)}
+              />
+            </li>
+          )}
+        </ul>
       )}
       {A.length > 0 && (
         <>

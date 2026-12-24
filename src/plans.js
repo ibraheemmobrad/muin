@@ -7916,6 +7916,10 @@
         const x = J(LS.get(PK(pid)));
         return x && PlanCore.ready() ? asgLessons(norm(x)) : [];
       },
+      dates: id => {
+        const p = asgView(asgGet(id));
+        return p ? slipDates(p) : [];
+      },
       lessonsOf: id => (PlanCore.ready() ? asgLessonsOf(id) : { L: [], from: 0 }),
       /** اقتراح بداية الخطة pid للطالب: بعد آخر ما أنهاه في أحدث خطة منتهية تتصل بها، أو null */
       suggest(sid, pid) {

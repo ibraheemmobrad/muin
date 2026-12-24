@@ -156,6 +156,8 @@ function retryAfterCore() {
     .then(() => bump())
     .catch(() => {});
 }
+/** يوم لحظة بتوقيت الجهاز */
+export const isoOf = (t: number) => isoLocal(new Date(t));
 export const today = () => P()?.asg.today() || isoLocal();
 /** اسم خطة الإسناد: اسمها الآن، وإلا اسمها يوم أُسندت */
 export const planName = (a: Asg) => info(a.id).name || a.name || 'خطة';

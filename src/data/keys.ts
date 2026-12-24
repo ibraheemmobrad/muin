@@ -58,6 +58,12 @@ export const KEYS: KeyInfo[] = [
   /* الطلاب والمناهج والمجالس */
   { key: 'muin-studs', owner: 'studs', fmt: 'json', note: 'الطلاب وأسرهم وإسناد الخطط' },
   { key: 'muin-hol', owner: 'studs/hol.ts', fmt: 'json', note: 'إجازات الحلقة (تقرؤها PlanDraw.schedule أيضًا)' },
+  {
+    key: 'muin-att',
+    owner: 'studs/att.ts',
+    fmt: 'json',
+    note: 'الحضور: لكل يوم من حضر ومن غاب، ووقت التذكير، ومن تتأخر خطته بغيابه'
+  },
   { key: 'muin-curr', owner: 'curr', fmt: 'json', note: 'شجرة المناهج: الفروع والمراحل' },
   { key: 'muin-sard', owner: 'sard', fmt: 'json', note: 'مجالس السرد: طلابها ومحاولاتها ونصوصها' },
   { key: 'muin-maqraa', owner: 'maqraa', fmt: 'json', note: 'المقرأة: المجموعات والأزواج والأسر' },

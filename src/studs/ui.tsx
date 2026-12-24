@@ -11,6 +11,8 @@ import { Store } from '../data/store';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
+import { forget } from './att';
+import { StudAtt } from './att-ui';
 import { DoneBefore, StartFrom, fromOf, fromSay, fromShort, type From } from './start';
 import { DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
@@ -468,6 +470,7 @@ function UStud() {
           </div>
         </div>
       </section>
+      <StudAtt sid={s.id} />
       <StudExtra sid={s.id} name={s.name} />
       <Danger
         id="u-sdel"
@@ -483,6 +486,7 @@ function UStud() {
             gone = M.delStud(d2, s.id);
           }, 'الطلاب');
           for (const a of gone) if (a.own) S.P()?.asg.dropOwn(a.own);
+          forget(s.id);
           window.Sard?.S.unlink(s.id);
           App.go('u-list');
           S.announce('حُذف ' + s.name + '.');

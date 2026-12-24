@@ -7,6 +7,8 @@ import type { Asg } from './model';
 import { StudsApp, openStud, showStud, setMig } from './ui';
 import { MigApp, MigCard, resetScan } from './mig';
 import { need } from './more';
+import * as A from './att';
+import { day } from './att-ui';
 import { focusSoon } from './bits';
 
 /** ما يتيحه القسم للخطط (plans.js) وللمناهج وبقية الأقسام */
@@ -81,6 +83,18 @@ const api = {
     const L = M.asgOfPlan(S.st.d, pid).filter(a => S.info(a.id).status !== 'done');
     return L.length ? 'مسندة إلى ' + M.nStudG(new Set(L.map(a => a.sid)).size) : '';
   },
+  /** حضور لم يُسجَّل: من بقي اليوم (بعد وقت الحلقة)، والأيام الماضية */
+  attLeft() {
+    const L = A.afterClass() ? A.leftOn(S.today()) : [],
+      late = A.lateDays();
+    return { today: L.length, names: L.length ? A.names(L) : '', late: late.length };
+  },
+  /** «تسجيل الحضور» لليوم، أو لأقرب يوم مضى بقي فيه من لم يُسجَّل */
+  openAtt(past = false) {
+    day.iso = past ? A.lateDays()[0] || '' : '';
+    App.go('u-att');
+    S.bump();
+  },
   roll: () => S.roll(),
   /** أحدث خطة له في مستوى، ومتى تنتهي */
   levelInfo: (sid: string) => S.levelInfo(sid),
@@ -93,7 +107,9 @@ const api = {
     S.bump();
   },
   S,
-  M
+  M,
+  /** الحضور (att.ts) */
+  att: A
 };
 declare global {
   interface Window {

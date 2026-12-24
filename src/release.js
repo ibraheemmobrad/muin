@@ -233,7 +233,8 @@ const REL = (() => {
       'muin-studs': 'الطلاب وخططهم المسندة',
       'muin-curr': 'ترتيب المناهج ومستوياتها',
       'muin-maqraa': 'مجموعات المقرأة وأسرها',
-      'muin-hol': 'إجازات الحلقة'
+      'muin-hol': 'إجازات الحلقة',
+      'muin-att': 'الحضور والغياب'
     })[k] || 'الإعدادات';
   function resetInfo() {
     pend = null;

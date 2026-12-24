@@ -130,6 +130,30 @@ details {
   color: var(--main);
   font-size: var(--t-sm);
 }
+.list > li.att {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+}
+.att > b {
+  flex: 1 1 40%;
+  align-self: center;
+}
+.att > .mini {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2, 12px);
+}
+.att > .mini[aria-pressed='true'] {
+  background: var(--main);
+  border-color: var(--main);
+  color: var(--onmain);
+}
+.att > .tonal {
+  flex: 1 1 100%;
+}
 .mini:hover {
   background: var(--surface2);
 }

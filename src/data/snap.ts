@@ -19,8 +19,8 @@ const WAIT = 4000;
 
 export interface SnapInfo {
   id: string;
-  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة، أو قبل التراجع عن نقل الخطط أو تأكيده. replace: قبل «استبدل كل ما عندي»، وفيها كل الوسائط */
-  why: 'update' | 'restore' | 'replace';
+  /** update: قبل إصدار جديد. restore: قبل استعادة لقطة، أو قبل التراجع عن نقل الخطط أو تأكيده. replace: قبل «استبدل كل ما عندي»، وفيها كل الوسائط. shift: قبل أول تأخير لخطط الطلاب في اليوم */
+  why: 'update' | 'restore' | 'replace' | 'shift';
   /** وقت حفظها */
   t: number;
   /** الإصدار الذي حُفظت قبل أول تشغيل له */
@@ -133,12 +133,12 @@ async function readInfos(db: IDBDatabase): Promise<SnapInfo[]> {
   const all = (await req(db.transaction(S, 'readonly').objectStore(S).getAll())) as SnapRec[];
   return all.map(({ kv: _kv, media: _m, ...i }) => i).sort((a, b) => b.t - a.t);
 }
-/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر لقطة قبل استعادة، وآخر لقطة قبل استبدال */
+/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر لقطة قبل استعادة، وآخر لقطة قبل استبدال، وآخر لقطتين قبل تأخير الخطط */
 async function prune(db: IDBDatabase) {
   const all = await readInfos(db),
     up = all.filter(i => i.why === 'update'),
     of = (w: SnapInfo['why']) => all.filter(i => i.why === w).slice(1),
-    gone = [...up.slice(2, -1), ...of('restore'), ...of('replace')];
+    gone = [...up.slice(2, -1), ...of('restore'), ...of('replace'), ...of('shift').slice(1)];
   if (!gone.length) return;
   const t = db.transaction(S, 'readwrite'),
     end = done(t);
@@ -195,6 +195,13 @@ export const Snap = {
   async take(media = true): Promise<string> {
     if (Store.mode === 'idb' && !(await Store.flush())) throw new Error('unsaved');
     return put(media ? 'replace' : 'restore', current(), releaseId());
+  },
+  /** لقطة قبل أول تأخير لخطط الطلاب في هذا اليوم، وما بعده في اليوم نفسه تكفيه. ترمي خطأً إن تعذّرت */
+  async shift(): Promise<void> {
+    const day = (t: number) => new Date(t).toDateString();
+    if ((await withDb(readInfos)).some(i => i.why === 'shift' && day(i.t) === day(Date.now()))) return;
+    if (Store.mode === 'idb' && !(await Store.flush())) throw new Error('unsaved');
+    await put('shift', current(), releaseId());
   },
   /**
    * يعيد كل النصوص كما كانت في اللقطة، في معاملة واحدة، بعد أن يحفظ ما في التطبيق الآن لقطةً أخرى.
