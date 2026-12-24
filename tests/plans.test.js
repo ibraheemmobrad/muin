@@ -1271,6 +1271,7 @@ await T('2.42 فحص الاستعداد: بدايات عشوائية من درس
  eq(await p.textContent('#p-rdyNone'),'خطة واحدة بلا تاريخ لأول درس، فلا تظهر هنا.');
  await hush(p);await p.click('#p-rdyGo');await said(p,/^اختر الطالب أولًا من القائمة\./);eq(await p.evaluate(()=>document.activeElement.name),'rdyp','التركيز على أول خيار');eq(await p.$$eval('#p-rdyOut .card',c=>c.length),0);
  await hush(p);await p.check('#p-rdyPick input');await said(p,/^اخترت أحمد\./);
+  {const n=await p.$eval('#p-rdyPick input',e=>({l:document.getElementById(e.getAttribute('aria-labelledby')).textContent.trim(),d:document.getElementById(e.getAttribute('aria-describedby')).textContent.trim(),g:document.querySelector('#p-rdyPick legend').textContent.trim()}));ok(/أحمد/.test(n.l)&&!n.l.includes(n.d.replace(/^ *— */,'')),'اسم الخيار الطالب وخطته دون نص الدرس: '+n.l);ok(n.d.length>3&&/^—/.test(n.d),'الدرس وصف لا اسم');eq(n.g,'الطالب','عنوان المجموعة قصير');}
  const kv=()=>p.evaluate(()=>Object.fromEntries(Store.keys().sort().map(k=>[k,Store.get(k)])));const K0=await kv();
  await hush(p);await p.click('#p-rdyGo');await said(p,/^اقترحت ٣ بدايات من درس أحمد\. اقرأ كل بداية على الطالب/);
  eq(await p.$$eval('#p-rdyOut .card h2',h=>h.map(x=>x.textContent)),['البداية ١ من ٣','البداية ٢ من ٣','البداية ٣ من ٣']);eq(await p.textContent('#p-rdyOutH'),'البدايات المقترحة من درس أحمد: ٣ بدايات');eq(await focusId(p),'p-rdyOutH');
