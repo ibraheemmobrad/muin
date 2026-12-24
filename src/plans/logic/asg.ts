@@ -7,7 +7,8 @@
 import { uid } from '../../lib/id.ts';
 import { ready } from '../core/mushaf.ts';
 import type { Gen, Plan, PlanSched } from '../model.ts';
-import { calOf, dateSay, isoOf, offFromT, offOf } from './dates.ts';
+import { addDays, calOf, dateSay, dOf, holDays, isoOf, offFromT, offOf } from './dates.ts';
+import { doneN, lessonsBy } from './start.ts';
 import { slipDates, slipLast, slipN } from './slip.ts';
 import { cells, rowTextOf } from './text.ts';
 
@@ -88,6 +89,18 @@ function detach(p: Plan, a: AsgRow, id: string) {
   delete p.__tpl;
 }
 
+/** يوم الدراسة الذي قبل start بـ n يوم دراسة */
+function studyBack(S: PlanSched, start: string, n: number) {
+  const off = new Set([...(S.off || []), ...holDays()]),
+    days = S.days && S.days.length ? S.days : [0, 1, 2, 3, 4];
+  let d = start;
+  for (let k = 0, g = 0; k < n && g < 5000; g++) {
+    d = addDays(d, -1);
+    if (days.includes(dOf(d).getDay()) && !off.has(d)) k++;
+  }
+  return d;
+}
+
 export function asgLogic(D: Desk) {
   const get = (id?: string | null): AsgRow | null => {
     const S = D.studs();
@@ -163,7 +176,8 @@ export function asgLogic(D: Desk) {
       today = iso || isoOf(new Date()),
       base = { ok: true, name: p.name || 'خطة', n, own: !!a.own, pid: a.pid };
     if (!L.length) return Object.assign(base, { status: 'none', first: '', last: '', done: 0 });
-    const first = L[0],
+    const from = doneN(p),
+      first = L[from],
       last = L[L.length - 1],
       k = L.indexOf(today),
       nk = L.findIndex(d => d >= today),
@@ -181,7 +195,8 @@ export function asgLogic(D: Desk) {
       last,
       firstSay: dateSay(first, cal),
       lastSay: dateSay(last, cal),
-      done: L.filter(d => d < today).length,
+      ...(from ? { from } : null),
+      done: L.filter(d => d && d < today).length,
       k,
       today: k >= 0 ? txt(k) : '',
       next: nk >= 0 ? L[nk] : '',
@@ -265,14 +280,35 @@ export function asgLogic(D: Desk) {
     if (!ready()) return { error: 'بيانات المصحف لم تُحمَّل بعد. انتظر لحظة وأعد المحاولة.' };
     D.flush();
     p.sched.end = a.dead;
-    const r = D.refill(p, Object.assign({}, p.gen, p.gen.type === 'sard' ? {} : { nBy: 'end' }));
-    if (r.error) return { error: r.error };
+    /* من بدأ من المنتصف: تُوزَّع الدروس كأنها بدأت قبل ذلك بأيام ما أنجزه، فيملأ ما بقي له أيامه إلى الموعد */
+    const Sc = p.sched,
+      start = Sc.start!,
+      g = Object.assign({}, p.gen, p.gen.type === 'sard' ? {} : { nBy: 'end' });
+    let f = doneN(p);
+    for (let it = 0; it < 6; it++) {
+      Sc.start = studyBack(Sc, start, f);
+      const r = D.refill(p, g);
+      Sc.start = start;
+      if (r.error) return { error: r.error };
+      const f2 = doneN(p);
+      if (f2 === f) break;
+      f = f2;
+    }
     const w = write(p);
     if (!w) return { error: 'تعذّر حفظ خطة الطالب.' };
     const cur = D.plan();
     if (cur && (cur.__asg === id || cur.own === id)) D.show(w.p);
     return { ok: true, n: slipN(w.p), last: slipLast(w.p) };
   }
-  return { get, view, write, info, sched, own, unown, fit };
+  /** دروس خطة، ودروس خطة الطالب مع عدد ما أُنجز قبل بدايته */
+  const lessons = (p: Plan) => {
+    const C = cells(p);
+    return lessonsBy(p, x => rowTextOf(p, x, C));
+  };
+  const lessonsOf = (id: string) => {
+    const p = view(get(id));
+    return p ? { L: lessons(p), from: doneN(p) } : { L: [], from: 0 };
+  };
+  return { get, view, write, info, sched, own, unown, fit, lessons, lessonsOf };
 }
 export { bodyOf, setWho };

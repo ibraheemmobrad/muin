@@ -130,7 +130,12 @@ interface PlansAsg {
   fit(id: string): { ok?: boolean; error?: string; n?: number; last?: string };
   dropOwn(id: string): void;
   defaults(pid: string): { days: number[]; cal: string; inCal: string; name: string; type: string };
-  lastIf(pid: string, start: string, days: number[]): string;
+  lastIf(pid: string, start: string, days: number[], from?: { from: number; fromA?: number | null } | null): string;
+  /** دروس الخطة لاختيار البداية، ودروس خطة الطالب مع عدد المُنجز قبل بدايته */
+  lessons(pid: string): import('./plans/logic/start').Lesson[];
+  lessonsOf(id: string): { L: import('./plans/logic/start').Lesson[]; from: number };
+  /** بداية مقترحة للطالب بعد آخر ما أنهاه في خطة سابقة */
+  suggest(sid: string, pid: string): { from: number; after: string } | null;
   studyFrom(iso: string, days: number[]): string;
   field(box: HTMLElement, o: import('./studs/state').DateOpts): (focus?: string) => void;
   dateSay(iso: string, cal: string): string;

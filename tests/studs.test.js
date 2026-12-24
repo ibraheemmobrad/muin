@@ -114,6 +114,40 @@ await T('2.3 التعديل: تعديل خطة المنهج يصل طلابها 
  if(await p.evaluate(a=>!!Studs.asg(a).own,a)){await hush(p);await p.click('#u-aUnown')}await said(p,/^رجعت خطته خطة المنهج، بتواريخه نفسها\. وحُذفت نسخته الخاصة\.$/);
  eq([await p.evaluate(a=>Studs.asg(a).own,a),await title(a),await p.evaluate(()=>Plans.metas().length)],[null,'عنوان ثانٍ',1]);noErr(p);await close(p)});
 
+await T('2.10 الإسناد من المنتصف: برقم الدرس وبالسورة والآية، وما قبله مُنجز لا يأخذ يومًا، وأول متبقٍ في تاريخ أول درس، والمنهج لم يتغير ولا نسخة خاصة، والبداية تتبع موضعها إن تغيّر المنهج، والتعديل بعد الإسناد',async()=>{const p=await page();const t=await today(p);
+ const [pid]=await mk(p,[['الجزء ٣٠',20,'']]);const [A]=await studs(p,['أحمد']);
+ const before=await p.evaluate(pid=>{Plans.flush();return JSON.stringify(Plans.plan.rows)},pid);
+ await p.evaluate(([A,pid])=>{Studs.S.st.nw={pid,sids:[A],multi:false,from:''};App.go('u-new')},[A,pid]);await p.waitForSelector('#u-nFrom');
+ eq(await txt(p,'#u-nFromSay'),'يبدأ من أول الخطة.');const end0=await txt(p,'#u-nSay');ok(!(await p.$('#u-nFromN')),'الخانات لا تظهر قبل الاختيار');
+ await p.check('#u-nFrom input[value=mid]');await p.fill('#u-nFromN','٨');await hush(p);await p.press('#u-nFromN','Tab');await said(p,/^يبدأ من الدرس ٨: .+\. وقبله ٧ دروس تُعدّ مُنجزة\.$/);
+ const L=await p.evaluate(pid=>Plans.asg.lessons(pid),pid);eq(await p.$eval('#u-nFromS',e=>+e.value),L[7].s,'السورة تتبع الرقم');ok((await txt(p,'#u-nSay'))!==end0,'تاريخ الانتهاء يتغير');
+ await p.fill('#u-nFromN','99');await p.press('#u-nFromN','Tab');await said(p,/^اكتب رقم درس من ١ إلى ٢٠\.$/);eq(await p.inputValue('#u-nFromN'),'٨','الخطأ لا يغيّر البداية');
+ /* بالسورة والآية: آية في وسط الدرس تبدأ من الدرس الذي هي فيه */
+ const x=L.find((l,i)=>i>3&&l.s===L[i-1].s&&l.b-l.a>2);await p.selectOption('#u-nFromS',String(x.s));await p.fill('#u-nFromA',String(x.ay+1));eq(await p.evaluate(()=>document.querySelector('#u-nFromN').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))),String(x.n),'الآية تضبط الرقم');
+ await p.fill('#u-nFromN','8');await p.press('#u-nFromN','Tab');await hush(p);await p.click('#u-nGo');await said(p,/^أُسندت .+ إلى أحمد، أول درس .+ يبدأ من الدرس ٨: /);
+ const r=await p.evaluate(pid=>{const a=Studs.d.asg[0],v=Plans.asg.view(a.id),D=Plans.slip.dates(v),i=Plans.asg.info(a.id);return{id:a.id,own:a.own,from:a.sched.from,A:a.sched.fromA,D,i,cells:PlanDraw.cells(v).slice(6,8),dc:v.cols.filter(c=>c.t==='date').map(c=>c.id),n:Plans.metas().length}},pid);
+ eq([r.own,r.from,r.A,r.n],[null,7,L[7].a,1],'مع الإسناد لا مع الخطة');eq(r.D.filter(d=>!d).length,7);const start=await p.evaluate(()=>Studs.d.asg[0].sched.start);eq([r.D[7],r.i.first,r.i.done,r.i.from],[start,start,0,7]);ok(start>=t&&r.D[19]===r.i.last,'النهاية بعد ١٣ يوم دراسة');
+ for(const c of r.dc)eq(r.cells[0][c],'مُنجز');
+ await p.evaluate(pid=>Plans.open(pid),pid);eq(await p.evaluate(()=>JSON.stringify(Plans.plan.rows)),before,'المنهج كما هو');
+ /* درس يُضاف أول المنهج: يبقى الطالب عند موضعه */
+ await p.evaluate(()=>{Plans.plan.rows.unshift({c:{x:'تمهيد'}});Plans.save();Plans.flush()});eq((await p.evaluate(id=>Plans.asg.info(id),r.id)).from,8,'البداية تتبع الآية');await p.evaluate(()=>{Plans.plan.rows.shift();Plans.save();Plans.flush()});
+ /* تعديل تاريخ من محرر الخطة لا يصنع نسخة، والتأجيل قبل البداية مرفوض، وبعدها يزيح */
+ const q=await p.evaluate(id=>{Plans.asg.open(id);const w=Plans.slip.last(Plans.plan),bad=Plans.slip.postpone(Plans.plan,2,1),g=Plans.slip.postpone(Plans.plan,7,1);Plans.save();Plans.flush();return{bad:!!bad.error,ok:g.ok,w,now:Plans.slip.last(Plans.plan),own:Studs.asg(id).own,from:Studs.asg(id).sched.from}},r.id);eq([q.bad,q.ok,q.own,q.from],[true,true,null,7]);ok(q.now>q.w,'تأخر آخر درس');
+ /* من صفحة خطته: المُنجز مطويّ، وتُغيَّر البداية وتُلغى */
+ await p.evaluate(id=>{Studs.S.st.aid=id;App.go('u-asg')},r.id);eq(await p.evaluate(()=>[document.querySelector('#u-aDone').tagName,document.querySelector('#u-aDone summary').innerText.replace(/\s+/g,' ').trim()]),['DETAILS','مُنجز قبل بدايته ٧ دروس'],'قسم يُطوى');eq(await p.$$eval('#u-aDone li',l=>l.length),7);
+ await p.fill('#u-aFromN','3');await p.press('#u-aFromN','Tab');eq(await p.evaluate(id=>Studs.asg(id).sched.from,r.id),2);await p.check('#u-aFrom input[value=first]');eq(await p.evaluate(id=>[Studs.asg(id).sched.from??null,Studs.asg(id).own],r.id),[null,null]);ok(!(await p.$('#u-aDone')));noErr(p);await close(p)});
+
+await T('2.11 الإسناد من المنتصف للمجموعة: بداية للجميع وبداية مختلفة لطالب، والمقترح بعد آخر ما أنهاه في خطة سابقة، و«وزّع دروسه» يملأ ما بقي حتى الموعد، والنسخة الاحتياطية تحملها',async()=>{const p=await page();const t=await today(p);
+ const [old,pid]=await mk(p,[['الحزب ٥٩',5,''],['الجزء ٣٠',20,'']]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد'],'المجموعة أ');await assign(p,A,old,await plus(p,t,-20));
+ const sg=await p.evaluate(([A,B,pid])=>[Plans.asg.suggest(A,pid),Plans.asg.suggest(B,pid)],[A,B,pid]);ok(sg[0]&&sg[0].from>5&&sg[0].from<15,sg);eq(sg[1],null);
+ await p.evaluate(([S,pid])=>{Studs.S.st.nw={pid,sids:S,multi:true,from:''};App.go('u-new')},[[A,B,C],pid]);await p.waitForSelector('#u-nFrom');
+ await p.check('#u-nFrom input[value=mid]');await p.fill('#u-nFromN','3');await p.press('#u-nFromN','Tab');await hush(p);await p.click('#u-nSugAll');await said(p,/^أحمد من الدرس [٠-٩]+\.$/);
+ await p.selectOption('#u-nOne',B);await p.check('#u-nFromOne input[value=first]');await p.selectOption('#u-nOne',C);await p.fill('#u-nFromOneN','6');eq(await p.evaluate(()=>document.activeElement.id),'u-nFromOneN','التركيز يبقى في الخانة');await p.click('#u-nSame');await said(p,/^صار محمد كبقية الطلاب: من الدرس ٣\.$/);
+ await p.click('#u-nGo');await said(p,/^أُسندت .+ إلى ٣ طلاب/);eq(await p.evaluate(([pid,S])=>S.map(s=>Studs.d.asg.find(a=>a.pid===pid&&a.sid===s).sched.from||0),[pid,[A,B,C]]),[sg[0].from,0,2]);
+ const f=await p.evaluate(async([pid,C])=>{const id=Studs.d.asg.find(a=>a.pid===pid&&a.sid===C).id,i=Plans.asg.info(id),dead=i.first&&Plans.slip.dates(Plans.asg.view(id))[11];Studs.setAsg(id,{dead});const a0=Studs.asg(id).sched.fromA,r=Plans.asg.fit(id),v=Plans.asg.view(id),j=Plans.asg.info(id),R=v.rows.filter(r=>!r.head)[j.from];return{r,late:j.late,last:j.last,dead,first:j.first,was:i.first,a0,a:R.a,b:R.b}},[pid,C]);
+ eq([f.r.ok,f.late,f.first],[true,0,f.was],'في الموعد وبتاريخ بدايته');ok(f.a<=f.a0&&f.a0<=f.b&&f.last===f.dead,f);
+ noErr(p);await close(p)});
+
 await T('2.4 الغياب لطالب يؤخر دروسه وحده، والغياب الجماعي لمن تختار، وإجازة الحلقة تؤخر الجميع، وحذفها يعيدها',async()=>{const p=await page();const t=await today(p);
  const [pid]=await mk(p,[['الحزب ٦٠',5,t]]);const [A,B,C]=await studs(p,['أحمد','خالد','محمد']);const a=await assign(p,A,pid,t),b=await assign(p,B,pid,t);
  const L0=(await info(p,a)).last;eq((await info(p,b)).last,L0);

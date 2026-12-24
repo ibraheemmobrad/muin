@@ -2,14 +2,16 @@
 // والإسناد الجديد (لطالب أو لعدد من الطلاب)، وصفحة الإسناد (التواريخ والغياب وآخر موعد وما بعد الانتهاء)،
 // و«طلاب هذه الخطة». كل إعداد حقل عادي، وكل تغيير يُعلَن.
 import { host } from '../ui/part';
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
 import { Fold } from '../ui/fold';
 import * as S from './state';
+import { Store } from '../data/store';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
+import { DoneBefore, StartFrom, fromOf, fromSay, fromShort, type From } from './start';
 import { DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
 import { StudExtra, AsgMsg, PlanExport, MoreTools, MoreApp } from './more';
@@ -559,8 +561,14 @@ function UNew() {
     dead: '',
     days: [0, 1, 2, 3, 4],
     after: 'none' as M.After,
-    sel: [] as string[]
+    sel: [] as string[],
+    /** بداية الجميع، وبداية من اختلف عنهم */
+    from: null as From | null,
+    each: {} as Record<string, From | null>,
+    one: '',
+    rst: 0
   });
+  const L = useLessons(nw.pid);
   const key = nw.pid + '|' + nw.sids.join(',');
   if (api && nw.pid && dr.current.key !== key) {
     const dd = api.asg.defaults(nw.pid).days;
@@ -570,20 +578,31 @@ function UNew() {
       dead: '',
       days: dd,
       after: 'none',
-      sel: nw.sids.slice()
+      sel: nw.sids.slice(),
+      from: null,
+      each: {},
+      one: '',
+      rst: 0
     };
   }
   if (!api || !nw.pid) return null;
   const d0 = api.asg.defaults(nw.pid),
     D = dr.current;
   const cal = () => (d0.inCal ? d0.inCal : d0.cal === 'greg' ? 'greg' : 'hijri');
-  const lastOf = () => (D.start ? api.asg.lastIf(nw.pid, D.start, D.days) : ''),
+  const lastOf = () => (D.start ? api.asg.lastIf(nw.pid, D.start, D.days, D.from) : ''),
     last = lastOf(),
     meta = api.metas().find(m => m.id === nw.pid),
     have = new Set(
       d.asg.filter(a => a.pid === nw.pid && ['run', 'up', 'none'].includes(S.info(a.id).status || '')).map(a => a.sid)
     ),
-    G = M.grouped(d);
+    G = M.grouped(d),
+    /* لكل طالب بدايته إن حُدّدت له، وإلا بداية الجميع */
+    startOf = (sid: string) => (nw.multi && sid in D.each ? D.each[sid] : D.from),
+    sugOf = (sid: string) => (L.length ? api.asg.suggest(sid, nw.pid) : null),
+    sel = nw.multi ? D.sel.filter(x => !have.has(x)) : [],
+    sugs = sel.map(sid => ({ sid, g: sugOf(sid) })).filter(x => x.g),
+    other = sel.filter(x => x in D.each),
+    one = sel.includes(D.one) ? D.one : '';
   const lateSay = () => {
     const l = lastOf();
     return D.dead && l && l > D.dead ? ' وهذا بعد آخر موعد: في صفحة إسناد كل طالب ما يكفيه.' : '';
@@ -673,8 +692,101 @@ function UNew() {
           cal={cal}
         />
       </div>
+      <StartFrom
+        id="u-nFrom"
+        key={'f' + key}
+        legend={nw.multi ? 'يبدأ الطلاب من' : 'يبدأ من'}
+        L={L}
+        value={D.from}
+        sug={nw.multi ? null : sugOf(nw.sids[0])}
+        onPick={v => {
+          D.from = v;
+          redraw();
+        }}
+      />
+      {nw.multi && sel.length > 1 && L.length > 1 && (
+        <Fold
+          id="u-nEach"
+          title="بداية مختلفة لطالب"
+          hint={
+            other.length
+              ? other.map(x => S.nameOf(x) + ' ' + fromShort(L, D.each[x])).join('، ')
+              : sugs.length
+                ? 'مقترح لـ' + M.nStudG(sugs.length)
+                : 'الكل كما في «يبدأ الطلاب من»'
+          }
+        >
+          {sugs.length > 0 && (
+            <button
+              type="button"
+              className="tonal block"
+              id="u-nSugAll"
+              onClick={() => {
+                for (const { sid, g } of sugs) D.each[sid] = fromOf(L, g!.from);
+                D.rst++;
+                redraw();
+                S.announce(sugs.map(x => S.nameOf(x.sid) + ' ' + fromShort(L, D.each[x.sid])).join('، ') + '.');
+              }}
+            >
+              {'خذ المقترح لمن أنهى خطة تتصل بها (' + AR(sugs.length) + ')'}
+            </button>
+          )}
+          <label className="f" htmlFor="u-nOne">
+            الطالب
+          </label>
+          <select
+            id="u-nOne"
+            value={one}
+            onChange={e => {
+              D.one = e.target.value;
+              redraw();
+            }}
+          >
+            <option value="">اختر الطالب</option>
+            {sel.map(x => (
+              <option key={x} value={x}>
+                {S.nameOf(x)}
+              </option>
+            ))}
+          </select>
+          {one && (
+            <>
+              <StartFrom
+                id="u-nFromOne"
+                key={'o' + key + one + D.rst}
+                legend={'يبدأ ' + S.nameOf(one) + ' من'}
+                L={L}
+                value={startOf(one)}
+                sug={sugOf(one)}
+                onPick={v => {
+                  D.each[one] = v;
+                  redraw();
+                }}
+              />
+              {one in D.each && (
+                <button
+                  type="button"
+                  className="alt"
+                  id="u-nSame"
+                  onClick={() => {
+                    delete D.each[one];
+                    D.rst++;
+                    redraw();
+                    focusSoon('u-nOne');
+                    S.announce('صار ' + S.nameOf(one) + ' كبقية الطلاب: ' + fromShort(L, D.from) + '.');
+                  }}
+                >
+                  اجعله كبقية الطلاب
+                </button>
+              )}
+            </>
+          )}
+        </Fold>
+      )}
       <p className="hint" id="u-nSay">
-        {(last ? 'ستنتهي ' + api.asg.dateSay(last, cal()) + '.' : '') + lateSay()}
+        {(last ? 'ستنتهي ' + api.asg.dateSay(last, cal()) + '.' : '') +
+          (other.length ? ' ولمن اختلفت بدايته موعد انتهائه في صفحة خطته.' : '') +
+          lateSay()}
       </p>
       <button
         type="button"
@@ -705,7 +817,15 @@ function UNew() {
                 sid,
                 pid: nw.pid,
                 name: d0.name,
-                sched: { start: D.start, days: D.days.slice(), cal: d0.cal, inCal: d0.inCal, offL: [], off: [] },
+                sched: {
+                  start: D.start,
+                  days: D.days.slice(),
+                  cal: d0.cal,
+                  inCal: d0.inCal,
+                  offL: [],
+                  off: [],
+                  ...(startOf(sid) || {})
+                },
                 dead: D.dead,
                 after: D.after
               });
@@ -722,6 +842,7 @@ function UNew() {
             '، أول درس ' +
             api.asg.dateSay(D.start, cal()) +
             '.' +
+            (todo.length === 1 && startOf(todo[0]) ? ' ' + fromSay(L, startOf(todo[0])) : '') +
             (skip.length ? ' ولم أسندها إلى ' + M.andJoin(skip.map(S.nameOf)) + ': مسندة إليهم من قبل.' : '');
           dr.current.key = '';
           if (nw.from) App.back();
@@ -791,6 +912,16 @@ function UNew() {
   );
 }
 
+/** دروس خطة المنهج، تُحسب مرة لكل تغيير في المخزن. وإن لم يُحمَّل المصحف بعد حُمّل ثم أُعيد الرسم */
+function useLessons(pid: string) {
+  const ok = PlanCore.ready();
+  useEffect(() => {
+    if (!ok) PlanCore.init().then(() => S.bump());
+  }, [ok]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (pid && ok ? S.P()?.asg.lessons(pid) || [] : []), [pid, ok, Store.gen]);
+}
+
 /* ---------- صفحة الإسناد ---------- */
 function UAsg() {
   useStuds();
@@ -807,7 +938,9 @@ function UAsg() {
     days = sc.days && sc.days.length ? sc.days : [0, 1, 2, 3, 4],
     offL = sc.offL || [],
     split = v?.gen?.type === 'split' || v?.gen?.type === 'sard',
-    who = S.nameOf(a.sid);
+    who = S.nameOf(a.sid),
+    Ls = api.asg.lessonsOf(a.id),
+    from = Ls.from ? fromOf(Ls.L, Ls.from) : null;
   const setS = (fn: (s: M.Sched) => void, what: string) => {
     if (!api.asg.sched(a.id, fn)) {
       S.announce('تعذّر حفظ ' + what + '.');
@@ -850,6 +983,25 @@ function UAsg() {
           cal={cal}
         />
       </div>
+      <Fold id="u-aFromF" title="يبدأ من" hint={fromShort(Ls.L, from)}>
+        <StartFrom
+          id="u-aFrom"
+          key={'b' + a.id}
+          legend={'يبدأ ' + who + ' من'}
+          L={Ls.L}
+          value={from}
+          sug={a.pid ? api.asg.suggest(a.sid, a.pid) : null}
+          onPick={x =>
+            setS(s => {
+              delete s.from;
+              delete s.fromA;
+              if (x) Object.assign(s, x);
+            }, 'البداية')
+          }
+        />
+        <p className="hint">تاريخ أول درس هو يوم الدرس الذي يبدأ منه، فإن غيّرت البداية فراجعه.</p>
+      </Fold>
+      <DoneBefore id="u-aDone" L={Ls.L} from={Ls.from} />
       <Fold id="u-aF1" title="أيام الدراسة والغياب وآخر موعد">
         <Days
           id="u-aDays"

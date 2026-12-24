@@ -4,7 +4,8 @@ import { DAYS } from '../../lib/date.ts';
 import { ready } from '../core/mushaf.ts';
 import { split, type Cuts } from '../core/split.ts';
 import type { Gen, Plan, Row } from '../model.ts';
-import { dateTxt, dOf, isoOf, offFromT, offOf, schedule } from './dates.ts';
+import { dateTxt, dOf, isoOf, offFromT, offOf } from './dates.ts';
+import { doneN, rowDates } from './start.ts';
 
 type Err = { ok?: undefined; error: string };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -14,14 +15,14 @@ const ordOf = (g?: Pick<Gen, 'ord' | 'rev'> | null) =>
   g && (g.ord === 'surah' || g.ord === 'rev' || g.ord === 'fwd') ? g.ord : g && g.rev ? 'rev' : 'fwd';
 
 const slipN = (p: Plan) => p.rows.filter(r => !r.head).length;
-/** تواريخ صفوف الخطة (دون العناوين الفاصلة) بصيغة سنة-شهر-يوم، أو [] إن لم يُحدَّد أول درس */
-const slipDates = (p: Plan) => (p.sched && p.sched.start ? schedule(p, slipN(p)).map(isoOf) : []);
+/** تواريخ صفوف الخطة (دون العناوين الفاصلة) بصيغة سنة-شهر-يوم، و'' لما أُنجز قبل بداية الطالب، أو [] إن لم يُحدَّد أول درس */
+const slipDates = (p: Plan) => (p.sched && p.sched.start ? rowDates(p, slipN(p)).map(d => (d ? isoOf(d) : '')) : []);
 /** ترتيب الصف بين الصفوف التي تأخذ يومًا، أو -1 للعنوان الفاصل */
 const slipK = (p: Plan, i: number) =>
   p.rows[i] && !p.rows[i].head ? p.rows.slice(0, i).filter(r => !r.head).length : -1;
 /** رقم الصف (من الصفر) الذي موعده التاريخ iso، أو -1 */
 function slipRowAt(p: Plan, iso: string) {
-  const k = slipDates(p).indexOf(iso);
+  const k = iso ? slipDates(p).indexOf(iso) : -1;
   if (k < 0) return -1;
   let n = -1;
   for (let i = 0; i < p.rows.length; i++) if (!p.rows[i].head && ++n === k) return i;
@@ -72,10 +73,11 @@ function slipPostpone(p: Plan, i: number, n: number): Err | { ok: true; from: st
     };
   const k = slipK(p, i);
   if (k < 0) return { error: 'الصف ' + A(i + 1) + ' عنوان فاصل، وليس له يوم.' };
+  if (k < doneN(p)) return { error: 'هذا الدرس مُنجز قبل بداية الطالب في الخطة، فليس له يوم يُؤجَّل.' };
   if (!(n >= 1 && n <= 60 && n === Math.round(n)))
     return { error: 'اكتب عدد أيام الدراسة التي تُؤجَّل رقمًا صحيحًا من ١ إلى ٦٠.' };
-  const days = schedule(p, slipN(p) + n)
-    .map(isoOf)
+  const days = rowDates(p, slipN(p) + n)
+    .map(d => (d ? isoOf(d) : ''))
     .slice(k, k + n);
   if (days.length < n) return { error: 'تعذّر حساب أيام التأجيل. تأكد من أيام الدراسة في «التواريخ وأيام الدراسة».' };
   if (!S.offL) S.offL = offFromT(S.offT);

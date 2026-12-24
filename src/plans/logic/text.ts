@@ -4,7 +4,8 @@ import { DAYS } from '../../lib/date.ts';
 import { D, amountTxt, rangeTxt } from '../core/mushaf.ts';
 import { levelTitle } from '../core/place.ts';
 import type { Cell, Col, Plan, Row } from '../model.ts';
-import { dateTxt, schedule } from './dates.ts';
+import { dateTxt } from './dates.ts';
+import { doneN, rowDates } from './start.ts';
 
 /** اسم العمود إن لم يسمّه المعلّم */
 const COLN: Record<string, string> = {
@@ -41,7 +42,8 @@ function cells(plan: Plan): Cell[] {
     /* صفوف المراجعة والاختبار تأخذ يومًا ولا تُحسب درسًا: الترقيم والإنجاز للدروس وحدها */
     totL = rows.filter(r => !r.head && !r.k).length,
     ev = (plan.ms && +plan.ms.every!) || 0;
-  const dates = schedule(plan, tot);
+  const dates = rowDates(plan, tot),
+    done = doneN(plan);
   let i = 0,
     li = 0;
   return rows.map(r => {
@@ -71,7 +73,7 @@ function cells(plan: Plan): Cell[] {
           return m && totL ? pctTxt((100 * (lx + 1)) / totL, st) : '';
         }
         case 'date':
-          return dates[idx] ? dateTxt(dates[idx], plan.sched) : '';
+          return idx < done ? 'مُنجز' : dates[idx] ? dateTxt(dates[idx], plan.sched) : '';
         case 'day':
           return dates[idx] ? DAYS[dates[idx].getDay()] : '';
         default:

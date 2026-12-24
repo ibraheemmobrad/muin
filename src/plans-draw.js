@@ -1,7 +1,7 @@
 /* مُعين المعلّم — تصميم الخطط: هوية لكل مستوى (إطار وخلفية وشارة وخطوط وألوان)، وترتيب الصفحة تلقائيًا، والوصف المسموع، وفحص التصميم */
 'use strict';
 const PlanDraw = (() => {
-  const { dateTxt, holDays, schedule, COLN, cells, pctTxt, amtUnit } = PlanLogic;
+  const { dateTxt, holDays, schedule, rowDates, COLN, cells, pctTxt, amtUnit } = PlanLogic;
   /* ---------- الهويات: لكل مستوى هوية كاملة، لا لون الجدول وحده ---------- */
   const LOOKS = {
     emerald: {
@@ -1843,7 +1843,7 @@ const PlanDraw = (() => {
   function viewItems(plan) {
     const all = plan.rows || [],
       real = all.filter(r => !r.head),
-      dates = schedule(plan, real.length),
+      dates = rowDates(plan, real.length),
       out = [];
     let i = 0,
       n = 0;

@@ -35,6 +35,8 @@
     slipSplit,
     slipStud,
     slipWho,
+    doneN,
+    startAfter,
     bodyOf
   } = PlanLogic;
   const $ = id => document.getElementById('p-' + id);
@@ -1568,10 +1570,8 @@
   };
   /** «إلى» وتاريخ آخر درس، إن كان في الخطة ما يُؤرَّخ */
   function lastSay() {
-    const n = plan.rows.filter(r => !r.head).length,
-      D = n ? PlanDraw.schedule(plan, n) : null,
-      d = D && D[n - 1];
-    return d ? ' إلى ' + PlanDraw.dateTxt(d, plan.sched) : '';
+    const d = slipLast(plan);
+    return d ? ' إلى ' + PlanDraw.dateTxt(dOf(d), plan.sched) : '';
   }
   function hubAsg() {
     const aid = plan.__asg || plan.own || '',
@@ -5324,11 +5324,11 @@
         'لم يُحدَّد تاريخ أول درس.' + (S && S.end ? ' آخر موعد: ' + dateSay(S.end, cal) + '.' : '');
       return;
     }
-    const n = plan.rows.filter(r => !r.head).length,
-      D = PlanDraw.schedule(plan, n),
+    const n = slipN(plan) - doneN(plan),
+      D = slipDates(plan).filter(Boolean),
       off = (S.off || []).length;
     let t = D.length
-      ? 'أول صف: ' + dateSay(isoOf(D[0]), cal) + '، وآخر صف: ' + dateSay(isoOf(D[D.length - 1]), cal) + '.'
+      ? 'أول صف: ' + dateSay(D[0], cal) + '، وآخر صف: ' + dateSay(D[D.length - 1], cal) + '.'
       : 'أول درس: ' + dateSay(S.start, cal) + '. لا دروس بعد.';
     if (S.end)
       t +=
@@ -5608,7 +5608,9 @@
     sched: asgSched,
     own: asgOwn,
     unown: asgUnown,
-    fit: asgFit
+    fit: asgFit,
+    lessons: asgLessons,
+    lessonsOf: asgLessonsOf
   } = PlanLogic.asgLogic({
     studs: STU,
     plan: () => plan,
@@ -7902,12 +7904,36 @@
         };
       },
       /** آخر يوم في خطة الطالب لو بدأت start بأيام days (لمعاينة الإسناد قبل حفظه) */
-      lastIf(pid, start, days) {
+      lastIf(pid, start, days, from) {
         const x = J(LS.get(PK(pid)));
         if (!x) return '';
         const p = norm(x);
-        p.sched = Object.assign({}, p.sched || {}, { start, days, off: [], offL: [] });
+        p.sched = Object.assign({}, p.sched || {}, { start, days, off: [], offL: [], from: 0 }, from || {});
         return slipLast(p);
+      },
+      /** دروس خطة المنهج بأرقامها ومواضعها، ودروس خطة الطالب مع بدايته */
+      lessons(pid) {
+        const x = J(LS.get(PK(pid)));
+        return x && PlanCore.ready() ? asgLessons(norm(x)) : [];
+      },
+      lessonsOf: id => (PlanCore.ready() ? asgLessonsOf(id) : { L: [], from: 0 }),
+      /** اقتراح بداية الخطة pid للطالب: بعد آخر ما أنهاه في أحدث خطة منتهية تتصل بها، أو null */
+      suggest(sid, pid) {
+        const x = J(LS.get(PK(pid)));
+        if (!x || !PlanCore.ready()) return null;
+        const p = norm(x),
+          t = isoOf(new Date());
+        return (
+          asgAll()
+            .filter(a => a.sid === sid)
+            .map(a => asgView(a))
+            .filter(Boolean)
+            .map(v => ({ v, last: slipLast(v) }))
+            .filter(o => o.last && o.last < t)
+            .sort((a, b) => (a.last < b.last ? 1 : -1))
+            .map(o => ({ from: startAfter(p, o.v), after: o.v.name || 'خطة' }))
+            .find(o => o.from > 0) || null
+        );
       },
       studyFrom,
       field: (box, o) => dateField(box, o),

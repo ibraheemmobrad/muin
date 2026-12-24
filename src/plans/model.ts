@@ -21,6 +21,9 @@ export interface PlanSched {
   /** الإجازات نصًا (خطط قديمة) */
   offT?: string;
   end?: string;
+  /** بداية الطالب من منتصف الخطة: عدد الصفوف المُنجزة قبلها، وأول آية في درس البداية */
+  from?: number;
+  fromA?: number | null;
 }
 export interface Col {
   id: string;

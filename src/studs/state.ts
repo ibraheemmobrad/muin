@@ -38,6 +38,8 @@ export interface Info {
   firstSay?: string;
   lastSay?: string;
   done?: number;
+  /** عدد الصفوف المُنجزة قبل بدايته */
+  from?: number;
   k?: number;
   today?: string;
   next?: string;
