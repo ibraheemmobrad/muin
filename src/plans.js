@@ -7334,13 +7334,17 @@
         rdyClear();
         announce('اخترت ' + slipShort(p) + '. اضغط «اقترح بدايات من الدرس».');
       };
-      lb.append(
-        rb,
-        ' ' +
-          slipWho(p) +
-          ' — ' +
-          (i < 0 ? 'لا درس في هذا اليوم' : ok ? rowTextOf(p, i, PlanDraw.cells(p)) : 'هذا الصف لا يحدد آيات')
-      );
+      /* الاسم وحده هو اسم الخيار، والدرس وصفه: يقرأ الناطق الاسم أولًا ثم يتبعه الدرس */
+      const who = document.createElement('span'),
+        what = document.createElement('span');
+      who.id = 'p-rdyW' + p.id;
+      what.id = 'p-rdyD' + p.id;
+      who.textContent = ' ' + slipWho(p);
+      what.textContent =
+        ' — ' + (i < 0 ? 'لا درس في هذا اليوم' : ok ? rowTextOf(p, i, PlanDraw.cells(p)) : 'هذا الصف لا يحدد آيات');
+      rb.setAttribute('aria-labelledby', who.id);
+      rb.setAttribute('aria-describedby', what.id);
+      lb.append(rb, who, what);
       box.append(lb);
     });
     const none = all.length - P.length,
