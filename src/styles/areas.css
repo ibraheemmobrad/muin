@@ -305,3 +305,63 @@ fieldset.card > legend {
 #t-hlRow {
   display: contents;
 }
+
+/* قسّم التسجيل: مشغّل ثابت عند الإبهام، يحلّ محل شريط التنقل ما دام القسم مفتوحًا.
+   على الشاشة القصيرة (هاتف بالعرض أو تكبير كبير) يبقى في مكانه من الصفحة فلا يغطيها */
+.cutbar {
+  display: grid;
+  gap: var(--s3);
+}
+.cutbar[hidden] {
+  display: none;
+}
+.cutbar .grid3 {
+  gap: var(--s3);
+}
+.cutbar button {
+  min-height: 60px;
+  padding-inline: var(--s1);
+}
+.cut-seek {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.cut-seek input {
+  accent-color: var(--main);
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+}
+.cut-ed {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+}
+@media (min-height: 540px) {
+  body.cutting .tabbar {
+    display: none;
+  }
+  .cutbar {
+    position: fixed;
+    z-index: 30;
+    inset-inline: 0;
+    bottom: 0;
+    width: min(680px, 100%);
+    margin-inline: auto;
+    padding: var(--s2) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--pop);
+  }
+  body.cutting .app {
+    padding-bottom: calc(var(--cutbar) + var(--s5));
+  }
+  body.cutting .status {
+    bottom: calc(var(--cutbar) + var(--s3));
+  }
+  html:has(body.cutting) {
+    scroll-padding-bottom: calc(var(--cutbar) + var(--s3));
+  }
+}

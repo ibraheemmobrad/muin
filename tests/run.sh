@@ -2,7 +2,7 @@
 # مشغّل موحّد: مجموعة واحدة بالقفل المشترك، ملخّص قصير، وإعادة الفاشل منفردًا مرة قبل الحكم.
 #   bash tests/run.sh <مجموعة> [ONLY]     مثال: bash tests/run.sh studs      |  bash tests/run.sh plans 2.3,2.4
 #   APP=site bash tests/run.sh nav        على الرابط المثبت
-#   SUITES: keys data design nav muin tajweed quran release plans exam book sard tjfind maqraa studs density
+#   SUITES: keys data design nav muin tajweed quran release plans exam book sard tjfind maqraa studs density cut
 # المخرجات: سطر الحكم (PASS | FLAKY | FAIL | INFRA) + قائمة الفاشل. السجل الكامل في tests/.logs/<مجموعة><-site>.log
 # الحكم: PASS كلها نجحت · FLAKY نجح الفاشل حين أُعيد منفردًا (يُذكر اسمه) · FAIL فشل مرتين · INFRA انهيار/مهلة ذاكرة بلا نتائج
 # متغيرات: LOCK (الافتراضي القفل المشترك) · WAIT ثواني انتظار القفل (٦٠٠) · TMAX مهلة التشغيل (٢٩٥ث: أمر المتصفح الواحد ≤ ٥ دقائق)

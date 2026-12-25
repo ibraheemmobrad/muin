@@ -55,7 +55,7 @@ let measured = null; // يُقاس مرة واحدة
   await T('1.3 جدول PLAN: عدد الوجهات والأقسام يساوي ١٠٩ بالضبط (لا شاشة ضاعت ولا زيدت بلا إعلان)', () => {
     const base = FX('controls-main.json').screens || [];
     /* أقسام أُضيفت بقصد بعد ٢٫٠: الحضور والدروس الفائتة */
-    const ADDED = ['u-att', 'u-miss'];
+    const ADDED = ['u-att', 'u-miss', 't-cut'];
     const extra = now.screens.filter(s => !base.includes(s) && !(ADDED.includes(s) && now.parts.some(p => p[0] === s)));
     ok(
       extra.length === 0 || !!process.env.ALLOW_NEW,

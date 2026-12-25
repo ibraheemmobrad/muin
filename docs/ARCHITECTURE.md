@@ -14,7 +14,7 @@ src/main.ts → app/boot.ts                        ← بدء التطبيق، �
 │                  + keys (سجل المفاتيح) + digits + dates          ← لا تستورد شيئًا من الأقسام *
 │
 ├─ سكربتات قديمة عامة (تُنفَّذ بترتيب ثابت: tools/vite-muin.mts → LEGACY)
-│    libs → core → quran → tj-render → tj-hl → tj-app → tj-more → plans-draw → plans → exam-core → exam → release
+│    libs → core → quran → tj-render → tj-hl → tj-app → tj-more → tj-cut → plans-draw → plans → exam-core → exam → release
 │    تعرّف globals: App, Files, Ident, Libs, Q, PlanCore, PlanDraw, Plans, Exams, REL، وكلها على window أو var عامة
 │
 └─ أقسام حديثة (React + TypeScript)، كل قسم: model (نقي) ← state (مخزن + اشتراك) ← engine (رسم/حساب) ← ui (JSX) ← mount (ربط بالشاشات + window.X)
@@ -53,7 +53,7 @@ src/main.ts → app/boot.ts                        ← بدء التطبيق، �
 | المفتاح | المالك | يقرأ ويكتب | النسخة الاحتياطية | الاستعادة «مع الإبقاء» |
 |---|---|---|---|---|
 | `ts-lessons-v2`, `ts-lesson-<id>`, `ts-lesson-v1` | tj-app.js | tj-app, release | نعم | دمج بحسب `upd` (الأحدث يغلب) |
-| `ts-series`, `ts-fx` | tj-more.js, tj-app.js | نفسها | نعم | دمج خاص |
+| `ts-series`, `ts-fx`, `ts-cut` | tj-more.js, tj-app.js, tj-cut.js | نفسها | نعم | دمج خاص |
 | `muin-plans`, `muin-plan-<id>` + ١٥ مفتاح إعدادات (`muin-madd-*`, `muin-*-set`, `muin-ptpls`, `muin-week-*`, `muin-month-card`, `muin-gen-profiles`, `muin-amts`, `muin-slip`, `muin-mig-undo`, `muin-method`, `muin-parent-voice`, `muin-ready`, `muin-daily`) | plans.js | plans.js؛ studs/curr تقرأ الفهرس؛ maqraa تقرأ عبر `Plans.mq` | نعم | الخطط: دمج بالـ`upd`؛ الإعدادات: تُضاف إن غابت فقط |
 | `muin-exams`, `muin-exam-<id>`, `muin-xscale` | exam.js | exam.js | نعم | الاختبارات دمج؛ `xscale` إن غاب |
 | `muin-studs` | studs/state | studs؛ sard/maqraa/today عبر `Studs.*` | نعم | **إن غاب فقط** (لا دمج) |

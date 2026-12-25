@@ -113,6 +113,10 @@ const REL = (() => {
         if (s.img && s.img.id) ids.add(s.img.id);
         if (s.media) Object.values(s.media).forEach(m => m && m.id && ids.add(m.id));
       });
+      if (L.cut) {
+        if (L.cut.id) ids.add(L.cut.id);
+        (L.cut.prev || []).forEach(p => p && p.audio && p.audio.id && ids.add(p.audio.id));
+      }
     }
     const fx = J(fxJson);
     if (fx && fx.mine) Object.values(fx.mine).forEach(m => m && m.id && ids.add(m.id));

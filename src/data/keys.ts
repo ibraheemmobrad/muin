@@ -55,6 +55,7 @@ export const KEYS: KeyInfo[] = [
   { key: 'ts-lesson-v1', owner: 'tj-app.js', fmt: 'json', note: 'درس الإصدار الأقدم (يُنقل فيصير درسًا في القائمة)' },
   { key: 'ts-series', owner: 'tj-more.js', fmt: 'json', note: 'سلاسل الدروس' },
   { key: 'ts-fx', owner: 'tj-app.js', fmt: 'json', note: 'المؤثرات الصوتية' },
+  { key: 'ts-cut', owner: 'tj-cut.js', fmt: 'json', note: 'خيارات مشغّل تقسيم التسجيل' },
   /* الطلاب والمناهج والمجالس */
   { key: 'muin-studs', owner: 'studs', fmt: 'json', note: 'الطلاب وأسرهم وإسناد الخطط' },
   { key: 'muin-hol', owner: 'studs/hol.ts', fmt: 'json', note: 'إجازات الحلقة (تقرؤها PlanDraw.schedule أيضًا)' },

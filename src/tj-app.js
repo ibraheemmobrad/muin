@@ -48,6 +48,11 @@ function mediaOf(L, out = new Set()) {
     if (s.img && s.img.id) out.add(s.img.id);
     if (s.media) Object.values(s.media).forEach(m => m && m.id && out.add(m.id));
   });
+  /* التسجيل الطويل، وتسجيلات الشرائح قبل التقسيم (tj-cut.js) */
+  if (L && L.cut) {
+    if (L.cut.id) out.add(L.cut.id);
+    (L.cut.prev || []).forEach(p => p && p.audio && p.audio.id && out.add(p.audio.id));
+  }
   return out;
 }
 const imgCache = new Map();
@@ -1087,6 +1092,7 @@ function syncAll() {
   syncEdit();
   pstep = null;
   draw();
+  if (window.cutSync) cutSync();
 }
 function go(i) {
   cur = Math.max(0, Math.min(lesson.slides.length - 1, i));
@@ -2887,12 +2893,7 @@ $('saveProj').onclick = async () => {
   try {
     const z = (await Libs.load('jszip'), new JSZip());
     z.file('lesson.json', JSON.stringify(lesson, null, 1));
-    const ids = new Set();
-    lesson.slides.forEach(s => {
-      s.audio && ids.add(s.audio.id);
-      s.img && ids.add(s.img.id);
-      s.media && Object.values(s.media).forEach(m => m && ids.add(m.id));
-    });
+    const ids = mediaOf(lesson);
     let miss = 0;
     for (const id of ids) {
       const m = await DB.get(id);
@@ -3024,7 +3025,7 @@ function delLesson(nm) {
       } catch (e) {}
   });
   Object.values(FX.mine || {}).forEach(m => m && m.id && keep.add(m.id));
-  Media.drop([...mediaOf(lesson)].filter(id => !keep.has(id)));
+  Media.drop([...mediaOf(lesson), ...((lesson.cut && lesson.cut.old) || [])].filter(id => !keep.has(id)));
   Store.remove(lkey(lesson.id));
   lib.list = lib.list.filter(m => m.id !== lesson.id);
   const next = lib.list.map(m => loadLesson(m.id)).find(Boolean);

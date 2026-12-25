@@ -144,6 +144,12 @@ export function lessonMedia(json: string | null, out = new Set<string>()) {
     if (s.img && s.img.id) out.add(s.img.id);
     if (s.media) for (const m of Object.values(s.media)) if (m && m.id) out.add(m.id);
   }
+  /* التسجيل الطويل، وتسجيلات الشرائح قبل التقسيم (tj-cut.js) */
+  const cut = L && (L.cut as { id?: string; prev?: { audio?: MediaRef | null }[] } | undefined);
+  if (cut) {
+    if (cut.id) out.add(cut.id);
+    for (const p of cut.prev || []) if (p && p.audio && p.audio.id) out.add(p.audio.id);
+  }
   return out;
 }
 
