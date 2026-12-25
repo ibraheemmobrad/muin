@@ -407,7 +407,7 @@ const axe = async p => {
     await p.click('#t-cutFwd');
     near(await now(), 5, 0.02, 'قدّم ٥');
     await said(p, /^٥ ثوانٍ$/);
-    await p.click('[data-step="1"]');
+    await p.click('#t-cutStep1');
     await p.click('#t-cutRew');
     near(await now(), 4, 0.02, 'رجّع ١');
     await p.fill('#t-cutStep', '٢٫٥');

@@ -999,7 +999,10 @@ function cutTime(x) {
       announce('اكتب المقدار بالثواني، من ٠٫١ إلى ٦٠٠.');
     }
   };
-  body.querySelectorAll('[data-step]').forEach(b => (b.onclick = () => stepped(+b.dataset.step, true)));
+  $('cutStep1').onclick = () => stepped(1, true);
+  $('cutStep5').onclick = () => stepped(5, true);
+  $('cutStep10').onclick = () => stepped(10, true);
+  $('cutStep30').onclick = () => stepped(30, true);
   $('cutRate').value = String(P.rate);
   $('cutRate').onchange = () => {
     setPref({ rate: +$('cutRate').value });
