@@ -92,17 +92,27 @@ function cutWav(pcm, rate) {
   v.setUint32(40, pcm.length * 2, true);
   return new Blob([v, pcm], { type: 'audio/wav' });
 }
-/** السكتات: env شدة كل ١٠ مللي ثانية (ديسيبل). الحد بين أهدأ التسجيل وأعلاه بحسب الحساسية */
+const cutPct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
+const cutSort = (env, a, b, step) => {
+  const o = [];
+  for (let i = Math.max(0, a); i < Math.min(env.length, b); i += step) o.push(env[i]);
+  return Float32Array.from(o).sort();
+};
+/** السكتات: env شدة كل ١٠ مللي ثانية (ديسيبل). الحد بين الهادئ والعالي بحسب الحساسية، ويُحسب لكل خمس ثوانٍ
+    من العشرين حولها: ضوضاء المكان وبُعد المتكلم يتغيران في التسجيل الطويل، وصمت تام في أوله لا يُفسد الباقي */
 function cutSilences(env, k, min) {
-  const s = Float32Array.from(env).sort(),
-    lo = s[Math.floor(s.length * 0.002)],
-    hi = s[Math.floor(s.length * 0.9)],
-    th = lo + (hi - lo) * k,
+  const top = cutPct(cutSort(env, 0, env.length, Math.ceil(env.length / 4000)), 0.9),
+    th = [],
     out = [];
-  if (!(hi - lo > 10)) return out;
+  for (let i = 0; i < env.length; i += 500) {
+    const s = cutSort(env, i - 750, i + 1250, 4),
+      hi = Math.max(cutPct(s, 0.9), top - 15),
+      lo = Math.max(cutPct(s, 0.03), hi - 45);
+    th.push(hi - lo > 10 ? lo + (hi - lo) * k : -Infinity);
+  }
   let a = -1;
   for (let i = 0; i <= env.length; i++) {
-    const q = i < env.length && env[i] < th;
+    const q = i < env.length && env[i] < th[Math.floor(i / 500)];
     if (q && a < 0) a = i;
     else if (!q && a >= 0) {
       const l = out[out.length - 1];
@@ -112,6 +122,23 @@ function cutSilences(env, k, min) {
     }
   }
   return out.filter(x => x[1] - x[0] >= min - 1e-6);
+}
+/** أين تقع علامة ضُغطت عند t: وسط أقرب سكتة إلى الضغطة، لا أطولها. floor آخر علامة قبلها فلا تُتجاوز إلى ما قبلها.
+    السكتة دون ٠٫١٥ ثانية حبسة حرف داخل كلمة فلا يُعتد بها. وتعيد t نفسه إن لم تجد سكتة قريبة */
+function cutNear(sil, t, back, ahead, floor, min) {
+  let best = null,
+    far = Infinity;
+  for (const [a, b] of sil) {
+    if (a > t + ahead) break;
+    if (b < t - back || b < floor || b - a < min) continue;
+    const d = t < a ? a - t : Math.max(0, t - b);
+    if (d <= far) {
+      far = d;
+      best = [Math.max(a, floor), b];
+    }
+  }
+  if (best) return Math.max(floor, t - back, Math.min((best[0] + best[1]) / 2, t + 0.5));
+  return min > 0.15 ? cutNear(sil, t, back, ahead, floor, 0.15) : t;
 }
 /** «٤:١٢» أو «٢٥٢٫٥» إلى ثوانٍ، أو NaN */
 function cutTime(x) {
@@ -149,7 +176,9 @@ function cutTime(x) {
     busy = false,
     wake = null,
     pv = null,
-    media = false;
+    media = false,
+    exact = false, // اختار المعلّم الموضع والتسجيل متوقف
+    rest = 0;
 
   /* ----- الكلام ----- */
   /** «٤ دقائق و١٢٫٣ ثانية» */
@@ -226,7 +255,9 @@ function cutTime(x) {
         slice = performance.now();
       }
     }
-    return { pcm, rate, env, dur: n / rate };
+    /* السكتات تُحسب هنا مرة، فلا تنتظرها أول علامة */
+    await tick();
+    return { pcm, rate, env, sil: cutSilences(env, K.high, 0.12), dur: n / rate };
   }
   function free() {
     if (src) URL.revokeObjectURL(src.url);
@@ -235,11 +266,14 @@ function cutTime(x) {
     el.load();
   }
   /** التسجيل جاهزًا للاستماع والقطع، أو null بعد أن يُقال السبب */
-  function need() {
+  function need(quiet) {
     const c = C();
     if (!c) return Promise.resolve(null);
     if (src && src.id === c.id) return Promise.resolve(src);
-    if (loading && loading.id === c.id) return loading.p;
+    if (loading && loading.id === c.id) {
+      if (!quiet) announce('جارٍ قراءة التسجيل…');
+      return loading.p;
+    }
     const me = { id: c.id };
     me.p = (async () => {
       try {
@@ -248,7 +282,7 @@ function cutTime(x) {
           announce('لم يُعثر على التسجيل الطويل، اختره من جديد.');
           return null;
         }
-        announce('جارٍ قراءة التسجيل…');
+        if (!quiet) announce('جارٍ قراءة التسجيل…');
         const r = await read(m.blob);
         if (loading !== me) return null;
         use(c.id, r);
@@ -282,6 +316,7 @@ function cutTime(x) {
   function seek(t, say) {
     t = Math.max(0, Math.min(dur(), t));
     el.dataset.t = t;
+    exact = el.paused;
     if (src) el.currentTime = t;
     paint(true);
     /* أثناء التشغيل يكفي سماع التسجيل نفسه، فلا يُقاطَع بكلام */
@@ -384,9 +419,14 @@ function cutTime(x) {
     lock(on);
     paint(true);
   }
-  el.onplay = state;
+  el.onplay = () => {
+    exact = false;
+    state();
+  };
   el.onpause = state;
   el.ontimeupdate = () => {
+    /* تفريغ المشغّل يطلقها بصفر، فلا يضيع الموضع */
+    if (!src || el.readyState < 1) return;
     el.dataset.t = el.currentTime;
     paint();
   };
@@ -430,6 +470,10 @@ function cutTime(x) {
   };
   /** ما قبل العلامة وما بعدها كما سيُسمع. الفاصل بين شريحتين يُسمع سكتة قصيرة */
   function joint(m) {
+    if (m.k === 'x' && m.b == null) {
+      /* حذف لم ينتهِ: ما قبل بدايته، ثم ما بعدها */
+      return hear([...tailOf([[0, m.a]], AROUND), GAP, ...headOf([[m.a, dur()]], AROUND)]);
+    }
     const c = C(),
       ms = m.sug ? [...c.marks.filter(x => x !== m), Object.assign({}, m, { sug: 0 })] : c.marks,
       dels = cutDels(ms, c.dur),
@@ -454,28 +498,20 @@ function cutTime(x) {
   function buzz(p) {
     if (P.vib && navigator.vibrate) navigator.vibrate(p);
   }
-  /** الضغطة تتأخر عن الصوت قليلًا: تُنقل العلامة إلى وسط أقرب سكتة قبلها بقليل، فلا تُقطع كلمة */
-  function near(t, back, ahead) {
-    if (!P.snap || !src) return t;
-    const i = Math.max(0, Math.floor((t - back) * 100)),
-      best = cutSilencesNear(i, Math.ceil((t + ahead) * 100));
-    return best == null ? t : best;
-  }
-  function cutSilencesNear(i, j) {
-    if (!src.sil) src.sil = cutSilences(src.env, K.mid, 0.08);
-    const lo = i / 100,
-      hi = j / 100;
-    let best = null,
-      len = 0;
-    for (const [a, b] of src.sil) {
-      const x = Math.max(a, lo),
-        y = Math.min(b, hi);
-      if (y - x > len) {
-        len = y - x;
-        best = Math.max(lo, Math.min(hi, (a + b) / 2));
-      }
-    }
-    return best;
+  /** الضغطة تتأخر عن الصوت قليلًا: تُنقل العلامة إلى أقرب سكتة. ولا تُنقل إن اختار المعلّم الموضع بنفسه والتسجيل متوقف،
+      ولا إن وقعت داخل مقطع محذوف */
+  function near(t, back, ahead, floor) {
+    if (!P.snap || !src || exact) return t;
+    if (C().marks.some(m => m.k === 'x' && !m.sug && m.b != null && t > m.a && t < m.b)) return t;
+    if (floor == null)
+      floor = Math.max(
+        0,
+        ...C()
+          .marks.filter(m => !m.sug)
+          .map(m => (m.k === 's' ? m.t : m.b == null ? m.a : m.b))
+          .filter(x => x <= t)
+      );
+    return Math.min(dur(), cutNear(src.sil, t, back * P.rate, ahead * P.rate, floor, 0.2));
   }
   const said = m => `علامة ${AR(sorted().indexOf(m) + 1)}: ${label(m)}.`;
   function markable() {
@@ -486,7 +522,7 @@ function cutTime(x) {
   }
   function split() {
     if (!markable()) return;
-    const t = cutR(near(now(), 1.2, 0.1)),
+    const t = cutR(near(now(), 1.5, 0.15)),
       c = C();
     if (t < 0.1 || t > c.dur - 0.05) return announce('لا تُوضع نهاية شريحة في أول التسجيل ولا في آخره.');
     if (c.marks.some(m => m.k === 's' && !m.sug && Math.abs(m.t - t) < 0.5))
@@ -495,11 +531,12 @@ function cutTime(x) {
     sel = m;
     change(c => c.marks.push(m));
     buzz(40);
-    announce(said(m));
+    const x = c.marks.find(x => x.k === 'x' && !x.sug && x.b != null && t > x.a && t < x.b);
+    announce(said(m) + (x ? ' وهي داخل مقطع محذوف.' : ''));
   }
   function delStart() {
     if (!markable()) return;
-    const t = cutR(near(now(), 1.2, 0.1)),
+    const t = cutR(near(now(), 1.2, 0.15)),
       o = openDel();
     let m = o;
     change(c => {
@@ -514,7 +551,9 @@ function cutTime(x) {
   function delEnd() {
     const o = openDel();
     if (!o) return announce('لا حذف مفتوح. اضغط «ابدأ حذفًا» أولًا.');
-    const t = cutR(near(now(), 0.6, 0.25));
+    /* السكتة التي فيها بداية الحذف ليست نهايته */
+    const own = src && src.sil.find(x => x[0] <= o.a && x[1] >= o.a),
+      t = cutR(near(now(), 1, 0.3, own && own[1] < now() ? own[1] + 0.02 : o.a));
     if (t <= o.a + 0.02)
       return announce(`نهاية الحذف قبل بدايته. البداية عند ${at(o.a)}، فقدّم التسجيل ثم اضغط مرة أخرى.`);
     sel = o;
@@ -606,6 +645,7 @@ function cutTime(x) {
           btn('cutHearDel', 'اسمع ما سيُحذف', 'block', () => hear([[m.a, m.b]])),
           btn('cutHear', 'اسمع الوصلة بعد الحذف', 'block', () => joint(m))
         );
+      else d.append(btn('cutHear', 'اسمع بداية الحذف', 'block', () => joint(m)));
     }
     if (m.sug)
       d.append(
@@ -644,6 +684,30 @@ function cutTime(x) {
       return `الشريحة ${AR(from() + e)} لا يبقى لها شيء من التسجيل: بين علامتيها حذف كامل أو لا مسافة. عدّل العلامات أولًا.`;
     return '';
   }
+  const rows = new WeakMap();
+  let rowN = 0;
+  function pickRow(m) {
+    sel = sel === m ? null : m;
+    list();
+  }
+  /** الأجزاء لا تُبنى إلا وقسمها مفتوح */
+  function parts() {
+    if (!C() || !$('cutPv').open) return;
+    const pl = $('cutParts');
+    pl.innerHTML = '';
+    cutPieces(C().marks, C().dur)
+      .slice(0, lesson.slides.length - from() + 1)
+      .forEach((p, i) => {
+        const li = document.createElement('li'),
+          s = lesson.slides[from() - 1 + i];
+        li.append(
+          btn('cutP' + i, `الشريحة ${AR(from() + i)}: ${at(p.dur)}${s.audio ? '، لها تسجيل الآن' : ''}`, 'item', () =>
+            p.keep.length ? hear(p.keep) : announce('لا شيء في هذا الجزء.')
+          )
+        );
+        pl.append(li);
+      });
+  }
   function list() {
     const c = C(),
       ul = $('cutList'),
@@ -654,17 +718,24 @@ function cutTime(x) {
     }
     if (sel && !c.marks.includes(sel)) sel = null;
     const ms = sorted();
-    ul.innerHTML = '';
+    /* الصفوف تبقى كما هي ولا يتغير إلا ما تغيّر: إعادة بنائها كلها تُثقل قارئ الشاشة مع كل علامة */
+    const keep = new Set(ms.map(m => rows.get(m)));
+    [...ul.children].forEach(li => keep.has(li) || li.remove());
     ms.forEach((m, i) => {
-      const li = document.createElement('li'),
-        b = btn('cutM' + i, `${AR(i + 1)}. ${label(m)}`, 'item', () => {
-          sel = sel === m ? null : m;
-          list();
-        });
-      b.setAttribute('aria-expanded', String(m === sel));
-      li.append(b);
+      let li = rows.get(m);
+      if (!li) {
+        li = document.createElement('li');
+        li.append(btn('cutM' + ++rowN, '', 'item', () => pickRow(m)));
+        rows.set(m, li);
+      }
+      if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+      const b = li.firstChild,
+        text = `${AR(i + 1)}. ${label(m)}`,
+        open = String(m === sel);
+      if (b.textContent !== text) b.textContent = text;
+      if (b.getAttribute('aria-expanded') !== open) b.setAttribute('aria-expanded', open);
+      if (li.children[1]) li.children[1].remove();
       if (m === sel) li.append(editor(m));
-      ul.append(li);
     });
     if (act && document.getElementById(act)) document.getElementById(act).focus({ preventScroll: true });
     const sug = ms.filter(m => m.sug).length,
@@ -674,7 +745,8 @@ function cutTime(x) {
       open = openDel();
     $('cutNone').hidden = !!ms.length;
     $('cutSugAct').hidden = !sug;
-    $('cutSplit').textContent = 'نهاية الشريحة ' + AR(from() + ps.length - 1);
+    const nx = 'نهاية الشريحة ' + AR(from() + ps.length - 1);
+    if ($('cutSplit').textContent !== nx) $('cutSplit').textContent = nx;
     $('cutUndoMark').disabled = !hist.length;
     $('cutSum').textContent =
       `${cnt(ps.length, 'جزء واحد', 'جزآن', 'أجزاء', 'جزءًا')}، تبدأ من الشريحة ${AR(from())}.` +
@@ -682,18 +754,7 @@ function cutTime(x) {
       (ps.length > room ? ` والشرائح المتبقية ${AR(room)} فقط، فما زاد لا يُرفق ويبقى في التسجيل الأصلي.` : '') +
       (ps.length < room ? ` وتبقى ${nSl(room - ps.length).replace('شريحتين', 'شريحتان')} بعدها كما هي.` : '') +
       (open ? ' ' + 'فيه حذف لم ينتهِ.' : '');
-    const pl = $('cutParts');
-    pl.innerHTML = '';
-    ps.slice(0, room).forEach((p, i) => {
-      const li = document.createElement('li'),
-        s = lesson.slides[from() - 1 + i];
-      li.append(
-        btn('cutP' + i, `الشريحة ${AR(from() + i)}: ${at(p.dur)}${s.audio ? '، لها تسجيل الآن' : ''}`, 'item', () =>
-          p.keep.length ? hear(p.keep) : announce('لا شيء في هذا الجزء.')
-        )
-      );
-      pl.append(li);
-    });
+    parts();
     $('cutBack').hidden = !(c.prev && c.prev.length);
   }
   function onScreen() {
@@ -707,7 +768,15 @@ function cutTime(x) {
       pause();
       stopPv();
       lock(false);
-      if (!onScreen() && !loading && !busy) free();
+      /* يبقى مقروءًا خمس دقائق بعد إغلاق القسم: قراءته ثانيةً تأخذ ثواني */
+      if (!onScreen() && !rest && src)
+        rest = setTimeout(() => {
+          rest = 0;
+          if (!onScreen() && !busy) free();
+        }, 300000);
+    } else if (rest) {
+      clearTimeout(rest);
+      rest = 0;
     }
     document.documentElement.style.setProperty('--cutbar', on ? bar.offsetHeight + 'px' : '0px');
   }
@@ -737,7 +806,11 @@ function cutTime(x) {
   new MutationObserver(place).observe(body, { attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(place).observe(hub, { attributes: true, attributeFilter: ['hidden'] });
   new ResizeObserver(place).observe(bar);
-  App.on('t-cut', sync);
+  App.on('t-cut', () => {
+    sync();
+    /* يُقرأ من فتح القسم لا من أول «شغّل» */
+    if (C() && !busy) need(true);
+  });
 
   /* ----- الملفات ----- */
   /** يحذف ما لم يعد يشير إليه درس ولا خطوة تراجع */
@@ -966,6 +1039,13 @@ function cutTime(x) {
   $('cutSplit').onclick = split;
   $('cutDelA').onclick = delStart;
   $('cutDelB').onclick = delEnd;
+  $('cutAround').onclick = () => {
+    const m = C()
+      .marks.filter(x => !x.sug)
+      .pop();
+    if (m) joint(m);
+    else announce('لا علامات بعد.');
+  };
   $('cutUndoMark').onclick = undoMark;
   $('cutPrevM').onclick = () => jump(-1);
   $('cutNextM').onclick = () => jump(1);
@@ -1017,6 +1097,7 @@ function cutTime(x) {
     $(id).onchange = () => setPref({ [k]: $(id).checked });
   });
   if (!navigator.vibrate) $('cutVib').closest('label').hidden = true;
+  $('cutPv').addEventListener('toggle', parts);
   $('cutFrom').onchange = () => {
     if (!C()) return;
     C().from = Math.max(1, Math.min(lesson.slides.length, Math.round(+$('cutFrom').value) || 1));

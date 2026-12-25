@@ -6,6 +6,7 @@ const fs = require('fs'),
   path = require('path'),
   crypto = require('crypto');
 const { wrap, FILE, external, sure } = require('./lib');
+const { speech } = require('./speech');
 const ROOT = path.resolve(__dirname, '..'),
   FX = path.join(__dirname, '.fixtures');
 fs.mkdirSync(FX, { recursive: true });
@@ -537,6 +538,123 @@ const axe = async p => {
     ok((await p.evaluate(() => getComputedStyle(document.getElementById('t-cutBar')).position)) === 'static', 'ثابت');
     ok(await p.isVisible('.tabbar'), 'التنقل');
   });
+  // ---------- ٦. تسجيل يشبه الكلام: ضوضاء وأنفاس وسكتات قريبة وصمت رقمي في أوله
+  await T(
+    '6.1 حذف ثم نهاية شريحة بعده بثوانٍ: كل علامة في السكتة الأقرب للضغطة ضمن ٠٫١ ثانية، والأجزاء بأطوالها',
+    async () => {
+      for (const noise of [60, 400]) {
+        /* جملة · سكتة طويلة · تأتأة · سكتة · جملة · سكتة ٠٫٩ · كلمة قصيرة · سكتة ٠٫٣ · جملة */
+        const S = speech(path.join(FX, 'كلام.wav'), [['z', 0.4], ['s', 3], ['b', 0.9], ['s', 0.6], ['p', 0.35], ['s', 2.4], ['b', 0.9], ['s', 0.6], ['p', 0.3], ['s', 3], ['b', 0.5], ['s', 2]], { noise }), // prettier-ignore
+          gap = S.gaps.slice(1),
+          mid = gap.map(g => (g[0] + g[1]) / 2);
+        for (const late of [0.15, 0.4, 0.6]) {
+          const p = await page(),
+            w = `ضوضاء ${noise} تأخر ${late}: `;
+          await open(p, S.file);
+          /* بداية الحذف تُضغط بعد أن تبدأ التأتأة، ونهايته بعد أن تنتهي */
+          await at(p, gap[0][1] + 0.2, 'cutDelA');
+          await at(p, gap[1][0] + Math.min(late, 0.4), 'cutDelB');
+          await at(p, gap[3][0] + late, 'cutSplit');
+          await at(p, gap[4][0] + late, 'cutSplit');
+          const m = await marks(p);
+          near(m[0].a, mid[0], 0.1, w + 'بداية الحذف');
+          near(m[0].b, mid[1], 0.1, w + 'نهاية الحذف');
+          near(m[1].t, mid[3], 0.1, w + 'النهاية الأولى');
+          near(m[2].t, mid[4], 0.1, w + 'النهاية الثانية');
+          await p.click('#t-cutGo');
+          await said(p, /^تم\./);
+          const d = (await slides(p)).filter(Boolean).map(x => x.real);
+          near(d[0], mid[3] - (mid[1] - mid[0]), 0.25, w + 'طول الأول');
+          near(d[0], m[1].t - (m[0].b - m[0].a), 0.01, w + 'الأول من علاماته');
+          near(d[1], m[2].t - m[1].t, 0.01, w + 'الثاني من علاماته');
+          await p.context().close();
+        }
+      }
+    }
+  );
+  await T('6.2 نهاية شريحة بعد حذف مباشرة لا تعود إلى ما قبله، وداخل المقطع المحذوف يُقال ذلك', async () => {
+    const p = await page();
+    await open(p);
+    await p.uncheck('#t-cutSnap');
+    await at(p, 6.2, 'cutDelA');
+    await at(p, 6.9, 'cutDelB');
+    await p.check('#t-cutSnap');
+    await at(p, 7.1, 'cutSplit');
+    let m = await marks(p);
+    ok(m[1].t >= 6.9 && m[1].t <= 7.1, 'عادت إلى داخل الحذف: ' + m[1].t);
+    await p.click('#t-cutUndoMark');
+    await at(p, 6.5, 'cutSplit');
+    await said(p, /وهي داخل مقطع محذوف/);
+    m = await marks(p);
+    near(m[1].t, 6.5, 0.01, 'تحركت داخل الحذف');
+  });
+  await T(
+    '6.3 الإسماع لا يحرّك الموضع، والموضع المكتوب لا يُنقل، وإعادة فتح القسم لا تقرأ من جديد ولا تنسى الموضع',
+    async () => {
+      const p = await page();
+      await open(p);
+      const now = () => p.evaluate(() => __cut.now());
+      await at(p, 3.1, 'cutSplit');
+      await p.click('#t-cutAround');
+      await p.waitForFunction(() => Math.abs(__cutPv - 3.4) < 0.01);
+      near(await now(), 3.1, 0.01, 'بعد «اسمع حول آخر علامة»');
+      await at(p, 7, 'cutDelA');
+      await p.click('#t-cutAround');
+      await p.waitForTimeout(250);
+      near(await now(), 7, 0.01, 'بعد إسماع بداية الحذف');
+      await at(p, 7.6, 'cutDelB');
+      for (const id of ['cutHearDel', 'cutHear', 'cutAround']) {
+        await p.click('#t-' + id);
+        await p.waitForTimeout(250);
+        near(await now(), 7.6, 0.01, 'بعد ' + id);
+      }
+      await p.fill('#t-cutTo', '٤٫٢');
+      await p.click('#t-cutToBtn');
+      await p.click('#t-cutSplit');
+      near((await marks(p)).pop().t, 4.2, 0.01, 'نُقل موضع اختاره المعلّم');
+      await p.evaluate(() => {
+        window.__s = __cut.src();
+        App.close('t-cut');
+      });
+      await p.waitForTimeout(400);
+      await p.evaluate(() => App.go('t-cut'));
+      await p.waitForTimeout(200);
+      ok(await p.evaluate(() => !!__s && __cut.src() === __s), 'قُرئ من جديد');
+      near(await now(), 4.2, 0.01, 'نُسي الموضع');
+      ok(!p.errors.length, p.errors.join('|'));
+    }
+  );
+  await T(
+    '6.4 معالج أبطأ أربع مرات و٦٠ علامة: الضغطة تظهر في أقل من ١٠٠ مللي ثانية، والصفوف لا يُعاد بناؤها',
+    async () => {
+      const p = await page();
+      await open(p);
+      await p.evaluate(() => {
+        for (let i = 0; i < 60; i++) lesson.cut.marks.push({ k: 's', t: 1 + i * 0.001 });
+        cutSync();
+      });
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      const ms = [];
+      for (const t of [3.1, 7.2, 10.9]) {
+        await p.evaluate(t => (__cut.el.currentTime = t), t);
+        await p.waitForTimeout(200);
+        ms.push(
+          await p.evaluate(async () => {
+            const li = document.querySelector('#t-cutList > li'),
+              a = performance.now();
+            document.getElementById('t-cutSplit').click();
+            await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+            if (document.querySelector('#t-cutList > li') !== li) throw new Error('أُعيد بناء القائمة');
+            return Math.round(performance.now() - a);
+          })
+        );
+      }
+      ok((await p.$$('#t-cutList > li')).length === 63, 'العدد');
+      console.log(`\n[قياس] الضغطة حتى ظهورها: ${ms.join('، ')} مللي ثانية`);
+      ok([...ms].sort((a, b) => a - b)[1] < 100, 'بطيئة: ' + ms);
+    }
+  );
   // ---------- ٥. الطول
   await T('5.1 تسجيل ثلاثين دقيقة: يُقرأ ويُقسّم والواجهة لا تتجمد', async () => {
     const segs = [];
