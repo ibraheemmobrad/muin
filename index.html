@@ -13,20 +13,21 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-Do1h-bVD.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CwtPTM8o.css">
+  <script type="module" crossorigin src="./assets/index-CN2airyL.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C6dwCE7X.css">
 <link rel="preload" as="script" href="./assets/libs-b90f2959.js">
 <link rel="preload" as="script" href="./assets/core-b0111ce6.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
 <link rel="preload" as="script" href="./assets/tj-render-e15a49fa.js">
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
-<link rel="preload" as="script" href="./assets/tj-app-f7d1b3ea.js">
+<link rel="preload" as="script" href="./assets/tj-app-ef8c478c.js">
 <link rel="preload" as="script" href="./assets/tj-more-5bbf1a31.js">
+<link rel="preload" as="script" href="./assets/tj-cut-0d03e235.js">
 <link rel="preload" as="script" href="./assets/plans-draw-3bf1cc64.js">
 <link rel="preload" as="script" href="./assets/plans-6ad4da1b.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
 <link rel="preload" as="script" href="./assets/exam-f5dfefff.js">
-<link rel="preload" as="script" href="./assets/release-4bdefdf9.js">
+<link rel="preload" as="script" href="./assets/release-c9daebfc.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -960,11 +961,61 @@
 </div>
 </section>
 <section class="part" id="t-bulk" data-part-of="t-hub" data-title="التسجيلات دفعة واحدة">
-<h2 class="part-h"><button type="button" id="t-bulk-h" data-go="t-bulk" aria-expanded="false" aria-controls="t-bulkB"><span>التسجيلات دفعة واحدة</span></button></h2>
+<h2 class="part-h"><button type="button" id="t-bulk-h" data-go="t-bulk" aria-expanded="false" aria-controls="t-bulkB"><span>التسجيلات دفعة واحدة</span><small>ملف لكل شريحة، أو تسجيل طويل يُقسَّم</small></button></h2>
 <div class="part-b" id="t-bulkB" hidden>
- <div class="card"><p>اختر عدة ملفات صوتية، فتُوزَّع على الشرائح بترتيب أسمائها (١، ٢، ٣…) ابتداءً من الشريحة التي تحددها.</p>
+ <div class="card"><p>سجّلت الدرس كله قطعة واحدة؟ قسّمه على الشرائح وأنت تستمع إليه، وقصّ منه ما لا تريد.</p>
+  <button type="button" class="block" id="t-cutOpen" data-go="t-cut">قسّم تسجيلًا واحدًا على الشرائح</button></div>
+ <div class="card"><p>أو اختر عدة ملفات صوتية، فتُوزَّع على الشرائح بترتيب أسمائها (١، ٢، ٣…) ابتداءً من الشريحة التي تحددها.</p>
   <label for="t-bulkFrom">ابدأ من الشريحة رقم</label><input type="number" id="t-bulkFrom" min="1" value="1">
   <button type="button" class="block" id="t-bulkPick">اختر الملفات</button><input type="file" id="t-bulkFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" multiple hidden aria-label="ملفات التسجيلات"></div>
+</div>
+</section>
+<section class="part" id="t-cut" data-part-of="t-hub" data-title="قسّم تسجيلًا واحدًا على الشرائح" data-ctx>
+<h2 class="part-h" hidden><button type="button" id="t-cut-h" data-go="t-cut" aria-expanded="false" aria-controls="t-cutB"><span>قسّم تسجيلًا واحدًا على الشرائح</span></button></h2>
+<div class="part-b" id="t-cutB" hidden>
+ <div class="card"><p>سجّل الدرس كله قطعة واحدة، ثم استمع إليه هنا وضع علامة عند نهاية كل شريحة، وعلّم ما تريد حذفه. التسجيل الأصلي يبقى كما هو.</p>
+  <p id="t-cutInfo"></p>
+  <button type="button" class="block" id="t-cutPick">اختر التسجيل الطويل</button><input type="file" id="t-cutFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="التسجيل الطويل">
+  <progress id="t-cutProg" max="100" value="0" hidden aria-label="تقدم العمل"></progress></div>
+ <div class="cutbar" id="t-cutBar" role="group" aria-label="المشغّل" hidden>
+  <div class="cut-seek"><input type="range" id="t-cutSeek" dir="ltr" min="0" max="1" step="1" value="0" aria-label="الموضع"><span id="t-cutClock" aria-hidden="true"></span></div>
+  <div class="grid3"><button type="button" class="tonal" id="t-cutRew">رجّع</button><button type="button" id="t-cutPlay">شغّل</button><button type="button" class="tonal" id="t-cutFwd">قدّم</button></div>
+  <div class="grid3"><button type="button" id="t-cutSplit">نهاية الشريحة</button><button type="button" class="alt" id="t-cutDelA">ابدأ حذفًا</button><button type="button" class="alt" id="t-cutDelB">انتهى الحذف</button></div>
+ </div>
+ <div id="t-cutHas" hidden>
+  <div class="card"><h2>التنقل في التسجيل</h2>
+   <button type="button" class="block" id="t-cutUndoMark">تراجع عن آخر علامة</button>
+   <button type="button" class="block tonal" id="t-cutLastM">ارجع إلى آخر علامة وضعتها</button>
+   <div class="grid2"><button type="button" class="tonal" id="t-cutPrevM">العلامة السابقة</button><button type="button" class="tonal" id="t-cutNextM">العلامة التالية</button></div>
+   <label for="t-cutTo">اذهب إلى وقت، بالدقيقة والثانية مثل ٤:١٢</label><input type="text" id="t-cutTo" inputmode="text" autocomplete="off">
+   <button type="button" class="block" id="t-cutToBtn">اذهب</button>
+   <details class="fold" id="t-cutOpt"><summary><span>خيارات المشغّل</span><small>مقدار الترجيع والسرعة</small></summary><div class="fold-body">
+    <label for="t-cutStep">مقدار الترجيع والتقديم بالثواني</label><input type="text" id="t-cutStep" inputmode="decimal" autocomplete="off">
+    <div class="grid2"><button type="button" class="tonal" id="t-cutStep1">ثانية واحدة</button><button type="button" class="tonal" id="t-cutStep5">٥ ثوانٍ</button><button type="button" class="tonal" id="t-cutStep10">١٠ ثوانٍ</button><button type="button" class="tonal" id="t-cutStep30">٣٠ ثانية</button></div>
+    <label for="t-cutRate">سرعة التشغيل</label><select id="t-cutRate"><option value="0.75">٠٫٧٥</option><option value="1">١، العادية</option><option value="1.25">١٫٢٥</option><option value="1.5">١٫٥</option><option value="1.75">١٫٧٥</option><option value="2">٢</option></select>
+    <label class="chk"><input type="checkbox" id="t-cutSnap"> انقل العلامة إلى أقرب سكتة قبل ضغطتي، فلا تُقطع كلمة</label>
+    <label class="chk"><input type="checkbox" id="t-cutVib"> ذبذبة قصيرة عند وضع العلامة</label>
+    <label class="chk"><input type="checkbox" id="t-cutKeys"> اختصارات الحاسوب: المسافة للتشغيل، والسهم الأيسر يرجّع والأيمن يقدّم، وM لنهاية الشريحة</label>
+   </div></details></div>
+  <h2 class="sec-title" id="t-hCutList">العلامات</h2>
+  <p class="hint" id="t-cutNone">لا علامات بعد. شغّل التسجيل، واضغط «نهاية الشريحة» كلما انتهى كلام شريحة.</p>
+  <ul class="list" id="t-cutList" aria-labelledby="t-hCutList"></ul>
+  <div class="grid2" id="t-cutSugAct" hidden><button type="button" id="t-cutSugAll">اقبل كل الاقتراحات</button><button type="button" class="alt" id="t-cutSugNo">احذف الاقتراحات</button></div>
+  <details class="fold" id="t-cutAuto"><summary><span>اقترح علامات عند السكتات</span><small>اختياري، ولا يُستعمل منها إلا ما تقبله</small></summary><div class="fold-body">
+   <label for="t-cutWhat">الاقتراح عند كل سكتة</label><select id="t-cutWhat"><option value="s">نهاية شريحة</option><option value="x">حذف السكتة الطويلة</option></select>
+   <label for="t-cutSens">حساسية السكتة</label><select id="t-cutSens"><option value="low">منخفضة: الصمت التام</option><option value="mid" selected>متوسطة</option><option value="high">عالية: ولو كان خلفها صوت خفيف</option></select>
+   <label for="t-cutMin">أقصر سكتة بالثواني</label><input type="text" id="t-cutMin" inputmode="decimal" autocomplete="off" value="١٫٢">
+   <label for="t-cutPre">ما يبقى من السكتة قبل الحذف بالثواني</label><input type="text" id="t-cutPre" inputmode="decimal" autocomplete="off" value="٠٫٢">
+   <label for="t-cutPost">ما يبقى منها بعد الحذف بالثواني</label><input type="text" id="t-cutPost" inputmode="decimal" autocomplete="off" value="٠٫٢">
+   <button type="button" class="block" id="t-cutSug">اقترح</button></div></details>
+  <div class="card"><h2>التقسيم</h2>
+   <label for="t-cutFrom">ابدأ من الشريحة رقم</label><input type="number" id="t-cutFrom" min="1" value="1">
+   <p id="t-cutSum"></p>
+   <details class="fold" id="t-cutPv"><summary><span>اسمع الأجزاء قبل التقسيم</span></summary><div class="fold-body"><ul class="list" id="t-cutParts" aria-label="الأجزاء"></ul></div></details>
+   <button type="button" class="block" id="t-cutGo">قسّم التسجيل على الشرائح</button>
+   <button type="button" class="block alt" id="t-cutBack" hidden>أعد التسجيلات التي كانت قبل التقسيم</button>
+   <button type="button" class="block danger" id="t-cutRm">احذف التسجيل الطويل</button></div>
+ </div>
 </div>
 </section>
 <section class="part" id="t-series" data-part-of="t-hub" data-title="السلسلة والمقدمة والخاتمة">
@@ -1339,6 +1390,7 @@
   <li>من «الأعمال» اضغط «دروس التجويد»، ثم «درس جديد». اكتب اسم الدرس، ثم «أنشئ الدرس».</li>
   <li>أضف شريحة، واختر نمطها، ثم اكتب حقولها.</li>
   <li>في الشريحة: «ابدأ التسجيل» لتسجّل صوتك، أو «أرفق ملف تسجيل».</li>
+  <li>سجّلت الدرس كله قطعة واحدة؟ افتح في الدرس «التسجيلات دفعة واحدة» ثم «قسّم تسجيلًا واحدًا على الشرائح»، واختر التسجيل. ثم شغّله واضغط «نهاية الشريحة» كلما انتهى كلام شريحة، و«ابدأ حذفًا» ثم «انتهى الحذف» حول ما تريد قصّه. وبعدها «قسّم التسجيل على الشرائح».</li>
   <li>حدّد متى يظهر كل عنصر من «الظهور والاختفاء والمهلات»، واضبط الأوقات بالاستماع.</li>
   <li>اضغط «صفها وافحصها» لتطمئن على الشريحة، ثم «شغّل الدرس» لتسمعه كاملًا.</li>
   <li>من «التصدير» اضغط «صدّر الفيديو» أو «صدّر PowerPoint».</li></ol></div></details>
@@ -1410,12 +1462,13 @@
 <script type="text/plain" data-app data-part="quran" data-src="./assets/quran-d8587e33.js"></script>
 <script type="text/plain" data-app data-part="tj-render" data-src="./assets/tj-render-e15a49fa.js"></script>
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
-<script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-f7d1b3ea.js"></script>
+<script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-ef8c478c.js"></script>
 <script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-5bbf1a31.js"></script>
+<script type="text/plain" data-app data-part="tj-cut" data-src="./assets/tj-cut-0d03e235.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-3bf1cc64.js"></script>
 <script type="text/plain" data-app data-part="plans" data-src="./assets/plans-6ad4da1b.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-f5dfefff.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-4bdefdf9.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-c9daebfc.js"></script>
 </body>
 </html>
