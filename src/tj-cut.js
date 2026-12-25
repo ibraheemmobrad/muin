@@ -650,7 +650,6 @@ function cutTime(x) {
       act = document.activeElement && ul.contains(document.activeElement) ? document.activeElement.id : '';
     if (!c) {
       ul.innerHTML = '';
-      App.head('t-cut', { say: '' });
       return;
     }
     if (sel && !c.marks.includes(sel)) sel = null;
@@ -696,7 +695,6 @@ function cutTime(x) {
       pl.append(li);
     });
     $('cutBack').hidden = !(c.prev && c.prev.length);
-    App.head('t-cut', { say: ms.length ? nMarks(ms.length) : 'بلا علامات' });
   }
   function onScreen() {
     return !body.hidden && !hub.hidden;
@@ -987,7 +985,7 @@ function cutTime(x) {
   $('cutToBtn').onclick = goTo;
   $('cutTo').onkeydown = e => e.key === 'Enter' && goTo();
   function stepped(v, say) {
-    setPref({ step: v });
+    if (v !== P.step) setPref({ step: v });
     $('cutStep').value = tnum(v);
     $('cutRew').textContent = 'رجّع ' + tnum(v);
     $('cutFwd').textContent = 'قدّم ' + tnum(v);

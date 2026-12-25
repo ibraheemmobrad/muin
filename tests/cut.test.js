@@ -113,7 +113,8 @@ async function said(p, re, ms = 20000) {
 }
 async function open(p, file = LONG) {
   await p.evaluate(() => App.go('t-hub'));
-  await p.evaluate(() => App.go('t-cut'));
+  await p.evaluate(() => App.go('t-bulk'));
+  await p.click('#t-cutOpen');
   await p.setInputFiles('#t-cutFile', file);
   await said(p, /حُفظ التسجيل/, 90000);
 }
@@ -449,6 +450,8 @@ const axe = async p => {
     await p.evaluate(() => App.close('t-cut'));
     await p.waitForFunction(() => __cut.el.paused && __lock === 0 && !Object.values(__ms).some(Boolean));
     ok(await p.isVisible('.tabbar'), 'شريط التنقل لم يعد');
+    const f = await p.evaluate(() => [App.current(), document.activeElement.id]);
+    ok(f[0] === 't-bulk' && f[1] === 't-cutOpen', 'ضاع التركيز بعد الإغلاق ' + f);
   });
   await T('4.3 اختصارات الحاسوب: لا تعمل حتى تُفعَّل، ولا تأخذ المسافة من زر', async () => {
     const p = await page({ vp: { width: 1280, height: 900 } });
