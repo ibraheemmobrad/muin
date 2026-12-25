@@ -773,7 +773,17 @@ async function done(p, id, m, a) {
         const info = await said(p2, /^نسخة محفوظة/);
         ok(/طالبان في مجالس السرد/.test(info), info);
       }
-      await Promise.all([p2.waitForEvent('load'), p2.click('#bkMerge')]);
+      await Promise.all([
+        p2.waitForEvent('load'),
+        p2
+          .click('#bkMerge')
+          .then(() => p2.waitForSelector('#s-ask[open]', { timeout: 5000 }))
+          .then(() => p2.evaluate(() => {
+            window.__old = true;
+            document.getElementById('s-askYes').click();
+          }))
+          .then(() => p2.waitForFunction(() => !window.__old, null, { timeout: 60000 }))
+      ]);
       await p2.waitForSelector('body[data-ready]');
       const m = await said(p2, /^اكتملت الاستعادة/);
       ok(/أُضيف إلى مجالس السرد طالبان/.test(m), m);

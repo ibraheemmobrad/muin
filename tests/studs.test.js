@@ -110,8 +110,8 @@ await T('2.3 التعديل: تعديل خطة المنهج يصل طلابها 
  const own=await p.evaluate(a=>Studs.asg(a).own,a);ok(own,'نسخة خاصة');
  await p.evaluate(pid=>{Plans.open(pid);Plans.plan.title='عنوان ثانٍ';Plans.save()},pid);eq([await title(a),await title(b)],['خطة أحمد الخاصة','عنوان ثانٍ'],'النسخة الخاصة لا يصلها المنهج');
  eq(await p.evaluate(()=>Plans.metas().length),2);
- await p.evaluate(a=>{Studs.S.st.aid=a;App.go('u-asg')},a);await p.click('#u-aUnown');await said(p,/اضغط الزر نفسه مرة أخرى للتأكيد\.$|^رجعت/);
- if(await p.evaluate(a=>!!Studs.asg(a).own,a)){await hush(p);await p.click('#u-aUnown')}await said(p,/^رجعت خطته خطة المنهج، بتواريخه نفسها\. وحُذفت نسخته الخاصة\.$/);
+ await p.evaluate(a=>{Studs.S.st.aid=a;App.go('u-asg')},a);await p.click('#u-aUnown');{const t=await sure(p,1);ok(t.startsWith('ترجع إلى خطة المنهج؟'),t)}ok(await p.evaluate(a=>!!Studs.asg(a).own,a),'الإلغاء أبقى النسخة الخاصة');
+ await hush(p);await p.click('#u-aUnown');await sure(p);await said(p,/^رجعت خطته خطة المنهج، بتواريخه نفسها\. وحُذفت نسخته الخاصة\.$/);
  eq([await p.evaluate(a=>Studs.asg(a).own,a),await title(a),await p.evaluate(()=>Plans.metas().length)],[null,'عنوان ثانٍ',1]);noErr(p);await close(p)});
 
 await T('2.10 الإسناد من المنتصف: برقم الدرس وبالسورة والآية، وما قبله مُنجز لا يأخذ يومًا، وأول متبقٍ في تاريخ أول درس، والمنهج لم يتغير ولا نسخة خاصة، والبداية تتبع موضعها إن تغيّر المنهج، والتعديل بعد الإسناد',async()=>{const p=await page();const t=await today(p);
@@ -533,7 +533,7 @@ await T('5.1 الطلاب والمناهج والإجازات تبقى بعد إ
  const want={s:[['أحمد','الصديق'],['خالد','الصديق'],['سعد','']],a:['أحمد'],f:[['المستوى الأول',1]],h:3};eq(await snap(),want);
  await p.evaluate(()=>App.go('s-backup'));const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bkSave')]);const file=await dl.path();
  const p2=await page();await p2.evaluate(()=>App.go('s-backup'));await p2.setInputFiles('#bkFile',file);await said(p2,/^نسخة محفوظة/);
- await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge')]);await p2.waitForSelector('body[data-ready]');
+ await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge').then(()=>p2.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p2.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p2.waitForFunction(()=>!window.__old,null,{timeout:60000}))]);await p2.waitForSelector('body[data-ready]');
  eq(await p2.evaluate(()=>({s:Studs.d.list.map(s=>[s.name,Studs.M.groupName(Studs.d,s.grp)]),a:Studs.d.asg.map(a=>Studs.nameOf(a.sid)),f:Object.values(Curr.d.f).map(f=>[f.name,f.lvl]),h:[...PlanDraw.holDays()].length})),want,'الاستعادة');noErr(p2);await close(p2);
  await p.evaluate(async()=>{Store.set('muin-studs','{"list":[{"id":"s1","name":""},{"id":"s2","name":5},{"id":"s3","name":"ط","grp":"لا"},{"id":"s3","name":"مكرر"},{"name":"بلا رقم"}],"groups":7,"asg":[{"id":"a1","sid":"x","pid":"p"},{"id":"a2","sid":"s3","pid":3},{"id":"a3","sid":"s3","pid":"p","after":"؟","dead":"غدًا"}]}');
   Store.set('muin-curr','{"root":"؟","f":{"a":{"name":"ف","items":[{"t":"f","id":"a"}]}}}');Store.set('muin-hol','{"list":[{"f":"x"},5]}');await Store.flush()});

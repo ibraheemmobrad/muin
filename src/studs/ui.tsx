@@ -8,6 +8,8 @@ import * as M from './model';
 import { Fold } from '../ui/fold';
 import * as S from './state';
 import { Store } from '../data/store';
+import { sayFail, clearFail } from '../data/say';
+import { ask } from '../ui/ask';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
@@ -1003,6 +1005,52 @@ function useLessons(pid: string) {
   return useMemo(() => (pid && ok ? S.P()?.asg.lessons(pid) || [] : []), [pid, ok, Store.gen]);
 }
 
+/** «ارجع إلى خطة المنهج»: يسأل، ثم يحفظ لقطة بما عنده الآن، ثم يرجع، ولا يعلن النجاح إلا بعد تأكد الحفظ.
+    تعديلات الخطة المفتوحة المنتظرة تُكتب قبل اللقطة (unown تُسقط الحفظ المؤجَّل)، فتدخل فيها */
+async function unownAsk(id: string, who: string, plan: string) {
+  const api = S.P();
+  if (!api) return;
+  const fail = (m: string) => sayFail(m);
+  if (
+    !(await ask({
+      title: 'ترجع إلى خطة المنهج؟',
+      text:
+        'تُزال تعديلاتك على خطة ' +
+        who +
+        ' الخاصة' +
+        (plan ? ' («' + plan + '»)' : '') +
+        '، وتعود خطته كخطة المنهج. وتُحفظ قبلها لقطة أمان، فتسترجعها من «لقطات الأمان».',
+      yes: 'ارجع إلى خطة المنهج',
+      no: 'أبقِ تعديلاتي'
+    }))
+  ) {
+    S.announce('لم يتغير شيء. بقيت تعديلاته على خطته.');
+    return;
+  }
+  try {
+    api.flush?.();
+    await window.Snap.take(false);
+  } catch (e) {
+    fail('لم يتغير شيء. تعذّر حفظ لقطة الأمان: ' + window.Snap.why(e) + '. بقيت تعديلاته على خطته.');
+    return;
+  }
+  if (!api.asg.unown(id)) {
+    fail('تعذّر الرجوع إلى خطة المنهج.');
+    return;
+  }
+  S.bump();
+  const w = await Store.saved();
+  if (!w.ok) {
+    fail(
+      'لم يتأكد حفظ الرجوع إلى خطة المنهج: ' + Store.whyText(w.why) + '. بقيت لقطة الأمان قبله، وتُعاد محاولة الحفظ.'
+    );
+    return;
+  }
+  focusSoon('u-aOwn');
+  clearFail();
+  S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
+}
+
 /* ---------- صفحة الإسناد ---------- */
 function UAsg() {
   useStuds();
@@ -1279,15 +1327,7 @@ function UAsg() {
               className="tonal"
               id="u-aUnown"
               aria-describedby="u-aTplH"
-              onClick={() => {
-                if (!api.asg.unown(a.id)) {
-                  S.announce('تعذّر الرجوع إلى خطة المنهج.');
-                  return;
-                }
-                S.bump();
-                focusSoon('u-aOwn');
-                S.announce('رجعت خطته خطة المنهج، بتواريخه نفسها. وحُذفت نسخته الخاصة.');
-              }}
+              onClick={() => void unownAsk(a.id, who, v?.name || '')}
             >
               ارجع إلى خطة المنهج
             </button>

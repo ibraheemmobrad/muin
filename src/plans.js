@@ -47,6 +47,8 @@
     annN++;
     clearTimeout(annT);
     s.textContent = '';
+    /* فشل حفظ محجوز (src/data/say.ts): لا يمحوه إعلان يليه */
+    if (window.sayHeld) m = window.sayHeld(m);
     annT = setTimeout(() => {
       s.textContent = m;
     }, 60);
@@ -309,24 +311,97 @@
     } else idx.list[i] = m;
     return true;
   }
+  /* خطة طالب تعذّر حفظها: تبقى تعديلاتها على الشاشة، وتبقى الرسالة في رأس كل شاشة من شاشات الخطط حتى ينجح حفظ لاحق.
+     ولا يُعاد الحفظ بمؤقت: تُعاد المحاولة مع التعديل التالي */
+  let unsaved = false,
+    saveGen = 0,
+    failedAt = 0,
+    failedKind = '';
+  const FAIL_ID = 'p-saveFail';
+  function failNote(t) {
+    document.querySelectorAll('section.screen[data-tab="plans"]:not(#p-list)').forEach(sc => {
+      const id = sc.id === 'p-hub' ? FAIL_ID : FAIL_ID + '-' + sc.id;
+      let n = document.getElementById(id);
+      if (!t) {
+        if (n) n.remove();
+        return;
+      }
+      if (!n) {
+        n = document.createElement('p');
+        n.id = id;
+        n.className = 'hint';
+        sc.prepend(n);
+      }
+      if (n.textContent !== t) n.textContent = t;
+    });
+  }
+  /** kind: gone إسناد محذوف، sec قسم الطلاب لم يجهز، full امتلاء، memory بلا حفظ، io غير ذلك */
+  function saveFailed(kind) {
+    unsaved = true;
+    const why =
+      kind === 'gone'
+        ? 'حُذف إسناد هذه الخطة من نافذة أخرى'
+        : kind === 'sec'
+          ? 'قسم الطلاب لم يجهز بعد'
+          : kind === 'full'
+            ? 'التخزين ممتلئ'
+            : kind === 'memory'
+              ? 'التطبيق في وضع بلا حفظ'
+              : 'تعذّرت الكتابة';
+    failNote('هذه الخطة لم تُحفظ. تعديلاتك ظاهرة هنا وحدها. ' + why + '.');
+    const now = Date.now();
+    /* مرة لكل سبب في نصف الدقيقة، فلا يتكرر مع كل حرف. والرسالة الثابتة تبقى */
+    if (kind === failedKind && now - failedAt < 30000) return;
+    failedKind = kind;
+    failedAt = now;
+    const m =
+      'لم تُحفظ الخطة. ' +
+      why +
+      '. ما كتبته ما زال أمامك، ' +
+      (kind === 'gone' ? 'فانسخه أو أعد إسنادها.' : 'وتُعاد المحاولة عند تعديلك التالي.');
+    if (window.sayFail) window.sayFail(m);
+    else announce(m);
+  }
+  /** يعلن النجاح بعد أن يتأكد أن الكتابة تمّت فعلًا، فإن لم تتم أعلن الفشل بدله */
+  function confirmSaved(m) {
+    const g = ++saveGen;
+    Store.saved().then(r => {
+      if (g !== saveGen) return;
+      if (!r.ok) return saveFailed(r.why || 'io');
+      if (unsaved) {
+        unsaved = false;
+        failedKind = '';
+        failNote('');
+        if (window.sayClear) window.sayClear();
+      }
+      announce(m);
+    });
+  }
   function save() {
-    if (!plan || window.__restoring) return;
+    if (!plan || window.__restoring) return true;
     if (plan.__tpl || plan.own) {
       /* خطة طالب مفتوحة: تبقى مرتبطة بالمنهج ما دام لم يتغير فيها إلا التواريخ، وإلا صارت نسخة خاصة به */
       const w = asgWrite(plan);
-      if (!w) return;
+      if (!w) {
+        saveGen++;
+        saveFailed(!STU() ? 'sec' : !asgGet(plan.__asg || plan.own) ? 'gone' : 'io');
+        return false;
+      }
+      const who = slipStud(plan) || 'الطالب';
       if (w.became === 'own')
-        announce(
+        confirmSaved(
           'صارت خطة ' +
-            (slipStud(plan) || 'الطالب') +
+            who +
             ' نسخة خاصة به: لا يصلها تعديل خطة المنهج. وللرجوع إلى خطة المنهج: «ارجع إلى خطة المنهج» في صفحة الإسناد.'
         );
-      else if (w.became === 'linked') announce('رجعت خطة ' + (slipStud(plan) || 'الطالب') + ' مرتبطة بخطة المنهج.');
-    } else if (!store(plan)) return;
+      else if (w.became === 'linked') confirmSaved('رجعت خطة ' + who + ' مرتبطة بخطة المنهج.');
+      else if (unsaved) confirmSaved('حُفظت خطة ' + who + ' الآن، بعد أن تعذّر حفظها.');
+    } else if (!store(plan)) return false;
     idx.cur = plan.id;
     saveIdx();
     homeInfo();
     stale();
+    return true;
   }
   let saveT = null;
   function later() {
@@ -427,6 +502,12 @@
       (c.keys.includes(PK(plan.id)) ||
         (!!plan.__tpl && (c.keys.includes(PK(plan.__tpl)) || c.keys.includes('muin-studs'))));
     if (!mine && !c.keys.includes(IDX)) return;
+    /* حُذف إسناد الخطة المفتوحة من نافذة أخرى وفيها تعديل لم يُحفظ: تبقى الخطة بتعديلاتها على الشاشة، ويقول الحفظ إنه لم يتم */
+    if (mine && (plan.__tpl || plan.own) && !asgGet(plan.__asg || plan.own) && (saveT || unsaved)) {
+      loadIdx();
+      homeInfo();
+      return;
+    }
     if (mine) {
       clearTimeout(saveT);
       saveT = null;

@@ -109,7 +109,7 @@ await T('2.3 النسخة الاحتياطية فيها الكتب وتُذكر�
  const t=await said(p,/^حُفظت النسخة الاحتياطية/);ok(/وكتابان و/.test(t),t);
  const p2=await page();await p2.evaluate(async()=>{Books.create('blank');await Store.flush()});await p2.evaluate(()=>App.go('s-backup'));
  await p2.setInputFiles('#bkFile',f);const info=await said(p2,/^نسخة محفوظة/);ok(/وكتابان و/.test(info),info);
- await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge')]);await p2.waitForSelector('body[data-ready]');const m=await said(p2,/^اكتملت الاستعادة/);ok(/أُضيف كتابان/.test(m),m);
+ await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge').then(()=>p2.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p2.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p2.waitForFunction(()=>!window.__old,null,{timeout:60000}))]);await p2.waitForSelector('body[data-ready]');const m=await said(p2,/^اكتملت الاستعادة/);ok(/أُضيف كتابان/.test(m),m);
  eq(await p2.evaluate(()=>Books.list.length),3,'الكتب بعد الدمج');noErr(p);await close(p2);await ctx.close()});
 
 /* ---------- ٣) الشاشات ---------- */

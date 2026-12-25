@@ -42,9 +42,9 @@ const dest = now.screens.filter(s => !now.parts.some(([id]) => id === s) && !now
 let measured = null; // يُقاس مرة واحدة
 
 (async () => {
-  await T('1.1 الوجهات ≤ ٤٢ (والباقي أقسام داخل وجهات)', () => {
+  await T('1.1 الوجهات ≤ ٤٣ (٤٢ ومعها «لقطات الأمان» s-snaps؛ والباقي أقسام داخل وجهات)', () => {
     console.log('\n[قياس] شاشات ' + now.screens.length + '، وجهات ' + dest.length + '، أقسام ' + now.parts.length);
-    ok(dest.length <= 42, 'الوجهات ' + dest.length + ' > ٤٢ (الأقسام المعلَّمة data-part-of: ' + now.parts.length + ')');
+    ok(dest.length <= 43, 'الوجهات ' + dest.length + ' > ٤٣ (الأقسام المعلَّمة data-part-of: ' + now.parts.length + ')');
   });
   await T('1.2 كل قسم يشير إلى وجهة موجودة، ولا قسم داخل قسم', () => {
     const all = new Set(now.screens),
@@ -56,7 +56,11 @@ let measured = null; // يُقاس مرة واحدة
     const base = FX('controls-main.json').screens || [];
     /* أقسام أُضيفت بقصد بعد ٢٫٠: الحضور والدروس الفائتة */
     const ADDED = ['u-att', 'u-miss', 't-cut'];
-    const extra = now.screens.filter(s => !base.includes(s) && !(ADDED.includes(s) && now.parts.some(p => p[0] === s)));
+    /* وجهة أُضيفت بقصد في المرحلة ٣أ: «لقطات الأمان»، تُفتح من النسخ الاحتياطي بلا تبويب جديد */
+    const NEWDEST = ['s-snaps'];
+    const extra = now.screens.filter(
+      s => !base.includes(s) && !NEWDEST.includes(s) && !(ADDED.includes(s) && now.parts.some(p => p[0] === s))
+    );
     ok(
       extra.length === 0 || !!process.env.ALLOW_NEW,
       'شاشات جديدة لم تكن في main: ' + extra.join('، ') + ' (إن كانت مقصودة فأعلنها لـqa)'

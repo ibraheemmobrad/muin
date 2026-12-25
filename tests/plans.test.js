@@ -713,7 +713,7 @@ await T('2.19 النسخة الاحتياطية تشمل الخطط: تُعدّ 
  await p.evaluate(([a,b])=>{Plans.open(a);Plans.plan.title='عنوان أحدث';Plans.save();Store.remove('muin-plan-'+b);const i=JSON.parse(Store.get('muin-plans'));i.list=i.list.filter(x=>x.id!==b);i.cur=a;Store.set('muin-plans',JSON.stringify(i));return Store.flush()},[idA,idB]);
  await p.reload();await ready(p);eq((await p.evaluate(()=>Plans.load().list)).length,1);
  await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',d.f);await p.waitForSelector('#bkInfo',{state:'visible'});ok(/ وخطتان /.test(await p.textContent('#bkInfoTxt')),await p.textContent('#bkInfoTxt'));
- await Promise.all([p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),p.click('#bkMerge')]);await ready(p);
+ await Promise.all([p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),p.click('#bkMerge').then(()=>p.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p.waitForFunction(()=>!window.__old,null,{timeout:60000}))]);await ready(p);
  const msg=await said(p,/^اكتملت الاستعادة/);ok(/أُضيفت خطة واحدة/.test(msg)&&!/حُدّثت/.test(msg),msg);
  const r=await p.evaluate(([a,b])=>{const A=JSON.parse(Store.get('muin-plan-'+a)),B=JSON.parse(Store.get('muin-plan-'+b));return{n:Plans.load().list.length,ta:A&&A.title,tb:B&&B.title,rb:B&&B.rows.length}},[idA,idB]);
  eq(r,{n:2,ta:'عنوان أحدث',tb:'خطة المراجعة',rb:10});noErr(p);await close(p)});

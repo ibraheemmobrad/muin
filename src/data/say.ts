@@ -2,7 +2,16 @@
 // تُفرَّغ المنطقة ثم يُكتب الإعلان بعد لحظة، فيُقرأ ولو تكرر النص نفسه.
 // مؤقت واحد لكل الأقسام الحديثة: آخر إعلان هو ما يُقال، ولا يكتب إعلانٌ سابق فوقه.
 let sayT: ReturnType<typeof setTimeout> | undefined;
-export function say(m: string) {
+/* إعلان الفشل يُحجز مدة: ما يُقال بعده يُلحق به ولا يمحوه، ثم يعود الإعلان كما كان */
+const HOLD = 8000;
+let held = '',
+  heldUntil = 0;
+/** إعلان عادي: يُلحق بنص الفشل إن كان محجوزًا، وإلا كما هو */
+export function withHeld(m: string): string {
+  if (held && Date.now() >= heldUntil) held = '';
+  return held && !m.includes(held) ? held + ' ' + m : m;
+}
+function write(m: string) {
   const s = document.getElementById('status');
   if (!s) return;
   clearTimeout(sayT);
@@ -11,10 +20,25 @@ export function say(m: string) {
     s.textContent = m;
   }, 60);
 }
+export function say(m: string) {
+  write(withHeld(m));
+}
+/** إعلان فشل عملية: يبقى مقروءًا نحو ثماني ثوانٍ، فلا يمحوه إعلان يليه */
+export function sayFail(m: string) {
+  held = m;
+  heldUntil = Date.now() + HOLD;
+  write(m);
+}
+/** يرفع الحجز: حين زال سبب الفشل أو أُفرغت المنطقة عمدًا */
+export function clearFail() {
+  held = '';
+  heldUntil = 0;
+}
 /** الاسم الذي تستعمله الأقسام */
 export { say as announce };
 /** يُلغي ما لم يُقل بعد ويُفرغ المنطقة: حين يكون في الشاشة ما يُقرأ بدلًا منه */
 export function hush() {
+  clearFail();
   clearTimeout(sayT);
   const s = document.getElementById('status');
   if (s) s.textContent = '';

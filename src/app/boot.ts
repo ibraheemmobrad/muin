@@ -8,7 +8,7 @@
 import { openData, message, type Opened } from '../data/open';
 import { Store, Media, st } from '../data/store';
 import { MIRROR } from '../data/kinds';
-import { say, sayWhenReady } from '../data/say';
+import { say, sayFail, clearFail, sayWhenReady, withHeld } from '../data/say';
 import { mountDesign, designNote } from '../design/mount';
 import { mountBooks } from '../book/mount';
 import { mountSard } from '../sard/mount';
@@ -17,6 +17,7 @@ import { mountMaqraa } from '../maqraa/mount';
 import { mountCurr } from '../curr/mount';
 import '../studs/att-reg';
 import { mountStuds } from '../studs/mount';
+import { mountSnaps } from '../snaps/mount';
 import { mountToday } from '../today/mount';
 import { mountIntegrity } from '../integrity/mount';
 import { autoMove } from '../studs/mig';
@@ -107,6 +108,9 @@ export async function boot() {
   window.Store = Store;
   window.Media = Media;
   window.sayWhenReady = m => sayWhenReady(m);
+  window.sayFail = sayFail;
+  window.sayHeld = withHeld;
+  window.sayClear = clearFail;
   globalThis.PlanCore = PlanCore;
   globalThis.PlanLogic = PlanLogic;
   window.ask = ask;
@@ -126,6 +130,7 @@ export async function boot() {
   ready.push(part(mountFinder));
   ready.push(part(mountMaqraa));
   ready.push(part(mountToday));
+  ready.push(part(mountSnaps));
   /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
   const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {

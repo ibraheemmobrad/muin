@@ -3,7 +3,7 @@
 //   - مرة واحدة لكل إصدار، في قاعدة مستقلة: فلا يرتفع رقم قاعدة التطبيق (ويبقى الرجوع إلى إصدار أقدم ممكنًا)،
 //     ولا يمسّها ما يحدث لقاعدة التطبيق نفسها.
 //   - ما يُحفظ هو ما قُرئ قبل البدء. وإن تعذّر حفظها قيل ذلك للمعلّم وفُتح التطبيق كما هو، وتُعاد المحاولة في الفتح التالي.
-//   - تبقى أول لقطة وآخر لقطتين، ولا تُحذف القديمة إلا بعد أن تُحفظ الجديدة.
+//   - تبقى أول لقطة وآخر لقطتين، ولا تُحذف القديمة إلا بعد أن تُحفظ الجديدة (وآخر ثلاث قبل دمج أو استرجاع).
 //   - التسجيلات والصور لا تُنسخ (فتح إصدار جديد لا يغيّرها)، إلا الشعار والتوقيع لصغرهما،
 //     وإلا في لقطة «استبدل كل ما عندي» فهو يمحوها.
 import { done, req, MEDIA } from './idb';
@@ -133,12 +133,13 @@ async function readInfos(db: IDBDatabase): Promise<SnapInfo[]> {
   const all = (await req(db.transaction(S, 'readonly').objectStore(S).getAll())) as SnapRec[];
   return all.map(({ kv: _kv, media: _m, ...i }) => i).sort((a, b) => b.t - a.t);
 }
-/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر لقطة قبل استعادة، وآخر لقطة قبل استبدال، وآخر لقطتين قبل تأخير الخطط */
+/** تبقى أول لقطة تحديث وآخر لقطتين، وآخر ثلاث لقطات قبل دمج أو استرجاع أو رجوع إلى خطة المنهج، وآخر لقطة قبل استبدال،
+ *  وآخر لقطتين قبل تأخير الخطط. لقطات restore ثلاث لا واحدة: الدمج واللقطة التي تليه لا تمحو إحداهما الأخرى */
 async function prune(db: IDBDatabase) {
   const all = await readInfos(db),
     up = all.filter(i => i.why === 'update'),
-    of = (w: SnapInfo['why']) => all.filter(i => i.why === w).slice(1),
-    gone = [...up.slice(2, -1), ...of('restore'), ...of('replace'), ...of('shift').slice(1)];
+    of = (w: SnapInfo['why'], keep = 1) => all.filter(i => i.why === w).slice(keep),
+    gone = [...up.slice(2, -1), ...of('restore', 3), ...of('replace'), ...of('shift', 2)];
   if (!gone.length) return;
   const t = db.transaction(S, 'readwrite'),
     end = done(t);
@@ -183,6 +184,8 @@ export const current = () => {
 };
 
 export const Snap = {
+  /** سبب تعذّر لقطة أو استرجاع، جملة قصيرة */
+  why: snapWhy,
   /** اللقطات المحفوظة، الأحدث أولًا */
   list: (): Promise<SnapInfo[]> => withDb(readInfos),
   /** نصوص لقطة بمفاتيحها (لتنزيلها ملفًا مثلًا)، أو null */
@@ -245,6 +248,15 @@ export const Snap = {
     return { gone: [...refs].filter(x => !have.has(x)).length, back };
   }
 };
+/** سبب تعذّر لقطة أو استرجاع جملةً قصيرة تُكمَل بها رسالة الفشل */
+export function snapWhy(e: unknown): string {
+  const m = e instanceof Error ? e.message : '';
+  if (m === 'memory') return Store.whyText('memory');
+  if (m === 'unsaved') return Store.whyText(Store.mode === 'memory' ? 'memory' : Store.failWhy);
+  if (m === 'missing') return 'اللقطة لم تعد موجودة';
+  if (typeof indexedDB === 'undefined') return 'هذا المتصفح لا يتيح مخزن اللقطات';
+  return Store.whyText(Store.full(e) ? 'full' : 'denied');
+}
 declare global {
   interface Window {
     /** لقطات ما قبل التحديث (data/snap.ts) */

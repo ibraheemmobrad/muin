@@ -41,7 +41,7 @@ const readZip=f=>JSZip.loadAsync(fs.readFileSync(f));
 async function mkZip(files){const z=new JSZip();for(const[k,v]of Object.entries(files))z.file(k,v);const f=path.join(FX,(++fN)+'-made.zip');fs.writeFileSync(f,await z.generateAsync({type:'nodebuffer'}));return f}
 const META=o=>JSON.stringify(Object.assign({app:'muin',kind:'backup',v:1,created:Date.now()-2*3600e3,ver:'test',lessons:0,media:0,names:[]},o||{}));
 async function pick(p,f){await go(p,'s-backup');await hush(p);await p.setInputFiles('#bkFile',f)}
-async function reloadBy(p,sel){await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click(sel)]);await ready(p)}
+async function reloadBy(p,sel){await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),sel==='#bkMerge'?p.click(sel).then(()=>p.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p.waitForFunction(()=>!window.__old,null,{timeout:60000})):p.click(sel)]);await ready(p)}
 const SWSRC=fs.readFileSync(path.join(SITE,'sw.js'),'utf8'),BUILD=(SWSRC.match(/const V\s*=\s*'([^']+)'/)||[])[1],SWFILES=JSON.parse(SWSRC.match(/FILES\s*=\s*(\[[^\]]*\])/)[1]);
 const LEGACY=['libs','core','quran','tj-render','tj-hl','tj-app','tj-more','tj-cut','plans-draw','plans','exam-core','exam','release'],LIBG=['JSZip','jspdf','PptxGenJS','Mp4Muxer','WebMMuxer'];
 const SITEURL=(()=>{try{return JSON.parse(fs.readFileSync(path.join(ROOT,'site.json'),'utf8')).url||''}catch(e){return''}})(),SITESHORT=SITEURL.replace(/^https?:\/\//,'').replace(/\/$/,'');

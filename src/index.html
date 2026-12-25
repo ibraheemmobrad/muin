@@ -1334,11 +1334,15 @@
   <button type="button" class="block tonal" id="bkPick">اختر ملف النسخة</button><input type="file" id="bkFile" accept=".zip,application/zip" hidden aria-label="ملف النسخة الاحتياطية">
   <div id="bkInfo" hidden>
    <p id="bkInfoTxt"></p>
-   <button type="button" class="block" id="bkMerge">استعد مع الإبقاء على دروسي الحالية</button>
+   <p class="hint" id="bkFail" hidden></p>
+   <button type="button" class="block" id="bkMerge" aria-describedby="bkFail">استعد مع الإبقاء على دروسي الحالية</button>
    <p class="hint">تُضاف دروس النسخة إلى دروسك، والدرس الموجود في الجهتين يبقى بأحدث نسخة منه.</p>
    <button type="button" class="block danger" id="bkReplace">استبدل كل ما عندي بما في النسخة</button>
    <button type="button" class="block alt" id="bkCancel">إلغاء</button>
   </div></div>
+ <div class="card"><h2>لقطات الأمان</h2>
+  <p>تُحفظ لقطة قبل التحديث والدمج والاسترجاع. منها تعيد تطبيقك إلى ما كان.</p>
+  <button type="button" class="block tonal" id="snapOpen" data-go="s-snaps">افتح لقطات الأمان</button></div>
  <div class="card"><h2>حماية البيانات</h2>
   <p id="bkPersistTxt"></p>
   <button type="button" class="block tonal" id="bkPersist" hidden>احمِ بياناتي من الحذف التلقائي</button>
@@ -1350,6 +1354,12 @@
 <div class="part-b" id="u-migB" hidden></div>
 </section>
 </div>
+</section>
+
+<section class="screen" id="s-snaps" data-title="لقطات الأمان" data-tab="more" hidden>
+ <p id="snapNote"></p>
+ <p class="hint" id="snapFail" hidden></p>
+ <ul class="list" id="snapList" aria-label="لقطات الأمان، من الأحدث إلى الأقدم" hidden></ul>
 </section>
 
 <section class="screen" id="s-guide" data-title="الدليل" data-tab="more" hidden>

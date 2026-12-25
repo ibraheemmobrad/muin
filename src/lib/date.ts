@@ -42,3 +42,14 @@ export function ago(t: number) {
         ? 'قبل ' + cnt(Math.round(d / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة')
         : 'قبل ' + cnt(Math.round(d / 1440), 'يوم', 'يومين', 'أيام', 'يومًا');
 }
+/** «الجمعة ٢٥ ديسمبر، الساعة ٩:٣٠ م» من وقت بالمللي ثانية */
+export function timeText(t: number) {
+  const d = new Date(t);
+  let h: string;
+  try {
+    h = strip(d.toLocaleTimeString('ar-u-nu-arab', { hour: 'numeric', minute: '2-digit' }));
+  } catch {
+    h = AR(d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'));
+  }
+  return dayText(iso(d)) + '، الساعة ' + h;
+}

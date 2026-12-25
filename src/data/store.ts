@@ -16,7 +16,7 @@
 import { KV, MEDIA, META, done, req, isFull } from './idb';
 import { APP_KEY, MIRROR, type MediaRec } from './kinds';
 import { CORRUPT, formatOf, validJson } from './keys';
-import { say } from './say';
+import { say, sayFail, clearFail } from './say';
 
 export type Mode = 'idb' | 'local' | 'memory';
 /** تغيّر جاء من نافذة أخرى: المفاتيح التي تغيّرت، ومعرّفات الوسائط */
@@ -90,14 +90,17 @@ export const ls = {
 const bad = new Set<string>();
 let failing = false,
   saidAt = 0,
-  memSaid = 0;
+  memSaid = 0,
+  /** سبب آخر فشل حفظ لم يُعالَج بعد: يقرؤه من ينتظر الحفظ ليعلن السبب (Store.saved) */
+  lastFail: 'full' | 'denied' | '' = '';
 
 function failed(what: string, e: unknown) {
   failing = true;
+  lastFail = isFull(e) ? 'full' : 'denied';
   const now = Date.now();
   if (now - saidAt < 60000) return;
   saidAt = now;
-  say(
+  sayFail(
     'تعذّر حفظ ' +
       (what || 'التعديل') +
       (isFull(e)
@@ -113,9 +116,11 @@ export function onSaved(fn: () => void) {
   savedFns.push(fn);
 }
 function recovered() {
+  lastFail = '';
   if (!failing) return;
   failing = false;
   saidAt = 0;
+  clearFail();
   say('عاد الحفظ يعمل، وحُفظ آخر تعديل.');
 }
 /** قيل التنبيه للتو (عند فتح التطبيق): لا يُعاد قبل عشر دقائق */
@@ -417,6 +422,17 @@ function flush(): Promise<boolean> {
   if (st.mode === 'memory') return Promise.resolve(false);
   return write();
 }
+
+/** ينتظر الحفظ ويقول لماذا فشل إن فشل: full الامتلاء، denied رفض المتصفح أو تعذّر الكتابة، memory لا حفظ في هذا المتصفح.
+ *  لا يُعلَن نجاح عملية قبل أن يعود ok=true */
+async function saved(): Promise<{ ok: boolean; why: 'full' | 'denied' | 'memory' | '' }> {
+  const ok = await flush();
+  return { ok, why: ok ? '' : st.mode === 'memory' ? 'memory' : lastFail || 'denied' };
+}
+
+/** سبب فشل الحفظ جملة قصيرة تُكمَل بها رسالة الفشل (من saved) */
+const whyText = (w: string) =>
+  w === 'full' ? 'التخزين ممتلئ' : w === 'memory' ? 'التطبيق في وضع بلا حفظ' : 'تعذّرت الكتابة';
 
 /** تعديلات تُحفظ كلها في معاملة واحدة أو لا يُحفظ منها شيء (الاستعادة من نسخة احتياطية).
  *  في وضع local تُحفظ واحدًا واحدًا كما كان، ويُعاد عدد ما تعذّر حفظه. */
@@ -839,6 +855,12 @@ export const Store = {
   keys,
   has: (k: string) => get(k) != null,
   flush,
+  saved,
+  whyText,
+  /** سبب آخر فشل حفظ لم يزل ('' إن لم يكن) */
+  get failWhy(): 'full' | 'denied' | '' {
+    return lastFail;
+  },
   commit,
   space,
   used,

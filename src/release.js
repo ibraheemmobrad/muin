@@ -242,6 +242,8 @@ const REL = (() => {
     })[k] || 'الإعدادات';
   function resetInfo() {
     pend = null;
+    el('bkFail').hidden = true;
+    el('bkFail').textContent = '';
     el('bkInfo').hidden = true;
   }
   async function pick(f) {
@@ -286,9 +288,81 @@ const REL = (() => {
     }
   }
 
+  /* عدد الخطط التي سيستبدلها الدمج بنسخة أحدث منها في الملف: بقاعدة mergeIdx نفسها (الأحدث بحسب upd في الفهرس)،
+     فيطابق ما يُعلَن بعد التنفيذ (rep.pupd). يعيد -١ إن تعذّر العدّ */
+  function plansReplaced(store) {
+    try {
+      if (!store[PIDX]) return 0;
+      const bp = J(store[PIDX]) || { list: [] },
+        lp = J(ls.get(PIDX)) || { list: [] },
+        by = new Map((lp.list || []).map(m => [m.id, Object.assign({}, m)])),
+        put = new Set();
+      let n = 0;
+      for (const m of bp.list || []) {
+        const k = 'muin-plan-' + m.id;
+        if (typeof store[k] !== 'string') continue;
+        const l = by.get(m.id);
+        if (!l || (!put.has(k) && ls.get(k) == null)) {
+          put.add(k);
+          if (l) Object.assign(l, m);
+          else by.set(m.id, Object.assign({}, m));
+        } else if ((m.upd || 0) > (l.upd || 0)) {
+          put.add(k);
+          Object.assign(l, m);
+          n++;
+        }
+      }
+      return n;
+    } catch (e) {
+      return -1;
+    }
+  }
+  const NOSAVE = 'لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.';
+  const failMsg = m => (window.sayFail || announce)(m);
+  /* الدمج مرة واحدة في الوقت: ضغطة ثانية أثناء السؤال أو الحفظ لا تفتح سؤالًا ثانيًا ولا لقطة ثانية */
+  let applying = false;
   async function apply(mode) {
+    if (applying) return;
+    applying = true;
+    try {
+      await applyNow(mode);
+    } finally {
+      applying = false;
+    }
+  }
+  async function applyNow(mode) {
     if (!pend) return;
     const { z, meta, store, media } = pend;
+    const fail = el('bkFail');
+    fail.hidden = true;
+    fail.textContent = '';
+    if (mode === 'merge') {
+      if (Store.mode === 'memory') {
+        announce(NOSAVE);
+        return;
+      }
+      /* الدمج يستبدل ما في الملف الأحدث منه، فلا يبدأ إلا بتأكيد يذكر عدد الخطط. والإلغاء لا يحفظ لقطة ولا يغيّر شيئًا */
+      const n = plansReplaced(store),
+        acc = cnt(n, 'خطة واحدة', 'خطتين', 'خطط', 'خطة');
+      if (
+        !(await window.ask({
+          title: 'ادمج النسخة مع ما عندك؟',
+          text:
+            (n < 0
+              ? 'ستُستبدل ما عندك من خطط ودروس واختبارات بالأحدث منها في النسخة.'
+              : n
+                ? 'ستُستبدل ' + nPlansR(n) + ' عندك بما في النسخة.'
+                : 'لن تُستبدل أي خطة عندك.') + ' وتُحفظ لقطة أمان قبل الدمج، فتسترجعها من «لقطات الأمان».',
+          yes: n < 0 ? 'ادمج النسخة' : n ? 'ادمج واستبدل ' + acc : 'ادمج بلا استبدال',
+          no: 'ألغِ ولا تغيّر شيئًا',
+          calm: n === 0
+        }))
+      ) {
+        el('bkMerge').focus();
+        announce('لم يتغير شيء.');
+        return;
+      }
+    }
     if (
       mode === 'replace' &&
       !(await window.ask({
@@ -302,11 +376,24 @@ const REL = (() => {
     let kept = mode === 'replace';
     const bs = ['bkMerge', 'bkReplace', 'bkCancel', 'bkPick'].map(el);
     if (Store.mode === 'memory') {
-      announce('لا يمكن الاستعادة هنا: هذا المتصفح لا يسمح للتطبيق بالحفظ. افتح التطبيق من رابطه أو في متصفح آخر.');
+      announce(NOSAVE);
       return;
     }
     bs.forEach(b => (b.disabled = true));
     announce('جارٍ الاستعادة…');
+    /* لقطة بما عندك قبل الدمج: إن تعذّرت توقّف الدمج ولم يتغير شيء */
+    if (mode === 'merge')
+      try {
+        await Snap.take(false);
+      } catch (e) {
+        bs.forEach(b => (b.disabled = false));
+        const m = 'لم يتغير شيء. تعذّر حفظ لقطة الأمان: ' + Snap.why(e) + '. لم يُدمج شيء.';
+        fail.textContent = m;
+        fail.hidden = false;
+        el('bkMerge').focus();
+        failMsg(m);
+        return;
+      }
     /* الاستبدال يمحو كل شيء: تُحفظ قبله نسخة تلقائية مما هنا، بتسجيلاته. وإن تعذّرت لم يُكمَل إلا بتأكيد صريح */
     if (kept)
       try {
@@ -546,13 +633,24 @@ const REL = (() => {
       else if (kept) msg += ' وحُفظت قبل ذلك نسخة تلقائية مما كان عندك.';
       if (fails) msg += ` تعذّر حفظ ${cnt(fails, 'عنصر واحد', 'عنصرين', 'عناصر', 'عنصرًا')}؛ ربما امتلأت ذاكرة الجهاز.`;
       ls.set('muin-bk-msg', msg);
-      await Store.flush();
+      const w = await Store.saved();
+      if (!w.ok) {
+        /* الاستعادة تمّت، لكن رسالتها لم تُحفظ فلن تُقرأ بعد إعادة الفتح: تُقال الآن قبل أن تُعاد الصفحة */
+        failMsg(
+          msg + ' تعذّر حفظ هذه الرسالة: ' + Store.whyText(w.why) + '. ستُعاد الصفحة بعد لحظات لتظهر النسخة المستعادة.'
+        );
+        await new Promise(ok => setTimeout(ok, 6000));
+      }
       location.reload();
     } catch (e) {
       window.__exp = false;
       window.__restoring = false;
       bs.forEach(b => (b.disabled = false));
-      announce('تعذّرت الاستعادة، ولم يتغير شيء من بياناتك. ' + Media.why(e));
+      const m = 'تعذّرت الاستعادة، ولم يتغير شيء من بياناتك. ' + Media.why(e);
+      fail.textContent = m;
+      fail.hidden = false;
+      el(mode === 'merge' ? 'bkMerge' : 'bkReplace').focus();
+      failMsg(m);
     }
   }
 

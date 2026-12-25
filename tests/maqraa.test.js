@@ -279,7 +279,7 @@ await T('3.1 المجموعات والأسر والنصوص تبقى بعد إع
 await T('3.2 النسخة الاحتياطية تحمل المقرأة، والاستعادة في جهاز آخر تعيدها كما هي',async()=>{const p=await page();await mkGroup(p,['أ','ب'],{name:'عثمان'});await p.evaluate(()=>{Maqraa.S.addFam('أ');Maqraa.S.setTexts({homeLine:true})});await p.evaluate(()=>Store.flush());
  await p.evaluate(()=>App.go('s-backup'));const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#bkSave')]);const f=await dl.path();
  const p2=await page();await p2.evaluate(()=>App.go('s-backup'));await p2.setInputFiles('#bkFile',f);await said(p2,/^نسخة محفوظة/);
- await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge')]);await p2.waitForSelector('body[data-ready]');
+ await Promise.all([p2.waitForEvent('load'),p2.click('#bkMerge').then(()=>p2.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p2.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p2.waitForFunction(()=>!window.__old,null,{timeout:60000}))]);await p2.waitForSelector('body[data-ready]');
  eq(await p2.evaluate(()=>({g:Maqraa.d.groups.map(g=>[g.name,g.members.map(m=>m.name)]),f:Maqraa.d.fams.map(f=>f.name),l:Maqraa.d.texts.homeLine})),{g:[['عثمان',['أ','ب']]],f:['أ'],l:true});
  noErr(p2);await close(p);await close(p2)});
 

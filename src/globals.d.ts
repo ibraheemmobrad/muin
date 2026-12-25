@@ -67,6 +67,12 @@ interface Window {
   Exams?: { load(): { list: Array<{ id: string; name: string; upd: number }> }; open(id: string): boolean };
   /** إعلان بعد اكتمال الفتح، يُجمع مع إعلانات البدء الأخرى في إعلان واحد (src/data/say.ts) */
   sayWhenReady?: (m: string) => void;
+  /** إعلان فشل عملية: يبقى مقروءًا نحو ثماني ثوانٍ فلا يمحوه إعلان يليه (src/data/say.ts) */
+  sayFail?: (m: string) => void;
+  /** يُلحق إعلانًا عاديًا بنص فشل محجوز إن وُجد: لمن يكتب في منطقة الحالة بنفسه */
+  sayHeld?: (m: string) => string;
+  /** يرفع حجز إعلان الفشل: حين زال سببه */
+  sayClear?: () => void;
 }
 
 /** رسم الخطط وهوياتها (src/plans-draw.js): يستعمل مصمم الكتب إطاراتها وخلفياتها وشاراتها */
@@ -166,6 +172,8 @@ interface PlansScan {
 }
 interface PlansFacade {
   asg: PlansAsg;
+  /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
+  flush(): void;
   open(id: string): boolean;
   metas(): Array<{
     id: string;

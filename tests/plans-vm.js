@@ -49,6 +49,8 @@ async function load(o = {}) {
     set: (k, v) => (keys.set(k, v), true),
     remove: k => keys.delete(k),
     keys: () => [...keys.keys()],
+    /* الكتابة هنا فورية: ما يُنتظر تأكّده يتأكد */
+    saved: async () => ({ ok: true, why: '' }),
     on() {}
   };
   const w = {

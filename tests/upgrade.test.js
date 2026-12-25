@@ -509,7 +509,7 @@ const view = () => ({
       p = await go(ctx);
     await pickBk(p, 'd-2026-12-23');
     const studs = await p.evaluate(() => Store.get('muin-studs')),
-      m = await reloaded(p, '#bkMerge');
+      m = (await p.click('#bkMerge'), await p.waitForSelector('#s-ask[open]'), await reloaded(p, '#s-askYes'));
     ok(/ولم يؤخذ من النسخة: .*الطلاب وخططهم المسندة/.test(m) && /ترتيب المناهج/.test(m), m);
     eq(await p.evaluate(() => Store.get('muin-studs')), studs, 'تغيّر الطلاب');
     await ctx.close();

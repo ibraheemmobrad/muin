@@ -167,7 +167,7 @@ await T('2.4 فُتح الإصدار السابق بعد النقل وعُدّل
  o=await old(ctx);await mkPlan(o,'الحزب ٦٠');const[d]=await Promise.all([o.waitForEvent('download',{timeout:60000}),o.evaluate(()=>{App.go('s-backup');document.getElementById('bkSave').click()})]);const f=path.join(FX,'from-old.zip');await d.saveAs(f);await shut(o);
  p=await open(ctx);const m=await heard(p,/نسخة أقدم/);ok(/^تنبيه: فُتحت على هذا الجهاز نسخة أقدم من التطبيق بعد تحديثه، وما يُعدَّل فيها لا يصل إلى هنا\..*«استعد مع الإبقاء على دروسي الحالية»\.$/.test(m),m);eq(await plansN(p),2,'تغيّر المخزن');
  await p.reload();await ready(p);await sleep(1000);eq(await said(p,/نسخة أقدم/),[],'أُعيد التنبيه');
- await p.evaluate(()=>App.go('s-backup'));await p.setInputFiles('#bkFile',f);await p.waitForSelector('#bkInfo',{state:'visible'});await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click('#bkMerge')]);await ready(p);
+ await p.evaluate(()=>App.go('s-backup'));await p.setInputFiles('#bkFile',f);await p.waitForSelector('#bkInfo',{state:'visible'});await Promise.all([p.waitForEvent('framenavigated',{predicate:fr=>fr===p.mainFrame(),timeout:60000}),p.click('#bkMerge').then(()=>p.waitForSelector('#s-ask[open]',{timeout:5000})).then(()=>p.evaluate(()=>{window.__old=true;document.getElementById('s-askYes').click()})).then(()=>p.waitForFunction(()=>!window.__old,null,{timeout:60000}))]);await ready(p);
  eq(await plansN(p),3,'لم تصل خطة الإصدار السابق');noErr(p)});
 
 // ---------- ٣. النوافذ المتعددة ----------
