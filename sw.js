@@ -1,16 +1,16 @@
 /* عامل الخدمة للرابط المثبت: يحفظ ملفات التطبيق على الجهاز فيعمل دون إنترنت، ويجلب كل إصدار جديد وحده.
    يملؤه البناء (tools/vite-muin.mts): رقم الإصدار، وقائمة الملفات.
    الملفات التي في أسمائها بصمة محتواها (assets/…) لا يتغير محتواها أبدًا، فتؤخذ من المخزن السابق إن وُجدت فيه،
-   ولا يُنزَّل في التحديث إلا ما تغيّر. ونسخة الملف الواحد (muin.html) لا تُنزَّل إلا حين تُطلب.
+   ولا يُنزَّل في التحديث إلا ما تغيّر.
    ويبقى مخزن الإصدار السابق حتى يصل الذي بعده: صفحة ما زالت مفتوحة منه تجد فيه ما تحمّله عند الحاجة (مكتبة أو خط). */
-const V = '2026.12.30-fdf41fb934',
+const V = '2026.12.30-0fa7eb9780',
   C = 'muin-' + V,
-  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/UthmanicHafs-v-3.0--MLdU6PK.ttf","./assets/amiri-400-arabic-D0NIBXga.woff2","./assets/amiri-400-latin-Czk41Rjn.woff2","./assets/amiri-700-arabic-D8FrblyB.woff2","./assets/amiri-700-latin-DIjoEGk6.woff2","./assets/amiri-quran-400-arabic-wRcqfVJx.woff2","./assets/amiri-quran-400-latin-w9exIk9i.woff2","./assets/aref-ruqaa-400-arabic-AKnCEuAE.woff2","./assets/aref-ruqaa-400-latin-BaTgTcXa.woff2","./assets/aref-ruqaa-700-arabic-D30apH1C.woff2","./assets/aref-ruqaa-700-latin-DsYZho2f.woff2","./assets/baloo-bhaijaan-2-500-arabic-CRcpK9-Q.woff2","./assets/baloo-bhaijaan-2-500-latin-Dg-XQwW0.woff2","./assets/cairo-400-arabic-CJWMIGCx.woff2","./assets/cairo-400-latin-PfPtmrPZ.woff2","./assets/core-b0111ce6.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/ibm-plex-sans-arabic-400-arabic-CyU-ddYS.woff2","./assets/ibm-plex-sans-arabic-400-latin-Bo5KPYvw.woff2","./assets/ibm-plex-sans-arabic-600-arabic-0pRdybE_.woff2","./assets/ibm-plex-sans-arabic-600-latin-KrqB56Mw.woff2","./assets/index-CiCZqfT6.js","./assets/index-CvpTLum9.css","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/lalezar-400-arabic-D6_F3AeY.woff2","./assets/lalezar-400-latin-CsH8Qv7g.woff2","./assets/libs-b90f2959.js","./assets/marhey-400-arabic-IWMWsMS5.woff2","./assets/marhey-400-latin-DgOTAaxU.woff2","./assets/mp4-b78778e4.js","./assets/noto-naskh-arabic-400-arabic-DIN-4rtF.woff2","./assets/noto-naskh-arabic-400-latin-B_CzjACR.woff2","./assets/plans-bff322d7.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/readex-pro-400-arabic-DiwT_uOQ.woff2","./assets/readex-pro-400-latin--ekFhJJC.woff2","./assets/reem-kufi-400-arabic-DEc70LOo.woff2","./assets/reem-kufi-400-latin-D4haMHFz.woff2","./assets/release-8daa5ea4.js","./assets/tj-app-ef8c478c.js","./assets/tj-cut-20b0815a.js","./assets/tj-hl-72a1a645.js","./assets/tj-more-61060ad7.js","./assets/tj-render-e15a49fa.js","./assets/webm-77874859.js"],
-  PORTABLE = "./muin.html",
-  PC = 'muin-portable',
+  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/UthmanicHafs-v-3.0--MLdU6PK.ttf","./assets/amiri-400-arabic-D0NIBXga.woff2","./assets/amiri-400-latin-Czk41Rjn.woff2","./assets/amiri-700-arabic-D8FrblyB.woff2","./assets/amiri-700-latin-DIjoEGk6.woff2","./assets/amiri-quran-400-arabic-wRcqfVJx.woff2","./assets/amiri-quran-400-latin-w9exIk9i.woff2","./assets/aref-ruqaa-400-arabic-AKnCEuAE.woff2","./assets/aref-ruqaa-400-latin-BaTgTcXa.woff2","./assets/aref-ruqaa-700-arabic-D30apH1C.woff2","./assets/aref-ruqaa-700-latin-DsYZho2f.woff2","./assets/baloo-bhaijaan-2-500-arabic-CRcpK9-Q.woff2","./assets/baloo-bhaijaan-2-500-latin-Dg-XQwW0.woff2","./assets/cairo-400-arabic-CJWMIGCx.woff2","./assets/cairo-400-latin-PfPtmrPZ.woff2","./assets/core-c44541eb.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/ibm-plex-sans-arabic-400-arabic-CyU-ddYS.woff2","./assets/ibm-plex-sans-arabic-400-latin-Bo5KPYvw.woff2","./assets/ibm-plex-sans-arabic-600-arabic-0pRdybE_.woff2","./assets/ibm-plex-sans-arabic-600-latin-KrqB56Mw.woff2","./assets/index-BMmw0DqL.js","./assets/index-CvpTLum9.css","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/lalezar-400-arabic-D6_F3AeY.woff2","./assets/lalezar-400-latin-CsH8Qv7g.woff2","./assets/libs-b90f2959.js","./assets/marhey-400-arabic-IWMWsMS5.woff2","./assets/marhey-400-latin-DgOTAaxU.woff2","./assets/mp4-b78778e4.js","./assets/noto-naskh-arabic-400-arabic-DIN-4rtF.woff2","./assets/noto-naskh-arabic-400-latin-B_CzjACR.woff2","./assets/plans-bff322d7.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/readex-pro-400-arabic-DiwT_uOQ.woff2","./assets/readex-pro-400-latin--ekFhJJC.woff2","./assets/reem-kufi-400-arabic-DEc70LOo.woff2","./assets/reem-kufi-400-latin-D4haMHFz.woff2","./assets/release-2e3f426e.js","./assets/tj-app-ef8c478c.js","./assets/tj-cut-20b0815a.js","./assets/tj-hl-72a1a645.js","./assets/tj-more-61060ad7.js","./assets/tj-render-e15a49fa.js","./assets/webm-77874859.js"],
+  /* مخزن نسخة الملف الواحد التي أُلغيت: يُحذف من الأجهزة التي نزّلتها قديمًا */
+  GONE = 'muin-portable',
   MARK = './__installed__';
 const hashed = u => u.includes('/assets/');
-const ours = k => k.startsWith('muin-') && k !== PC;
+const ours = k => k.startsWith('muin-') && k !== GONE;
 
 /* ما لا يمنع التثبيت إن تعذّر تنزيله: مكتبات التصدير وحدها. الخطوط شرط (خط المصحف إن غاب عُرض النص بخط بديل). يُعاد جلبها بعد التفعيل وعند أول طلب، فلا يضيع
    إصدار جديد كامل بسبب خط واحد على شبكة ضعيفة */
@@ -87,6 +87,7 @@ self.addEventListener('activate', e => {
       );
       const keep = old[when.indexOf(Math.max(...when))];
       await Promise.all(old.filter(k => k !== keep).map(k => caches.delete(k)));
+      await caches.delete(GONE);
       await self.clients.claim();
       complete().catch(() => {});
     })()
@@ -111,18 +112,6 @@ self.addEventListener('fetch', e => {
         .open(C)
         .then(c => c.match('./index.html'))
         .then(m => m || fetch(r))
-    );
-    return;
-  }
-  /* نسخة الملف الواحد: من الإنترنت إن أمكن لتكون الأحدث، وإلا فآخر نسخة نُزّلت */
-  if (u.href === new URL(PORTABLE, location.href).href) {
-    e.respondWith(
-      fetch(r)
-        .then(async res => {
-          if (res.ok) await (await caches.open(PC)).put(PORTABLE, res.clone());
-          return res;
-        })
-        .catch(async () => (await (await caches.open(PC)).match(PORTABLE)) || Response.error())
     );
     return;
   }
