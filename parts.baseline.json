@@ -1,5 +1,4 @@
 [
- "cycle:seen:tajweed-finder,tajweed-series",
  "global:src/book/engine.ts->PlanDraw",
  "global:src/book/model.ts->PlanDraw",
  "global:src/book/ui.tsx->PlanDraw",
@@ -13,9 +12,7 @@
  "global:src/release.js->Ident",
  "global:src/studs/att.ts->Snap",
  "global:src/studs/mig.tsx->Snap",
- "global:src/tajweed/mount.tsx->TjBridge",
  "global:src/tajweed/state.ts->PlanCore",
- "global:src/tajweed/ui.tsx->TjBridge",
  "global:src/tj-more.js->Ident",
  "global:src/tj-more.js->TjFind",
  "write:src/release.js->muin-id",

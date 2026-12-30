@@ -1,25 +1,13 @@
 // بدء مكتشف الأمثلة: تُقرأ الاختيارات المحفوظة، وتُبنى الشاشة في قسمها، ويُفتح من قائمة الدروس
 // أو من زر «أدرج مثالًا» بجانب حقل الآيات في الشريحة (فيُدرج المثال في ذلك الحقل).
+import type { TjBridge } from '../lib/links';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import * as S from './state';
 import * as F from './finder';
 import { FinderApp } from './ui';
 
-export interface Bridge {
-  target(k: string): { label: string; slide: string } | null;
-  insert(o: {
-    k: string;
-    item: { s: number; a: number; u: string };
-    whole: boolean;
-    phrase: string;
-    w: number;
-    num: boolean;
-    append: boolean;
-    color: string;
-    name: string;
-  }): string;
-}
+export type Bridge = TjBridge;
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
   /** يفتح المكتشف؛ k حقل الشريحة الذي يُدرج فيه المثال، وبلا k يُفتح للتصفح والنسخ */
@@ -35,7 +23,6 @@ const api = {
 declare global {
   interface Window {
     TjFind?: typeof api;
-    TjBridge?: Bridge;
   }
 }
 

@@ -1,5 +1,6 @@
 // شاشة مكتشف الأمثلة: الحكم والمدى وتضييق النتائج، ثم الملخص والقائمة. كل موضع سطر يُفتح فتظهر الآية
 // والسبب والموضع، ومعها «أدرج في الشريحة» و«انسخ» و«استبعد هذا الموضع». تُرسم داخل قسمها في الصفحة.
+import { links } from '../lib/links';
 import { host } from '../ui/part';
 import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -469,7 +470,7 @@ function Find() {
       );
   }, []);
   if (!S.st.fin) return <p className="hint">أحمّل نص المصحف…</p>;
-  const t = S.st.target && window.TjBridge ? window.TjBridge.target(S.st.target) : null;
+  const t = S.st.target && links().tjBridge ? links().tjBridge!.target(S.st.target) : null;
   return (
     <>
       <p className="hint" id="t-fFor">

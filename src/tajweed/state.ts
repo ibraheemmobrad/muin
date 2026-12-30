@@ -1,5 +1,6 @@
 // حالة مكتشف الأمثلة: الاختيارات المحفوظة، والمواضع التي استبعدها المعلّم، والنتيجة الأخيرة،
 // وحقل الشريحة الذي يُدرج فيه المثال. لا يعرف شيئًا عن React.
+import { links } from '../lib/links';
 import * as F from './finder';
 import { Store } from '../data/store';
 import { announce } from '../data/say';
@@ -293,7 +294,7 @@ const COLOR: Record<string, string> = {
   hafs: 'purple'
 };
 export function insert(h: F.Hit) {
-  const B = window.TjBridge;
+  const B = links().tjBridge;
   if (!B || !st.target) return 'افتح شريحة واضغط «أدرج مثالًا» بجانب حقل الآيات أولًا.';
   const r = ref(h.g),
     p = st.p;

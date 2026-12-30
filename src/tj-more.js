@@ -144,7 +144,7 @@ function qInsert(g) {
 }
 
 /* ---------- جسر مكتشف الأمثلة (src/tajweed) إلى الشريحة ---------- */
-window.TjBridge = {
+window.TjBridge = (window.Links = window.Links || {}).tjBridge = {
   /** وصف الحقل الذي يُدرج فيه المثال، أو null إن لم يعد في الشريحة الحالية */
   target(k) {
     const s = lesson && S();
