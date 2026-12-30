@@ -60,11 +60,19 @@ export interface Asg {
   rolled: boolean;
   add: number;
 }
+/** طالب مؤرشف: هو وإسناداته كما كانت، ويوم أرشفته (yyyy-mm-dd) */
+export interface Arch {
+  s: Stud;
+  asg: Asg[];
+  at: string;
+}
 export interface Studs {
   v: 1;
   list: Stud[];
   groups: Grp[];
   asg: Asg[];
+  /** المؤرشفون: خارج القوائم كلها، ويبقى تاريخهم في الحضور والسرد والمقرأة برقمهم */
+  arch: Arch[];
 }
 
 export const nStud = (n: number) => C0(n, 'لا طلاب', 'طالب واحد', 'طالبان', 'طلاب', 'طالبًا');
@@ -78,26 +86,10 @@ export const nPlans = (n: number) => C0(n, 'لا خطط', 'خطة واحدة', '
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v : '').slice(0, max);
 const iso = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
-export function norm(o: unknown): Studs {
-  const src = (o && typeof o === 'object' ? o : {}) as Partial<Studs>;
-  const groups: Grp[] = [];
-  for (const g of Array.isArray(src.groups) ? src.groups : [])
-    if (g && typeof g.id === 'string' && !groups.some(x => x.id === g.id))
-      groups.push({ id: g.id, name: str(g.name, 80) });
-  const gids = new Set(groups.map(g => g.id));
-  const list: Stud[] = [];
-  /* طالب بلا اسم (من بيانات تالفة) يُترك: لا يُصنع بلا اسم من الشاشات */
-  for (const s of Array.isArray(src.list) ? src.list : [])
-    if (s && typeof s.id === 'string' && str(s.name, 80).trim() && !list.some(x => x.id === s.id))
-      list.push({
-        id: s.id,
-        name: str(s.name, 80),
-        grp: gids.has(s.grp) ? s.grp : '',
-        add: Number(s.add) || 0
-      });
-  const sids = new Set(list.map(s => s.id));
+/** إسنادات صالحة لطلاب معروفين (كما كانت تُنقّى في norm) */
+function normAsgs(v: unknown, sids: Set<string>): Asg[] {
   const asg: Asg[] = [];
-  for (const a of Array.isArray(src.asg) ? src.asg : []) {
+  for (const a of Array.isArray(v) ? (v as Asg[]) : []) {
     if (!a || typeof a.id !== 'string' || !sids.has(a.sid) || asg.some(x => x.id === a.id)) continue;
     const pid = typeof a.pid === 'string' && a.pid ? a.pid : null,
       own = typeof a.own === 'string' && a.own ? a.own : null;
@@ -116,7 +108,42 @@ export function norm(o: unknown): Studs {
       add: Number(a.add) || 0
     });
   }
-  return { v: 1, list, groups, asg };
+  return asg;
+}
+export function norm(o: unknown): Studs {
+  const src = (o && typeof o === 'object' ? o : {}) as Partial<Studs>;
+  const groups: Grp[] = [];
+  for (const g of Array.isArray(src.groups) ? src.groups : [])
+    if (g && typeof g.id === 'string' && !groups.some(x => x.id === g.id))
+      groups.push({ id: g.id, name: str(g.name, 80) });
+  const gids = new Set(groups.map(g => g.id));
+  const list: Stud[] = [];
+  /* طالب بلا اسم (من بيانات تالفة) يُترك: لا يُصنع بلا اسم من الشاشات */
+  for (const s of Array.isArray(src.list) ? src.list : [])
+    if (s && typeof s.id === 'string' && str(s.name, 80).trim() && !list.some(x => x.id === s.id))
+      list.push({
+        id: s.id,
+        name: str(s.name, 80),
+        grp: gids.has(s.grp) ? s.grp : '',
+        add: Number(s.add) || 0
+      });
+  const sids = new Set(list.map(s => s.id));
+  const asg = normAsgs(src.asg, sids);
+  /* المؤرشفون: لا يتكرر رقم طالب حاضر، ولا يضيع إسناد مؤرشف */
+  const arch: Arch[] = [];
+  const seenA = new Set<string>(sids);
+  for (const x of Array.isArray(src.arch) ? src.arch : []) {
+    const t = x && typeof x === 'object' ? (x as Partial<Arch>) : null,
+      st = t && t.s && typeof t.s === 'object' ? t.s : null;
+    if (!t || !st || typeof st.id !== 'string' || !str(st.name, 80).trim() || seenA.has(st.id)) continue;
+    seenA.add(st.id);
+    arch.push({
+      s: { id: st.id, name: str(st.name, 80), grp: gids.has(st.grp) ? st.grp : '', add: Number(st.add) || 0 },
+      asg: normAsgs(t.asg, new Set([st.id])),
+      at: iso(t.at)
+    });
+  }
+  return { v: 1, list, groups, asg, arch };
 }
 
 /* ---------- الأسماء ---------- */
@@ -165,6 +192,36 @@ export function delStud(d: Studs, sid: string): Asg[] {
   const gone = d.asg.filter(a => a.sid === sid);
   d.asg = d.asg.filter(a => a.sid !== sid);
   d.list = d.list.filter(s => s.id !== sid);
+  return gone;
+}
+
+/** يؤرشف الطالب: يخرج هو وإسناداته من القوائم إلى الأرشيف كما هي. لا يمسّ شيئًا آخر. false إن لم يوجد */
+export function archStud(d: Studs, sid: string, at: string): boolean {
+  const s = d.list.find(x => x.id === sid);
+  if (!s) return false;
+  d.arch.push({ s, asg: d.asg.filter(a => a.sid === sid), at });
+  d.asg = d.asg.filter(a => a.sid !== sid);
+  d.list = d.list.filter(x => x.id !== sid);
+  return true;
+}
+/** يعيد مؤرشفًا برقمه وإسناداته. يعيد '' إن تمّ، وإلا سببًا بكلام المعلّم (والطالب يبقى في الأرشيف) */
+export function restoreStud(d: Studs, sid: string): string {
+  const i = d.arch.findIndex(x => x.s.id === sid);
+  if (i < 0) return 'لم أجد هذا الطالب في المؤرشفين.';
+  const a = d.arch[i];
+  if (d.list.some(x => nameKey(x.name) === nameKey(a.s.name)))
+    return 'في القائمة طالب باسم ' + a.s.name + ' الآن. غيّر أحد الاسمين ثم أعده.';
+  d.arch.splice(i, 1);
+  d.list.push(a.s);
+  d.asg.push(...a.asg);
+  return '';
+}
+/** يحذف مؤرشفًا نهائيًا. يعيد إسناداته (لتُحذف نسخها الخاصة)، أو null إن لم يوجد */
+export function dropArch(d: Studs, sid: string): Asg[] | null {
+  const i = d.arch.findIndex(x => x.s.id === sid);
+  if (i < 0) return null;
+  const gone = d.arch[i].asg;
+  d.arch.splice(i, 1);
   return gone;
 }
 

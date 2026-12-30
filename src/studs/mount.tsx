@@ -28,6 +28,11 @@ const api = {
   needs: () => need().map(n => ({ sid: n.sid, name: n.name, why: n.why })),
   stud: (sid: string) => S.stud(sid),
   nameOf: (sid: string) => S.nameOf(sid),
+  /** المؤرشفون: خارج القوائم، وتاريخهم باقٍ برقمهم */
+  archived: () => S.archived(),
+  isArchived: (sid: string) => S.isArchived(sid),
+  archive: (sid: string) => S.archive(sid),
+  restore: (sid: string) => S.restore(sid),
   byName: (name: string) => M.byName(S.st.d, name),
   /** يغيّر الإسناد id بما في patch. true إن حُفظ */
   setAsg(id: string, patch: Partial<Asg>) {

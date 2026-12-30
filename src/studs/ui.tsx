@@ -182,10 +182,68 @@ function UList() {
             </section>
           ) : null
         )}
+      <Archived />
       <div className="u-tools">
         <Tools />
       </div>
     </>
+  );
+}
+
+/** المؤرشفون: خارج القوائم، وزر «أعده» وحذفهم نهائيًا بتأكيد */
+function Archived() {
+  const A = S.st.d.arch;
+  if (!A.length) return null;
+  return (
+    <section aria-labelledby="u-archH">
+      <h2 className="sec-title" id="u-archH">
+        {'المؤرشفون (' + AR(A.length) + ')'}
+      </h2>
+      <ol className="list">
+        {A.map(a => (
+          <li key={a.s.id} className="arch-row">
+            <p>
+              <strong>{a.s.name}</strong>
+              {a.asg.length ? ' · ' + M.nPlans(a.asg.length) : ''}
+            </p>
+            <div className="grid2">
+              <button
+                type="button"
+                className="alt"
+                id={'u-rest-' + a.s.id}
+                aria-label={'أعد ' + a.s.name + ' إلى قائمة الطلاب'}
+                onClick={() => {
+                  const e = S.restore(a.s.id);
+                  S.announce(e || 'أعدتُ ' + a.s.name + ' إلى قائمة الطلاب' + (a.asg.length ? ' بخططه' : '') + '.');
+                }}
+              >
+                أعده
+              </button>
+              <Danger
+                id={'u-adel-' + a.s.id}
+                label="احذفه نهائيًا"
+                aria={'احذف ' + a.s.name + ' نهائيًا'}
+                title={'احذف ' + a.s.name + ' نهائيًا؟'}
+                sure={
+                  'يُحذف ' +
+                  a.s.name +
+                  (a.asg.length ? ' ومعه ' + M.nPlans(a.asg.length) + ' مسندة إليه (ونسخه الخاصة)' : '') +
+                  '. لا يُعاد بعد ذلك. ولا تُحذف خطط المنهج.'
+                }
+                onGo={() => {
+                  const gone = S.dropArchived(a.s.id);
+                  if (!gone) return;
+                  for (const x of gone) if (x.own) S.P()?.asg.dropOwn(x.own);
+                  forget(a.s.id);
+                  window.Sard?.S.unlink(a.s.id);
+                  S.announce('حُذف ' + a.s.name + ' نهائيًا.');
+                }}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -472,6 +530,26 @@ function UStud() {
       </section>
       <StudAtt sid={s.id} />
       <StudExtra sid={s.id} name={s.name} />
+      <Danger
+        id="u-sarch"
+        label="أرشف الطالب"
+        title={'أرشف ' + s.name + '؟'}
+        yes="أرشفه"
+        className="block alt"
+        calm
+        sure={
+          s.name +
+          ' يخرج من القوائم' +
+          (L.length ? '، وتخرج معه ' + M.nPlans(L.length) + ' مسندة إليه' : '') +
+          '. يبقى تاريخه في الحضور ومجالس السرد والمِقرأة، ويبقى اسمه في مجموعات المِقرأة ومجالس السرد المنتظرة إن كان فيها (أخرجه منها بيدك إن شئت). تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».'
+        }
+        onGo={() => {
+          const name = s.name;
+          if (!S.archive(s.id)) return S.announce('تعذّر حفظ الأرشفة، وبقي ' + name + ' كما كان.');
+          App.go('u-list');
+          S.announce('أرشفتُ ' + name + '. تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».');
+        }}
+      />
       <Danger
         id="u-sdel"
         label="احذف الطالب"

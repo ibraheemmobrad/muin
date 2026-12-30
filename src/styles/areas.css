@@ -177,6 +177,16 @@
   height: 9.5rem;
 }
 
+/* ---- المؤرشفون في قائمة الطلاب ---- */
+.list > li.arch-row {
+  padding: var(--s3) var(--s4);
+  display: grid;
+  gap: var(--s2);
+}
+.list > li.arch-row > p {
+  margin: 0;
+}
+
 /* ---- الكتب ---- */
 .bk-acts {
   margin-top: var(--s2);

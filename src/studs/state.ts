@@ -123,6 +123,34 @@ export const stud = (sid: string) => fresh().list.find(s => s.id === sid) || nul
 export const asg = (id: string) => fresh().asg.find(a => a.id === id) || null;
 export const nameOf = (sid: string) => stud(sid)?.name || '';
 
+/* ---------- الأرشيف ---------- */
+export const archived = () => fresh().arch.map(x => ({ id: x.s.id, name: x.s.name, at: x.at, plans: x.asg.length }));
+export const isArchived = (sid: string) => fresh().arch.some(x => x.s.id === sid);
+/** يؤرشف الطالب بإسناداته. true إن حُفظ */
+export function archive(sid: string) {
+  let did = false;
+  const ok = change(d => {
+    did = M.archStud(d, sid, today());
+  }, 'الطلاب');
+  return did && ok;
+}
+/** يعيد مؤرشفًا. يعيد '' إن تمّ وإلا سببًا بكلام المعلّم */
+export function restore(sid: string) {
+  let err = '';
+  const ok = change(d => {
+    err = M.restoreStud(d, sid);
+  }, 'الطلاب');
+  return err || (ok ? '' : 'تعذّر حفظ إعادة الطالب.');
+}
+/** يحذف مؤرشفًا نهائيًا ويعيد إسناداته المحذوفة (null إن لم يوجد) */
+export function dropArchived(sid: string) {
+  let gone: Asg[] | null = null;
+  change(d => {
+    gone = M.dropArch(d, sid);
+  }, 'الطلاب');
+  return gone as Asg[] | null;
+}
+
 /* ---------- حال كل إسناد (يُحسب مرة لكل رسم) ---------- */
 const infos = new Map<string, Info>();
 /** حال النصوص واليوم اللذان حُسبت عليهما: إن كُتب شيء (نسخة الطالب الخاصة، أو خطة المنهج، أو الإجازات) أو مضى يوم
