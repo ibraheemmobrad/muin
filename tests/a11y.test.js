@@ -562,7 +562,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         .join('\n');
     const bad = [];
     for (const [, a] of fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<button\b([^>]*)>/g)) {
-      if (/\sdata-(go|back|tab|new|tpl|etpl)\b/.test(a)) continue;
+      if (/\sdata-(go|back|tab|new|tpl|etpl|qa)\b/.test(a)) continue;
       const id = (a.match(/\bid="([^"]+)"/) || [])[1];
       if (!id) bad.push(a.trim());
       else if (![id, id.replace(/^[a-z]-/, '')].some(n => new RegExp('[\'"`#]' + n + '[\'"`\\s]').test(code)))

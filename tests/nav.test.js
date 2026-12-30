@@ -146,11 +146,13 @@ const axe = async p => {
     ok(await p.isHidden('#backBtn'), 'زر الرجوع ظاهر');
   });
   await T(
-    '1.2 شريط التبويب: خمسة أقسام، والحالي معلَّم (والاختبارات والتجويد والتصميم تحت «الأعمال»، والسرد تحت «الطلاب»)، والعنوان يتغير والتركيز ينتقل إليه',
+    '1.2 شريط التبويب: أربعة أقسام وزر «+»، والإعدادات في الأعلى، والحالي معلَّم (والاختبارات والتجويد والتصميم تحت «الاستوديو»، والسرد تحت «الطلاب»)، والعنوان يتغير والتركيز ينتقل إليه',
     async () => {
       const p = await page();
-      const tabs = await p.$$eval('.tabbar button', b => b.map(x => x.textContent.trim()));
-      ok(tabs.join(',') === 'اليوم,الطلاب,المناهج,الأعمال,الإعدادات', tabs);
+      const tabs = await p.$$eval('.tabbar button[data-tab]', b => b.map(x => x.textContent.trim()));
+      ok(tabs.join(',') === 'اليوم,الطلاب,المناهج,الاستوديو', tabs);
+      ok((await p.getAttribute('#navAdd', 'aria-label')) === 'إضافة', 'زر +');
+      ok((await p.getAttribute('#setBtn', 'aria-label')) === 'الإعدادات', 'زر الإعدادات');
       for (const [t, title, tab] of [
         ['design', 'التصاميم والكتب', 'tools'],
         ['tajweed', 'دروس التجويد', 'tools'],
@@ -159,14 +161,21 @@ const axe = async p => {
         ['sard', 'مجالس السرد', 'studs'],
         ['studs', 'الطلاب', 'studs'],
         ['more', 'الإعدادات', 'more'],
-        ['tools', 'الأعمال', 'tools'],
+        ['tools', 'الاستوديو', 'tools'],
         ['home', 'اليوم', 'home']
       ]) {
-        if (['studs', 'plans', 'more', 'tools', 'home'].includes(t)) await p.click(`.tabbar button[data-tab=${t}]`);
+        if (['studs', 'plans', 'more', 'tools', 'home'].includes(t))
+          await p.click(`:is(.tabbar,.appbar) button[data-tab=${t}]`);
         else await p.evaluate(x => App.tab(x), t);
         ok((await p.textContent('#scrTitle')) === title, t);
-        ok((await p.getAttribute(`.tabbar button[data-tab=${tab}]`, 'aria-current')) === 'page', 'aria-current ' + t);
-        ok((await p.$$eval('.tabbar button[aria-current=page]', x => x.length)) === 1, 'أكثر من تبويب معلَّم ' + t);
+        ok(
+          (await p.getAttribute(`:is(.tabbar,.appbar) button[data-tab=${tab}]`, 'aria-current')) === 'page',
+          'aria-current ' + t
+        );
+        ok(
+          (await p.$$eval('.tabbar button[aria-current=page], .appbar [aria-current=page]', x => x.length)) === 1,
+          'أكثر من تبويب معلَّم ' + t
+        );
         ok((await p.evaluate(() => document.activeElement.id)) === 'scrTitle', 'التركيز ' + t);
         ok((await visibleScreens(p)).length === 1, 'أكثر من شاشة');
       }
@@ -235,7 +244,7 @@ const axe = async p => {
     await p.waitForTimeout(200);
     ok((await cur(p)) === 'd-hub', await cur(p));
   });
-  await T('1.7 بطاقات «ابدأ جديدًا» في «الأعمال» تفتح التصميم بالنوع المختار، ودرس التجويد', async () => {
+  await T('1.7 بطاقات «ابدأ جديدًا» في «الاستوديو» تفتح التصميم بالنوع المختار، ودرس التجويد', async () => {
     const p = await page();
     await p.click('.tabbar button[data-tab=tools]');
     await p.click('[data-new=letter]');
@@ -266,7 +275,7 @@ const axe = async p => {
     }
   });
   await T(
-    '1.10 «الأعمال»: ثلاثة أقسام عمل وست بدايات، وكل قسم يُفتح منها ويرجع إليها، وAlt+1..5 بترتيب الشريط وAlt+6..8 كما كانت',
+    '1.10 «الاستوديو»: ثلاثة أقسام عمل وست بدايات، وكل قسم يُفتح منها ويرجع إليها، وAlt+1..5 بترتيب الشريط وAlt+6..8 كما كانت',
     async () => {
       const p = await page();
       await p.click('.tabbar button[data-tab=tools]');

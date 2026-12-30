@@ -367,7 +367,7 @@ const ALLIDS = [];
     }
     ok(!bad.length, bad.join(' | '));
   });
-  await T('2.4 «اليوم» بلا بلاطات إنشاء، والبدايات الست ظاهرة في «الأعمال» بعد الأقسام الثلاثة', async () => {
+  await T('2.4 «اليوم» بلا بلاطات إنشاء، والبدايات الست ظاهرة في «الاستوديو» بعد الأقسام الثلاثة', async () => {
     await enter(p, 's-home', S);
     ok(!(await p.evaluate(() => document.querySelectorAll('#s-home .tile').length)), 'بلاطات في اليوم');
     await enter(p, 's-tools', S);

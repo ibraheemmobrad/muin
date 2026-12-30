@@ -12,11 +12,11 @@ const TABS = [
   ['home', 'اليوم', 's-home'],
   ['studs', 'الطلاب', 'u-list'],
   ['plans', 'المناهج', 'p-list'],
-  ['tools', 'الأعمال', 's-tools'],
+  ['tools', 'الاستوديو', 's-tools'],
   ['more', 'الإعدادات', 's-more']
 ];
 const DESTS = [
-  ['s-home', 'اليوم', 'home', 'tab', []],
+  ['s-home', 'اليوم', 'home', 'tab', [['q-add', 'الإضافة السريعة (زر +)', 'modal', '']]],
   [
     'p-daily',
     'رسائل أولياء الأمور',
@@ -154,7 +154,7 @@ const DESTS = [
     'p-hub',
     [['p-views', 'تقويم وبطاقات من الخطة', 'head', 'آخر تصميم مختار']]
   ],
-  ['s-tools', 'الأعمال', 'tools', 'tab', []],
+  ['s-tools', 'الاستوديو', 'tools', 'tab', []],
   ['e-list', 'الاختبارات', 'tools', 's-tools', [['e-new', 'اختبار جديد', 'head', '', 'first']]],
   [
     'e-hub',

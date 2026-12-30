@@ -79,7 +79,7 @@ const close = p =>
     .catch(() => {});
 const cur = p => p.evaluate(() => App.current());
 const go = (p, s) => p.evaluate(s => App.go(s), s);
-const more = p => p.click('.tabbar button[data-tab=more]');
+const more = p => p.click('.appbar [data-tab=more]');
 async function said(p, re, ms = 10000) {
   let t = '';
   try {
@@ -958,7 +958,7 @@ const swReady = p =>
       await reloadBy(p, '#s-askYes');
       eq(
         await said(p, /^اكتملت الاستعادة/),
-        'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. وحُفظت قبل ذلك نسخة تلقائية مما كان عندك. تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.'
+        'اكتملت الاستعادة واستُبدل كل شيء: أُضيف تصميم واحد، ولا ملفات وسائط. وحُفظت قبل ذلك نسخة تلقائية مما كان عندك. تصميمك السابق صار في «التصاميم والكتب» من «الاستوديو»، ومعه كل تصميم جديد تبدؤه. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك.'
       );
       const r = await p.evaluate(() => ({
         l: Designs.list.map(e => e.type + ':' + e.title),

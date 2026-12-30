@@ -14,6 +14,7 @@
 <header class="appbar">
  <button class="iconbtn" id="backBtn" type="button" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  <button class="iconbtn" id="findBtn" type="button" data-go="s-find" aria-label="بحث" aria-haspopup="dialog" aria-keyshortcuts="Control+K">__I_search__</button>
+ <button class="iconbtn" id="setBtn" type="button" data-tab="more" aria-label="الإعدادات">__I_sliders__</button>
  <h1 id="scrTitle" tabindex="-1">اليوم</h1>
 </header>
 <main id="main">
@@ -642,8 +643,8 @@
 </section>
 
 
-<!-- ================= الأعمال ================= -->
-<section class="screen" id="s-tools" data-title="الأعمال" data-tab="tools" data-root hidden>
+<!-- ================= الاستوديو ================= -->
+<section class="screen" id="s-tools" data-title="الاستوديو" data-tab="tools" data-root hidden>
  <h2 class="sec-title" id="homeToolsH">أقسام العمل</h2>
  <ul class="tiles one" aria-labelledby="homeToolsH">
   <li><button class="tile" data-go="e-list" id="toolExams"><span class="ic" aria-hidden="true">__I_quiz__</span><b>الاختبارات</b><small>أسئلة وورقة ووضع الممتحن</small></button></li>
@@ -1309,7 +1310,7 @@
  </ul>
  <div class="card" id="instCard" hidden><h2>ثبّت التطبيق على جهازك</h2><p id="instTxt"></p><button type="button" class="block" id="instBtn" hidden>ثبّت التطبيق</button></div>
  <details class="fold" id="keysF"><summary><h2>اختصارات لوحة المفاتيح</h2></summary><div class="fold-body">
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> اليوم، <kbd>Alt</kbd>+<kbd>2</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>3</kbd> المناهج، <kbd>Alt</kbd>+<kbd>4</kbd> الأعمال، <kbd>Alt</kbd>+<kbd>5</kbd> الإعدادات، بترتيب الشريط السفلي. وكما كانت: <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> الإعدادات. و<kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> اليوم، <kbd>Alt</kbd>+<kbd>2</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>3</kbd> المناهج، <kbd>Alt</kbd>+<kbd>4</kbd> الاستوديو، <kbd>Alt</kbd>+<kbd>5</kbd> الإعدادات (زرّها في أعلى الشاشة). وكما كانت: <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> الإعدادات. و<kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث.</p>
   <p><kbd>Alt</kbd> مع <kbd>السهم الأيسر</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div></details>
 <div class="parts">
 <section class="part" id="s-about" data-part-of="s-more" data-title="عن التطبيق">
@@ -1378,17 +1379,17 @@
   <button type="button" class="block" id="guideSample">افتح الدرس النموذجي</button>
   <p class="hint">درس قصير تجرّب عليه كل شيء، ولا يتأثر به عملك.</p></div>
  <div class="card prose"><h2>التنقل</h2><ul>
-  <li>في أسفل الشاشة خمسة أقسام: اليوم، والطلاب، والمناهج، والأعمال، والإعدادات.</li>
-  <li>في «الأعمال» الاختبارات، ودروس التجويد، والتصاميم والكتب، وآخر ما عملت عليه.</li>
+  <li>في أسفل الشاشة أربعة أقسام: اليوم، والطلاب، والمناهج، والاستوديو، وبينها زر الزائد (+) للإضافة السريعة. والإعدادات زرّها في أعلى الشاشة.</li>
+  <li>في «الاستوديو» الاختبارات، ودروس التجويد، والتصاميم والكتب، وآخر ما عملت عليه.</li>
   <li>للرجوع: زر «رجوع» في أعلى الشاشة، أو <kbd>Esc</kbd>، أو زر الرجوع في الجوال. ويعود التركيز إلى ما فتحت منه.</li>
   <li>كل شاشة يُعلَن اسمها حين تفتحها، وكل عملية تُعلَن نتيجتها.</li></ul></div>
  <details class="fold prose"><summary><h2>أول شهادة في دقيقة</h2></summary><div class="fold-body"><ol>
-  <li>من «الأعمال»، في قسم «ابدأ جديدًا»، اختر «شهادة تقدير».</li>
+  <li>من «الاستوديو»، في قسم «ابدأ جديدًا»، اختر «شهادة تقدير».</li>
   <li>اكتب أسماء الطلاب، كل اسم في سطر، ثم النص.</li>
   <li>اضغط «تنزيل صورة» أو «PDF للطباعة».</li>
   <li>تبقى كل تصاميمك في «التصاميم والكتب»، فتفتح منها أي تصميم، أو تنسخه أو تسمّيه أو تحذفه.</li></ol></div></details>
  <details class="fold prose"><summary><h2>أول درس تجويد</h2></summary><div class="fold-body"><ol>
-  <li>من «الأعمال» اضغط «دروس التجويد»، ثم «درس جديد». اكتب اسم الدرس، ثم «أنشئ الدرس».</li>
+  <li>من «الاستوديو» اضغط «دروس التجويد»، ثم «درس جديد». اكتب اسم الدرس، ثم «أنشئ الدرس».</li>
   <li>أضف شريحة، واختر نمطها، ثم اكتب حقولها.</li>
   <li>في الشريحة: «ابدأ التسجيل» لتسجّل صوتك، أو «أرفق ملف تسجيل».</li>
   <li>سجّلت الدرس كله قطعة واحدة؟ افتح في الدرس «التسجيلات دفعة واحدة» ثم «قسّم تسجيلًا واحدًا على الشرائح»، واختر التسجيل. ثم شغّله واضغط «نهاية الشريحة» كلما انتهى كلام شريحة، و«ابدأ حذفًا» ثم «انتهى الحذف» حول ما تريد قصّه. وبعدها «قسّم التسجيل على الشرائح».</li>
@@ -1422,7 +1423,7 @@
   <li>شريك كل طالب هذا الأسبوع يظهر في الأزواج. غيّر الشريك، أو علّم الغائب، فيُعاد التوزيع.</li>
   <li>لكل ولي رسالة فيها شريك ابنه. انسخها أو شاركها.</li></ol></div></details>
  <details class="fold prose"><summary><h2>أول اختبار أو مسابقة</h2></summary><div class="fold-body"><ol>
-  <li>من «الأعمال» اضغط «الاختبارات»، ثم «اختبار جديد».</li>
+  <li>من «الاستوديو» اضغط «الاختبارات»، ثم «اختبار جديد».</li>
   <li>اكتب الاختبار في سطر، مثل: «اختبار الحزب ٥٣، ٥ أسئلة»، ثم «اصنع الاختبار».</li>
   <li>من «النماذج والطلاب» الصق أسماء الطلاب، فيصير لكل طالب نموذج مختلف، ثم نزّل الأوراق PDF أو Word.</li>
   <li>اضغط «ابدأ الاختبار» لوضع الممتحن: يظهر للطلاب نص المصحف بخط كبير، وأنت تسمع السؤال، ثم «التالي»، و«اكشف الجواب».</li></ol></div></details>
@@ -1434,13 +1435,28 @@
   <li>آيفون: افتح الرابط في سفاري، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».</li>
   <li>بعد التثبيت يفتح من شاشتك الرئيسية كأي تطبيق، ويعمل دون إنترنت.</li></ul></div></details>
  <details class="fold prose"><summary><h2>اختصارات لوحة المفاتيح</h2></summary><div class="fold-body">
-  <p><kbd>Alt</kbd>+<kbd>1</kbd> اليوم، <kbd>Alt</kbd>+<kbd>2</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>3</kbd> المناهج، <kbd>Alt</kbd>+<kbd>4</kbd> الأعمال، <kbd>Alt</kbd>+<kbd>5</kbd> الإعدادات، بترتيب الشريط السفلي. وكما كانت: <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> الإعدادات. و<kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث.</p>
+  <p><kbd>Alt</kbd>+<kbd>1</kbd> اليوم، <kbd>Alt</kbd>+<kbd>2</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>3</kbd> المناهج، <kbd>Alt</kbd>+<kbd>4</kbd> الاستوديو، <kbd>Alt</kbd>+<kbd>5</kbd> الإعدادات (زرّها في أعلى الشاشة). وكما كانت: <kbd>Alt</kbd>+<kbd>6</kbd> السرد، <kbd>Alt</kbd>+<kbd>7</kbd> الطلاب، <kbd>Alt</kbd>+<kbd>8</kbd> الإعدادات. و<kbd>Ctrl</kbd>+<kbd>K</kbd> للبحث.</p>
   <p><kbd>Alt</kbd> مع <kbd>السهم الأيسر</kbd> أو <kbd>Esc</kbd> للرجوع. وفي تحرير الشريحة: <kbd>Alt</kbd>+<kbd>PageDown</kbd> التالية، و<kbd>Alt</kbd>+<kbd>PageUp</kbd> السابقة. وفي وضع الممتحن: <kbd>PageDown</kbd> السؤال التالي، و<kbd>PageUp</kbd> السابق.</p></div></details>
 </section>
 
 </main>
 
 <!-- النوافذ الصغيرة: تُفتح فوق أي شاشة بـApp.go(معرّفها) -->
+<dialog class="modal" id="q-add" data-title="إضافة" aria-labelledby="q-addT">
+<header><h2 id="q-addT" tabindex="-1">ماذا تريد أن تضيف؟</h2><button type="button" class="alt" data-back>إلغاء</button></header>
+<div class="modal-b" id="q-addB">
+ <ul class="qa" aria-labelledby="q-addT">
+  <li><button type="button" data-qa="u-add" id="qa-stud"><span class="ic" aria-hidden="true">__I_users__</span><b>طالب جديد</b></button></li>
+  <li><button type="button" data-qa="u-list" id="qa-asg"><span class="ic" aria-hidden="true">__I_table__</span><b>إسناد خطة</b></button></li>
+  <li><button type="button" data-qa="r-add" id="qa-sard"><span class="ic" aria-hidden="true">__I_sard__</span><b>مجلس سرد</b></button></li>
+  <li><button type="button" data-qa="u-att" id="qa-att"><span class="ic" aria-hidden="true">__I_cal__</span><b>تسجيل الحضور</b></button></li>
+  <li><button type="button" data-qa="p-new" id="qa-plan"><span class="ic" aria-hidden="true">__I_tree__</span><b>خطة جديدة</b></button></li>
+  <li><button type="button" data-qa="e-new" id="qa-exam"><span class="ic" aria-hidden="true">__I_quiz__</span><b>اختبار جديد</b></button></li>
+  <li><button type="button" data-qa="d-list" id="qa-design"><span class="ic" aria-hidden="true">__I_brush__</span><b>تصميم أو كتاب</b></button></li>
+  <li><button type="button" data-qa="t-new" id="qa-tj"><span class="ic" aria-hidden="true">__I_video__</span><b>درس تجويد</b></button></li>
+ </ul>
+</div>
+</dialog>
 <dialog class="modal" id="c-item" data-title="خيارات" aria-labelledby="c-itemT">
 <header><h2 id="c-itemT" tabindex="-1">خيارات</h2><button type="button" class="alt" data-back>إغلاق</button></header>
 <div class="modal-b" id="c-itemB"></div>
@@ -1453,9 +1469,9 @@
 <nav class="tabbar" aria-label="الأقسام">
  <button type="button" data-tab="home">__I_home__<span>اليوم</span></button>
  <button type="button" data-tab="studs">__I_users__<span>الطلاب</span></button>
+ <button type="button" class="nav-add" id="navAdd" data-go="q-add" aria-haspopup="dialog" aria-label="إضافة">__I_plus__<span class="nav-add-t" aria-hidden="true">إضافة</span></button>
  <button type="button" data-tab="plans">__I_tree__<span>المناهج</span></button>
- <button type="button" data-tab="tools">__I_brush__<span>الأعمال</span></button>
- <button type="button" data-tab="more">__I_sliders__<span>الإعدادات</span></button>
+ <button type="button" data-tab="tools">__I_brush__<span>الاستوديو</span></button>
 </nav>
 </div>
 </body>

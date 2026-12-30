@@ -107,7 +107,10 @@ export const fold = (s: string) =>
 const places: Hit[] = [];
 function readPlaces() {
   const tabs = new Map(
-    [...document.querySelectorAll<HTMLElement>('.tabbar button')].map(b => [b.dataset.tab, b.textContent!.trim()])
+    [...document.querySelectorAll<HTMLElement>('.tabbar button[data-tab], .appbar [data-tab]')].map(b => [
+      b.dataset.tab,
+      b.textContent!.trim()
+    ])
   );
   const title = (id: string) => document.getElementById(id)?.dataset.title || '';
   for (const e of document.querySelectorAll<HTMLElement>('.screen, .part')) {

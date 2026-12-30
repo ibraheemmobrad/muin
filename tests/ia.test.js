@@ -36,7 +36,7 @@ const FX = f => {
 };
 const EXC = FX('ia-exceptions.json'); // {height:{id:{max,why}}, sections:{id:{max,why}}}
 const ROOTS = new Set(['s-home', 'u-list', 'p-list', 's-tools', 's-more']);
-const TABS = ['اليوم', 'الطلاب', 'المناهج', 'الأعمال', 'الإعدادات'];
+const TABS = ['اليوم', 'الطلاب', 'المناهج', 'الاستوديو'];
 const now = scan();
 const dest = now.screens.filter(s => !now.parts.some(([id]) => id === s) && !now.modals.includes(s));
 let measured = null; // يُقاس مرة واحدة
@@ -57,7 +57,8 @@ let measured = null; // يُقاس مرة واحدة
     /* أقسام أُضيفت بقصد بعد ٢٫٠: الحضور والدروس الفائتة */
     const ADDED = ['u-att', 'u-miss', 't-cut'];
     /* وجهة أُضيفت بقصد في المرحلة ٣أ: «لقطات الأمان»، تُفتح من النسخ الاحتياطي بلا تبويب جديد */
-    const NEWDEST = ['s-snaps'];
+    /* وفي إعادة بناء الواجهة: نافذة «الإضافة السريعة» من زر «+» في الشريط السفلي */
+    const NEWDEST = ['s-snaps', 'q-add'];
     const extra = now.screens.filter(
       s => !base.includes(s) && !NEWDEST.includes(s) && !(ADDED.includes(s) && now.parts.some(p => p[0] === s))
     );
@@ -139,7 +140,7 @@ let measured = null; // يُقاس مرة واحدة
           heads: heads.length,
           ws: !!(ws && vis(ws) && ws.querySelector('button')),
           open: heads.filter(b => b.getAttribute('aria-expanded') === 'true').length,
-          tabs: [...document.querySelectorAll('.tabbar button')]
+          tabs: [...document.querySelectorAll('.tabbar button[data-tab]')]
             .filter(vis)
             .map(b => b.textContent.replace(/\s+/g, ' ').trim())
         };
@@ -147,10 +148,10 @@ let measured = null; // يُقاس مرة واحدة
     }
     return (measured = out);
   }
-  await T('2.1 التبويبات السفلية خمسة بأسمائها: اليوم · الطلاب · المناهج · الأعمال · الإعدادات', async () => {
+  await T('2.1 التبويبات السفلية أربعة بأسمائها: اليوم · الطلاب · المناهج · الاستوديو', async () => {
     const m = await measure();
     const tabs = m['s-home'] && m['s-home'].tabs;
-    ok(tabs && tabs.length === 5 && TABS.every((t, i) => tabs[i].includes(t)), 'التبويبات: ' + JSON.stringify(tabs));
+    ok(tabs && tabs.length === 4 && TABS.every((t, i) => tabs[i].includes(t)), 'التبويبات: ' + JSON.stringify(tabs));
   });
   await T('2.2 لا شريط تبويبات داخلي في أي وجهة (#ws)', async () => {
     const m = await measure(),

@@ -1402,7 +1402,7 @@ const fill = (p, id, v) => p.fill('#' + id, v);
       ok(!p.errors.length, p.errors.join('|'));
       await said(
         p,
-        /^تصميمك السابق صار في «التصاميم والكتب» من «الأعمال»، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/
+        /^تصميمك السابق صار في «التصاميم والكتب» من «الاستوديو»، ومعه كل تصميم جديد تبدؤه\. واسمك واسم حلقتك صارا في «هويتي»، فيظهران في كل تصاميمك\.$/
       );
       const r = await p.evaluate(() => {
         const d = Designs.cur;
@@ -1728,6 +1728,7 @@ const fill = (p, id, v) => p.fill('#' + id, v);
         await p.textContent('#d-designList li:first-child')
       );
       await p.click('.tabbar button[data-tab=studs]');
+      await p.click('#u-segT');
       await p.click('#u-list [data-go=r-list]');
       await settle(p);
       ok((await p.evaluate(() => App.current())) === 'r-list', 'من الطلاب');

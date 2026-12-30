@@ -14,7 +14,7 @@ const App = (() => {
     tajweed: 't-lessons',
     design: 'd-list'
   };
-  /* الشريط السفلي خمسة: اليوم والطلاب والمناهج والأعمال والإعدادات */
+  /* الشريط السفلي: اليوم والطلاب وزر «+» والمناهج والاستوديو. والإعدادات زر في الشريط العلوي */
   const PARENT = {
     sard: 'studs',
     exams: 'tools',
@@ -148,7 +148,7 @@ const App = (() => {
     document.title = docTitle(id, page);
     q('backBtn').hidden = stack.length < 2;
     document
-      .querySelectorAll('.tabbar button')
+      .querySelectorAll('.tabbar button[data-tab], .appbar [data-tab]')
       .forEach(b => b.setAttribute('aria-current', b.dataset.tab === grp(s.dataset.tab) ? 'page' : 'false'));
     if (fresh) window.scrollTo(0, 0);
     /* ملء الشاشة في وضع الممتحن يعزل كل ما خارجه عن التركيز، فلا يبقى بعد مغادرته */
@@ -407,9 +407,14 @@ document.addEventListener('click', e => {
     e.preventDefault();
     App.go(b.dataset.go);
   } else if (b.hasAttribute('data-back')) App.up();
-  else if (b.dataset.tab && b.closest('.tabbar')) App.tab(b.dataset.tab);
+  else if (b.dataset.tab && b.closest('.tabbar, .appbar')) App.tab(b.dataset.tab);
 });
 document.getElementById('backBtn').onclick = () => App.up();
+/* نافذة «+»: تُستبدل بالوجهة المختارة، فلا يبقى «رجوع» يعيد إلى النافذة */
+document.getElementById('q-addB').addEventListener('click', e => {
+  const b = e.target.closest('[data-qa]');
+  if (b) App.go(b.dataset.qa, { replace: true });
+});
 /* رابط التخطي لا يُترك للمتصفح: تغيّر العنوان (#) يُطلق popstate فيخرج المعلّم من شاشته */
 document.querySelector('.skip').addEventListener('click', e => {
   e.preventDefault();

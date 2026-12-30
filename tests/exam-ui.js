@@ -1516,7 +1516,7 @@ module.exports = async ({ T, ok, eq, AR, E, P, FILE, FX, browser }) => {
   );
 
   await T(
-    '2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+4 للأعمال وAlt+5 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',
+    '2.20 الدليل والاختصارات و«عن التطبيق» تذكر الاختبارات: Alt+4 للاستوديو وAlt+5 للإعدادات، وبطاقة «أول اختبار أو مسابقة»، وPageDown وPageUp في وضع الممتحن',
     async () => {
       const p = await page();
       const more = await p.textContent('#s-more'),
@@ -1531,7 +1531,7 @@ module.exports = async ({ T, ok, eq, AR, E, P, FILE, FX, browser }) => {
             ['1', 'اليوم'],
             ['2', 'الطلاب'],
             ['3', 'المناهج'],
-            ['4', 'الأعمال'],
+            ['4', 'الاستوديو'],
             ['5', 'الإعدادات'],
             ['6', 'السرد'],
             ['7', 'الطلاب'],
@@ -1541,7 +1541,7 @@ module.exports = async ({ T, ok, eq, AR, E, P, FILE, FX, browser }) => {
         );
         ok(/PageDown/.test(t), n + ': PageDown');
       }
-      ok(/أول اختبار أو مسابقة/.test(guide) && /خمسة أقسام/.test(guide), 'الدليل');
+      ok(/أول اختبار أو مسابقة/.test(guide) && /أربعة أقسام/.test(guide), 'الدليل');
       ok(/أسئلة الاختبارات/.test(about), 'عن التطبيق');
       noErr(p);
       await close(p);

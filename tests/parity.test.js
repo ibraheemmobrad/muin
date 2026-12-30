@@ -231,7 +231,7 @@ const list = o =>
               (window.__els = eval(L)) /* العناصر نفسها لا مواضعها: قد يضيف زرٌّ عناصر فتنزاح البقية */
                 .map((e, i) => ({
                   i,
-                  v: e.checkVisibility() && !e.disabled,
+                  v: (e.checkVisibility() || !!e.closest('[role=tabpanel][hidden]')) && !e.disabled,
                   t: (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
                   id: e.id || ''
                 }))
@@ -246,6 +246,9 @@ const list = o =>
             await p
               .evaluate(i => {
                 const e = window.__els[i];
+                /* عنصر في لوحة تبويب غير ظاهرة: يُختار تبويبها أولًا كما يفعل المعلّم */
+                const pan = e && e.closest('[role=tabpanel][hidden]');
+                if (pan) document.querySelector(`[role=tab][aria-controls="${pan.id}"]`)?.click();
                 if (e && e.isConnected && e.checkVisibility()) e.click();
               }, c.i)
               .catch(() => {});
