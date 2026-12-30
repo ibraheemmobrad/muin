@@ -114,9 +114,54 @@ function Board() {
     noStuds = !!window.Studs && !window.Studs.all().list.length,
     last = lastWork(),
     bad = problems();
+  const total = window.Studs?.all().list.length || 0,
+    ready = Math.max(0, total - B.length),
+    late = A.filter(r => r.warn).length,
+    need = A.length + B.length,
+    sum =
+      need === 0
+        ? 'لا شيء عاجل'
+        : need === 1
+          ? 'عندك أمر واحد يحتاج انتباهك'
+          : need === 2
+            ? 'عندك أمران يحتاجان انتباهك'
+            : 'عندك ' + AR(need) + ' أمور تحتاج انتباهك',
+    sub = [
+      late > 0 && AR(late) + ' فات موعده',
+      A.length - late > 0 && AR(A.length - late) + ' مجلس اليوم أو غدًا',
+      B.length > 0 && AR(B.length) + ' بلا خطة جارية',
+      total > 0 && AR(ready) + ' من ' + AR(total) + ' خططهم جارية'
+    ]
+      .filter(Boolean)
+      .join('، ');
+  const R = 30,
+    C = 2 * Math.PI * R;
   return (
-    <section className="card" id="td-card" aria-labelledby="td-h">
-      <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
+    <section className="td" id="td-card" aria-labelledby="td-h">
+      <div className="td-hero">
+        <div className="td-hero-t">
+          <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
+          <p className="td-sum">{sum}</p>
+          {sub && <p className="td-sub">{sub}</p>}
+        </div>
+        {total > 0 && (
+          <svg className="td-ring" viewBox="0 0 72 72" aria-hidden="true">
+            <circle cx="36" cy="36" r={R} className="td-ring-bg" />
+            <circle
+              cx="36"
+              cy="36"
+              r={R}
+              className="td-ring-fg"
+              strokeDasharray={C}
+              strokeDashoffset={C * (1 - ready / total)}
+              transform="rotate(-90 36 36)"
+            />
+            <text x="36" y="42" textAnchor="middle" className="td-ring-t">
+              {AR(ready) + '/' + AR(total)}
+            </text>
+          </svg>
+        )}
+      </div>
       {!A.length && !B.length && !att.today && !att.late && !att.miss && !bad && (
         <p className="hint" id="td-empty">
           {noStuds
@@ -130,7 +175,7 @@ function Board() {
         </button>
       )}
       {(att.today > 0 || att.late > 0 || att.miss > 0 || bad > 0) && (
-        <ul className="list" id="td-att" aria-label="الحضور">
+        <ul className="list cards" id="td-att" aria-label="الحضور">
           {att.today > 0 && (
             <li>
               <Item id="td-attT" title="من لم تسجَّل حضوره؟" small={att.names} onClick={() => window.Studs?.openAtt()} />
@@ -164,18 +209,23 @@ function Board() {
       )}
       {A.length > 0 && (
         <>
-          <h3 className="sec-title" id="td-sardH">
+          <h3 className="sec-title td-sec sard" id="td-sardH">
             مجالس السرد <span className="pill">{AR(A.length)}</span>
           </h3>
-          <ul className="list" id="td-sard" aria-labelledby="td-sardH">
+          <ul className="list cards" id="td-sard" aria-labelledby="td-sardH">
             {A.map(r => (
               <li key={r.key}>
-                <button type="button" className="item" onClick={r.go}>
-                  <span className="tx">
-                    <b>{r.who}</b>
-                    <small style={r.warn ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.line}</small>
-                  </span>
-                </button>
+                <Item
+                  letter
+                  tone={r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon'}
+                  title={r.who}
+                  small={
+                    <span className={'td-chip ' + (r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon')}>
+                      {r.line}
+                    </span>
+                  }
+                  onClick={r.go}
+                />
               </li>
             ))}
           </ul>
@@ -183,20 +233,13 @@ function Board() {
       )}
       {B.length > 0 && (
         <>
-          <h3 className="sec-title" id="td-planH">
+          <h3 className="sec-title td-sec plan" id="td-planH">
             خطط تحتاج إسنادًا <span className="pill">{AR(B.length)}</span>
           </h3>
-          <ul className="list" id="td-plan" aria-labelledby="td-planH">
+          <ul className="list cards" id="td-plan" aria-labelledby="td-planH">
             {B.slice(0, 3).map(r => (
               <li key={r.key}>
-                <button type="button" className="item" onClick={r.go}>
-                  <span className="tx">
-                    <b>{r.who}</b>
-                    <small>
-                      <span className="pill warn">{r.line}</span>
-                    </small>
-                  </span>
-                </button>
+                <Item letter title={r.who} small={<span className="td-chip soon">{r.line}</span>} onClick={r.go} />
               </li>
             ))}
           </ul>
@@ -207,7 +250,10 @@ function Board() {
           )}
         </>
       )}
-      <div className="grid2">
+      <h3 className="sec-title td-sec tools" id="td-toolsH">
+        أدوات اليوم
+      </h3>
+      <div className="grid2" aria-labelledby="td-toolsH" role="group">
         <button type="button" className="tonal" id="td-daily" onClick={() => App.go('p-daily')}>
           رسائل أولياء الأمور
         </button>
@@ -221,7 +267,7 @@ function Board() {
           فحص الاستعداد
         </button>
       </div>
-      <ul className="list" aria-label="متابعة ودليل">
+      <ul className="list cards" aria-label="متابعة ودليل">
         {last && (
           <li>
             <Item id="td-last" title={'أكمل ' + last.what} small={last.name} onClick={() => App.go(last.go)} />

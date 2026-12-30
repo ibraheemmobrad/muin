@@ -40,7 +40,15 @@ const avatar = (name: string) => {
   const [a, b] = AV[h];
   return { background: `linear-gradient(135deg, ${a}, ${b})`, color: '#fff' };
 };
+/** ألوان مربّع الحرف حين يدل على حال: متأخر، اليوم، قريب */
+const TONE: Record<string, [string, string]> = {
+  late: ['#c0452a', '#8f2c14'],
+  today: ['#176b50', '#0f5a43'],
+  soon: ['#a07a22', '#7a5a14']
+};
 type ItemProps = {
+  /** يلوّن مربّع الحرف بحسب الحال بدل لون الاسم */
+  tone?: 'late' | 'today' | 'soon';
   /** يعرض أول حرف من العنوان في مربّع ملوّن بدل الأيقونة */
   letter?: boolean;
   icon?: string;
@@ -55,7 +63,7 @@ type ItemProps = {
   current?: boolean;
 };
 /** سطر في قائمة: يفتح شاشة (go) أو ينفّذ شيئًا */
-export function Item({ letter, icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
+export function Item({ tone, letter, icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
   return (
     <button
       type="button"
@@ -66,7 +74,16 @@ export function Item({ letter, icon, bg, title, small, smallId, go, id, onClick,
       aria-current={current ? 'true' : undefined}
     >
       {letter && (
-        <span className="ic av" aria-hidden="true" data-l={[...title.trim()][0] || '؟'} style={avatar(title)} />
+        <span
+          className="ic av"
+          aria-hidden="true"
+          data-l={[...title.trim()][0] || '؟'}
+          style={
+            tone
+              ? { background: `linear-gradient(135deg, ${TONE[tone][0]}, ${TONE[tone][1]})`, color: '#fff' }
+              : avatar(title)
+          }
+        />
       )}
       {!letter && icon && (
         <span className="ic" aria-hidden="true" style={bg ? { background: bg, color: '#fff' } : undefined}>
