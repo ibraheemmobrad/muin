@@ -330,6 +330,22 @@ function ColorSelect({ id, value, onPick }: { id: string; value: string; onPick:
 }
 
 /* ---------- القائمة ---------- */
+/** وصف الطالب في سطر القائمة: المستوى، ثم حاله وموعده، ثم محاولته وخطواته */
+function rowSmall(s: Student) {
+  const late = M.phaseOf(s) === 'late',
+    n = S.cancels(s);
+  return [
+    M.levelTitle(s.level),
+    late ? S.whenLine(s) : M.STATUS[s.status],
+    s.status === 'done' ? resultWord(s) : late ? M.dayText(s.date) : M.whenText(s),
+    s.status !== 'done' && n
+      ? M.tryWord(S.attemptNo(s)) + '، أُلغي ' + (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : AR(n) + ' مرات')
+      : '',
+    s.status !== 'done' && S.stepsLeft(s) ? 'بقي من خطواته ' + AR(S.stepsLeft(s)) : ''
+  ]
+    .filter(Boolean)
+    .join('، ');
+}
 function RList() {
   useSard();
   const [grp, setGrp] = useState(''),
@@ -362,26 +378,40 @@ function RList() {
         </div>
       )}
       {list.length > 0 && (
-        <ol className="list" id="r-students" aria-label="طلاب السرد">
-          {list.map(s => (
-            <li key={s.id}>
-              <Item
-                id={'r-stu-' + s.id}
-                title={s.name}
-                small={[
-                  M.levelTitle(s.level),
-                  M.STATUS[s.status],
-                  s.status === 'done' ? resultWord(s) : M.whenText(s),
-                  S.cancels(s) ? 'أُلغي ' + AR(S.cancels(s)) + ' مرة' : '',
-                  s.status !== 'done' && S.stepsLeft(s) ? 'بقي من خطواته ' + AR(S.stepsLeft(s)) : ''
-                ]
-                  .filter(Boolean)
-                  .join('، ')}
-                onClick={() => openStudent(s.id)}
-              />
-            </li>
-          ))}
-        </ol>
+        <div id="r-students" role="group" aria-label="طلاب السرد">
+          {S.groups(list).map(g => {
+            const rows = (
+              <ol className="list" id={'r-list-' + g.id} aria-labelledby={'r-g-' + g.id}>
+                {g.list.map(s => (
+                  <li key={s.id} className={'sard-row p-' + M.phaseOf(s)}>
+                    <Item id={'r-stu-' + s.id} title={s.name} small={rowSmall(s)} onClick={() => openStudent(s.id)} />
+                  </li>
+                ))}
+              </ol>
+            );
+            return (
+              <section key={g.id} className={'sard-grp g-' + g.id}>
+                {g.id === 'past' ? (
+                  <Fold
+                    id="r-g-past"
+                    title={g.title}
+                    hint={AR(g.list.length) + (g.list.length === 1 ? ' طالب' : ' طلاب')}
+                    open={g.list.length <= 3}
+                  >
+                    {rows}
+                  </Fold>
+                ) : (
+                  <>
+                    <h2 className="sec-title" id={'r-g-' + g.id}>
+                      {g.title + '، ' + AR(g.list.length)}
+                    </h2>
+                    {rows}
+                  </>
+                )}
+              </section>
+            );
+          })}
+        </div>
       )}
       {rdy.length > 0 && (
         <>
@@ -688,6 +718,25 @@ function FromList({ onTake }: { onTake: (f: S.Fill) => void }) {
 }
 
 /* ---------- ملف الطالب والمجلس ---------- */
+/** سطر يلخّص محاولات الطالب: أيّها الجارية، وكم بقي قبل حدّ الإلغاء */
+function triesSummary(s: Student) {
+  const left = S.triesLeft(s),
+    lim = S.limitOf(s),
+    own = s.lim > 0;
+  return (
+    (s.status === 'done'
+      ? 'انتهى المجلس في ' + M.tryWord(S.cancels(s) + 1) + '. '
+      : M.tryWord(S.attemptNo(s)) + ' جارية. ') +
+    (left === null
+      ? 'لا حدّ لإلغاءاته.'
+      : left === 0
+        ? 'بلغ حدّ الإلغاء، وهو ' + AR(lim) + (own ? ' لهذا الطالب.' : '.')
+        : 'بقي ' +
+          (left === 1 ? 'إلغاء واحد' : left === 2 ? 'إلغاءان' : AR(left) + ' إلغاءات') +
+          ' قبل الحد' +
+          (own ? ' الخاص به.' : '.'))
+  );
+}
 function RStudent() {
   useSard();
   const [why, setWhy] = useState('');
@@ -853,21 +902,43 @@ function RStudent() {
           <h2 className="sec-title" id="r-triesH">
             محاولات هذا المجلس
           </h2>
-          <ol className="list card" id="r-tries" aria-labelledby="r-triesH">
-            {[...s.tries].reverse().map(t => (
-              <li key={t.id}>
+          <p className="hint" id="r-triesSum">
+            {triesSummary(s)}
+          </p>
+          <ol className="list card tries" id="r-tries" aria-labelledby="r-triesH">
+            {s.status !== 'done' && (
+              <li className="try-now">
                 <p>
-                  {(t.res === 'done' ? 'انتهت بنتيجة' : 'أُلغيت') +
-                    (t.date ? '، ' + M.dayText(t.date) : '') +
-                    (t.time ? '، ' + M.timeText(t.time) : '') +
-                    (t.res === 'cancel' ? '، أخطاء ' + AR(t.m) + ' وتنبيهات ' + AR(t.a) : '') +
-                    (t.why ? '. السبب: ' + t.why : '') +
-                    '.'}
+                  <strong>{M.tryWord(S.attemptNo(s))}</strong>
+                  {'، جارية الآن' + (s.date ? '، ' + M.dayText(s.date) : '') + '.'}
                 </p>
               </li>
-            ))}
+            )}
+            {[...s.tries].reverse().map((t, i) => {
+              const n = s.tries.length - i,
+                r = t.res === 'done' ? M.resultOf(S.st.d, { ...s, m: t.m, a: t.a, row: t.row, sch: t.sch }) : null;
+              return (
+                <li key={t.id} className={'try-' + t.res}>
+                  <p>
+                    <strong>{M.tryWord(n)}</strong>
+                    {': ' +
+                      (t.res === 'done'
+                        ? 'انتهت بنتيجة' + (r ? ' «' + (r.word.trim() || E.colOf(r.color).l) + '»' : '')
+                        : 'أُلغيت') +
+                      (t.date ? '، ' + M.dayText(t.date) : '') +
+                      (t.time ? '، ' + M.timeText(t.time) : '') +
+                      '، أخطاء ' +
+                      AR(t.m) +
+                      ' وتنبيهات ' +
+                      AR(t.a) +
+                      (t.why ? '. السبب: ' + t.why : '') +
+                      '.'}
+                  </p>
+                </li>
+              );
+            })}
           </ol>
-          {S.st.d.maxTries > 0 && S.cancels(s) >= S.st.d.maxTries && (
+          {S.limitOf(s) > 0 && S.cancels(s) >= S.limitOf(s) && (
             <p className="hint" id="r-triesWarn" style={{ fontWeight: 700 }}>
               {'أُلغي هذا المجلس ' + AR(S.cancels(s)) + ' مرات، وبلغ الحد الذي ضبطته.'}
             </p>
@@ -950,6 +1021,13 @@ function RStudent() {
         <p className="hint" id="r-noteH">
           اختيارية. تظهر في بطاقة النتيجة وفي رسالتها.
         </p>
+        <NumField
+          id="r-sLim"
+          label="حدّ الإلغاء لهذا الطالب"
+          value={s.lim}
+          onSet={n => S.setStudLim(s.id, n)}
+          hint={'صفر: يتبع الحد العام (' + (S.st.d.maxTries ? AR(S.st.d.maxTries) : 'بلا تنبيه') + ').'}
+        />
       </Fold>
       <Danger
         id="r-del"

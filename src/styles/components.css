@@ -665,3 +665,48 @@ details.card {
     border-radius: var(--r);
   }
 }
+
+/* ---- مجالس السرد: أقسام القائمة وخط المحاولات ---- */
+.sard-grp + .sard-grp {
+  margin-top: var(--s3);
+}
+.sard-grp .sec-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.sard-grp.g-now .sec-title {
+  color: var(--danger);
+}
+.sard-row {
+  border-inline-start: 5px solid transparent;
+}
+.sard-row.p-late {
+  border-inline-start-color: var(--danger);
+}
+.sard-row.p-today {
+  border-inline-start-color: var(--main);
+}
+.sard-row.p-again {
+  border-inline-start-color: var(--warn);
+}
+.sard-row.p-soon,
+.sard-row.p-open {
+  border-inline-start-color: var(--line2);
+}
+.sard-row.p-past {
+  opacity: 0.82;
+}
+.tries > li {
+  padding: var(--s2) var(--s3);
+  border-inline-start: 4px solid var(--line2);
+}
+.tries > li.try-now {
+  border-inline-start-color: var(--main);
+  background: var(--tint);
+}
+.tries > li.try-cancel {
+  border-inline-start-color: var(--warn);
+}
+.tries > li.try-done {
+  border-inline-start-color: var(--main);
+}

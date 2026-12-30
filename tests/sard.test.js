@@ -778,10 +778,12 @@ async function done(p, id, m, a) {
         p2
           .click('#bkMerge')
           .then(() => p2.waitForSelector('#s-ask[open]', { timeout: 5000 }))
-          .then(() => p2.evaluate(() => {
-            window.__old = true;
-            document.getElementById('s-askYes').click();
-          }))
+          .then(() =>
+            p2.evaluate(() => {
+              window.__old = true;
+              document.getElementById('s-askYes').click();
+            })
+          )
           .then(() => p2.waitForFunction(() => !window.__old, null, { timeout: 60000 }))
       ]);
       await p2.waitForSelector('body[data-ready]');
@@ -1476,6 +1478,136 @@ async function done(p, id, m, a) {
     }
   );
 
+  await T('9.1 مراحل المجلس: phaseOf وgroupOf تفصل ما فات واليوم والقادم والماضي', async () => {
+    const p = await page();
+    const r = await p.evaluate(() => {
+      const M = Sard.M,
+        n = '2026-06-10';
+      return [
+        M.phaseOf({ status: 'set', date: '2026-06-09' }, n),
+        M.phaseOf({ status: 'set', date: n }, n),
+        M.phaseOf({ status: 'set', date: '2026-06-11' }, n),
+        M.phaseOf({ status: 'wait', date: '' }, n),
+        M.phaseOf({ status: 'again', date: '' }, n),
+        M.phaseOf({ status: 'done', date: '2026-06-01' }, n),
+        M.groupOf({ status: 'set', date: '2026-06-09' }, n),
+        M.groupOf({ status: 'wait', date: '' }, n),
+        M.groupOf({ status: 'done', date: '' }, n),
+        M.lateDays({ date: '2026-06-07' }, n),
+        M.tryWord(2),
+        M.tryWord(11)
+      ];
+    });
+    eq(
+      r,
+      [
+        'late',
+        'today',
+        'soon',
+        'open',
+        'again',
+        'past',
+        'now',
+        'soon',
+        'past',
+        3,
+        'المحاولة الثانية',
+        'المحاولة رقم ١١'
+      ],
+      'المراحل'
+    );
+    await close(p);
+  });
+  await T('9.2 القائمة أقسام بعناوين: اليوم وما فات، ثم من يحتاج موعدًا، ثم القادمة، ثم الماضية', async () => {
+    const p = await page();
+    const day = n =>
+      p.evaluate(n => {
+        const t = new Date(Sard.M.today() + 'T12:00:00');
+        t.setDate(t.getDate() + n);
+        return Sard.M.iso(t);
+      }, n);
+    const ids = {};
+    for (const [k, nm] of [
+      ['late', 'أحمد'],
+      ['today', 'بلال'],
+      ['soon', 'جابر'],
+      ['open', 'دانيال'],
+      ['again', 'هاشم'],
+      ['past', 'وليد']
+    ])
+      ids[k] = await addStu(p, nm, '٣', 'م');
+    const set = (k, o) => p.evaluate(([id, o]) => Sard.S.update(id, o), [ids[k], o]);
+    await set('late', { date: await day(-2) });
+    await set('today', { date: await day(0) });
+    await set('soon', { date: await day(3) });
+    await set('again', { status: 'again', date: '' });
+    await set('past', { status: 'done', date: await day(-10) });
+    await p.evaluate(() => App.go('r-list'));
+    const heads = await p.$$eval('#r-students h2.sec-title, #r-students details > summary', es =>
+      es.map(e => e.textContent.replace(/\s+/g, ' ').trim())
+    );
+    eq(heads.length, 4, heads);
+    ok(heads[0].startsWith('اليوم وما فات موعده') && heads[0].includes('٢'), heads[0]);
+    ok(heads[1].startsWith('يحتاجون موعدًا جديدًا'), heads[1]);
+    ok(heads[2].startsWith('القادمة') && heads[2].includes('٢'), heads[2]);
+    ok(heads[3].startsWith('الماضية'), heads[3]);
+    eq(
+      await p.$$eval('#r-list-now li', es =>
+        es.map(e => e.querySelector('.item, button, a')?.id || e.firstElementChild.id)
+      ),
+      ['r-stu-' + ids.late, 'r-stu-' + ids.today],
+      'ترتيب قسم اليوم: الأقدم موعدًا أولًا'
+    );
+    const small = id => p.textContent('#r-stu-' + id + ' small');
+    ok(/فات موعده منذ يومين/.test(await small(ids.late)), await small(ids.late));
+    ok(!/فات موعده/.test(await small(ids.today)), await small(ids.today));
+    ok(await p.isVisible('#r-stu-' + ids.past), 'الماضية مفتوحة حين تقل');
+    await p.click('#r-stu-' + ids.late);
+    eq(await cur(p), 'r-student', 'يفتح الطالب');
+    noErr(p);
+    await close(p);
+  });
+  await T('9.3 المحاولات: رقم المحاولة، وبقي كم قبل الحد، والحد الخاص بالطالب يغلب العام', async () => {
+    const p = await page();
+    const id = await addStu(p, 'سالم', '٨', 'م');
+    const cancel = async why => {
+      await p.evaluate(id => {
+        Sard.open(id);
+        App.go('r-student');
+      }, id);
+      await p.fill('#r-why', why);
+      await hush(p);
+      await p.click('#r-cancel');
+      await said(p, /^أُلغي مجلس /);
+      await p.evaluate(id => {
+        Sard.open(id);
+        App.go('r-student');
+      }, id);
+    };
+    await cancel('انقطع الإنترنت');
+    ok(/المحاولة الثانية جارية/.test(await p.textContent('#r-triesSum')), await p.textContent('#r-triesSum'));
+    ok(/لا حدّ لإلغاءاته/.test(await p.textContent('#r-triesSum')), 'بلا حد');
+    ok(!(await p.isVisible('#r-triesWarn')), 'لا تحذير');
+    await p.fill('#r-sLim', '٢');
+    eq((await stu(p, id)).lim, 2, 'الحد الخاص');
+    ok(/بقي إلغاء واحد قبل الحد الخاص به/.test(await p.textContent('#r-triesSum')), await p.textContent('#r-triesSum'));
+    await cancel('تأخر ولي الأمر');
+    const sum = await p.textContent('#r-triesSum');
+    ok(/المحاولة الثالثة جارية/.test(sum) && /بلغ حدّ الإلغاء، وهو ٢ لهذا الطالب/.test(sum), sum);
+    ok(await p.isVisible('#r-triesWarn'), 'تحذير الحد الخاص');
+    const list = await p.textContent('#r-tries');
+    ok(/المحاولة الثالثة، جارية الآن/.test(list), list);
+    ok(list.indexOf('المحاولة الثانية') < list.indexOf('المحاولة الأولى'), 'الأحدث أولًا');
+    ok(list.includes('انقطع الإنترنت') && list.includes('تأخر ولي الأمر'), list);
+    await p.evaluate(() => App.go('r-list'));
+    ok(
+      /المحاولة الثالثة، أُلغي مرتين/.test(await p.textContent('#r-stu-' + id + ' small')),
+      await p.textContent('#r-stu-' + id + ' small')
+    );
+    eq(await p.evaluate(() => Sard.d.maxTries), 0, 'الحد العام لم يتغير');
+    noErr(p);
+    await close(p);
+  });
   await browser.close();
   const pass = results.filter(r => r[0] === '✅').length,
     fail = results.length - pass;

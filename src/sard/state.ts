@@ -72,6 +72,30 @@ export function sorted() {
       a.add - b.add
   );
 }
+/** القائمة مقسومة: اليوم وما فات، ثم من يحتاج موعدًا، ثم القادمة، ثم الماضية (الأحدث أولًا) */
+export function groups(list: Student[] = st.d.students) {
+  const now = M.today(),
+    by = (g: M.Group) => list.filter(s => M.groupOf(s, now) === g),
+    asc = (a: Student, b: Student) =>
+      (M.when(a) || '9999').localeCompare(M.when(b) || '9999') || RANK[a.status] - RANK[b.status] || a.add - b.add;
+  return M.GROUPS.map(id => ({
+    id,
+    title: M.GROUP[id],
+    list:
+      id === 'past'
+        ? by(id).sort((a, b) => (M.when(b) || '').localeCompare(M.when(a) || '') || b.upd - a.upd)
+        : by(id).sort(asc)
+  })).filter(g => g.list.length);
+}
+/** ما يقال عن موعد الطالب في القائمة: «فات موعده منذ ٣ أيام»، «اليوم، الساعة ٤»، أو موعده العادي */
+export function whenLine(s: Student) {
+  const p = M.phaseOf(s);
+  if (p === 'late') {
+    const n = M.lateDays(s);
+    return 'فات موعده ' + (n === 1 ? 'أمس' : n === 2 ? 'منذ يومين' : 'منذ ' + AR(n) + (n <= 10 ? ' أيام' : ' يومًا'));
+  }
+  return s.status === 'done' ? '' : M.whenText(s);
+}
 export function summary() {
   const ss = st.d.students;
   if (!ss.length)
@@ -136,6 +160,7 @@ export function add(o: { name: string; level: string; cur: string; est: string; 
       note: '',
       lv: o.lv ?? '',
       tries: [],
+      lim: 0,
       steps: [],
       add: now,
       upd: now
@@ -221,6 +246,18 @@ export function finish() {
 }
 /** كم مرة أُلغي مجلسه */
 export const cancels = (s: Student) => s.tries.filter(t => t.res === 'cancel').length;
+/** حدّ الإلغاء لهذا الطالب: حدّه الخاص إن وُضع، وإلا الحدّ العام (٠: بلا تنبيه) */
+export const limitOf = (s: Student) => s.lim || st.d.maxTries;
+/** رقم المحاولة الجارية: ما أُلغي قبلها ثم واحد */
+export const attemptNo = (s: Student) => cancels(s) + 1;
+/** كم إلغاءً بقي قبل الحدّ (null: لا حدّ) */
+export const triesLeft = (s: Student) => {
+  const l = limitOf(s);
+  return l ? Math.max(0, l - cancels(s)) : null;
+};
+export function setStudLim(id: string, n: number | null) {
+  update(id, { lim: Math.max(0, Math.min(20, Math.round(n ?? 0) || 0)) });
+}
 export function cancel(why = '') {
   const s = cur();
   if (!s) return;
@@ -231,10 +268,10 @@ export function cancel(why = '') {
     row: '',
     date: '',
     time: '',
-    tries: [...s.tries, tryOf(s, 'cancel', why)].slice(-40)
+    tries: [...s.tries, tryOf(s, 'cancel', why)].slice(-200)
   });
   const n = cancels(cur()!),
-    lim = st.d.maxTries;
+    lim = limitOf(cur()!);
   announce(
     'أُلغي مجلس ' +
       s.name +

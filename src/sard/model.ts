@@ -82,6 +82,8 @@ export interface Student {
   lv: string;
   /** محاولات هذا المجلس السابقة: الملغاة والمنتهية */
   tries: Try[];
+  /** حدّ الإلغاء الخاص بهذا الطالب (٠: الحدّ العام في الإعداد) */
+  lim: number;
   /** الخطوات المنجزة (أرقامها) */
   steps: string[];
   add: number;
@@ -357,7 +359,8 @@ export function normStudent(x: unknown): Student | null {
     tries: (Array.isArray(o.tries) ? o.tries : [])
       .map(normTry)
       .filter((t): t is Try => !!t)
-      .slice(-40),
+      .slice(-200),
+    lim: int(o.lim, 0, 0, 20),
     steps: (Array.isArray(o.steps) ? o.steps : []).filter((x): x is string => typeof x === 'string').slice(0, 40),
     add: int(o.add, 0, 0, 9e15),
     upd: int(o.upd, 0, 0, 9e15)
@@ -570,6 +573,58 @@ export function whenText(s: Student) {
   if (!d) return 'بلا موعد';
   return (s.date ? '' : 'تقديريًا ') + dayText(d) + (s.date && s.time ? '، ' + timeText(s.time) : '');
 }
+
+/* ---------- أين المجلس من الزمن ---------- */
+/** فات: موعده المتفق عليه مضى ولا نتيجة. اليوم. قادم: موعده مؤكد. بلا موعد: تقديري فقط. موعد جديد: بعد الإلغاء. مضى: سرد وله نتيجة */
+export type Phase = 'late' | 'today' | 'soon' | 'open' | 'again' | 'past';
+export const PHASES: Phase[] = ['late', 'today', 'again', 'soon', 'open', 'past'];
+export const PHASE: Record<Phase, string> = {
+  late: 'فات موعده',
+  today: 'اليوم',
+  again: 'يحتاج موعدًا جديدًا',
+  soon: 'موعده مؤكد',
+  open: 'ينتظر موعده',
+  past: 'مضى'
+};
+export function phaseOf(s: Pick<Student, 'status' | 'date'>, now = today()): Phase {
+  if (s.status === 'done') return 'past';
+  if (s.date) return s.date < now ? 'late' : s.date === now ? 'today' : 'soon';
+  return s.status === 'again' ? 'again' : 'open';
+}
+/** الأقسام التي تُعرض في القائمة بترتيبها: ما يحتاج انتباهك الآن، ثم القادم، ثم ما مضى */
+export type Group = 'now' | 'again' | 'soon' | 'past';
+export const GROUPS: Group[] = ['now', 'again', 'soon', 'past'];
+export const GROUP: Record<Group, string> = {
+  now: 'اليوم وما فات موعده',
+  again: 'يحتاجون موعدًا جديدًا',
+  soon: 'القادمة',
+  past: 'الماضية'
+};
+export const groupOf = (s: Pick<Student, 'status' | 'date'>, now = today()): Group => {
+  const p = phaseOf(s, now);
+  return p === 'late' || p === 'today' ? 'now' : p === 'soon' || p === 'open' ? 'soon' : p;
+};
+/** كم يومًا مضى على موعد المجلس (٠ أو أقل: لم يمضِ) */
+export const lateDays = (s: Pick<Student, 'date'>, now = today()) => {
+  const a = dateOf(now),
+    b = dateOf(s.date);
+  return a && b ? Math.round((a.getTime() - b.getTime()) / 864e5) : 0;
+};
+const TRY_ORD = [
+  '',
+  'الأولى',
+  'الثانية',
+  'الثالثة',
+  'الرابعة',
+  'الخامسة',
+  'السادسة',
+  'السابعة',
+  'الثامنة',
+  'التاسعة',
+  'العاشرة'
+];
+/** «المحاولة الثانية»، وبعد العاشرة «المحاولة رقم ١١» */
+export const tryWord = (n: number) => 'المحاولة ' + (n >= 1 && n <= 10 ? TRY_ORD[n] : 'رقم ' + AR(n));
 
 /* ---------- النتيجة ---------- */
 export const schemeOf = (d: Sard, s?: Student | null) =>
