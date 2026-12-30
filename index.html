@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-Bvf9loEL.js"></script>
+  <script type="module" crossorigin src="./assets/index-r2Zq9SM1.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CIgXMSiP.css">
 <link rel="preload" as="script" href="./assets/libs-b90f2959.js">
 <link rel="preload" as="script" href="./assets/core-b0111ce6.js">
@@ -21,13 +21,13 @@
 <link rel="preload" as="script" href="./assets/tj-render-e15a49fa.js">
 <link rel="preload" as="script" href="./assets/tj-hl-72a1a645.js">
 <link rel="preload" as="script" href="./assets/tj-app-ef8c478c.js">
-<link rel="preload" as="script" href="./assets/tj-more-5bbf1a31.js">
+<link rel="preload" as="script" href="./assets/tj-more-61060ad7.js">
 <link rel="preload" as="script" href="./assets/tj-cut-20b0815a.js">
 <link rel="preload" as="script" href="./assets/plans-draw-3bf1cc64.js">
-<link rel="preload" as="script" href="./assets/plans-6ad4da1b.js">
+<link rel="preload" as="script" href="./assets/plans-bff322d7.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
 <link rel="preload" as="script" href="./assets/exam-f5dfefff.js">
-<link rel="preload" as="script" href="./assets/release-a75bab27.js">
+<link rel="preload" as="script" href="./assets/release-5b11d6c8.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -1355,11 +1355,15 @@
   <button type="button" class="block tonal" id="bkPick">اختر ملف النسخة</button><input type="file" id="bkFile" accept=".zip,application/zip" hidden aria-label="ملف النسخة الاحتياطية">
   <div id="bkInfo" hidden>
    <p id="bkInfoTxt"></p>
-   <button type="button" class="block" id="bkMerge">استعد مع الإبقاء على دروسي الحالية</button>
+   <p class="hint" id="bkFail" hidden></p>
+   <button type="button" class="block" id="bkMerge" aria-describedby="bkFail">استعد مع الإبقاء على دروسي الحالية</button>
    <p class="hint">تُضاف دروس النسخة إلى دروسك، والدرس الموجود في الجهتين يبقى بأحدث نسخة منه.</p>
    <button type="button" class="block danger" id="bkReplace">استبدل كل ما عندي بما في النسخة</button>
    <button type="button" class="block alt" id="bkCancel">إلغاء</button>
   </div></div>
+ <div class="card"><h2>لقطات الأمان</h2>
+  <p>تُحفظ لقطة قبل التحديث والدمج والاسترجاع. منها تعيد تطبيقك إلى ما كان.</p>
+  <button type="button" class="block tonal" id="snapOpen" data-go="s-snaps">افتح لقطات الأمان</button></div>
  <div class="card"><h2>حماية البيانات</h2>
   <p id="bkPersistTxt"></p>
   <button type="button" class="block tonal" id="bkPersist" hidden>احمِ بياناتي من الحذف التلقائي</button>
@@ -1371,6 +1375,12 @@
 <div class="part-b" id="u-migB" hidden></div>
 </section>
 </div>
+</section>
+
+<section class="screen" id="s-snaps" data-title="لقطات الأمان" data-tab="more" hidden>
+ <p id="snapNote"></p>
+ <p class="hint" id="snapFail" hidden></p>
+ <ul class="list" id="snapList" aria-label="لقطات الأمان، من الأحدث إلى الأقدم" hidden></ul>
 </section>
 
 <section class="screen" id="s-guide" data-title="الدليل" data-tab="more" hidden>
@@ -1465,12 +1475,12 @@
 <script type="text/plain" data-app data-part="tj-render" data-src="./assets/tj-render-e15a49fa.js"></script>
 <script type="text/plain" data-app data-part="tj-hl" data-src="./assets/tj-hl-72a1a645.js"></script>
 <script type="text/plain" data-app data-part="tj-app" data-src="./assets/tj-app-ef8c478c.js"></script>
-<script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-5bbf1a31.js"></script>
+<script type="text/plain" data-app data-part="tj-more" data-src="./assets/tj-more-61060ad7.js"></script>
 <script type="text/plain" data-app data-part="tj-cut" data-src="./assets/tj-cut-20b0815a.js"></script>
 <script type="text/plain" data-app data-part="plans-draw" data-src="./assets/plans-draw-3bf1cc64.js"></script>
-<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-6ad4da1b.js"></script>
+<script type="text/plain" data-app data-part="plans" data-src="./assets/plans-bff322d7.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-f5dfefff.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-a75bab27.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-5b11d6c8.js"></script>
 </body>
 </html>
