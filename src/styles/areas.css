@@ -477,3 +477,33 @@ fieldset.card > legend {
   font-size: var(--t-xl);
   font-weight: var(--w-b);
 }
+
+/* ---- تبويبات داخل شاشة (الطلاب): شريط حبوب، وما لا يخص التبويب مخفي ---- */
+.seg {
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1);
+  margin-bottom: var(--s3);
+  background: var(--surface2);
+  border-radius: var(--r-full);
+}
+.seg > button {
+  flex: 1;
+  min-height: 44px;
+  color: var(--mute);
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--r-full);
+}
+.seg > button:hover {
+  background: var(--surface);
+}
+.seg > button[aria-selected='true'] {
+  color: var(--onmain);
+  background: var(--main);
+  box-shadow: var(--lift);
+}
+/* الزر الثابت «طالب جديد»: في تبويب الطلاب فقط، ويختفي حين يُفتح قسم الإضافة نفسه */
+body[data-screen='u-add'] #u-fab {
+  display: none;
+}

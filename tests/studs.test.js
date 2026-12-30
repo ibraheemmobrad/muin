@@ -373,6 +373,7 @@ const info = (p, id) =>
       );
       /* المجموعة: الخطة الثانية للثلاثة، ولمحمد بداية أخرى */
       await p.keyboard.press('Alt+7');
+      await p.click('#u-segT');
       await p.click('#u-grpGo');
       await p.click('#u-gAsg0');
       await p.click('#u-pick li:nth-child(2) .item');
@@ -821,6 +822,41 @@ const info = (p, id) =>
       eq(await p.evaluate(A => JSON.stringify(Studs.att.att()).includes(A), A), false);
       noErr(p);
       await close(p);
+    }
+  );
+
+  await T(
+    '2.14 تبويبات الطلاب: «الطلاب» افتراضي، وبالأسهم يتبدّل التبويب، والفتح برابط إلى «من يحتاج خطة؟» يبدّله، والزر الثابت للأول فقط',
+    async () => {
+      const p = await page();
+      await p.evaluate(() => Studs.S.change(d => Studs.M.addStuds(d, ['أحمد'], '')));
+      await p.evaluate(() => App.go('u-list'));
+      const sel = () => p.$$eval('#u-seg [role=tab]', t => t.map(x => x.getAttribute('aria-selected')));
+      const vis = s => p.evaluate(s => !!document.querySelector(s)?.checkVisibility(), s);
+      eq(await sel(), ['true', 'false'], 'الأول افتراضي');
+      ok(await vis('#u-listB .item'), 'قائمة الطلاب ظاهرة');
+      ok(await vis('#u-fab'), 'الزر الثابت ظاهر');
+      ok(!(await vis('#u-bulkGo')), 'أدوات الإسناد مخفية في التبويب الأول');
+      eq(
+        await p.evaluate(() => document.getElementById('u-panT').hidden),
+        true,
+        'لوحة الأدوات مخفية لا مطوية بالتنسيق'
+      );
+      await p.focus('#u-segL');
+      await p.keyboard.press('ArrowLeft');
+      eq(await sel(), ['false', 'true'], 'السهم الأيسر يتقدم');
+      eq(await p.evaluate(() => document.activeElement.id), 'u-segT');
+      ok(await vis('#u-bulkGo'), 'أدوات الإسناد ظاهرة');
+      ok(!(await vis('#u-fab')), 'الزر الثابت مخفي في التبويب الثاني');
+      await p.keyboard.press('ArrowRight');
+      eq(await sel(), ['true', 'false'], 'السهم الأيمن يرجع');
+      await p.click('#u-segT');
+      await p.evaluate(() => App.go('u-add'));
+      eq(await sel(), ['true', 'false'], 'فتح «أضف طلابًا» يعيد التبويب الأول');
+      await p.evaluate(() => App.go('u-need'));
+      eq(await sel(), ['false', 'true'], 'فتح «من يحتاج خطة؟» برابط يبدّل التبويب');
+      ok(await vis('#u-need-h'), 'رأس القسم ظاهر لا مخفي');
+      await p.close();
     }
   );
 
@@ -1419,6 +1455,7 @@ const info = (p, id) =>
       const [A] = await studs(p, ['أحمد', 'محمد']);
       await assign(p, A, p1, t);
       await p.keyboard.press('Alt+7');
+      await p.click('#u-segT');
       await p.click('[data-go="u-need"]');
       eq(await cur(p), 'u-need');
       const sec = await lis(p, '#u-need section');

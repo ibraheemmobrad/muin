@@ -1,4 +1,5 @@
 // بدء «الطلاب»: تُقرأ القائمة، وتُبنى شاشاتها، ويُتاح للخطط وبقية الأقسام ما يحتاجونه منها.
+import { wireSeg } from './seg';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import * as S from './state';
@@ -121,6 +122,7 @@ declare global {
 }
 
 function wire() {
+  wireSeg();
   App.on('u-list', () => {
     resetScan();
     S.roll();

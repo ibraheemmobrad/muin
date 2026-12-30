@@ -95,18 +95,43 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       none(bad);
     }
   );
-  await T('1.3 لا أشرطة تبويب داخلية: منطقة تنقل واحدة في الصفحة', async () => {
-    const bad = [];
-    for (const id of M.dest) {
-      await enter(id, 40);
-      const n = await p.evaluate(
-        () =>
-          [...document.querySelectorAll('nav,[role=navigation],[role=tablist]')].filter(e => e.checkVisibility()).length
-      );
-      if (n !== 1) bad.push(id + ':' + n);
+  await T(
+    '1.3 منطقة تنقل واحدة في الصفحة، وتبويبات الشاشة (≤ ٤) كاملة: لكل تبويب لوحة، واللوحة الظاهرة واحدة',
+    async () => {
+      const bad = [];
+      for (const id of M.dest) {
+        await enter(id, 40);
+        const r = await p.evaluate(() => {
+          const vis = e => e.checkVisibility();
+          const nav = [...document.querySelectorAll('nav,[role=navigation]')].filter(vis).length;
+          const lists = [...document.querySelectorAll('[role=tablist]')].filter(vis);
+          const why = [];
+          if (lists.length > 1) why.push('أكثر من شريط تبويب');
+          for (const l of lists) {
+            const tabs = [...l.querySelectorAll('[role=tab]')];
+            if (tabs.length < 2 || tabs.length > 4) why.push('عدد التبويبات ' + tabs.length);
+            if (tabs.filter(t => t.getAttribute('aria-selected') === 'true').length !== 1)
+              why.push('المختار ليس واحدًا');
+            const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls') || ''));
+            if (
+              panels.some(
+                x =>
+                  !x ||
+                  x.getAttribute('role') !== 'tabpanel' ||
+                  x.getAttribute('aria-labelledby') !== tabs[panels.indexOf(x)].id
+              )
+            )
+              why.push('لوحة ناقصة أو غير مربوطة');
+            if (panels.filter(x => x && !x.hidden).length !== 1) why.push('لوحة ظاهرة غير واحدة');
+            if (tabs.filter(t => t.tabIndex === 0).length !== 1) why.push('Tab لا يدخل إلى المختار وحده');
+          }
+          return { nav, why };
+        });
+        if (r.nav !== 1 || r.why.length) bad.push(id + ':' + r.nav + ' ' + r.why.join('، '));
+      }
+      none(bad);
     }
-    none(bad);
-  });
+  );
   await T('1.4 الوقفات قبل أول إجراء: ٣ في شاشات كل يوم و٥ في غيرها', async () => {
     const bad = [];
     for (const id of M.dest) {
@@ -142,6 +167,11 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
       for (const { id, of, ctx } of M.part) {
         if (ctx) continue;
         await enter(of);
+        /* قسم في تبويب غير ظاهر: يُختار تبويبه كما يفعل المعلّم */
+        await p.evaluate(id => {
+          const pan = document.getElementById(id)?.closest('[role=tabpanel][hidden]');
+          if (pan) document.querySelector(`[role=tab][aria-controls="${pan.id}"]`)?.click();
+        }, id);
         const h = head(id);
         /* رأس أخفاه قسمه لأنه بلا سياق الآن (بطاقة نتيجة قبل النتيجة) */
         if (await p.evaluate(id => document.getElementById(id).hasAttribute('data-ctx'), id)) continue;

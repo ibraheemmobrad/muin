@@ -107,6 +107,12 @@ const afterOpts = (pid: string): Array<[M.After, string]> => {
 };
 
 /* ---------- قائمة الطلاب ---------- */
+/** أدوات الإسناد تُعرض في تبويبها («الإسناد والأدوات») لا تحت القائمة، وتبقى من الجذر نفسه فلا يتبدّل سلوكها */
+function ToolsPortal() {
+  const host = document.getElementById('u-toolsHost');
+  return host ? createPortal(<Tools />, host) : null;
+}
+
 function Tools() {
   return (
     <>
@@ -211,9 +217,7 @@ function UList() {
           ) : null
         )}
       <Archived />
-      <div className="u-tools">
-        <Tools />
-      </div>
+      <ToolsPortal />
     </>
   );
 }
