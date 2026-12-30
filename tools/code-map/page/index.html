@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>خريطة كود مُعين المعلّم</title>
+    <meta
+      name="claude:search"
+      content="خريطة تفاعلية لكود تطبيق مُعين المعلّم: الأقسام العشرون وما تملكه وتعتمد عليه، وكل ملف بدوالّه وأنواع بياناته وكوده، ومفاتيح التخزين، والشاشات، والاختبارات، والمخالفات. تُقرأ بعناوين وقوائم تناسب قارئ الشاشة، وفيها بحث وتصفية. تشبه فهرس مشروع برمجي أو مستكشف كود."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+    <header class="top">
+      <p class="brand">خريطة كود مُعين المعلّم</p>
+      <nav aria-label="التنقل الرئيسي">
+        <ul>
+          <li><a href="#home">الرئيسية</a></li>
+          <li><a href="#parts">الأقسام</a></li>
+          <li><a href="#screens">الشاشات</a></li>
+          <li><a href="#keys">جداول التخزين</a></li>
+          <li><a href="#tests">الاختبارات</a></li>
+          <li><a href="#issues">المخالفات</a></li>
+        </ul>
+      </nav>
+      <form id="sform" role="search">
+        <label for="q">ابحث عن قسم أو ملف أو دالة أو نوع بيانات أو مفتاح أو شاشة</label>
+        <div class="row">
+          <input id="q" type="search" autocomplete="off" enterkeyhint="search" />
+          <button type="submit">ابحث</button>
+        </div>
+      </form>
+    </header>
+    <main id="main" tabindex="-1"><p>جارٍ التحميل…</p></main>
+    <div id="live" class="sr" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

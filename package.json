@@ -14,7 +14,8 @@
     "test:site": "APP=site sh tests/run-all.sh",
     "parts": "node tools/parts-check.mjs",
     "quick": "node tools/parts-check.mjs && node tests/parts-check.test.js && node tests/keys.test.js && npm run --silent typecheck",
-    "verify": "npm run --silent check && npm run --silent parts && SKIP_BUILD=1 sh tests/run-all.sh"
+    "verify": "npm run --silent check && npm run --silent parts && SKIP_BUILD=1 sh tests/run-all.sh",
+    "map": "node tools/code-map/gen.mjs code-map-out"
   },
   "author": "",
   "license": "ISC",

@@ -12,3 +12,4 @@ tests/.*.log
 tests/.plans-fx/
 tests/.exam-fx/
 tests/.logs/
+code-map-out/
