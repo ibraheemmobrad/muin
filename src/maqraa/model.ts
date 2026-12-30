@@ -14,6 +14,8 @@ export type Portion = 'same' | 'half' | 'ayat' | 'listen';
 export interface Member {
   id: string;
   name: string;
+  /** رقم الطالب في قائمة الطلاب إن رُبط، وإلا '' (فيبقى الاسم هو الصلة كما كان) */
+  sid?: string;
 }
 /** تعديلات أسبوع واحد: الغائبون، وشريك اختاره المعلّم لطالب */
 export interface Week {
@@ -41,6 +43,8 @@ export interface Group {
 export interface Family {
   id: string;
   name: string;
+  /** رقم الطالب في قائمة الطلاب إن رُبط، وإلا '' */
+  sid?: string;
   /** من يحفظ معه: أبوه، أمه… */
   who: string;
   portion: Portion;
@@ -109,7 +113,11 @@ function normGroup(x: unknown, i: number): Group | null {
     seen = new Set<string>();
   const members = arr(g.members)
     .map(m => (m && typeof m === 'object' ? (m as Record<string, unknown>) : {}))
-    .map(m => ({ id: str(m.id), name: str(m.name).replace(/\s+/g, ' ').trim() }))
+    .map(m => ({
+      id: str(m.id),
+      name: str(m.name).replace(/\s+/g, ' ').trim(),
+      ...(str(m.sid) ? { sid: str(m.sid) } : {})
+    }))
     .filter(m => m.id && m.name && !seen.has(m.id) && (seen.add(m.id), true));
   const has = (id: string) => seen.has(id);
   const wk: Record<string, Week> = {};
@@ -146,6 +154,7 @@ function normFam(x: unknown, i: number): Family | null {
   return {
     id: str(f.id) || uid(),
     name,
+    ...(str(f.sid) ? { sid: str(f.sid) } : {}),
     who: str(f.who).trim() || 'أبوه',
     portion: (['same', 'half', 'ayat', 'listen'] as Portion[]).includes(f.portion as Portion)
       ? (f.portion as Portion)

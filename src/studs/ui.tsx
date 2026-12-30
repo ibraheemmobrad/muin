@@ -439,7 +439,7 @@ function UStud() {
                 const to = S.stud(s.id)?.name || '';
                 App.retitle('u-stud', to || 'الطالب');
                 /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
-                window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to } }));
+                window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to, sid: s.id } }));
                 S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
               }}
             />

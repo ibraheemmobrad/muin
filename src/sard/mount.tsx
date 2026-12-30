@@ -51,13 +51,18 @@ function wire() {
   for (const id of ['r-list', 'r-ins', 'r-add', 'r-set', 'r-soon']) App.on(id, () => S.bump());
 }
 
-/* غُيّر اسم طالب في «الطلاب»: يتغير هنا أيضًا */
+/* غُيّر اسم طالب في «الطلاب»: يتغير هنا أيضًا (برقم الطالب إن عُرف) */
 function onRename() {
   window.addEventListener('muin-rename', e => {
-    const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail || { from: '', to: '' };
-    if (!from || !to || !S.st.d.students.some(x => nameKey(x.name) === nameKey(from))) return;
+    const { from, to, sid } = (e as CustomEvent<{ from: string; to: string; sid?: string }>).detail || {
+      from: '',
+      to: ''
+    };
+    const mine = (x: { sid?: string; name: string }) =>
+      sid && x.sid ? x.sid === sid : !!from && nameKey(x.name) === nameKey(from);
+    if (!to || !S.st.d.students.some(mine)) return;
     S.change(d => {
-      for (const x of d.students) if (nameKey(x.name) === nameKey(from)) x.name = to;
+      for (const x of d.students) if (mine(x)) x.name = to;
     });
   });
 }

@@ -5,7 +5,6 @@ import * as S from './state';
 import * as M from './model';
 import * as K from './card';
 import { MaqraaApp } from './ui';
-import { nameKey } from '../lib/names';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
@@ -54,28 +53,25 @@ function wire() {
   for (const id of ['q-hub', 'q-home', 'q-texts'])
     App.on(id, () => {
       S.refresh();
+      S.linkAll();
       S.bump();
     });
 }
 
-/* غُيّر اسم طالب في «الطلاب»: يتغير في المجموعات والأسر أيضًا */
+/* غُيّر اسم طالب في «الطلاب»: يتغير في المجموعات والأسر أيضًا (برقم الطالب إن عُرف) */
 function onRename() {
   window.addEventListener('muin-rename', e => {
-    const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail || { from: '', to: '' };
-    const k = nameKey(from || '');
-    if (!k || !to) return;
-    const d = S.st.d;
-    if (!d.groups.some(g => g.members.some(m => nameKey(m.name) === k)) && !d.fams.some(f => nameKey(f.name) === k))
-      return;
-    S.change(x => {
-      for (const g of x.groups) for (const m of g.members) if (nameKey(m.name) === k) m.name = to;
-      for (const f of x.fams) if (nameKey(f.name) === k) f.name = to;
-    });
+    const { from, to, sid } = (e as CustomEvent<{ from: string; to: string; sid?: string }>).detail || {
+      from: '',
+      to: ''
+    };
+    S.renamed(from, to, sid || '');
   });
 }
 
 export function mountMaqraa() {
   S.init();
+  S.linkAll();
   const host = document.createElement('div');
   host.hidden = true;
   document.body.append(host);

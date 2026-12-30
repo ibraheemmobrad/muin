@@ -156,6 +156,37 @@ export function delGroup() {
   return g.name;
 }
 const nameKey = (t: string) => clean(t);
+/** رقم الطالب بهذا الاسم في قائمة الطلاب، أو '' إن لم يوجد أو تكرر */
+const sidOf = (name: string) => {
+  const u = window.Studs,
+    s = u?.byName(name);
+  /* الاسم المكرر لا يُحسم وحده: لا يُربط حتى يختار المعلّم */
+  return s && u!.d.list.filter(x => nameKey(x.name) === nameKey(name)).length === 1 ? s.id : '';
+};
+/** يربط من لا رقم له بطالب باسمه الفريد في قائمة الطلاب. لا يمسّ غير ذلك ولا يحذف شيئًا. يعيد عدد من رُبط. */
+export function linkAll() {
+  if (!window.Studs) return 0;
+  const todo: { sid?: string; name: string }[] = [];
+  for (const g of st.d.groups) for (const m of g.members) if (!m.sid) todo.push(m);
+  for (const f of st.d.fams) if (!f.sid) todo.push(f);
+  const hit = todo.map(x => [x, sidOf(x.name)] as const).filter(([, id]) => id);
+  if (!hit.length) return 0;
+  change(() => {
+    for (const [x, id] of hit) x.sid = id;
+  });
+  return hit.length;
+}
+/** تغيّر اسم طالب: يُطابَق برقمه إن كان معروفًا، وإلا بالاسم القديم (البيانات التي لا رقم فيها) */
+export function renamed(from: string, to: string, sid = '') {
+  const k = nameKey(from || ''),
+    mine = (x: { sid?: string; name: string }) => (sid && x.sid ? x.sid === sid : !!k && nameKey(x.name) === k);
+  const d = st.d;
+  if (!to || (!d.groups.some(g => g.members.some(mine)) && !d.fams.some(mine))) return;
+  change(() => {
+    for (const g of d.groups) for (const m of g.members) if (mine(m)) ((m.name = to), sid && (m.sid = sid));
+    for (const f of d.fams) if (mine(f)) ((f.name = to), sid && (f.sid = sid));
+  });
+}
 /** يضيف طلابًا بأسمائهم، ويتجاوز المكرر. يرجع عدد من أُضيف */
 export function addMembers(names: string[]) {
   const g = grp();
@@ -163,7 +194,14 @@ export function addMembers(names: string[]) {
   const have = new Set(g.members.map(m => nameKey(m.name))),
     add = [...new Set(names.map(nameKey).filter(n => n && !have.has(n)))];
   if (add.length)
-    change(() => g.members.push(...add.map(name => ({ id: M.uid() + Math.random().toString(36).slice(2, 4), name }))));
+    change(() =>
+      g.members.push(
+        ...add.map(name => {
+          const sid = sidOf(name);
+          return { id: M.uid() + Math.random().toString(36).slice(2, 4), name, ...(sid ? { sid } : {}) };
+        })
+      )
+    );
   return add.length;
 }
 export function delMember(id: string) {
@@ -241,7 +279,7 @@ export function addFam(name: string) {
   const n = clean(name);
   if (!n) return null;
   if (st.d.fams.some(f => clean(f.name) === n)) return 'dup';
-  const f = M.norm({ fams: [{ name: n }] }).fams[0];
+  const f = M.norm({ fams: [{ name: n, sid: sidOf(n) }] }).fams[0];
   f.color = M.COLORS[(st.d.fams.length + 3) % M.COLORS.length];
   change(d => d.fams.push(f));
   return f;
