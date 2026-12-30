@@ -2,7 +2,7 @@
 # مشغّل موحّد: مجموعة واحدة بالقفل المشترك، ملخّص قصير، وإعادة الفاشل منفردًا مرة قبل الحكم.
 #   bash tests/run.sh <مجموعة> [ONLY]     مثال: bash tests/run.sh studs      |  bash tests/run.sh plans 2.3,2.4
 #   APP=site bash tests/run.sh nav        على الرابط المثبت
-#   SUITES: keys parts-check parts identity archive data design nav muin tajweed quran release plans exam book sard tjfind maqraa studs density cut
+#   SUITES: keys parts-check integrity parts identity archive data design nav muin tajweed quran release plans exam book sard tjfind maqraa studs density cut
 # المخرجات: سطر الحكم (PASS | FLAKY | FAIL | INFRA) + قائمة الفاشل. السجل الكامل في tests/.logs/<مجموعة><-site>.log
 # الحكم: PASS كلها نجحت · FLAKY نجح الفاشل حين أُعيد منفردًا (يُذكر اسمه) · FAIL فشل مرتين · INFRA انهيار/مهلة ذاكرة بلا نتائج
 # متغيرات: LOCK (الافتراضي القفل المشترك) · WAIT ثواني انتظار القفل (٦٠٠) · TMAX مهلة التشغيل (٢٩٥ث: أمر المتصفح الواحد ≤ ٥ دقائق)
@@ -15,7 +15,7 @@ SUF=""; [ "$APP" = site ] && SUF="-site"
 mkdir -p tests/.logs; LOG="tests/.logs/$S$SUF.log"
 run() { # $1=ONLY أو فارغ ، $2=ملف السجل
   # keys وarch وplans-core وplans-logic بلا متصفح: بلا قفل
-  L=(flock -w "${WAIT:-600}" "$LOCK"); { [[ "$S" =~ ^(keys|arch|plans-core|plans-logic|parts-check)$ ]] || { [ "$S" = parity ] && [[ "$1" == 1* ]]; }; } && L=()
+  L=(flock -w "${WAIT:-600}" "$LOCK"); { [[ "$S" =~ ^(keys|arch|plans-core|plans-logic|parts-check|integrity)$ ]] || { [ "$S" = parity ] && [[ "$1" == 1* ]]; }; } && L=()
   ONLY="$1" "${L[@]}" timeout "${TMAX:-295}" node "tests/$S.test.js" > "$2" 2>&1; echo $?
 }
 fails() { grep -E '^- ❌' "$1" | sed -E 's/^- ❌ //'; }

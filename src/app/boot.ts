@@ -18,6 +18,7 @@ import { mountCurr } from '../curr/mount';
 import '../studs/att-reg';
 import { mountStuds } from '../studs/mount';
 import { mountToday } from '../today/mount';
+import { mountIntegrity } from '../integrity/mount';
 import { autoMove } from '../studs/mig';
 import { PlanCore } from '../plans/core/index';
 import { PlanLogic } from '../plans/logic/index';
@@ -118,6 +119,7 @@ export async function boot() {
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(part(mountCurr));
   ready.push(part(mountStuds));
+  ready.push(part(mountIntegrity));
   ready.push(part(mountDesign));
   ready.push(part(mountBooks));
   ready.push(part(mountSard));

@@ -21,8 +21,10 @@ let browser;
 const ok = (c, m) => {
   if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m));
 };
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
-const has = (t, s, m) => ok(t.includes(s), (m || 'لم يظهر') + ': «' + s + '» في «' + t.slice(0, 240).replace(/\s+/g, ' ') + '»');
+const eq = (a, b, m) =>
+  ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+const has = (t, s, m) =>
+  ok(t.includes(s), (m || 'لم يظهر') + ': «' + s + '» في «' + t.slice(0, 240).replace(/\s+/g, ' ') + '»');
 const W = (p, ms) => p.waitForTimeout(ms || 150);
 const T = async (slug, fn) => {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(slug)) return;
@@ -32,7 +34,15 @@ const T = async (slug, fn) => {
     await fn(part);
     results.push([SAB ? '⚠️' : '✅', slug, part.name, Date.now() - t0]);
   } catch (e) {
-    results.push(['❌', slug, part.name, Date.now() - t0, String((e && e.message) || e).split('\n')[0].slice(0, 500)]);
+    results.push([
+      '❌',
+      slug,
+      part.name,
+      Date.now() - t0,
+      String((e && e.message) || e)
+        .split('\n')[0]
+        .slice(0, 500)
+    ]);
   }
 };
 
@@ -42,7 +52,8 @@ async function open(ctx) {
   p.errors = [];
   p.on('pageerror', e => p.errors.push(e.message));
   p.on('console', m => {
-    if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) p.errors.push('console: ' + m.text());
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text()))
+      p.errors.push('console: ' + m.text());
   });
   await p.route(external, r => r.abort());
   await p.goto(FILE);
@@ -52,7 +63,10 @@ async function open(ctx) {
 const noErr = p => ok(!p.errors.length, 'أخطاء في الصفحة: ' + p.errors.join(' | '));
 /** تجربة كاملة: act في صفحة، حفظ، إغلاق، فتح جديد، check فيه */
 async function flow(part, act, check, o = {}) {
-  const ctx = await browser.newContext({ viewport: o.wide ? { width: 1100, height: 800 } : { width: 390, height: 844 }, acceptDownloads: true });
+  const ctx = await browser.newContext({
+    viewport: o.wide ? { width: 1100, height: 800 } : { width: 390, height: 844 },
+    acceptDownloads: true
+  });
   try {
     const p = await open(ctx);
     const keep = await act(p);
@@ -71,7 +85,9 @@ async function flow(part, act, check, o = {}) {
 /** التخريب: يمسح جداول الجزء (وتسجيلاته إن كان له) بعد الحفظ، ثم يمنع أي كتابة بعده
  *  كي لا تعيد الصفحة حفظ ما في ذاكرتها حين تُغلق. also: أنماط مفاتيح إضافية يقرؤها الجزء من غيره. */
 async function sabotage(p, part, o) {
-  const pats = (part.tables || []).filter(t => t !== 'media').map(t => new RegExp('^' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/<id>/g, '.+') + '$'));
+  const pats = (part.tables || [])
+    .filter(t => t !== 'media')
+    .map(t => new RegExp('^' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/<id>/g, '.+') + '$'));
   const wm = (part.tables || []).includes('media');
   await p.evaluate(
     async ([src, wm]) => {
@@ -97,7 +113,8 @@ const mkPlan = (p, spec, start) =>
       await PlanCore.init();
       await Plans.create(spec);
       const P = Plans.plan;
-      if (start != null) P.sched = { start: Plans.asg.addDays(Plans.asg.today(), start), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg' };
+      if (start != null)
+        P.sched = { start: Plans.asg.addDays(Plans.asg.today(), start), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg' };
       Plans.save();
       return { id: P.id, name: P.name, rows: (P.rows || []).length };
     },
@@ -107,7 +124,10 @@ const go = (p, id) => p.evaluate(id => App.go(id), id);
 const text = async (p, id) => {
   await go(p, id);
   await W(p, 200);
-  return p.evaluate(id => (document.getElementById(id) || { innerText: '(لا شاشة)' }).innerText.replace(/\s+/g, ' ').trim(), id);
+  return p.evaluate(
+    id => (document.getElementById(id) || { innerText: '(لا شاشة)' }).innerText.replace(/\s+/g, ' ').trim(),
+    id
+  );
 };
 const addStud = (p, name) => p.evaluate(n => Studs.ensure([n])[n], name);
 const download = async (p, sel) => {
@@ -116,7 +136,11 @@ const download = async (p, sel) => {
     if (e) App.reveal(e);
   }, sel);
   const [d] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), p.click(sel)]);
-  const f = path.join(ROOT, 'tests/.logs', 'parts-' + Date.now() + '-' + d.suggestedFilename().replace(/[^\w.\u0600-\u06FF-]/g, '_'));
+  const f = path.join(
+    ROOT,
+    'tests/.logs',
+    'parts-' + Date.now() + '-' + d.suggestedFilename().replace(/[^\w.\u0600-\u06FF-]/g, '_')
+  );
   fs.mkdirSync(path.dirname(f), { recursive: true });
   await d.saveAs(f);
   return { name: d.suggestedFilename(), f, size: fs.statSync(f).size };
@@ -139,7 +163,9 @@ function writeWav(name, segs, rate = 24000) {
   b.write('data', 36);
   b.writeUInt32LE(n * 2, 40);
   let o = 44;
-  for (const [f, sec] of segs) for (let i = 0, k = Math.round(sec * rate); i < k; i++, o += 2) b.writeInt16LE(f ? Math.round(Math.sin((i * 2 * Math.PI * f) / rate) * 12000) : 0, o);
+  for (const [f, sec] of segs)
+    for (let i = 0, k = Math.round(sec * rate); i < k; i++, o += 2)
+      b.writeInt16LE(f ? Math.round(Math.sin((i * 2 * Math.PI * f) / rate) * 12000) : 0, o);
   const f = path.join(ROOT, 'tests/.logs', 'parts-' + name);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, b);
@@ -156,7 +182,10 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       part,
       async p => {
         const pl = await mkPlan(p, GS('الحزب ٦٠', 8));
-        await p.evaluate(pid => Curr.S.change(d => Curr.M.place(d, pid, Curr.M.addFolder(d, null, 'فرع التجربة', 1)), 'المناهج'), pl.id);
+        await p.evaluate(
+          pid => Curr.S.change(d => Curr.M.place(d, pid, Curr.M.addFolder(d, null, 'فرع التجربة', 1)), 'المناهج'),
+          pl.id
+        );
         return pl;
       },
       async (p, pl) => {
@@ -223,17 +252,30 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       async p => {
         const pl = await mkPlan(p, GS('الحزب ٥٩', 6), 0);
         const sid = await addStud(p, 'عبدالله الطالب');
-        const start = await p.evaluate(([sid, pid, nm]) => {
-          const st = Plans.asg.addDays(Plans.asg.today(), 2);
-          Studs.S.change(d => Studs.M.addAsg(d, { sid, pid, name: nm, sched: { start: st, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } }));
-          return st;
-        }, [sid, pl.id, pl.name]);
+        const start = await p.evaluate(
+          ([sid, pid, nm]) => {
+            const st = Plans.asg.addDays(Plans.asg.today(), 2);
+            Studs.S.change(d =>
+              Studs.M.addAsg(d, {
+                sid,
+                pid,
+                name: nm,
+                sched: { start: st, days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] }
+              })
+            );
+            return st;
+          },
+          [sid, pl.id, pl.name]
+        );
         return { sid, pl, start };
       },
       async (p, k) => {
         const r = await p.evaluate(sid => {
           const d = Studs.d;
-          return { n: d.list.filter(s => s.name === 'عبدالله الطالب').length, a: d.asg.filter(a => a.sid === sid).map(a => a.sched && a.sched.start) };
+          return {
+            n: d.list.filter(s => s.name === 'عبدالله الطالب').length,
+            a: d.asg.filter(a => a.sid === sid).map(a => a.sched && a.sched.start)
+          };
         }, k.sid);
         eq(r.n, 1, 'عدد الطلاب بهذا الاسم');
         eq(r.a, [k.start], 'تاريخ بداية الخطة');
@@ -249,9 +291,19 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       async p => {
         const pl = await mkPlan(p, GS('الحزب ٥٨', 8), 0);
         const sid = await addStud(p, 'خالد الغائب');
-        await p.evaluate(([sid, pid, nm]) => {
-          Studs.S.change(d => Studs.M.addAsg(d, { sid, pid, name: nm, sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } }));
-        }, [sid, pl.id, pl.name]);
+        await p.evaluate(
+          ([sid, pid, nm]) => {
+            Studs.S.change(d =>
+              Studs.M.addAsg(d, {
+                sid,
+                pid,
+                name: nm,
+                sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] }
+              })
+            );
+          },
+          [sid, pl.id, pl.name]
+        );
         const T0 = await p.evaluate(sid => {
           const a = Studs.d.asg.find(x => x.sid === sid);
           return Plans.asg.info(a.id).last;
@@ -278,7 +330,6 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
     )
   );
 
-
   /* ٦ رسائل الأولياء: رسالة لكل طالب له درس اليوم، وتحية أغيّرها فتبقى */
   await T('parent-messages', part =>
     flow(
@@ -287,9 +338,19 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
         const pl = await mkPlan(p, GS('الحزب ٥٧', 8), 0);
         for (const n of ['سالم الأول', 'ماجد الثاني']) {
           const sid = await addStud(p, n);
-          await p.evaluate(([sid, pid, nm]) => {
-            Studs.S.change(d => Studs.M.addAsg(d, { sid, pid, name: nm, sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } }));
-          }, [sid, pl.id, pl.name]);
+          await p.evaluate(
+            ([sid, pid, nm]) => {
+              Studs.S.change(d =>
+                Studs.M.addAsg(d, {
+                  sid,
+                  pid,
+                  name: nm,
+                  sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] }
+                })
+              );
+            },
+            [sid, pl.id, pl.name]
+          );
         }
         const t = await text(p, 'p-daily');
         has(t, 'سالم الأول', 'رسالة الطالب الأول');
@@ -315,9 +376,19 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       async p => {
         const pl = await mkPlan(p, GS('الحزب ٥٦', 8), 0);
         const sid = await addStud(p, 'يوسف المستعد');
-        await p.evaluate(([sid, pid, nm]) => {
-          Studs.S.change(d => Studs.M.addAsg(d, { sid, pid, name: nm, sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] } }));
-        }, [sid, pl.id, pl.name]);
+        await p.evaluate(
+          ([sid, pid, nm]) => {
+            Studs.S.change(d =>
+              Studs.M.addAsg(d, {
+                sid,
+                pid,
+                name: nm,
+                sched: { start: Plans.asg.today(), days: [0, 1, 2, 3, 4, 5, 6], cal: 'greg', offL: [], off: [] }
+              })
+            );
+          },
+          [sid, pl.id, pl.name]
+        );
         await go(p, 'p-ready');
         await W(p, 300);
         await p.evaluate(() => App.reveal(document.getElementById('p-rdyN')));
@@ -353,7 +424,9 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
         return s.est;
       },
       async (p, est) => {
-        const r = await p.evaluate(() => Sard.d.students.filter(x => x.name === 'عمر السارد').map(x => [x.est, x.level]));
+        const r = await p.evaluate(() =>
+          Sard.d.students.filter(x => x.name === 'عمر السارد').map(x => [x.est, x.level])
+        );
         eq(r, [[est, '٨']], 'الطالب بعد التحديث');
         const t = await text(p, 'r-list');
         has(t, 'عمر السارد', 'الاسم في مجالس السرد');
@@ -421,18 +494,31 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
         });
         await p.fill('#t-newName', 'درس التجربة');
         await p.click('#t-create');
-        await p.waitForFunction(() => /أُنشئ الدرس/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+        await p.waitForFunction(() => /أُنشئ الدرس/.test(document.getElementById('status').textContent), null, {
+          timeout: 15000
+        });
         const wavf = writeWav('درس.wav', [[440, 1.5]]);
         await go(p, 't-slide');
         await p.setInputFiles('#t-audioFile', wavf);
-        await p.waitForFunction(() => /أُرفق التسجيل/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
-        return p.evaluate(() => ({ id: lesson.id, n: lesson.slides.length, aud: lesson.slides.filter(s => s.audio).length }));
+        await p.waitForFunction(() => /أُرفق التسجيل/.test(document.getElementById('status').textContent), null, {
+          timeout: 30000
+        });
+        return p.evaluate(() => ({
+          id: lesson.id,
+          n: lesson.slides.length,
+          aud: lesson.slides.filter(s => s.audio).length
+        }));
       },
       async (p, k) => {
         const r = await p.evaluate(async () => {
           const withAudio = lesson.slides.filter(s => s.audio);
           const m = withAudio.length ? await Media.get(withAudio[0].audio.id) : null;
-          return { name: lesson.name, n: lesson.slides.length, aud: withAudio.length, size: m && m.blob ? m.blob.size : 0 };
+          return {
+            name: lesson.name,
+            n: lesson.slides.length,
+            aud: withAudio.length,
+            size: m && m.blob ? m.blob.size : 0
+          };
         });
         eq([r.name, r.n, r.aud], ['درس التجربة', k.n, 1], 'الدرس بعد التحديث');
         ok(r.size > 1000, 'التسجيل لا يُقرأ من التخزين: ' + r.size);
@@ -457,7 +543,11 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       async p => {
         await go(p, 't-series');
         await W(p, 300);
-        has(await p.evaluate(() => document.getElementById('t-serList').innerText), 'سلسلة التجربة', 'السلسلة بعد التحديث');
+        has(
+          await p.evaluate(() => document.getElementById('t-serList').innerText),
+          'سلسلة التجربة',
+          'السلسلة بعد التحديث'
+        );
         await go(p, 't-ws');
         const d = await download(p, '#t-wsPdf');
         ok(/\.pdf$/.test(d.name) && d.size > 1500, 'ورقة العمل: ' + d.name + ' ' + d.size);
@@ -475,7 +565,9 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
         await go(p, 't-bulk');
         await p.click('#t-cutOpen');
         await p.setInputFiles('#t-cutFile', f);
-        await p.waitForFunction(() => document.getElementById('status').textContent.includes('حُفظ التسجيل'), null, { timeout: 90000 });
+        await p.waitForFunction(() => document.getElementById('status').textContent.includes('حُفظ التسجيل'), null, {
+          timeout: 90000
+        });
         const at = async (t, id) => {
           await p.evaluate(t => (__cut.el.currentTime = t), t);
           await W(p, 120);
@@ -495,7 +587,10 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
           return out;
         });
         eq(r.length, n, 'الشرائح التي فيها تسجيل بعد التحديث');
-        ok(r.every(x => x > 1000), 'أجزاء فارغة: ' + r);
+        ok(
+          r.every(x => x > 1000),
+          'أجزاء فارغة: ' + r
+        );
       }
     )
   );
@@ -625,11 +720,22 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
       await p.waitForSelector('#bkInfo', { state: 'visible', timeout: 20000 });
       await p.click('#bkReplace');
       await p.waitForSelector('#s-ask[open]');
-      await Promise.all([p.waitForEvent('framenavigated', { predicate: fr => fr === p.mainFrame(), timeout: 60000 }), p.evaluate(sab => document.getElementById(sab ? 's-askNo' : 's-askYes').click(), SAB)]).catch(e => { if (!SAB) throw e; });
+      await Promise.all([
+        p.waitForEvent('framenavigated', { predicate: fr => fr === p.mainFrame(), timeout: 60000 }),
+        p.evaluate(sab => document.getElementById(sab ? 's-askNo' : 's-askYes').click(), SAB)
+      ]).catch(e => {
+        if (!SAB) throw e;
+      });
       await p.waitForSelector('body[data-ready]', { timeout: 60000 });
       await W(p, 1500);
       const back = await p.evaluate(id => !!Store.get('muin-plan-' + id), pl.id);
-      ok(back, 'الخطة لم تعد بعد الاستعادة. المفاتيح: ' + (await p.evaluate(() => Store.keys().join(',').slice(0, 200))) + ' | ' + (await p.evaluate(() => (document.getElementById('status') || {}).textContent)));
+      ok(
+        back,
+        'الخطة لم تعد بعد الاستعادة. المفاتيح: ' +
+          (await p.evaluate(() => Store.keys().join(',').slice(0, 200))) +
+          ' | ' +
+          (await p.evaluate(() => (document.getElementById('status') || {}).textContent))
+      );
       const msg = await p.evaluate(() => (document.getElementById('status') || {}).textContent);
       ok(/لقطة|احتياطي|اكتملت الاستعادة/.test(msg), 'لا إعلان بعد الاستعادة: «' + msg + '»');
       has(msg, 'وحُفظت قبل ذلك نسخة تلقائية', 'إعلان النسخة المحفوظة قبل الاستبدال');
@@ -682,12 +788,59 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
     )
   );
 
+  /* ٢١ سلامة البيانات: أزرع حضورًا لطالب غير موجود، وأفحص فتظهر المشكلة ولا يتغير شيء في بياناتي */
+  await T('integrity', part =>
+    flow(
+      part,
+      async p => {
+        await addStud(p, 'سلمان السليم');
+        await p.evaluate(() => {
+          Store.set(
+            'muin-att',
+            JSON.stringify({
+              v: 1,
+              after: 15,
+              since: '',
+              eff: {},
+              days: { '2026-03-02': { 'sid-gone': 'a' } },
+              miss: []
+            })
+          );
+        });
+      },
+      async p => {
+        await go(p, 's-backup');
+        const before = await p.evaluate(() => JSON.stringify([Store.get('muin-att'), Store.get('muin-studs')]));
+        await p.click('#s-intGo');
+        await p.waitForSelector('#s-intOut', { timeout: 5000 });
+        const out = await p.evaluate(() => document.getElementById('s-intOut').innerText.replace(/\s+/g, ' '));
+        has(out, 'sid-gone', 'المشكلة المزروعة');
+        has(out, 'الحضور والغياب', 'اسم الجدول');
+        await W(p, 300);
+        const said = await p.evaluate(() => document.getElementById('status').textContent);
+        has(said, 'وجدتُ', 'إعلان النتيجة');
+        const after = await p.evaluate(() => JSON.stringify([Store.get('muin-att'), Store.get('muin-studs')]));
+        eq(after, before, 'الفحص غيّر بياناتي');
+      },
+      { also: ['^muin-studs$', '^muin-att$'] }
+    )
+  );
+
   await browser.close();
   const mark = results.filter(r => r[0] === '✅').length;
-  const out = results.map(r => `- ${r[0]} ${r[1]} (${r[2]}) ${Math.round(r[3] / 1000)}ث${r[4] ? '\n    ' + r[4] : ''}`).join('\n');
-  fs.writeFileSync(resFile('parts'), `# تجربة الأجزاء${SAB ? ' (تخريب)' : ''}\n\n${SAB ? '' : 'نجح ' + mark + ' من ' + results.length + '\n\n'}${out}\n`);
+  const out = results
+    .map(r => `- ${r[0]} ${r[1]} (${r[2]}) ${Math.round(r[3] / 1000)}ث${r[4] ? '\n    ' + r[4] : ''}`)
+    .join('\n');
+  fs.writeFileSync(
+    resFile('parts'),
+    `# تجربة الأجزاء${SAB ? ' (تخريب)' : ''}\n\n${SAB ? '' : 'نجح ' + mark + ' من ' + results.length + '\n\n'}${out}\n`
+  );
   console.log(out);
-  console.log(SAB ? `\nتخريب: فشلت ${results.filter(r => r[0] === '❌').length} من ${results.length}` : `\nنجح ${mark} من ${results.length}`);
+  console.log(
+    SAB
+      ? `\nتخريب: فشلت ${results.filter(r => r[0] === '❌').length} من ${results.length}`
+      : `\nنجح ${mark} من ${results.length}`
+  );
   if (process.env.MARK && !SAB && !process.env.ONLY) {
     for (const r of results) parts.find(x => x.slug === r[1]).passes = r[0] === '✅';
     fs.writeFileSync(CONF, '[\n' + parts.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n]\n');
