@@ -3,9 +3,9 @@
 :root {
   color-scheme: light dark;
   /* الأسطح: من الأبعد إلى الأقرب */
-  --bg: light-dark(#f5f6f8, #0b0c10);
+  --bg: light-dark(#f3f1ea, #0c1410);
   --surface: light-dark(#ffffff, #14151b);
-  --surface2: light-dark(#eef0f4, #1d1f28);
+  --surface2: light-dark(#efece3, #1d2620);
   /* النص */
   --ink: light-dark(#14161d, #f1f2f6);
   --mute: light-dark(#555b69, #a3a6b3);
@@ -15,8 +15,15 @@
   --onmain: light-dark(#ffffff, #0a1512);
   --tint: light-dark(#e0eae7, #1f2c2d);
   --tint2: light-dark(#eff4f3, #191e22);
+  /* الشريط العلوي: تدرّج أخضر بنقش هندسي خفيف، وخيط ذهبي رقيق */
+  --bar1: light-dark(#0a4332, #0f2219);
+  --bar3: light-dark(#176b50, #14382a);
+  --onbar: light-dark(#ffffff, #eaf2ed);
+  --gold: light-dark(#c8a24a, #d9b865);
+  --bar: linear-gradient(135deg, var(--bar1), var(--bar3));
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.08' stroke-width='1.2'%3E%3Crect x='9' y='9' width='26' height='26'/%3E%3Crect x='9' y='9' width='26' height='26' transform='rotate(45 22 22)'/%3E%3C/g%3E%3C/svg%3E");
   /* الحدود: line زينة تفصل، وfield حدّ ما يُملأ أو يُختار فيبلغ ٣ */
-  --line: light-dark(#dfe2e9, #282b36);
+  --line: light-dark(#e4e0d3, #26322b);
   --line2: light-dark(#c5cad6, #3a3e4c);
   --field: light-dark(#858b9a, #6d7283);
   /* الأحوال */
@@ -59,6 +66,8 @@
   /* حركة وعمق: الظل لما يطفو فوق الصفحة وحده */
   --ease: 0.15s ease;
   --pop: 0 8px 24px rgb(0 0 0 / 0.22);
+  /* ظل البطاقة: خفيف جدًا يرفعها عن الصفحة */
+  --lift: 0 1px 2px rgb(20 35 30 / 0.06), 0 6px 18px rgb(20 35 30 / 0.07);
 }
 :root[data-theme='light'] {
   color-scheme: light;

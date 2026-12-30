@@ -1,6 +1,6 @@
 /* المكوّنات: كل مكوّن مرة واحدة هنا */
 
-/* ---- بطاقة: سطح بحدّ رقيق بلا ظل ---- */
+/* ---- بطاقة: سطح بحدّ رقيق وظل خفيف جدًا ---- */
 .card,
 .list,
 .tile,
@@ -8,6 +8,7 @@ details {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
+  box-shadow: var(--lift);
 }
 .card {
   padding: var(--s4);
@@ -212,7 +213,7 @@ details {
   display: inline-flex;
   align-items: center;
   padding: 0 var(--s2);
-  border-radius: var(--r-full);
+  border-radius: var(--r-md);
   border: 1px solid var(--line2);
   background: var(--surface2);
   color: var(--mute);
@@ -487,6 +488,7 @@ button:disabled {
   background: var(--line);
   border: 1px solid var(--line);
   border-radius: var(--r);
+  box-shadow: var(--lift);
 }
 .part {
   background: var(--surface);

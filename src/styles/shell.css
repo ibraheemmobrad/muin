@@ -32,8 +32,27 @@
   gap: var(--s1);
   min-height: 60px;
   padding: max(var(--s1), env(safe-area-inset-top)) var(--s2) var(--s1);
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  color: var(--onbar);
+  background: var(--pattern), var(--bar);
+  border-radius: 0 0 var(--r) var(--r);
+  box-shadow: var(--lift);
+}
+/* خيط ذهبي رقيق في أسفل الشريط */
+.appbar::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--s5);
+  bottom: 0;
+  height: 2px;
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.appbar .iconbtn {
+  color: inherit;
+  background: rgb(255 255 255 / 0.14);
+}
+.appbar .iconbtn:hover {
+  background: rgb(255 255 255 / 0.24);
 }
 .appbar h1 {
   flex: 1;
@@ -80,7 +99,9 @@
   background: var(--surface);
   border: 1px solid var(--line2);
   border-radius: var(--r);
-  box-shadow: 0 var(--s3) 0 var(--s3) var(--bg);
+  box-shadow:
+    0 var(--s3) 0 var(--s3) var(--bg),
+    var(--lift);
 }
 .tabbar button {
   display: flex;
