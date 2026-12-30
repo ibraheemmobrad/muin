@@ -464,3 +464,16 @@ fieldset.card > legend {
   color: var(--warn);
   background: var(--warn-tint);
 }
+/* عدد الخطط في دائرة بدل الحلقة، حيث لا نسبة تُحسب */
+.td-count {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 76px;
+  block-size: 76px;
+  border-radius: var(--r-full);
+  background: var(--tint);
+  color: var(--main);
+  font-size: var(--t-xl);
+  font-weight: var(--w-b);
+}

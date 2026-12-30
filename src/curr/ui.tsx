@@ -150,7 +150,7 @@ function Tree({ fid, id }: { fid: string | null; id: string }) {
   const L = M.itemsOf(S.st.d, fid);
   if (!L.length) return null;
   return (
-    <ol className="list" id={id} aria-label={fid ? folderName(fid) : 'المناهج'}>
+    <ol className="list cards" id={id} aria-label={fid ? folderName(fid) : 'المناهج'}>
       {L.map(r => (
         <Row key={r.t + r.id} r={r} />
       ))}
@@ -198,6 +198,15 @@ function Root() {
       (nF ? '' : ' ولترتيبها في فروع اضغط «فرع جديد»، ثم انقل إليه الخطط من «خيارات» كل خطة.');
   return (
     <>
+      <div className="td-hero">
+        <div className="td-hero-t">
+          <p className="td-sum">{nP ? nPlans(nP) : 'لا خطط بعد'}</p>
+          <p className="td-sub">{nF ? nFolders(nF) : 'بلا فروع بعد'}</p>
+        </div>
+        <span className="td-count" aria-hidden="true">
+          {AR(nP)}
+        </span>
+      </div>
       <div className="grid2">
         <button type="button" id="p-newBtn" onClick={() => newPlanHere(null)}>
           خطة جديدة
@@ -258,6 +267,11 @@ function Root() {
             اعرض ما سيتغير
           </button>
         </div>
+      )}
+      {(nP > 0 || nF > 0) && (
+        <h2 className="sec-title td-sec" id="c-treeH">
+          خططك وفروعك
+        </h2>
       )}
       <Tree fid={null} id="p-planList" />
       <button type="button" className="tonal block" id="c-lvlsGo" onClick={() => App.go('c-lvls')}>
