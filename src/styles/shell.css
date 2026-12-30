@@ -49,7 +49,6 @@
 }
 .appbar h1:focus-visible {
   outline-color: var(--onbar);
-  outline-offset: -2px;
   outline-width: 1px;
   outline-style: dotted;
 }
