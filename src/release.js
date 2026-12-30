@@ -299,15 +299,15 @@ const REL = (() => {
         put = new Set();
       let n = 0;
       for (const m of bp.list || []) {
-        const k = 'muin-plan-' + m.id;
-        if (typeof store[k] !== 'string') continue;
+        const pk = 'muin-plan-' + m.id;
+        if (typeof store[pk] !== 'string') continue;
         const l = by.get(m.id);
-        if (!l || (!put.has(k) && ls.get(k) == null)) {
-          put.add(k);
+        if (!l || (!put.has(pk) && ls.get(pk) == null)) {
+          put.add(pk);
           if (l) Object.assign(l, m);
           else by.set(m.id, Object.assign({}, m));
         } else if ((m.upd || 0) > (l.upd || 0)) {
-          put.add(k);
+          put.add(pk);
           Object.assign(l, m);
           n++;
         }

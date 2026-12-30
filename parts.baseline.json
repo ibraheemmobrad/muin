@@ -10,8 +10,6 @@
  "global:src/plans.js->Maqraa",
  "global:src/release.js->Designs",
  "global:src/release.js->Ident",
- "global:src/studs/att.ts->Snap",
- "global:src/studs/mig.tsx->Snap",
  "global:src/tajweed/state.ts->PlanCore",
  "global:src/tj-more.js->Ident",
  "global:src/tj-more.js->TjFind",
