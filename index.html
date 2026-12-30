@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-title" content="مُعين المعلّم">
 <title>مُعين المعلّم</title>
 <meta name="generator" content="MUIN-APP">
-  <script type="module" crossorigin src="./assets/index-oER2SB7U.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-9JDFCLUa.css">
+  <script type="module" crossorigin src="./assets/index-DB2jxY9r.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DDdo0RF4.css">
 <link rel="preload" as="script" href="./assets/libs-b90f2959.js">
 <link rel="preload" as="script" href="./assets/core-c44541eb.js">
 <link rel="preload" as="script" href="./assets/quran-d8587e33.js">
@@ -27,7 +27,7 @@
 <link rel="preload" as="script" href="./assets/plans-bff322d7.js">
 <link rel="preload" as="script" href="./assets/exam-core-961c07d5.js">
 <link rel="preload" as="script" href="./assets/exam-f5dfefff.js">
-<link rel="preload" as="script" href="./assets/release-fc83e081.js">
+<link rel="preload" as="script" href="./assets/release-7439bf36.js">
 </head>
 <body>
 <a class="skip" href="#scrTitle">انتقل إلى محتوى الشاشة</a>
@@ -144,7 +144,12 @@
 
 
 <!-- ================= الطلاب ================= -->
-<section class="screen" id="u-list" data-title="الطلاب" data-tab="studs" data-root data-pane="u-stud" hidden>
+<section class="screen" id="u-list" data-title="الطلاب" data-tab="studs" data-root data-pane="u-stud" data-seg="list" hidden>
+<div class="seg" role="tablist" aria-label="أقسام شاشة الطلاب" id="u-seg">
+ <button type="button" role="tab" id="u-segL" data-seg="list" aria-selected="true" aria-controls="u-panL">الطلاب</button>
+ <button type="button" role="tab" id="u-segT" data-seg="tools" aria-selected="false" aria-controls="u-panT" tabindex="-1">الإسناد والأدوات</button>
+</div>
+<div role="tabpanel" id="u-panL" aria-labelledby="u-segL">
 <div class="parts">
 <section class="part" id="u-add" data-part-of="u-list" data-title="أضف طلابًا">
 <h2 class="part-h"><button type="button" id="u-addGo" data-go="u-add" aria-expanded="false" aria-controls="u-addB"><span>أضف طلابًا</span><small id="u-add-say"></small></button></h2>
@@ -152,6 +157,10 @@
 </section>
 </div>
 <div class="host" id="u-listB"></div>
+<button type="button" class="fab" id="u-fab" data-go="u-add"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> طالب جديد</button>
+</div>
+<div role="tabpanel" id="u-panT" aria-labelledby="u-segT" hidden>
+<div class="u-tools" id="u-toolsHost"></div>
 <div class="parts">
 <section class="part" id="u-need" data-part-of="u-list" data-title="من يحتاج خطة؟">
 <h2 class="part-h"><button type="button" id="u-need-h" data-go="u-need" aria-expanded="false" aria-controls="u-needB"><span>من يحتاج خطة؟</span><small id="u-need-say"></small></button></h2>
@@ -161,6 +170,8 @@
 <h2 class="part-h"><button type="button" id="u-grpGo" data-go="u-groups" aria-expanded="false" aria-controls="u-groupsB"><span>المجموعات</span><small id="u-groups-say"></small></button></h2>
 <div class="part-b" id="u-groupsB" hidden></div>
 </section>
+
+</div>
 </div>
 </section>
 
@@ -1480,6 +1491,6 @@
 <script type="text/plain" data-app data-part="plans" data-src="./assets/plans-bff322d7.js"></script>
 <script type="text/plain" data-app data-part="exam-core" data-src="./assets/exam-core-961c07d5.js"></script>
 <script type="text/plain" data-app data-part="exam" data-src="./assets/exam-f5dfefff.js"></script>
-<script type="text/plain" data-app data-part="release" data-src="./assets/release-fc83e081.js"></script>
+<script type="text/plain" data-app data-part="release" data-src="./assets/release-7439bf36.js"></script>
 </body>
 </html>
