@@ -31,7 +31,9 @@ export function bump() {
 export const st = {
   d: M.fresh(),
   /** الطالب المفتوح ('' في التعليمات العامة) */
-  sel: ''
+  sel: '',
+  /** محاولة سابقة تُعرض بطاقتها بدل الحالية ('': بطاقة الحال الحالية) */
+  cardTry: ''
 };
 
 /* ---------- القراءة والحفظ ---------- */
@@ -255,6 +257,15 @@ export const triesLeft = (s: Student) => {
   const l = limitOf(s);
   return l ? Math.max(0, l - cancels(s)) : null;
 };
+/** «بقي إلغاءان قبل الحد»، أو «لا حدّ لإلغاءاته» */
+export function triesLeftText(s: Student) {
+  const left = triesLeft(s);
+  return left === null
+    ? 'لا حدّ لإلغاءاته.'
+    : left === 0
+      ? 'بلغ حدّ الإلغاء.'
+      : 'بقي ' + (left === 1 ? 'إلغاء واحد' : left === 2 ? 'إلغاءان' : AR(left) + ' إلغاءات') + ' قبل الحد.';
+}
 export function setStudLim(id: string, n: number | null) {
   update(id, { lim: Math.max(0, Math.min(20, Math.round(n ?? 0) || 0)) });
 }
@@ -281,7 +292,39 @@ export function cancel(why = '') {
 }
 export function dropTry(sid: string, tid: string) {
   const s = st.d.students.find(x => x.id === sid);
-  if (s) update(sid, { tries: s.tries.filter(t => t.id !== tid) });
+  if (!s) return;
+  if (st.cardTry === tid) st.cardTry = '';
+  update(sid, { tries: s.tries.filter(t => t.id !== tid) });
+}
+/** يعرض بطاقة هذه المحاولة السابقة ('' ترجع إلى الحال الحالية) */
+export function viewTry(tid: string) {
+  st.cardTry = tid;
+  bump();
+}
+/** رقم المحاولة بين محاولات الطالب (من الأولى) */
+export const tryNo = (s: Student, tid: string) => s.tries.findIndex(t => t.id === tid) + 1;
+/* الطالب كما تُرسم له البطاقة: بحاله الآن، أو بما كانت عليه محاولته المختارة. يبقى الكائن نفسه ما لم يتغير شيء */
+let cs: { k: string; v: Student | null } = { k: '', v: null };
+export function cardStud(): Student | null {
+  const s = cur();
+  const t = s && st.cardTry ? s.tries.find(x => x.id === st.cardTry) : undefined;
+  if (!s || !t) return s;
+  const k = ver + '|' + s.id + '|' + t.id;
+  if (cs.k !== k)
+    cs = {
+      k,
+      v: {
+        ...s,
+        status: 'done',
+        m: t.m,
+        a: t.a,
+        row: t.row,
+        sch: t.sch,
+        date: t.date || s.date,
+        time: t.time || s.time
+      }
+    };
+  return cs.v;
 }
 /* ---------- خطوات تجهيز المجلس ---------- */
 export const stepsLeft = (s: Student) => st.d.steps.filter(x => !s.steps.includes(x.id)).length;

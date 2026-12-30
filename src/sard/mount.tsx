@@ -39,6 +39,10 @@ function sync() {
   App.retitle('r-student', s ? s.name.trim() || 'الطالب' : 'الطالب');
 }
 function wire() {
+  /* من شاشة الطالب تُفتح بطاقته الحالية، وبطاقة محاولة سابقة لا تُفتح إلا من خطّ المحاولات */
+  App.on('r-student', () => {
+    S.st.cardTry = '';
+  });
   for (const id of ['r-student', 'r-card', 'r-appt'])
     App.on(id, () => {
       if (!S.cur()) App.go('r-list', { replace: true });

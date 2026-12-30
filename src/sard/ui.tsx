@@ -899,7 +899,7 @@ function RStudent() {
       )}
       {s.tries.length > 0 && (
         <>
-          <h2 className="sec-title" id="r-triesH">
+          <h2 className="sec-title" id="r-triesH" tabIndex={-1}>
             محاولات هذا المجلس
           </h2>
           <p className="hint" id="r-triesSum">
@@ -934,6 +934,34 @@ function RStudent() {
                       (t.why ? '. السبب: ' + t.why : '') +
                       '.'}
                   </p>
+                  <div className="grid2">
+                    <button
+                      type="button"
+                      className="tonal"
+                      id={'r-trycard-' + t.id}
+                      aria-label={'بطاقة ' + M.tryWord(n)}
+                      onClick={() => {
+                        S.viewTry(t.id);
+                        App.go('r-card');
+                      }}
+                    >
+                      بطاقة هذه المحاولة
+                    </button>
+                    <Danger
+                      id={'r-trydel-' + t.id}
+                      label="احذف هذه المحاولة"
+                      aria={'احذف ' + M.tryWord(n)}
+                      title={'احذف ' + M.tryWord(n) + '؟'}
+                      sure="يُحذف سجلها من هذا المجلس ويُعاد عدّ الإلغاءات. لا يتأثر باقي المجلس."
+                      yes="احذفها"
+                      className="alt danger"
+                      onGo={() => {
+                        S.dropTry(s.id, t.id);
+                        S.announce('حُذفت ' + M.tryWord(n) + '. ' + (S.cur() ? S.triesLeftText(S.cur()!) : ''));
+                        focusSoon(S.cur() && S.cur()!.tries.length ? 'r-triesH' : 'r-finish');
+                      }}
+                    />
+                  </div>
                 </li>
               );
             })}
@@ -1077,7 +1105,8 @@ function RCard() {
   const v = useSard();
   const ref = useRef<HTMLCanvasElement>(null);
   const [rep, setRep] = useState<E.Report | null>(null);
-  const s = S.cur();
+  const s = S.cardStud(),
+    tn = S.st.cardTry && s ? S.tryNo(S.cur() || s, S.st.cardTry) : 0;
   useEffect(() => {
     if (!s || !ref.current || !visible('r-card')) return;
     let live = true;
@@ -1103,7 +1132,8 @@ function RCard() {
   return (
     <>
       <p className="hint" id="r-cardHint">
-        {s.name +
+        {(tn ? M.tryWord(tn) + '، ' : '') +
+          s.name +
           ': ' +
           (r ? (r.word.trim() || E.colOf(r.color).l) + '، ' + E.colOf(r.color).l : 'لا صف لهذين العددين في السلّم') +
           '.'}

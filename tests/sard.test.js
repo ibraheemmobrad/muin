@@ -1608,6 +1608,70 @@ async function done(p, id, m, a) {
     noErr(p);
     await close(p);
   });
+  await T('9.4 المحاولات: بطاقة محاولة سابقة، وحذف محاولة بسؤال قبله', async () => {
+    const p = await page();
+    const id = await addStu(p, 'ماجد', '٨', 'م');
+    const tries = await p.evaluate(id => {
+      Sard.open(id);
+      Sard.S.update(id, { m: 3, a: 1 });
+      Sard.S.cancel('سبب أول');
+      Sard.S.update(id, { m: 1, a: 0 });
+      Sard.S.cancel('سبب ثان');
+      return Sard.d.students.find(s => s.id === id).tries.map(t => t.id);
+    }, id);
+    eq(tries.length, 2, 'محاولتان');
+    const open = () =>
+      p.evaluate(id => {
+        Sard.open(id);
+        App.go('r-student');
+      }, id);
+    await open();
+    await p.click('#r-trycard-' + tries[0]);
+    eq(await cur(p), 'r-card', 'تفتح البطاقة');
+    ok(/^المحاولة الأولى، ماجد/.test(await p.textContent('#r-cardHint')), await p.textContent('#r-cardHint'));
+    eq(await p.evaluate(() => Sard.S.st.cardTry), tries[0], 'المحاولة المختارة');
+    ok(/٣/.test((await p.getAttribute('#r-cardCv', 'aria-label')) || ''), 'وصف البطاقة فيه أخطاء تلك المحاولة');
+    await open();
+    eq(await p.evaluate(() => Sard.S.st.cardTry), '', 'العودة للطالب تعيد البطاقة الحالية');
+    /* الحذف: الإلغاء بلا حذف */
+    await p.click('#r-trydel-' + tries[0]);
+    await p.waitForSelector('#s-ask[open]');
+    await p.keyboard.press('Escape');
+    eq((await stu(p, id)).tries.length, 2, 'لم يُحذف شيء');
+    await hush(p);
+    await p.click('#r-trydel-' + tries[0]);
+    await p.waitForSelector('#s-ask[open]');
+    await p.click('#s-askYes');
+    await said(p, /^حُذفت المحاولة الأولى\./);
+    eq(
+      (await stu(p, id)).tries.map(t => t.id),
+      [tries[1]],
+      'بقيت الثانية'
+    );
+    await p
+      .waitForFunction(() => document.activeElement && document.activeElement.id === 'r-triesH', null, {
+        timeout: 5000
+      })
+      .catch(async () => {
+        throw new Error('التركيز على عنوان المحاولات، وهو الآن: ' + (await focused(p)));
+      });
+    await hush(p);
+    await p.click('#r-trydel-' + tries[1]);
+    await p.waitForSelector('#s-ask[open]');
+    await p.click('#s-askYes');
+    await said(p, /^حُذفت المحاولة /);
+    eq((await stu(p, id)).tries.length, 0);
+    ok(!(await p.$('#r-tries')), 'لا قائمة بلا محاولات');
+    await p
+      .waitForFunction(() => document.activeElement && document.activeElement.id === 'r-finish', null, {
+        timeout: 5000
+      })
+      .catch(async () => {
+        throw new Error('التركيز على زر الإنهاء، وهو الآن: ' + (await focused(p)));
+      });
+    noErr(p);
+    await close(p);
+  });
   await browser.close();
   const pass = results.filter(r => r[0] === '✅').length,
     fail = results.length - pass;
