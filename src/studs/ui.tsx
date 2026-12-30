@@ -164,10 +164,11 @@ function UList() {
                   ')'}
               </h2>
               {list.length ? (
-                <ol className="list">
+                <ol className="list cards">
                   {list.map(s => (
                     <li key={s.id}>
                       <Item
+                        letter
                         icon="users"
                         title={s.name}
                         small={studPill(studSmall(s))}

@@ -47,6 +47,9 @@
   border-radius: var(--r-full);
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
+.appbar h1:focus-visible {
+  outline-color: var(--onbar);
+}
 .appbar .iconbtn {
   color: inherit;
   background: rgb(255 255 255 / 0.14);

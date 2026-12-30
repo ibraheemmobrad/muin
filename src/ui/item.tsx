@@ -26,7 +26,23 @@ const Chev = () => (
     />
   </svg>
 );
+/* مربّع الحرف الأول: زينة ملوّنة بتدرّج ثابت لكل اسم. يُخفى عن قارئ الشاشة */
+const AV = [
+  ['#176b50', '#0f5a43'],
+  ['#8a6a1e', '#6b5014'],
+  ['#1f5ea8', '#174a85'],
+  ['#a3361a', '#852b15'],
+  ['#6a3d8f', '#512d70']
+];
+const avatar = (name: string) => {
+  let h = 0;
+  for (const c of name) h = (h + c.charCodeAt(0)) % AV.length;
+  const [a, b] = AV[h];
+  return { background: `linear-gradient(135deg, ${a}, ${b})`, color: '#fff' };
+};
 type ItemProps = {
+  /** يعرض أول حرف من العنوان في مربّع ملوّن بدل الأيقونة */
+  letter?: boolean;
   icon?: string;
   bg?: string;
   title: string;
@@ -39,7 +55,7 @@ type ItemProps = {
   current?: boolean;
 };
 /** سطر في قائمة: يفتح شاشة (go) أو ينفّذ شيئًا */
-export function Item({ icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
+export function Item({ letter, icon, bg, title, small, smallId, go, id, onClick, current }: ItemProps) {
   return (
     <button
       type="button"
@@ -49,7 +65,10 @@ export function Item({ icon, bg, title, small, smallId, go, id, onClick, current
       onClick={onClick}
       aria-current={current ? 'true' : undefined}
     >
-      {icon && (
+      {letter && (
+        <span className="ic av" aria-hidden="true" data-l={[...title.trim()][0] || '؟'} style={avatar(title)} />
+      )}
+      {!letter && icon && (
         <span className="ic" aria-hidden="true" style={bg ? { background: bg, color: '#fff' } : undefined}>
           <Svg d={ICONS[icon]} />
         </span>

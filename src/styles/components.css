@@ -103,6 +103,38 @@ details {
   width: 24px;
   height: 24px;
 }
+.ic.av {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  font-size: var(--t-lg);
+  font-weight: var(--w-b);
+  line-height: 1;
+}
+/* الحرف من السمة لا من النص، فلا يدخل في اسم الصف عند قراءته */
+.ic.av::before {
+  content: attr(data-l);
+}
+/* قائمة بطاقات: كل سطر بطاقة قائمة بنفسها، بفراغ بينها */
+.list.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  overflow: visible;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.list.cards > li {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--lift);
+}
+.list.cards > li + li {
+  border-top: 1px solid var(--line);
+}
 .thumb {
   flex: none;
   width: 96px;
