@@ -1,9 +1,8 @@
 #!/bin/bash
 # مشغّل موحّد: مجموعة واحدة بالقفل المشترك، ملخّص قصير، وإعادة الفاشل منفردًا مرة قبل الحكم.
 #   bash tests/run.sh <مجموعة> [ONLY]     مثال: bash tests/run.sh studs      |  bash tests/run.sh plans 2.3,2.4
-#   APP=site bash tests/run.sh nav        على الرابط المثبت
 #   SUITES: keys parts-check integrity parts identity archive data design nav muin tajweed quran release plans exam book sard tjfind maqraa studs density cut
-# المخرجات: سطر الحكم (PASS | FLAKY | FAIL | INFRA) + قائمة الفاشل. السجل الكامل في tests/.logs/<مجموعة><-site>.log
+# المخرجات: سطر الحكم (PASS | FLAKY | FAIL | INFRA) + قائمة الفاشل. السجل الكامل في tests/.logs/<مجموعة>.log
 # الحكم: PASS كلها نجحت · FLAKY نجح الفاشل حين أُعيد منفردًا (يُذكر اسمه) · FAIL فشل مرتين · INFRA انهيار/مهلة ذاكرة بلا نتائج
 # متغيرات: LOCK (الافتراضي القفل المشترك) · WAIT ثواني انتظار القفل (٦٠٠) · TMAX مهلة التشغيل (٢٩٥ث: أمر المتصفح الواحد ≤ ٥ دقائق)
 cd "$(dirname "$0")/.." || exit 2
@@ -11,7 +10,7 @@ S="$1"; ONLY_ARG="$2"
 [ -f "tests/$S.test.js" ] || { echo "مجموعة غير معروفة: $S"; exit 2; }
 export LANG=C.UTF-8 LC_ALL=C.UTF-8 NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules}
 LOCK=${LOCK:-/tmp/claude-0/s/619859337782/scratchpad/team/test.lock}
-SUF=""; [ "$APP" = site ] && SUF="-site"
+SUF=""
 mkdir -p tests/.logs; LOG="tests/.logs/$S$SUF.log"
 run() { # $1=ONLY أو فارغ ، $2=ملف السجل
   # keys وarch وplans-core وplans-logic بلا متصفح: بلا قفل

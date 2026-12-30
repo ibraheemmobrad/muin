@@ -19,14 +19,20 @@ const T = async (name, fn) => {
 const ok = (c, m) => {
   if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m));
 };
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+const eq = (a, b, m) =>
+  ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
 
 const walk = d =>
-  fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  fs
+    .readdirSync(d, { withFileTypes: true })
+    .flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const files = walk(SRC).filter(f => /\.tsx?$/.test(f) && !/\.d\.ts$/.test(f));
 const read = f => fs.readFileSync(f, 'utf8');
 /** الشيفرة بلا تعليقات، فلا يُحسب ما ذُكر في تعليق */
-const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+const code = f =>
+  read(f)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const rel = f => path.relative(SRC, f).split(path.sep).join('/');
 const resolve = (from, spec) => {
   const b = path.resolve(path.dirname(from), spec);
@@ -89,23 +95,27 @@ function cycles(adj) {
   await T('1.3 لا دورة بين المجلدات', () => {
     const adj = {};
     for (const [f, L] of graph)
-      for (const [, t] of L) if (t.startsWith(SRC) && sec(rel(t)) !== sec(f)) (adj[sec(f)] = adj[sec(f)] || new Set()).add(sec(rel(t)));
+      for (const [, t] of L)
+        if (t.startsWith(SRC) && sec(rel(t)) !== sec(f)) (adj[sec(f)] = adj[sec(f)] || new Set()).add(sec(rel(t)));
     eq(cycles(adj), []);
   });
 
-  await T('1.4 اتجاه الطبقات: lib لا يستورد إلا lib، وdata لا يعرف واجهة ولا قسمًا، وui لا يعرف قسمًا، ولا أحد يستورد app إلا main', () => {
-    const may = { lib: ['lib'], data: ['lib', 'data'], ui: ['lib', 'data', 'ui'] },
-      bad = [];
-    for (const [f, L] of graph)
-      for (const [, t] of L) {
-        if (!t.startsWith(SRC)) continue;
-        const a = sec(f),
-          b = sec(rel(t));
-        if (may[a] && !may[a].includes(b)) bad.push(f + ' → ' + rel(t));
-        if (b === 'app' && a !== 'app' && f !== 'main.ts') bad.push(f + ' → ' + rel(t));
-      }
-    ok(!bad.length, bad.join(' | '));
-  });
+  await T(
+    '1.4 اتجاه الطبقات: lib لا يستورد إلا lib، وdata لا يعرف واجهة ولا قسمًا، وui لا يعرف قسمًا، ولا أحد يستورد app إلا main',
+    () => {
+      const may = { lib: ['lib'], data: ['lib', 'data'], ui: ['lib', 'data', 'ui'] },
+        bad = [];
+      for (const [f, L] of graph)
+        for (const [, t] of L) {
+          if (!t.startsWith(SRC)) continue;
+          const a = sec(f),
+            b = sec(rel(t));
+          if (may[a] && !may[a].includes(b)) bad.push(f + ' → ' + rel(t));
+          if (b === 'app' && a !== 'app' && f !== 'main.ts') bad.push(f + ' → ' + rel(t));
+        }
+      ok(!bad.length, bad.join(' | '));
+    }
+  );
 
   await T('1.5 لا يستورد قسم من قسم: المشترك في lib وdata وui، وما سواه عبر window بنوعه (والمستثنى مسمّى)', () => {
     /* الإملاء خدمة في التصميم يستعملها محرر الكتب: تُنقل حين يُعاد بناء شاشتيهما */
@@ -125,7 +135,9 @@ function cycles(adj) {
   });
 
   await T('1.6 lib بلا أعلام التطبيق ولا مخزنه ولا أقسامه العامة', () => {
-    const bad = files.filter(f => sec(rel(f)) === 'lib' && /\b(window|Store|App|Plans|Studs|Files)\b/.test(code(f))).map(rel);
+    const bad = files
+      .filter(f => sec(rel(f)) === 'lib' && /\b(window|Store|App|Plans|Studs|Files)\b/.test(code(f)))
+      .map(rel);
     ok(!bad.length, bad.join(' | '));
   });
 
@@ -135,9 +147,15 @@ function cycles(adj) {
       list = legacy.map(n => 'src/' + n + '.js').filter(f => fs.existsSync(path.join(ROOT, f)));
     ok(list.length > 8, 'لم أقرأ قائمة السكربتات القديمة: ' + legacy);
     const flags =
-      '--ignoreConfig --noEmit --allowJs --checkJs --strict false --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --lib es2022,dom,dom.iterable --types --skipLibCheck --pretty false'.split(' ');
+      '--ignoreConfig --noEmit --allowJs --checkJs --strict false --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --lib es2022,dom,dom.iterable --types --skipLibCheck --pretty false'.split(
+        ' '
+      );
     flags.splice(flags.indexOf('--types') + 1, 0, '');
-    const r = require('child_process').spawnSync(path.join(ROOT, 'node_modules/.bin/tsc'), [...flags, ...list, 'src/globals.d.ts'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const r = require('child_process').spawnSync(
+      path.join(ROOT, 'node_modules/.bin/tsc'),
+      [...flags, ...list, 'src/globals.d.ts'],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }
+    );
     /* الفحص غير الصارم يذكر مئات الملاحظات في الشيفرة القديمة: غيابها كلها يعني أنه لم يعمل */
     ok(/src\/plans\.js\(\d+,\d+\): error TS/.test(r.stdout), 'لم يعمل المدقّق: ' + (r.stdout + r.stderr).slice(0, 300));
     /* مكتبات التصدير تعرّف أسماءها، وStore يضعه boot.ts، وmodule للاختبارات في node */
@@ -149,11 +167,14 @@ function cycles(adj) {
       const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
       for (const st of acorn.parse(src, { ecmaVersion: 'latest' }).body) {
         if (st.type === 'FunctionDeclaration' || st.type === 'ClassDeclaration') KNOWN.add(st.id.name);
-        for (const d of st.declarations || []) (d.id.type === 'Identifier' ? [d.id] : d.id.properties.map(x => x.value)).forEach(x => KNOWN.add(x.name));
+        for (const d of st.declarations || [])
+          (d.id.type === 'Identifier' ? [d.id] : d.id.properties.map(x => x.value)).forEach(x => KNOWN.add(x.name));
       }
       for (const m of src.matchAll(/window\.(\w+) = /g)) KNOWN.add(m[1]);
     }
-    for (const m of r.stdout.matchAll(/^(src\/[\w-]+\.js\(\d+),\d+\): error TS(?:2304|2552|2580|2591): Cannot find name '([^']+)'/gm))
+    for (const m of r.stdout.matchAll(
+      /^(src\/[\w-]+\.js\(\d+),\d+\): error TS(?:2304|2552|2580|2591): Cannot find name '([^']+)'/gm
+    ))
       if (!KNOWN.has(m[2])) bad.add(m[1] + '): ' + m[2]);
     ok(!bad.size, [...bad].slice(0, 20).join(' | '));
   });
@@ -167,7 +188,15 @@ function cycles(adj) {
       nameKey: [/\bnameKey = \(s/, ['lib/names.ts']],
       المشاركة: [/navigator\.clipboard\.writeText/, ['data/share.ts']]
     };
-    for (const [k, [re, want]] of Object.entries(one)) eq(files.filter(f => re.test(code(f))).map(rel).sort(), want, k);
+    for (const [k, [re, want]] of Object.entries(one))
+      eq(
+        files
+          .filter(f => re.test(code(f)))
+          .map(rel)
+          .sort(),
+        want,
+        k
+      );
   });
 
   await T('2.2 لا تحويل as unknown as في الأقسام: الواجهات بينها مكتوبة الأنواع', () => {
@@ -192,7 +221,8 @@ function cycles(adj) {
       for (const k in n) if (k !== 'loc') visit(n[k]);
     };
     visit(ast);
-    const map = o => Object.fromEntries(o.properties.map(p => [p.key.name, p.value.type === 'ObjectExpression' ? map(p.value) : 1]));
+    const map = o =>
+      Object.fromEntries(o.properties.map(p => [p.key.name, p.value.type === 'ObjectExpression' ? map(p.value) : 1]));
     return map(obj);
   };
   /** أسماء حقول واجهة في globals.d.ts من مستواها الأول */
@@ -216,8 +246,16 @@ function cycles(adj) {
       F = typed('PlansFacade'),
       A = typed('PlansAsg');
     ok(F.length >= 6 && A.length >= 18, 'لم تُقرأ الأنواع: ' + F.length + '، ' + A.length);
-    eq(F.filter(k => !(k in P)), [], 'PlansFacade');
-    eq(A.filter(k => !(k in P.asg)), [], 'PlansAsg');
+    eq(
+      F.filter(k => !(k in P)),
+      [],
+      'PlansFacade'
+    );
+    eq(
+      A.filter(k => !(k in P.asg)),
+      [],
+      'PlansAsg'
+    );
   });
 
   const load = f => import(path.join(SRC, 'lib', f));
@@ -252,7 +290,10 @@ function cycles(adj) {
 
   const pass = results.filter(r => r[0] === '✅').length,
     fail = results.length - pass;
-  const md = `# نتائج اختبارات البنية وحدود الوحدات\n\nنجح ${pass} وفشل ${fail}\n\n` + results.map(r => `- ${r[0]} ${r[1]}${r[2] ? ' — ' + r[2] : ''}`).join('\n') + '\n';
+  const md =
+    `# نتائج اختبارات البنية وحدود الوحدات\n\nنجح ${pass} وفشل ${fail}\n\n` +
+    results.map(r => `- ${r[0]} ${r[1]}${r[2] ? ' — ' + r[2] : ''}`).join('\n') +
+    '\n';
   fs.writeFileSync(resFile('arch'), md);
   console.log(md);
   process.exit(fail ? 1 : 0);

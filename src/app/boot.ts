@@ -33,8 +33,6 @@ declare global {
     /** نافذة التأكيد، للأقسام القديمة (src/ui/ask.ts) */
     ask: typeof ask;
     askThen: typeof askThen;
-    /** نص الصفحة كما وصلت، قبل أن يغيّرها شيء: منه تُصنع «نسخة من التطبيق» في الملف الواحد */
-    __SELF?: string;
     /** نتيجة فتح المخزن (للاختبارات وصفحة النسخ الاحتياطي) */
     __data?: Opened;
   }
@@ -93,9 +91,6 @@ function part(mount: () => Promise<unknown> | unknown): Promise<unknown> {
 }
 
 export async function boot() {
-  /* الملف الواحد: تُحفظ الصفحة كما وصلت (فيها الأقسام والمكتبات نصوصًا) */
-  if (document.querySelector('script[data-part]:not([data-src])'))
-    window.__SELF = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   earlyTheme();
   let o: Opened;
   try {

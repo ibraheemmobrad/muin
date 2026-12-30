@@ -386,12 +386,10 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     });
   const toBtn = async () => {
     await enter('s-more');
-    /* الزر في قسم مطويّ */
-    await p.evaluate(() => document.getElementById('selfBtn').closest('details')?.setAttribute('open', ''));
   };
   await T('7.1 نافذة التأكيد: سؤالها ووصفها مقروءان، والتركيز على «إلغاء»، ولا مهلة لها', async () => {
     await toBtn();
-    await p.focus('#selfBtn');
+    await p.focus('#updCheck');
     await askIt();
     await wait(250);
     const t = await X.flatTree(p),
@@ -407,7 +405,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
     await p.keyboard.press('Enter');
     await wait(400);
     ok((await p.evaluate(() => window.__ans)) === false, 'إلغاء');
-    ok((await foc()).id === 'selfBtn', 'التركيز بعد الإلغاء ' + (await foc()).id);
+    ok((await foc()).id === 'updCheck', 'التركيز بعد الإلغاء ' + (await foc()).id);
     ok((await cur()) === 's-more', await cur());
   });
   await T(
@@ -422,14 +420,14 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
         ['Esc', () => p.keyboard.press('Escape')],
         ['رجوع الجوال', () => p.evaluate(() => history.back())]
       ]) {
-        await p.focus('#selfBtn');
+        await p.focus('#updCheck');
         await askIt();
         await wait(200);
         await f();
         await wait(400);
         ok((await p.evaluate(() => window.__ans)) === false, n + ' ' + (await p.evaluate(() => window.__ans)));
         ok((await cur()) === 's-more', n + ' ' + (await cur()));
-        ok((await foc()).id === 'selfBtn', n + ' التركيز ' + (await foc()).id);
+        ok((await foc()).id === 'updCheck', n + ' التركيز ' + (await foc()).id);
       }
       /* كانت الشاشة تُملأ من جديد بعد الجواب، فيُحذف من بيانات لم تعد معروضة ويضيع الحذف وقد أُعلن */
       ok((await p.evaluate(() => window.__fills)) === 0, 'الشاشة تحت السؤال مُلئت من جديد');

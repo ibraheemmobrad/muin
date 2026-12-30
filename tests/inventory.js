@@ -11,7 +11,8 @@ function walk(d, o = []) {
     const p = path.join(d, f.name);
     if (f.isDirectory()) {
       if (!['styles', 'assets'].includes(f.name)) walk(p, o);
-    } else if (/\.(html|tsx|ts|js)$/.test(f.name) && !/\.d\.ts$/.test(f.name) && !/(^|\/)(quran|data)\.js$/.test(p)) o.push(p);
+    } else if (/\.(html|tsx|ts|js)$/.test(f.name) && !/\.d\.ts$/.test(f.name) && !/(^|\/)(quran|data)\.js$/.test(p))
+      o.push(p);
   }
   return o;
 }
@@ -52,7 +53,16 @@ function scan(root = ROOT) {
       }
     }
   }
-  const fin = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, { kind: v.kinds.has('control') ? 'control' : v.kinds.has('component') ? 'component' : 'other', files: [...v.files].sort() }]));
+  const fin = map =>
+    Object.fromEntries(
+      Object.entries(map).map(([k, v]) => [
+        k,
+        {
+          kind: v.kinds.has('control') ? 'control' : v.kinds.has('component') ? 'component' : 'other',
+          files: [...v.files].sort()
+        }
+      ])
+    );
   return { ids: fin(ids), prefixes: fin(prefixes), screens, parts, modals };
 }
 module.exports = { scan, ROOT };
@@ -60,6 +70,27 @@ if (require.main === module && process.argv[2] === 'freeze') {
   const r = scan(),
     out = path.join(__dirname, 'fixtures', 'controls-main.json');
   const c = Object.values(r.ids).filter(v => v.kind === 'control').length;
-  fs.writeFileSync(out, JSON.stringify({ note: 'جرد main عند التجميد: معرّفات عناصر التحكم والشاشات. لا يُعدَّل يدويًا.', screens: r.screens, ids: r.ids, prefixes: r.prefixes }, null, 1));
-  console.log('ids', Object.keys(r.ids).length, 'controls', c, 'prefixes', Object.keys(r.prefixes).length, 'screens', r.screens.length);
+  fs.writeFileSync(
+    out,
+    JSON.stringify(
+      {
+        note: 'جرد main عند التجميد: معرّفات عناصر التحكم والشاشات. لا يُعدَّل يدويًا.',
+        screens: r.screens,
+        ids: r.ids,
+        prefixes: r.prefixes
+      },
+      null,
+      1
+    )
+  );
+  console.log(
+    'ids',
+    Object.keys(r.ids).length,
+    'controls',
+    c,
+    'prefixes',
+    Object.keys(r.prefixes).length,
+    'screens',
+    r.screens.length
+  );
 }

@@ -483,50 +483,6 @@ const Files = (() => {
   return { save, say, cap };
 })();
 
-/* ---------- نسخة من التطبيق ----------
-   في الرابط المثبت: نسخة الملف الواحد جاهزة بجانب التطبيق (muin.html)، تُنزَّل وتُحفظ في الجهاز لتعمل دون إنترنت بعدها.
-   في الملف الواحد نفسه: تُصنع النسخة من الصفحة، دون ما أضافته صفحة تستضيفه. */
-document.getElementById('selfBtn').onclick = async () => {
-  const name = 'مُعين المعلّم.html',
-    st = document.getElementById('status'),
-    tell = m => {
-      st.textContent = '';
-      setTimeout(() => {
-        st.textContent = m;
-      }, 60);
-    };
-  /* في الرابط المثبت أجزاء التطبيق ملفات مستقلة، فتُنزَّل نسخة الملف الواحد التي بجانبها */
-  if (document.querySelector('script[data-part][data-src]')) {
-    let blob = null;
-    tell('جارٍ تجهيز نسخة التطبيق…');
-    try {
-      const r = await fetch('muin.html');
-      if (r.ok) blob = new Blob([await r.arrayBuffer()], { type: 'text/html' });
-    } catch (e) {}
-    if (!blob) {
-      tell('تعذّر تنزيل نسخة التطبيق. تحتاج اتصالًا بالإنترنت أول مرة، ثم تبقى محفوظة في جهازك.');
-      return;
-    }
-    const r = await Files.save(name, blob);
-    tell(Files.say(r, name) + (r === 'saved' || r === 'downloaded' ? ' افتحه بالمتصفح متى شئت.' : ''));
-    return;
-  }
-  /* __SELF: الصفحة كما وصلت قبل أن يُشغَّل أي جزء منها (src/data/boot.ts)، وفيها الأجزاء كلها نصوصًا */
-  const d = new DOMParser().parseFromString(window.__SELF, 'text/html');
-  d.querySelectorAll('script:not([data-app]),link,iframe,style:not([data-app])').forEach(n => n.remove());
-  d.querySelectorAll('head>*').forEach(n => {
-    if (!/^(META|TITLE|STYLE)$/.test(n.tagName) && !(n.tagName === 'SCRIPT' && n.hasAttribute('data-app'))) n.remove();
-  });
-  d.querySelectorAll('.screen').forEach(s => (s.hidden = s.id !== 's-home'));
-  const r = await Files.save(
-    name,
-    new Blob(['<!DOCTYPE html>\n' + d.documentElement.outerHTML], {
-      type: 'text/html'
-    })
-  );
-  tell(Files.say(r, name) + (r === 'saved' || r === 'downloaded' ? ' افتحه بالمتصفح متى شئت.' : ''));
-};
-
 /* ---------- الحفظ ----------
    Store وMedia من مخزن البيانات (src/data/store.ts): يُفتح ويُملأ قبل أن تُشغَّل الأقسام، فالقراءة فورية،
    وكل حفظ لا يفشل بصمت. */

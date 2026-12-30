@@ -1,8 +1,8 @@
 #!/bin/bash
 # بوابة الإصدار: قائمة تحقق قبل أي دمج في next (يشغّلها qa). تُطبع جدولًا واحدًا وتنتهي بـ GATE PASS أو GATE FAIL.
 #   bash tests/gate.sh quick     بلا متصفح: التنسيق والأنواع والبناء + keys + parity(١.x) — دقيقة واحدة، قبل كل دمج
-#   bash tests/gate.sh browser   كل مجموعات المتصفح على النسخة المحمولة (APP غير مضبوط)
-#   bash tests/gate.sh rc        للـRC: quick ثم browser على النسختين (portable ثم site). الطويل: يُشغَّل مجموعة بمجموعة بالقفل.
+#   bash tests/gate.sh browser   كل مجموعات المتصفح على الرابط المثبت
+#   bash tests/gate.sh rc        للـRC: quick ثم browser. الطويل: يُشغَّل مجموعة بمجموعة بالقفل.
 #   SUITES="nav studs" bash tests/gate.sh browser    مجموعات محددة
 # الحكم: لا فشل (FAIL) ولا INFRA؛ FLAKY مقبول لكنه يُدرَج في التقرير بأسماء الاختبارات.
 cd "$(dirname "$0")/.." || exit 2
@@ -25,7 +25,7 @@ browser() {
 case "$MODE" in
   quick) quick;;
   browser) browser;;
-  rc) quick; echo "== النسخة المحمولة =="; browser; echo "== الرابط المثبت =="; SUITES=${SUITES:-"parity ia boot data nav density design muin tajweed quran plans exam book sard tjfind maqraa studs"} APP=site browser;;
+  rc) quick; echo "== المتصفح =="; browser;;
   *) echo "الوضع: quick | browser | rc"; exit 2;;
 esac
 echo; if [ $BAD = 0 ]; then echo "GATE PASS ($MODE)"; else echo "GATE FAIL ($MODE)"; exit 1; fi

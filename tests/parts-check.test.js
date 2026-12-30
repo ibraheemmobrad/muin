@@ -18,10 +18,21 @@ const T = async (name, fn) => {
 const ok = (c, m) => {
   if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m));
 };
-const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+const eq = (a, b, m) =>
+  ok(JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
 
 /** مشروع تجريبي: جزءان (orders يستعمل clients) ومشترك، وملفات نظيفة */
-const part = (slug, o = {}) => ({ slug, name: slug, owns: [], uses: [], paths: ['src/' + slug], tables: ['muin-' + slug], check: 'x', passes: false, ...o });
+const part = (slug, o = {}) => ({
+  slug,
+  name: slug,
+  owns: [],
+  uses: [],
+  paths: ['src/' + slug],
+  tables: ['muin-' + slug],
+  check: 'x',
+  passes: false,
+  ...o
+});
 function make(files, parts) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'parts-'));
   const put = (f, s) => {
@@ -57,14 +68,20 @@ const parts0 = () => [part('clients'), part('orders', { uses: ['clients'] })];
     const p = [part('clients'), part('orders')];
     const { d } = make(base(), p);
     const r = run(d, p);
-    ok(r.fresh.some(([k]) => k === 'use:src/orders/b.ts->src/clients/a.ts'), [...r.violations.keys()]);
+    ok(
+      r.fresh.some(([k]) => k === 'use:src/orders/b.ts->src/clients/a.ts'),
+      [...r.violations.keys()]
+    );
   });
 
   await T('3 استعمال واجهة قسم آخر (Clients.x / Studs.x) دون uses: يُمسك، ومع uses لا', () => {
     const f = { ...base(), 'src/orders/c.js': 'const n = Studs.list();\n' };
     const p = [part('students', { paths: ['src/studs'], tables: ['muin-studs'] }), part('orders', { uses: [] })];
     const { d } = make({ ...f, 'src/studs/s.ts': 'export const s = 1;\n' }, p);
-    ok(run(d, p).fresh.some(([k]) => k === 'global:src/orders/c.js->Studs'), 'لم يُمسك');
+    ok(
+      run(d, p).fresh.some(([k]) => k === 'global:src/orders/c.js->Studs'),
+      'لم يُمسك'
+    );
     const p2 = [p[0], part('orders', { uses: ['students'] })];
     ok(!run(d, p2).fresh.some(([k]) => k.startsWith('global:')), 'أُمسك رغم uses');
   });
@@ -72,17 +89,26 @@ const parts0 = () => [part('clients'), part('orders', { uses: ['clients'] })];
   await T('4 كتابة مباشرة في جدول جزء آخر: تُمسك (حتى لو الجزء في uses)', () => {
     const f = { ...base(), 'src/orders/b.ts': "Store.set('muin-clients', '2');\n" };
     const { d } = make(f, parts0());
-    ok(run(d, parts0()).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-clients'), 'لم تُمسك');
+    ok(
+      run(d, parts0()).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-clients'),
+      'لم تُمسك'
+    );
   });
 
   await T('5 كتابة عبر ثابت معرَّف في الملف نفسه: تُمسك', () => {
     const f = { ...base(), 'src/orders/b.ts': "const K = 'muin-clients';\nStore.set(K, '2');\n" };
     const { d } = make(f, parts0());
-    ok(run(d, parts0()).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-clients'), 'لم تُمسك');
+    ok(
+      run(d, parts0()).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-clients'),
+      'لم تُمسك'
+    );
   });
 
   await T('6 كتابة جزء في جدوله هو، وقراءة جدول غيره: لا مخالفة', () => {
-    const f = { ...base(), 'src/orders/b.ts': "Store.set('muin-orders', '1');\nconst x = Store.get('muin-clients');\n" };
+    const f = {
+      ...base(),
+      'src/orders/b.ts': "Store.set('muin-orders', '1');\nconst x = Store.get('muin-clients');\n"
+    };
     const { d } = make(f, parts0());
     ok(![...run(d, parts0()).violations.keys()].some(k => k.startsWith('write:')), 'مخالفة كاذبة');
   });
@@ -91,28 +117,43 @@ const parts0 = () => [part('clients'), part('orders', { uses: ['clients'] })];
     const p = [part('plans', { tables: ['muin-plan-<id>'] }), part('orders')];
     const f = { 'src/plans/a.ts': 'export const a = 1;\n', 'src/orders/b.ts': "Store.set('muin-plan-' + id, '1');\n" };
     const { d } = make(f, p);
-    ok(run(d, p).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-plan-<id>'), 'لم تُمسك');
+    ok(
+      run(d, p).fresh.some(([k]) => k === 'write:src/orders/b.ts->muin-plan-<id>'),
+      'لم تُمسك'
+    );
   });
 
   await T('8 دائرة في uses: تُمسك', () => {
     const p = [part('clients', { uses: ['orders'] }), part('orders', { uses: ['clients'] })];
     const { d } = make(base(), p);
-    ok(run(d, p).fresh.some(([k]) => k === 'cycle:uses:clients,orders'), 'لم تُمسك');
+    ok(
+      run(d, p).fresh.some(([k]) => k === 'cycle:uses:clients,orders'),
+      'لم تُمسك'
+    );
   });
 
   await T('9 دائرة اعتماد فعلية في الملفات: تُمسك', () => {
-    const f = { 'src/clients/a.ts': "import { b } from '../orders/b';\nexport const a = b;\n", 'src/orders/b.ts': "import { a } from '../clients/a';\nexport const b = a;\n" };
+    const f = {
+      'src/clients/a.ts': "import { b } from '../orders/b';\nexport const a = b;\n",
+      'src/orders/b.ts': "import { a } from '../clients/a';\nexport const b = a;\n"
+    };
     const p = [part('clients', { uses: ['orders'] }), part('orders', { uses: [] })];
     const { d } = make(f, p);
     const r = run(d, p);
-    ok(r.fresh.some(([k]) => k === 'cycle:seen:clients,orders'), [...r.violations.keys()]);
+    ok(
+      r.fresh.some(([k]) => k === 'cycle:seen:clients,orders'),
+      [...r.violations.keys()]
+    );
   });
 
   await T('10 مجلد جديد في src بلا جزء ولا مشترك: يُمسك. والمشترك لا', () => {
     const { d, put } = make(base(), parts0());
     put('src/extra/x.ts', 'export const x = 1;\n');
     const r = run(d, parts0());
-    ok(r.fresh.some(([k]) => k === 'folder:src/extra'), [...r.violations.keys()]);
+    ok(
+      r.fresh.some(([k]) => k === 'folder:src/extra'),
+      [...r.violations.keys()]
+    );
     ok(!r.fresh.some(([k]) => k.includes('src/data')), 'المشترك أُمسك');
   });
 
@@ -122,7 +163,11 @@ const parts0 = () => [part('clients'), part('orders', { uses: ['clients'] })];
     const old = ['use:src/orders/b.ts->src/clients/a.ts'];
     eq(run(d, p, old).fresh.length, 0, 'القديمة');
     fs.writeFileSync(path.join(d, 'src/orders/c.ts'), "import { a } from '../clients/a';\nexport const c = a;\n");
-    eq(run(d, p, old).fresh.map(([k]) => k), ['use:src/orders/c.ts->src/clients/a.ts'], 'الجديدة');
+    eq(
+      run(d, p, old).fresh.map(([k]) => k),
+      ['use:src/orders/c.ts->src/clients/a.ts'],
+      'الجديدة'
+    );
   });
 
   await T('12 ما زال في القائمة وزال من الكود: يُذكر ولا يفشل', () => {
@@ -151,7 +196,11 @@ const parts0 = () => [part('clients'), part('orders', { uses: ['clients'] })];
     ok(baseline, 'لا parts.baseline.json');
     const r = mod.analyze(ROOT, parts);
     eq(r.errors, [], 'أخطاء الإعداد');
-    eq(mod.compare(r.violations, baseline).fresh.map(([k]) => k), [], 'مخالفات جديدة');
+    eq(
+      mod.compare(r.violations, baseline).fresh.map(([k]) => k),
+      [],
+      'مخالفات جديدة'
+    );
   });
 
   const out = results.map(r => `- ${r[0]} ${r[1]}${r[2] ? '\n    ' + r[2] : ''}`).join('\n');

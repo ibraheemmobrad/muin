@@ -18,7 +18,11 @@ const T = async (name, fn) => {
 const ok = (c, m) => {
   if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m));
 };
-const eq = (a, b, m) => ok(Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b), (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
+const eq = (a, b, m) =>
+  ok(
+    Object.is(a, b) || JSON.stringify(a) === JSON.stringify(b),
+    (m ? m + ': ' : '') + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)
+  );
 const load = f => import(path.join(ROOT, 'src/data', f));
 
 function walk(dir, out = []) {
@@ -49,7 +53,8 @@ const NOT_KEYS = new Set(['muin-rename', 'muin-portable', 'muin-data', 'muin-'])
         if (NOT_KEYS.has(k)) continue;
         /* بادئة مفتاح مركّب (muin-plan- + id): يكفي أن يطابقها نمط */
         if (k.endsWith('-')) {
-          if (!K.KEYS.some(i => typeof i.key !== 'string' && i.key.test(k + 'x'))) miss.push(path.relative(ROOT, f) + ': ' + k);
+          if (!K.KEYS.some(i => typeof i.key !== 'string' && i.key.test(k + 'x')))
+            miss.push(path.relative(ROOT, f) + ': ' + k);
         } else if (!K.keyInfo(k)) miss.push(path.relative(ROOT, f) + ': ' + k);
       }
     }
@@ -58,7 +63,14 @@ const NOT_KEYS = new Set(['muin-rename', 'muin-portable', 'muin-data', 'muin-'])
 
   await T('1.2 كل مسجَّل يطابق APP_KEY، ولا يخرج من النسخة الاحتياطية إلا muin-bk-*', () => {
     for (const i of K.KEYS) {
-      const sample = typeof i.key === 'string' ? i.key : i.key.source.replace(/^\^/, '').replace(/\(\?[!=][^)]*\)/g, '').replace(/\.\+|\.\*/g, 'x1').replace(/\\/g, '');
+      const sample =
+        typeof i.key === 'string'
+          ? i.key
+          : i.key.source
+              .replace(/^\^/, '')
+              .replace(/\(\?[!=][^)]*\)/g, '')
+              .replace(/\.\+|\.\*/g, 'x1')
+              .replace(/\\/g, '');
       ok(K.APP_KEY.test(sample), 'لا يطابق APP_KEY: ' + sample);
       eq(K.inBackup(sample), !/^muin-bk-/.test(sample), 'النسخة الاحتياطية: ' + sample);
     }
@@ -123,7 +135,10 @@ const NOT_KEYS = new Set(['muin-rename', 'muin-portable', 'muin-data', 'muin-'])
 
   const pass = results.filter(r => r[0] === '✅').length,
     fail = results.filter(r => r[0] === '❌').length;
-  const md = `# نتائج اختبارات السجلّ والأرقام والتواريخ\n\nنجح ${pass} وفشل ${fail}\n\n` + results.map(r => `- ${r[0]} ${r[1]}${r[2] ? ' — ' + r[2] : ''}`).join('\n') + '\n';
+  const md =
+    `# نتائج اختبارات السجلّ والأرقام والتواريخ\n\nنجح ${pass} وفشل ${fail}\n\n` +
+    results.map(r => `- ${r[0]} ${r[1]}${r[2] ? ' — ' + r[2] : ''}`).join('\n') +
+    '\n';
   fs.writeFileSync(resFile('keys'), md);
   console.log(md);
   process.exit(fail ? 1 : 0);

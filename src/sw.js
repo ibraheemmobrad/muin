@@ -1,16 +1,16 @@
 /* عامل الخدمة للرابط المثبت: يحفظ ملفات التطبيق على الجهاز فيعمل دون إنترنت، ويجلب كل إصدار جديد وحده.
    يملؤه البناء (tools/vite-muin.mts): رقم الإصدار، وقائمة الملفات.
    الملفات التي في أسمائها بصمة محتواها (assets/…) لا يتغير محتواها أبدًا، فتؤخذ من المخزن السابق إن وُجدت فيه،
-   ولا يُنزَّل في التحديث إلا ما تغيّر. ونسخة الملف الواحد (muin.html) لا تُنزَّل إلا حين تُطلب.
+   ولا يُنزَّل في التحديث إلا ما تغيّر.
    ويبقى مخزن الإصدار السابق حتى يصل الذي بعده: صفحة ما زالت مفتوحة منه تجد فيه ما تحمّله عند الحاجة (مكتبة أو خط). */
 const V = '__BUILD__',
   C = 'muin-' + V,
   FILES = __FILES__,
-  PORTABLE = __PORTABLE__,
-  PC = 'muin-portable',
+  /* مخزن نسخة الملف الواحد التي أُلغيت: يُحذف من الأجهزة التي نزّلتها قديمًا */
+  GONE = 'muin-portable',
   MARK = './__installed__';
 const hashed = u => u.includes('/assets/');
-const ours = k => k.startsWith('muin-') && k !== PC;
+const ours = k => k.startsWith('muin-') && k !== GONE;
 
 /* ما لا يمنع التثبيت إن تعذّر تنزيله: مكتبات التصدير وحدها. الخطوط شرط (خط المصحف إن غاب عُرض النص بخط بديل). يُعاد جلبها بعد التفعيل وعند أول طلب، فلا يضيع
    إصدار جديد كامل بسبب خط واحد على شبكة ضعيفة */
@@ -87,6 +87,7 @@ self.addEventListener('activate', e => {
       );
       const keep = old[when.indexOf(Math.max(...when))];
       await Promise.all(old.filter(k => k !== keep).map(k => caches.delete(k)));
+      await caches.delete(GONE);
       await self.clients.claim();
       complete().catch(() => {});
     })()
@@ -111,18 +112,6 @@ self.addEventListener('fetch', e => {
         .open(C)
         .then(c => c.match('./index.html'))
         .then(m => m || fetch(r))
-    );
-    return;
-  }
-  /* نسخة الملف الواحد: من الإنترنت إن أمكن لتكون الأحدث، وإلا فآخر نسخة نُزّلت */
-  if (u.href === new URL(PORTABLE, location.href).href) {
-    e.respondWith(
-      fetch(r)
-        .then(async res => {
-          if (res.ok) await (await caches.open(PC)).put(PORTABLE, res.clone());
-          return res;
-        })
-        .catch(async () => (await (await caches.open(PC)).match(PORTABLE)) || Response.error())
     );
     return;
   }

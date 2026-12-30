@@ -9,7 +9,19 @@ const R = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 /** عنصر أصمّ: يقبل أي قراءة وكتابة واستدعاء، وقوائمه فارغة */
 function dumb() {
-  const own = { textContent: '', value: '', hidden: false, checked: false, innerHTML: '', className: '', children: [], options: [], childNodes: [], dataset: {}, style: {} };
+  const own = {
+    textContent: '',
+    value: '',
+    hidden: false,
+    checked: false,
+    innerHTML: '',
+    className: '',
+    children: [],
+    options: [],
+    childNodes: [],
+    dataset: {},
+    style: {}
+  };
   const f = function () {};
   return new Proxy(f, {
     get(_t, k) {
@@ -54,12 +66,37 @@ async function load(o = {}) {
     on() {}
   };
   const w = {
-    document, Store, console, Intl, setTimeout, clearTimeout, queueMicrotask, TextEncoder, TextDecoder, Blob, URL,
-    addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
-    navigator: {}, location: { href: 'http://x/' }, requestAnimationFrame: f => setTimeout(f, 0),
+    document,
+    Store,
+    console,
+    Intl,
+    setTimeout,
+    clearTimeout,
+    queueMicrotask,
+    TextEncoder,
+    TextDecoder,
+    Blob,
+    URL,
+    addEventListener() {},
+    removeEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    navigator: {},
+    location: { href: 'http://x/' },
+    requestAnimationFrame: f => setTimeout(f, 0),
     App: { go() {}, back: () => true, tab() {}, reveal() {}, current: () => '', on() {}, onBack() {}, retitle() {} },
     Files: { save: async () => 'downloaded', say: () => '', cap: async () => null },
-    Ident: { ready: Promise.resolve(), name: () => '', org: () => '', text: () => '', setText() {}, paintDoc() {}, describe: () => '', has: () => false, get: () => null, set() {} },
+    Ident: {
+      ready: Promise.resolve(),
+      name: () => '',
+      org: () => '',
+      text: () => '',
+      setText() {},
+      paintDoc() {},
+      describe: () => '',
+      has: () => false,
+      get: () => null,
+      set() {}
+    },
     Libs: { load: async () => {} },
     ...(o.window || {})
   };
@@ -73,8 +110,26 @@ async function load(o = {}) {
   if (o.before) await o.before(ctx);
   /* المحرّك وحدات TypeScript: يُجمع سكربتًا واحدًا ليعمل داخل السياق نفسه، كما يضعه boot.ts قبل الأقسام */
   const { build } = require('rolldown');
-  const b = await build({ input: '\0p', plugins: [{ name: 'p', resolveId: i => (i === '\0p' ? i : null), load: i => (i === '\0p' ? `export { PlanCore } from ${JSON.stringify(path.join(ROOT, 'src/plans/core/index.ts'))};export { PlanLogic } from ${JSON.stringify(path.join(ROOT, 'src/plans/logic/index.ts'))};` : null) }], write: false, logLevel: 'silent', output: { format: 'iife', name: '__core' } });
-  run('src/plans/core', b.output[0].code + '\nglobalThis.PlanCore = __core.PlanCore;globalThis.PlanLogic = __core.PlanLogic;');
+  const b = await build({
+    input: '\0p',
+    plugins: [
+      {
+        name: 'p',
+        resolveId: i => (i === '\0p' ? i : null),
+        load: i =>
+          i === '\0p'
+            ? `export { PlanCore } from ${JSON.stringify(path.join(ROOT, 'src/plans/core/index.ts'))};export { PlanLogic } from ${JSON.stringify(path.join(ROOT, 'src/plans/logic/index.ts'))};`
+            : null
+      }
+    ],
+    write: false,
+    logLevel: 'silent',
+    output: { format: 'iife', name: '__core' }
+  });
+  run(
+    'src/plans/core',
+    b.output[0].code + '\nglobalThis.PlanCore = __core.PlanCore;globalThis.PlanLogic = __core.PlanLogic;'
+  );
   for (const p of ['plans-draw', 'plans']) run('src/' + p + '.js');
   await run('init', 'PlanCore.init()');
   return { Plans: w.Plans, Store, window: w, keys, run: s => run('test', s) };

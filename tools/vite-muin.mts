@@ -1,9 +1,7 @@
 // إضافة Vite الخاصة بمُعين المعلّم.
 //
-// تبني نسختين من المصدر نفسه:
-//   site      الرابط المثبت (GitHub Pages): ملفات مستقلة بأسماء فيها بصمة محتواها، فلا يُنزَّل في التحديث إلا ما تغيّر،
-//             ومكتبات التصدير تُحمَّل عند أول حاجة إليها، وعامل خدمة يحفظ كل الملفات فيعمل التطبيق دون إنترنت.
-//   portable  ملف واحد يعمل وحده دون إنترنت ودون خادم (يُرسل بالواتساب، ويُفتح من الملفات، ويُنشر في صفحة Claude).
+// تبني الرابط المثبت (GitHub Pages) من المصدر: ملفات مستقلة بأسماء فيها بصمة محتواها، فلا يُنزَّل في التحديث
+// إلا ما تغيّر، ومكتبات التصدير تُحمَّل عند أول حاجة إليها، وعامل خدمة يحفظ كل الملفات فيعمل التطبيق دون إنترنت.
 // وفي وضع التطوير (npm run dev) تُخدم الأقسام نفسها من المصدر مباشرة دون تصغير.
 //
 // أقسام التطبيق المكتوبة قبل الانتقال (src/*.js) سكربتات عادية تتشارك النطاق العام: يبقى كل قسم سكربتًا مستقلًا بترتيبه
@@ -17,8 +15,6 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { minify } from 'terser';
 import { ICONS } from './ui-icons.mts';
-
-export type Mode = 'site' | 'portable';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (f: string) => fs.readFileSync(path.join(ROOT, f));
@@ -53,7 +49,6 @@ export const LIBS: Record<string, { file: string; global: string; min?: boolean 
 
 const QDATA = 'vendor/quran/hafs.json.gz';
 const ICON_FILES = ['favicon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
-const PORTABLE_NAME = 'muin.html';
 const DEV = '/@muin/';
 
 /** كل ما يدخل في البناء: يتغير رقم الإصدار بتغيّر أي منه، ويتطابق في النسختين */
@@ -128,12 +123,6 @@ const MANIFEST = {
   ]
 };
 
-/** شيفرة تُضمَّن في الصفحة نفسها: لا يُسمح بما ينهي وسمها أو يغيّر قراءة المتصفح لها */
-function inline(name: string, code: string) {
-  if (/<!--/.test(code)) throw new Error(`${name}: "<!--" cannot be inlined safely in a <script>`);
-  return code.replace(/<\/script/gi, '<\\/script');
-}
-
 /** تصغير آمن: لا تُختصر الأسماء العامة التي تتشاركها الأقسام، ولا يُعاد ترتيب أي شيء */
 async function small(name: string, code: string) {
   const out = await minify(code, {
@@ -170,7 +159,7 @@ const libCode = async (k: string) => {
   return l.min ? small(k, s) : s;
 };
 
-export function muin(mode: Mode): Plugin {
+export function muin(): Plugin {
   const VER = version();
   let serve = false;
   /** كتل الأقسام القديمة بترتيبها، تُضاف في آخر الصفحة؛ وفي الرابط المثبت روابط تنزيلها المبكر في رأس الصفحة */
@@ -187,39 +176,26 @@ export function muin(mode: Mode): Plugin {
 
     async buildStart() {
       if (serve) return;
-      if (mode === 'site') {
-        const emit = (name: string, ext: string, source: string | Buffer) => {
-          const fileName = `assets/${name}-${sha(source)}${ext}`;
-          this.emitFile({ type: 'asset', fileName, source });
-          return './' + fileName;
-        };
-        const libs: Record<string, string> = {};
-        for (const k of Object.keys(LIBS)) libs[k] = emit(k, '.js', await libCode(k));
-        /* ‎.bin لا ‎.gz: فلا يفكّ GitHub Pages ضغطها من تلقاء نفسه، ويفكّه التطبيق */
-        const hafs = emit('hafs', '.bin', read(QDATA));
-        const parts = legacy({ lib: k => libs[k], hafs, ver: VER });
-        const out: string[] = [],
-          pre: string[] = [];
-        for (const p of parts) {
-          const u = emit(p.name, '.js', await small(p.name, p.code));
-          out.push(`<script type="text/plain" data-app data-part="${p.name}" data-src="${u}"></script>`);
-          /* يبدأ تنزيلها مع الصفحة، وتُشغَّل حين يجهز مخزن البيانات */
-          pre.push(`<link rel="preload" as="script" href="${u}">`);
-        }
-        tags = out.join('\n');
-        head = pre.join('\n');
-      } else {
-        const hafs = `data:application/octet-stream;base64,${read(QDATA).toString('base64')}`;
-        const out: string[] = [];
-        for (const p of legacy({ lib: () => '', hafs, ver: VER }))
-          out.push(
-            `<script type="text/plain" data-app data-part="${p.name}">${inline(p.name, await small(p.name, p.code))}</script>`
-          );
-        /* المكتبات كتل نصية لا تُنفَّذ عند الفتح، ينفّذها Libs.load عند أول حاجة */
-        for (const k of Object.keys(LIBS))
-          out.push(`<script type="text/plain" data-app id="lib-${k}">${inline(k, await libCode(k))}</script>`);
-        tags = out.join('\n');
+      const emit = (name: string, ext: string, source: string | Buffer) => {
+        const fileName = `assets/${name}-${sha(source)}${ext}`;
+        this.emitFile({ type: 'asset', fileName, source });
+        return './' + fileName;
+      };
+      const libs: Record<string, string> = {};
+      for (const k of Object.keys(LIBS)) libs[k] = emit(k, '.js', await libCode(k));
+      /* ‎.bin لا ‎.gz: فلا يفكّ GitHub Pages ضغطها من تلقاء نفسه، ويفكّه التطبيق */
+      const hafs = emit('hafs', '.bin', read(QDATA));
+      const parts = legacy({ lib: k => libs[k], hafs, ver: VER });
+      const out: string[] = [],
+        pre: string[] = [];
+      for (const p of parts) {
+        const u = emit(p.name, '.js', await small(p.name, p.code));
+        out.push(`<script type="text/plain" data-app data-part="${p.name}" data-src="${u}"></script>`);
+        /* يبدأ تنزيلها مع الصفحة، وتُشغَّل حين يجهز مخزن البيانات */
+        pre.push(`<link rel="preload" as="script" href="${u}">`);
       }
+      tags = out.join('\n');
+      head = pre.join('\n');
     },
 
     transformIndexHtml: {
@@ -230,7 +206,7 @@ export function muin(mode: Mode): Plugin {
           if (!ICONS[k]) throw new Error('icon ' + k);
           return svg(ICONS[k]);
         });
-        if (mode === 'site' && !serve) {
+        if (!serve) {
           const tc = '<meta name="theme-color" content="#0f5a43">';
           if (!html.includes(tc)) throw new Error('theme-color');
           html = html.replace(tc, tc + '\n' + SITE_HEAD);
@@ -291,26 +267,12 @@ export function muin(mode: Mode): Plugin {
       if (!html.includes('</body>') || !html.includes('</head>')) throw new Error('</body> or </head> missing');
       html = html.replace('</body>', () => tags + '\n</body>');
       if (head) html = html.replace('</head>', () => head + '\n</head>');
-      if (mode === 'portable') {
-        /* أجزاء التطبيق تُعلَّم، فيعرف زر «نزّل نسخة من التطبيق» ما يحفظه مما أضافته صفحة تستضيفه */
-        html = html
-          .replace(/<style(?![^>]*data-app)/g, '<style data-app')
-          .replace(/<script type="module"/g, '<script data-app type="module"');
-      }
       page.source = html;
-      if (mode !== 'site') return;
 
       for (const f of ICON_FILES)
         this.emitFile({ type: 'asset', fileName: 'icons/' + f, source: read('vendor/icons/' + f) });
       this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(MANIFEST, null, 1) });
       this.emitFile({ type: 'asset', fileName: '.nojekyll', source: '' });
-      /* نسخة الملف الواحد بجانب التطبيق: يحفظها زر «نزّل نسخة من التطبيق» */
-      const portable = path.join(ROOT, 'dist/index.html');
-      if (!fs.existsSync(portable)) throw new Error('build the portable copy first: vite build --mode portable');
-      const ph = fs.readFileSync(portable, 'utf8');
-      if (!ph.includes(`"${VER.b}"`))
-        throw new Error('dist/index.html is from another build; rebuild both (npm run build)');
-      this.emitFile({ type: 'asset', fileName: PORTABLE_NAME, source: ph });
       /* عامل الخدمة يعرف كل ملفات هذا الإصدار */
       const files = [
         './index.html',
@@ -321,11 +283,8 @@ export function muin(mode: Mode): Plugin {
           .sort()
           .map(f => './' + f)
       ];
-      const sw = text('src/sw.js')
-        .replace('__BUILD__', VER.b)
-        .replace('__FILES__', JSON.stringify(files))
-        .replace('__PORTABLE__', JSON.stringify('./' + PORTABLE_NAME));
-      if (/__(BUILD|FILES|PORTABLE)__/.test(sw)) throw new Error('sw.js placeholders');
+      const sw = text('src/sw.js').replace('__BUILD__', VER.b).replace('__FILES__', JSON.stringify(files));
+      if (/__(BUILD|FILES)__/.test(sw)) throw new Error('sw.js placeholders');
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: sw });
     }
   };
