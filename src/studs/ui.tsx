@@ -58,8 +58,8 @@ function studSmall(s: Stud) {
   return L.length ? 'انتهت خططه، ولا خطة جارية' : 'لا خطة مسندة';
 }
 /** «لا خطة مسندة» شارةً بنصها، فتتميّز الصفوف التي تحتاج انتباهًا عن غيرها */
-const studPill = (t: string) =>
-  t === 'لا خطة مسندة' || t.startsWith('انتهت خططه') ? <span className="pill warn">{t}</span> : t;
+const needsPlan = (t: string) => t === 'لا خطة مسندة' || t.startsWith('انتهت خططه');
+const studPill = (t: string) => <span className={'td-chip ' + (needsPlan(t) ? 'soon' : 'today')}>{t}</span>;
 const asgSmall = (a: Asg) => {
   const i = S.info(a.id);
   let after = '';
@@ -110,7 +110,7 @@ const afterOpts = (pid: string): Array<[M.After, string]> => {
 function Tools() {
   return (
     <>
-      <h2 className="sec-title" id="u-toolsH">
+      <h2 className="sec-title td-sec tools" id="u-toolsH">
         الإسناد والسرد والمِقرأة
       </h2>
       <ul className="list" aria-labelledby="u-toolsH">
@@ -141,23 +141,48 @@ function UList() {
   const d = S.st.d,
     G = M.grouped(d),
     many = d.groups.length > 0,
-    n = d.list.length;
+    n = d.list.length,
+    need = d.list.filter(x => needsPlan(studSmall(x))).length;
   return (
     <>
-      <p className="hint" id="u-hint">
-        {n
-          ? 'عندك ' +
-            M.nStud(n) +
-            (many ? ' في ' + (d.groups.length === 2 ? 'مجموعتين' : M.nGroups(d.groups.length)) : '') +
-            '.'
-          : 'لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «المناهج».'}
-      </p>
+      {n > 0 ? (
+        <div className="td-hero">
+          <div className="td-hero-t">
+            <p className="td-sum" id="u-hint">
+              {'عندك ' +
+                M.nStud(n) +
+                (many ? ' في ' + (d.groups.length === 2 ? 'مجموعتين' : M.nGroups(d.groups.length)) : '') +
+                '.'}
+            </p>
+            <p className="td-sub">{need > 0 ? M.AR(need) + ' منهم بلا خطة جارية' : 'خطط كل طلابك جارية'}</p>
+          </div>
+          <svg className="td-ring" viewBox="0 0 72 72" aria-hidden="true">
+            <circle cx="36" cy="36" r="30" className="td-ring-bg" />
+            <circle
+              cx="36"
+              cy="36"
+              r="30"
+              className="td-ring-fg"
+              strokeDasharray={2 * Math.PI * 30}
+              strokeDashoffset={2 * Math.PI * 30 * (need / n)}
+              transform="rotate(-90 36 36)"
+            />
+            <text x="36" y="42" textAnchor="middle" className="td-ring-t">
+              {M.AR(n - need) + '/' + M.AR(n)}
+            </text>
+          </svg>
+        </div>
+      ) : (
+        <p className="hint" id="u-hint">
+          لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «المناهج».
+        </p>
+      )}
       <Mig />
       {n > 0 &&
         G.map(({ g, list }) =>
           list.length || g ? (
             <section key={g ? g.id : '-'} aria-labelledby={'u-gh-' + (g ? g.id : 'none')}>
-              <h2 className="sec-title" id={'u-gh-' + (g ? g.id : 'none')}>
+              <h2 className="sec-title td-sec" id={'u-gh-' + (g ? g.id : 'none')}>
                 {(g ? g.name.trim() || 'مجموعة بلا اسم' : many ? 'بلا مجموعة' : 'الطلاب') +
                   ' (' +
                   AR(list.length) +
@@ -169,6 +194,7 @@ function UList() {
                     <li key={s.id}>
                       <Item
                         letter
+                        tone={needsPlan(studSmall(s)) ? 'soon' : 'today'}
                         icon="users"
                         title={s.name}
                         small={studPill(studSmall(s))}
