@@ -809,6 +809,17 @@ const said = p => p.evaluate(() => (document.getElementById('status') || {}).tex
         });
       },
       async p => {
+        /* شاشة «اليوم» تنبّه إلى المشكلة وتفتح بطاقة السلامة */
+        await go(p, 's-home');
+        await W(p, 500);
+        has(
+          await p.evaluate(() => document.getElementById('td-data')?.innerText || ''),
+          'مشاكل في ربط بياناتك',
+          'تنبيه اليوم'
+        );
+        await p.click('#td-data');
+        await W(p, 300);
+        eq(await p.evaluate(() => App.current()), 's-backup', 'فتح شاشة النسخ');
         await go(p, 's-backup');
         const before = await p.evaluate(() => JSON.stringify([Store.get('muin-att'), Store.get('muin-studs')]));
         await p.click('#s-intGo');

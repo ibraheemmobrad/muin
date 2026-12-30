@@ -27,6 +27,16 @@ export function scan(): { report: Report; bad: string[] } {
   return { report: check(read), bad };
 }
 
+/** عدد المشاكل الآن (بلا الملاحظات): تقرؤه شاشة «اليوم». فحص تالف أو عطل لا يعطّل غيره */
+export function problems(): number {
+  try {
+    const x = scan();
+    return x.report.issues.filter(i => i.level === 'error').length + x.bad.length;
+  } catch {
+    return 0;
+  }
+}
+
 const nErr = (k: number) =>
   k === 0 ? 'لا مشاكل' : k === 1 ? 'مشكلة واحدة' : k === 2 ? 'مشكلتان' : AR(k) + (k <= 10 ? ' مشاكل' : ' مشكلة');
 const nNote = (k: number) =>

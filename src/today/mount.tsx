@@ -8,6 +8,7 @@ import { Store } from '../data/store';
 import { onDayChange } from '../data/dates';
 import { AR } from '../lib/ar';
 import { Item } from '../ui/item';
+import { problems } from '../integrity/mount';
 
 interface Row {
   key: string;
@@ -111,11 +112,12 @@ function Board() {
     att = window.Studs?.attLeft() || { today: 0, names: '', late: 0, miss: 0 },
     day = window.Sard ? window.Sard.M.dayText(window.Sard.M.today()) : '',
     noStuds = !!window.Studs && !window.Studs.all().list.length,
-    last = lastWork();
+    last = lastWork(),
+    bad = problems();
   return (
     <section className="card" id="td-card" aria-labelledby="td-h">
       <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
-      {!A.length && !B.length && !att.today && !att.late && !att.miss && (
+      {!A.length && !B.length && !att.today && !att.late && !att.miss && !bad && (
         <p className="hint" id="td-empty">
           {noStuds
             ? 'لا شيء عاجل اليوم، ولا طلاب بعد. اكتب أسماء طلابك مرة واحدة، ثم أسند لكل طالب خطته.'
@@ -127,7 +129,7 @@ function Board() {
           أضف طلابك
         </button>
       )}
-      {(att.today > 0 || att.late > 0 || att.miss > 0) && (
+      {(att.today > 0 || att.late > 0 || att.miss > 0 || bad > 0) && (
         <ul className="list" id="td-att" aria-label="الحضور">
           {att.today > 0 && (
             <li>
@@ -140,6 +142,16 @@ function Board() {
                 id="td-attL"
                 title={'أيام مضت بلا تسجيل: ' + AR(att.late)}
                 onClick={() => window.Studs?.openAtt(true)}
+              />
+            </li>
+          )}
+          {bad > 0 && (
+            <li>
+              <Item
+                id="td-data"
+                title={'مشاكل في ربط بياناتك: ' + AR(bad)}
+                small="افتح «سلامة البيانات» لتراها"
+                go="s-backup"
               />
             </li>
           )}
