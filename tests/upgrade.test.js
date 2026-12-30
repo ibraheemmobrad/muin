@@ -50,10 +50,38 @@ const eq = (a, b, m) =>
 const needMain = () => ok(MAIN, 'SKIP:الإصدار المنشور ' + MAIN_REV + ' غير موجود في هذه النسخة من المستودع');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/* أعضاء المقرأة يُربَطون برقم الطالب `sid` عند أول فتح (هوية الطالب الموحّدة): إضافة لا تغيّر شيئًا مما كان.
+   يُقبل فرق واحد فقط: عضو فيه `sid` في جهة وليس في الأخرى. وإن وُجد في الجهتين فيجب أن يتطابق،
+   وأي فرق آخر في المقرأة يبقى فشلًا. */
+const SID_KEYS = ['muin-maqraa'];
+const dropAddedSid = (x, y) => {
+  if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
+    x.forEach((v, i) => dropAddedSid(v, y[i]));
+  } else if (x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) {
+    if ((typeof x.sid === 'string') !== (typeof y.sid === 'string')) {
+      delete x.sid;
+      delete y.sid;
+    }
+    for (const k of Object.keys(x)) if (k in y) dropAddedSid(x[k], y[k]);
+  }
+};
+const sameIgnoringSid = (k, a, b) => {
+  if (a === b) return true;
+  if (!SID_KEYS.includes(k) || typeof a !== 'string' || typeof b !== 'string') return false;
+  try {
+    const x = JSON.parse(a),
+      y = JSON.parse(b);
+    dropAddedSid(x, y);
+    return JSON.stringify(x) === JSON.stringify(y);
+  } catch {
+    return false;
+  }
+};
+
 /** المفاتيح التي تختلف بين مجموعتين، بوصف قصير */
 const diff = (a, b) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])]
-    .filter(k => a[k] !== b[k])
+    .filter(k => !sameIgnoringSid(k, a[k], b[k]))
     .sort()
     .map(k => {
       if (a[k] == null) return k + ' (زائد)';
