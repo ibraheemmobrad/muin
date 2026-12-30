@@ -1,12 +1,11 @@
 // إضافات «الطلاب»: من يحتاج خطة، والغياب لعدد من الطلاب، وإجازات الحلقة، ورسالة الخطة لولي الأمر،
 // وتصميم خطط طلاب خطة المنهج في ملف واحد، وما للطالب في مجالس السرد والمقرأة.
-import { AttHead, MissHead, UAtt, UMiss } from './att-ui';
+import { AttHead, MissHead, UAtt, UMiss, Ext, hols, setHols, type Hol } from './ext';
 import { host, PartHead } from '../ui/part';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
 import * as S from './state';
-import { hols, setHols, type Hol } from './hol';
 import { Item } from '../ui/item';
 import { DateBox, Pick, focusSoon, WD } from './bits';
 import { openStud, pickFor } from './nav';
@@ -96,9 +95,9 @@ export function need(): Need[] {
   return out;
 }
 /** هل له مجلس سرد لم يُنجَز بعد (وله أكثر من مجلس: لكل مستوى مجلسه) */
-const inSard = (sid: string, name: string) => window.Sard?.S.inSard(sid, name) ?? false;
+const inSard = (sid: string, name: string) => Ext.sard?.S.inSard(sid, name) ?? false;
 function addSard(sid: string, name: string) {
-  const Sd = window.Sard;
+  const Sd = Ext.sard;
   if (!Sd) return S.announce('مجالس السرد لم تُحمَّل بعد.');
   const s = Sd.S.addFrom(sid);
   if (!s) return S.announce('تعذّرت الإضافة.');
@@ -488,7 +487,7 @@ export function PlanExport({ pid }: { pid: string }) {
 /* ---------- للطالب في مجالس السرد والمقرأة (في صفحته) ---------- */
 export function StudExtra({ sid, name }: { sid: string; name: string }) {
   useStuds();
-  const Sd = window.Sard,
+  const Sd = Ext.sard,
     Mq = window.Maqraa,
     sard = Sd ? Sd.S.councils(sid, name) : [],
     grps = (Mq?.d.groups || []).filter(g => g.members.some(m => same(m.name, name))),

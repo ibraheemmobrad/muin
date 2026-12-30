@@ -6,6 +6,7 @@ import * as M from './model';
 import * as E from './engine';
 import { SardApp } from './ui';
 import { nameKey } from '../lib/names';
+import { Ext } from '../studs/ext';
 
 /** ما يتيحه القسم لبقية التطبيق وللاختبارات */
 const api = {
@@ -79,5 +80,6 @@ export function mountSard() {
   wire();
   onRename();
   window.Sard = api;
+  Ext.sard = api;
   return Promise.resolve();
 }

@@ -11,8 +11,7 @@ import { Store } from '../data/store';
 import type { Asg, Stud } from './model';
 import type { Info } from './state';
 import { Item } from '../ui/item';
-import { forget } from './att';
-import { StudAtt } from './att-ui';
+import { Ext, forget, StudAtt } from './ext';
 import { DoneBefore, StartFrom, fromOf, fromSay, fromShort, type From } from './start';
 import { DateBox, Days, Radios, WD, focusSoon } from './bits';
 import { openStud, showStud, openAsg, editAsg, pickFor } from './nav';
@@ -235,7 +234,7 @@ function Archived() {
                   if (!gone) return;
                   for (const x of gone) if (x.own) S.P()?.asg.dropOwn(x.own);
                   forget(a.s.id);
-                  window.Sard?.S.unlink(a.s.id);
+                  Ext.sard?.S.unlink(a.s.id);
                   S.announce('حُذف ' + a.s.name + ' نهائيًا.');
                 }}
               />
@@ -565,7 +564,7 @@ function UStud() {
           }, 'الطلاب');
           for (const a of gone) if (a.own) S.P()?.asg.dropOwn(a.own);
           forget(s.id);
-          window.Sard?.S.unlink(s.id);
+          Ext.sard?.S.unlink(s.id);
           App.go('u-list');
           S.announce('حُذف ' + s.name + '.');
         }}

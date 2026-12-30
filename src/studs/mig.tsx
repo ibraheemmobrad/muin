@@ -5,6 +5,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import * as S from './state';
 import * as M from './model';
+import { Ext } from './ext';
 import { Danger } from '../ui/danger';
 
 const api = () => S.P()?.asg.mig || null;
@@ -16,7 +17,7 @@ const nCopies = (n: number) => (n === 1 ? 'نسخة واحدة' : n === 2 ? 'ن�
 export function autoMove(): string {
   const out: string[] = [];
   try {
-    const Sd = window.Sard;
+    const Sd = Ext.sard;
     if (Sd) {
       const n = Sd.S.missing().length;
       if (n) {

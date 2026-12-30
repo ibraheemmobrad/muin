@@ -15,6 +15,7 @@ import { mountSard } from '../sard/mount';
 import { mountFinder } from '../tajweed/mount';
 import { mountMaqraa } from '../maqraa/mount';
 import { mountCurr } from '../curr/mount';
+import '../studs/att-reg';
 import { mountStuds } from '../studs/mount';
 import { mountToday } from '../today/mount';
 import { autoMove } from '../studs/mig';

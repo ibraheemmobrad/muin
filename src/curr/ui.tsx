@@ -1,5 +1,6 @@
 // شاشات «المناهج»: الأعلى (في شاشة الخطط)، والفرع المفتوح، وخيارات العنصر (الاسم والمستوى والنقل والترتيب والحذف).
 // التنقل بالفتح: يُفتح الفرع فتظهر محتوياته وفوقها مكانه، و«رجوع» يصعد درجة.
+import { Hooks } from './hooks';
 import { host } from '../ui/part';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -27,9 +28,8 @@ const ordF = (i: number) => ORDF[i] || AR(i + 1);
 const P = () => window.Plans;
 /** ما يقوله «الطلاب» عن الخطة (يُضاف حين يتاح قسم الطلاب) */
 const studsOf = (pid: string): string => {
-  const U = window.Studs;
   try {
-    return U ? U.planSay(pid) : '';
+    return Hooks.planSay(pid);
   } catch {
     return '';
   }

@@ -1,12 +1,8 @@
 // إجازات الحلقة: تُكتب مرة واحدة، فلا درس فيها في أي خطة (يقرؤها PlanDraw.schedule من المفتاح نفسه).
 import { Store } from '../data/store';
 export const KEY_H = 'muin-hol';
-export interface Hol {
-  id: string;
-  name: string;
-  f: string;
-  t: string;
-}
+import type { Hol } from './ext';
+export type { Hol };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export function hols(): Hol[] {
   try {

@@ -6,9 +6,9 @@ import * as M from './model';
 import type { Asg } from './model';
 import { StudsApp, openStud, showStud, setMig } from './ui';
 import { MigApp, MigCard, resetScan } from './mig';
+import { Ext } from './ext';
+import { Hooks } from '../curr/hooks';
 import { need } from './more';
-import * as A from './att';
-import { day } from './att-ui';
 import { focusSoon } from './bits';
 
 /** ما يتيحه القسم للخطط (plans.js) وللمناهج وبقية الأقسام */
@@ -90,15 +90,11 @@ const api = {
   },
   /** حضور لم يُسجَّل: من بقي اليوم (بعد وقت الحلقة)، والأيام الماضية */
   attLeft() {
-    const L = A.afterClass() ? A.leftOn(S.today()) : [],
-      late = A.lateDays();
-    return { today: L.length, names: L.length ? A.names(L) : '', late: late.length, miss: A.misses().length };
+    return Ext.att?.left() ?? { today: 0, names: '', late: 0, miss: 0 };
   },
   /** «تسجيل الحضور» لليوم، أو لأقرب يوم مضى بقي فيه من لم يُسجَّل */
   openAtt(past = false) {
-    day.iso = past ? A.lateDays()[0] || '' : '';
-    App.go('u-att');
-    S.bump();
+    Ext.att?.open(past);
   },
   roll: () => S.roll(),
   /** أحدث خطة له في مستوى، ومتى تنتهي */
@@ -113,8 +109,10 @@ const api = {
   },
   S,
   M,
-  /** الحضور (att.ts) */
-  att: A
+  /** الحضور (att.ts): يسجّل نفسه في ext.tsx */
+  get att() {
+    return Ext.att?.mod ?? null;
+  }
 };
 declare global {
   interface Window {
@@ -185,6 +183,7 @@ function wire() {
 export function mountStuds() {
   S.init();
   setMig(MigCard);
+  Hooks.planSay = pid => api.planSay(pid);
   const host = document.createElement('div');
   host.hidden = true;
   document.body.append(host);
