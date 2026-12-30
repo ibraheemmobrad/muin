@@ -315,14 +315,18 @@ const info = (p, id) =>
       await p.click('#u-list ol li:first-child .item');
       eq(await cur(p), 'u-stud');
       eq(await txt(p, '#scrTitle'), 'أحمد');
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.fill('#u-sname', 'محمد');
       await hush(p);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.press('#u-sname', 'Tab');
       await said(p, /^في القائمة طالب بهذا الاسم\.$/);
       eq(await p.inputValue('#u-sname'), 'أحمد', 'يرجع الاسم');
       eq(await txt(p, '#scrTitle'), 'أحمد');
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.fill('#u-sname', 'أحمد علي');
       await hush(p);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.press('#u-sname', 'Tab');
       await said(p, /^صار اسمه أحمد علي، في خططه ورسائله ومجالس السرد والمقرأة\.$/);
       eq(await txt(p, '#scrTitle'), 'أحمد علي');
@@ -330,6 +334,7 @@ const info = (p, id) =>
       const sid = await p.evaluate(() => Studs.byName('أحمد علي').id);
       await assign(p, sid, pid, await today(p));
       await p.evaluate(() => App.go('u-stud'));
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.click('#u-sdel');
       ok(/سيُحذف أحمد علي/.test(await sure(p)), 'السؤال');
       await said(p, /^حُذف أحمد علي\./);
@@ -353,6 +358,7 @@ const info = (p, id) =>
       await p.keyboard.press('Alt+7');
       await p.click('#u-list ol li:first-child .item');
       eq(await txt(p, '#scrTitle'), 'أحمد');
+      await p.evaluate(() => document.getElementById('u-sttP')?.click());
       await p.click('#u-assign');
       eq(await cur(p), 'u-pick');
       eq(
@@ -773,6 +779,7 @@ const info = (p, id) =>
         Studs.S.st.sid = A;
         App.go('u-stud');
       }, A);
+      await p.evaluate(() => document.getElementById('u-sttA')?.click());
       await p.check('#u-sEff');
       await p.evaluate(() => App.go('u-att'));
       await p.check('#u-attWho label:has-text("أحمد") input');
@@ -803,6 +810,7 @@ const info = (p, id) =>
         Studs.S.st.sid = A;
         App.go('u-stud');
       }, A);
+      await p.evaluate(() => document.getElementById('u-sttA')?.click());
       ok(/^غيابه المسجَّل: يومان، آخرها /.test(await txt(p, '#u-sAttH')), await txt(p, '#u-sAttH'));
       await p.evaluate(
         ([A, y, y2]) =>
@@ -816,6 +824,7 @@ const info = (p, id) =>
         [A, y, y2]
       );
       eq(await last(a), L0, 'التصحيح يعيد الخطة');
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.click('#u-sdel');
       await sure(p);
       await said(p, /^حُذف أحمد/);
@@ -953,6 +962,7 @@ const info = (p, id) =>
         Studs.S.st.sid = B;
         App.go('u-stud');
       }, B);
+      await p.evaluate(() => document.getElementById('u-sttA')?.click());
       eq(
         await p.evaluate(() => document.querySelector('#u-sLeft summary').innerText.replace(/\s+/g, ' ').trim()),
         'دروس متروكة درس واحد'
@@ -1510,14 +1520,17 @@ const info = (p, id) =>
       eq(await p.evaluate(() => Studs.d.list.map(s => s.name)), ['أحمد', 'محمد', 'يوسف']);
       await p.evaluate(A => Studs.showStud(A), A);
       await W(p);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.fill('#u-sname', 'أحمد علي');
       await hush(p);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.press('#u-sname', 'Tab');
       await said(p, /^صار اسمه أحمد علي/);
       eq(
         await p.evaluate(() => [Sard.d.students.map(x => x.name).sort(), Maqraa.d.groups[0].members.map(m => m.name)]),
         [['أحمد علي', 'يوسف'], ['أحمد علي']]
       );
+      await p.evaluate(() => document.getElementById('u-sttP')?.click());
       await p.click('#u-run li:first-child .item');
       eq(await cur(p), 'u-asg');
       const msg = await p.inputValue('#u-aMsg');
@@ -1698,7 +1711,9 @@ const info = (p, id) =>
       ok(await p.isHidden('#r-linkC').catch(() => true), 'تختفي بعد الربط');
       await p.evaluate(A => Studs.showStud(A), A);
       await W(p);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.fill('#u-sname', 'أحمد علي');
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.press('#u-sname', 'Tab');
       await W(p, 300);
       eq(await p.evaluate(A => [Sard.d.students[0].name, Sard.d.students[0].sid === A], A), ['أحمد علي', true]);
@@ -1903,7 +1918,9 @@ const info = (p, id) =>
     await W(p, 300);
     await p.evaluate(() => Studs.showStud(Studs.byName('أحمد').id));
     await W(p, 300);
+    await p.evaluate(() => document.getElementById('u-sttS')?.click());
     ok(await p.isVisible('#u-sSardAdd'), 'زر إضافة مجلس آخر ظاهر');
+    await p.evaluate(() => document.getElementById('u-sttS')?.click());
     ok((await txt(p, '#u-sSardAdd')).includes('مجلسًا آخر'), await txt(p, '#u-sSardAdd'));
     noErr(p);
     await close(p);
@@ -1920,6 +1937,7 @@ const info = (p, id) =>
       }, A);
       await p.evaluate(a => Studs.showStud(a), A);
       await W(p, 300);
+      await p.evaluate(() => document.getElementById('u-sttD')?.click());
       await p.click('#u-sdel');
       await sure(p);
       await W(p, 300);

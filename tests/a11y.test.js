@@ -390,6 +390,7 @@ const DAILY = ['s-home', 'u-list', 'u-stud', 'r-list', 'p-daily', 'r-student'];
   });
   await T('5.5 حذف الطالب: لا مهلة على التأكيد، والتركيز بعده في القائمة، ويُعلن', async () => {
     await enter('u-stud', 200);
+    await p.evaluate(() => document.getElementById('u-sttD')?.click());
     await p.focus('#u-sdel');
     await p.keyboard.press('Enter');
     await wait(7000);

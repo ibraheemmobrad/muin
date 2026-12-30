@@ -48,7 +48,9 @@ const saved = (p, k) => p.evaluate(k => JSON.parse(Store.get(k) || 'null'), k);
 const rename = async (p, sid, to) => {
   await p.evaluate(id => Studs.showStud(id), sid);
   await W(p);
+  await p.evaluate(() => document.getElementById('u-sttD')?.click());
   await p.fill('#u-sname', to);
+  await p.evaluate(() => document.getElementById('u-sttD')?.click());
   await p.press('#u-sname', 'Tab');
   await W(p, 500);
 };

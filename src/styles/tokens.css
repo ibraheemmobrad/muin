@@ -32,6 +32,19 @@
   --danger: light-dark(#a3361a, #ff9a7a);
   --danger-tint: light-dark(#f8efed, #2a1f22);
   --warn: light-dark(#805300, #e8c26a);
+  /* مربّعات الحروف: خمس تدرجات (من..إلى)، وألوان الحال على الخط الزمني */
+  --av0a: #176b50;
+  --av0b: #0f5a43;
+  --av1a: #8a6a1e;
+  --av1b: #6b5014;
+  --av2a: #1f5ea8;
+  --av2b: #174a85;
+  --av3a: #a3361a;
+  --av3b: #852b15;
+  --av4a: #6a3d8f;
+  --av4b: #512d70;
+  --tone-late: #c0452a;
+  --tone-soon: #a07a22;
   --warn-tint: light-dark(#f7f1e6, #26231f);
   /* لوح مُصمت لتحذير لا يفوت: لونه ثابت في المظهرين */
   --alert: #a3361a;

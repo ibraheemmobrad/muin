@@ -547,3 +547,78 @@ body[data-screen='u-add'] #u-fab {
   width: 22px;
   height: 22px;
 }
+
+/* رأس ملف الطالب: مربّع الحرف وحاله، ثم التبويبات */
+.st-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--lift);
+}
+.st-head .hint {
+  margin: 0;
+  flex: 1;
+}
+.st-av {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  font-size: var(--t-lg);
+  font-weight: var(--w-b);
+  color: var(--onmain);
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--av0a), var(--av0b));
+}
+.st-av[data-c='1'] {
+  background: linear-gradient(135deg, var(--av1a), var(--av1b));
+}
+.st-av[data-c='2'] {
+  background: linear-gradient(135deg, var(--av2a), var(--av2b));
+}
+.st-av[data-c='3'] {
+  background: linear-gradient(135deg, var(--av3a), var(--av3b));
+}
+.st-av[data-c='4'] {
+  background: linear-gradient(135deg, var(--av4a), var(--av4b));
+}
+
+/* خط زمني: خطّ رأسي على جانب الصفوف، ونقطة بلون الحال عند كل صف */
+.td-tl {
+  position: relative;
+  padding-inline-start: var(--s5);
+}
+.td-tl::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--s4);
+  inset-inline-start: var(--s2);
+  width: 2px;
+  background: var(--line2);
+  border-radius: var(--r-full);
+}
+.td-tl > li {
+  position: relative;
+}
+.td-tl > li::before {
+  content: '';
+  position: absolute;
+  top: var(--s5);
+  inset-inline-start: calc(-1 * var(--s5) + 1px);
+  width: 12px;
+  height: 12px;
+  background: var(--tone, var(--main));
+  border: 2px solid var(--bg);
+  border-radius: var(--r-full);
+}
+.td-tl > li[data-tone='late'] {
+  --tone: var(--tone-late);
+}
+.td-tl > li[data-tone='soon'] {
+  --tone: var(--tone-soon);
+}

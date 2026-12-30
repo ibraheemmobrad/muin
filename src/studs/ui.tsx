@@ -2,7 +2,15 @@
 // والإسناد الجديد (لطالب أو لعدد من الطلاب)، وصفحة الإسناد (التواريخ والغياب وآخر موعد وما بعد الانتهاء)،
 // و«طلاب هذه الخطة». كل إعداد حقل عادي، وكل تغيير يُعلَن.
 import { host } from '../ui/part';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as KEv,
+  type ReactNode
+} from 'react';
 import { createPortal } from 'react-dom';
 import * as M from './model';
 import { Fold } from '../ui/fold';
@@ -466,142 +474,203 @@ function AsgList({ L, title, id }: { L: Asg[]; title: string; id: string }) {
 }
 function UStud() {
   useStuds();
-  const d = S.st.d,
-    s = S.stud(S.st.sid);
+  const s = S.stud(S.st.sid);
   if (!s) return <p className="hint pane-empty">اختر طالبًا من القائمة لتظهر هنا خططه وبياناته.</p>;
+  return <StudView key={s.id} sid={s.id} />;
+}
+/* ملف الطالب: رأس ثابت باسمه وحاله، وتحته تبويبات (الخطط | السرد | الحضور | بياناته) */
+const STAB = [
+  ['P', 'الخطط'],
+  ['S', 'السرد'],
+  ['A', 'الحضور'],
+  ['D', 'بياناته']
+] as const;
+function StudView({ sid }: { sid: string }) {
+  useStuds();
+  const [tab, setTab] = useState<(typeof STAB)[number][0]>('P');
+  const d = S.st.d,
+    s = S.stud(sid)!;
   const L = M.asgOf(d, s.id),
     by = (st: string) => L.filter(a => (S.info(a.id).status || 'none') === st),
     run = by('run'),
     up = [...by('up'), ...by('none')],
     done = by('done'),
     bad = L.filter(a => !S.info(a.id).ok);
+  const keys = (e: KEv) => {
+    const i = STAB.findIndex(t => t[0] === tab),
+      n =
+        e.key === 'ArrowLeft'
+          ? i + 1
+          : e.key === 'ArrowRight'
+            ? i - 1
+            : e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? STAB.length - 1
+                : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    const t = STAB[(n + STAB.length) % STAB.length][0];
+    setTab(t);
+    requestAnimationFrame(() => document.getElementById('u-stt' + t)?.focus());
+  };
+  const initial = [...s.name.trim()][0] || '؟';
   return (
     <>
-      <p className="hint" id="u-studH">
-        {L.length
-          ? 'له ' +
-            M.nPlans(L.length) +
-            ' (' +
-            [
-              run.length ? 'الجارية: ' + AR(run.length) : '',
-              up.length ? 'القادمة: ' + AR(up.length) : '',
-              done.length ? 'المنتهية: ' + AR(done.length) : ''
-            ]
-              .filter(Boolean)
-              .join('، ') +
-            ').'
-          : 'لا خطط مسندة إليه بعد.'}
-      </p>
-      <button type="button" className="block" id="u-assign" onClick={() => pickFor([s.id], false)}>
-        أسند خطة
-      </button>
-      <AsgList L={run} title="الخطط الجارية" id="u-run" />
-      <AsgList L={up} title="القادمة" id="u-up" />
-      <AsgList L={done} title="المنتهية" id="u-done" />
-      <AsgList L={bad} title="خطط لم أجدها" id="u-bad" />
-      <section className="card slim" aria-label="بيانات الطالب">
-        <h2 className="sr">بيانات الطالب</h2>
-        <div className="grid2">
-          <div>
-            <label className="f" htmlFor="u-sname">
-              الاسم
-            </label>
-            <input
-              type="text"
-              id="u-sname"
-              autoComplete="off"
-              defaultValue={s.name}
-              key={'n' + s.id}
-              onBlur={e => {
-                const v = e.target.value;
-                /* الاسم القديم قبل التغيير: الطالب نفسه يتغير في مكانه */
-                const old = s.name;
-                if (M.cleanName(v) === old) return;
-                let err = '';
-                S.change(d2 => {
-                  err = M.rename(d2, s.id, v);
-                }, 'اسم الطالب');
-                if (err) {
-                  S.announce(err);
-                  e.target.value = s.name;
-                  return;
-                }
-                const to = S.stud(s.id)?.name || '';
-                App.retitle('u-stud', to || 'الطالب');
-                /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
-                window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to, sid: s.id } }));
-                S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
-              }}
-            />
+      <div className="st-head">
+        <span className="st-av" aria-hidden="true" data-c={[...s.name].reduce((h, c) => (h + c.charCodeAt(0)) % 5, 0)}>
+          {initial}
+        </span>
+        <p className="hint" id="u-studH">
+          {L.length
+            ? 'له ' +
+              M.nPlans(L.length) +
+              ' (' +
+              [
+                run.length ? 'الجارية: ' + AR(run.length) : '',
+                up.length ? 'القادمة: ' + AR(up.length) : '',
+                done.length ? 'المنتهية: ' + AR(done.length) : ''
+              ]
+                .filter(Boolean)
+                .join('، ') +
+              ').'
+            : 'لا خطط مسندة إليه بعد.'}
+        </p>
+      </div>
+      <div className="seg" role="tablist" aria-label="ملف الطالب" onKeyDown={keys}>
+        {STAB.map(([k, t]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            id={'u-stt' + k}
+            aria-selected={tab === k}
+            aria-controls={'u-stp' + k}
+            tabIndex={tab === k ? 0 : -1}
+            onClick={() => setTab(k)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id="u-stpP" aria-labelledby="u-sttP" hidden={tab !== 'P'}>
+        <button type="button" className="block" id="u-assign" onClick={() => pickFor([s.id], false)}>
+          أسند خطة
+        </button>
+        <AsgList L={run} title="الخطط الجارية" id="u-run" />
+        <AsgList L={up} title="القادمة" id="u-up" />
+        <AsgList L={done} title="المنتهية" id="u-done" />
+        <AsgList L={bad} title="خطط لم أجدها" id="u-bad" />
+      </div>
+      <div role="tabpanel" id="u-stpS" aria-labelledby="u-sttS" hidden={tab !== 'S'}>
+        <StudExtra sid={s.id} name={s.name} />
+      </div>
+      <div role="tabpanel" id="u-stpA" aria-labelledby="u-sttA" hidden={tab !== 'A'}>
+        <StudAtt sid={s.id} />
+      </div>
+      <div role="tabpanel" id="u-stpD" aria-labelledby="u-sttD" hidden={tab !== 'D'}>
+        <section className="card slim" aria-label="بيانات الطالب">
+          <h2 className="sr">بيانات الطالب</h2>
+          <div className="grid2">
+            <div>
+              <label className="f" htmlFor="u-sname">
+                الاسم
+              </label>
+              <input
+                type="text"
+                id="u-sname"
+                autoComplete="off"
+                defaultValue={s.name}
+                key={'n' + s.id}
+                onBlur={e => {
+                  const v = e.target.value;
+                  /* الاسم القديم قبل التغيير: الطالب نفسه يتغير في مكانه */
+                  const old = s.name;
+                  if (M.cleanName(v) === old) return;
+                  let err = '';
+                  S.change(d2 => {
+                    err = M.rename(d2, s.id, v);
+                  }, 'اسم الطالب');
+                  if (err) {
+                    S.announce(err);
+                    e.target.value = s.name;
+                    return;
+                  }
+                  const to = S.stud(s.id)?.name || '';
+                  App.retitle('u-stud', to || 'الطالب');
+                  /* يتغير الاسم في مجالس السرد والمقرأة أيضًا */
+                  window.dispatchEvent(new CustomEvent('muin-rename', { detail: { from: old, to, sid: s.id } }));
+                  S.announce('صار اسمه ' + to + '، في خططه ورسائله ومجالس السرد والمقرأة.');
+                }}
+              />
+            </div>
+            <div>
+              <label className="f" htmlFor="u-sgrp">
+                المجموعة
+              </label>
+              <select
+                id="u-sgrp"
+                value={s.grp}
+                onChange={e => {
+                  const v = e.target.value;
+                  S.change(d2 => {
+                    const x = d2.list.find(z => z.id === s.id);
+                    if (x) x.grp = v;
+                  }, 'مجموعة الطالب');
+                  S.announce(v ? 'صار في «' + M.groupName(S.st.d, v) + '».' : 'صار بلا مجموعة.');
+                }}
+              >
+                <option value="">بلا مجموعة</option>
+                {d.groups.map(g => (
+                  <option key={g.id} value={g.id}>
+                    {g.name.trim() || 'مجموعة بلا اسم'}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <div>
-            <label className="f" htmlFor="u-sgrp">
-              المجموعة
-            </label>
-            <select
-              id="u-sgrp"
-              value={s.grp}
-              onChange={e => {
-                const v = e.target.value;
-                S.change(d2 => {
-                  const x = d2.list.find(z => z.id === s.id);
-                  if (x) x.grp = v;
-                }, 'مجموعة الطالب');
-                S.announce(v ? 'صار في «' + M.groupName(S.st.d, v) + '».' : 'صار بلا مجموعة.');
-              }}
-            >
-              <option value="">بلا مجموعة</option>
-              {d.groups.map(g => (
-                <option key={g.id} value={g.id}>
-                  {g.name.trim() || 'مجموعة بلا اسم'}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-      <StudAtt sid={s.id} />
-      <StudExtra sid={s.id} name={s.name} />
-      <Danger
-        id="u-sarch"
-        label="أرشف الطالب"
-        title={'أرشف ' + s.name + '؟'}
-        yes="أرشفه"
-        className="block alt"
-        calm
-        sure={
-          s.name +
-          ' يخرج من القوائم' +
-          (L.length ? '، وتخرج معه ' + M.nPlans(L.length) + ' مسندة إليه' : '') +
-          '. يبقى تاريخه في الحضور ومجالس السرد والمِقرأة، ويبقى اسمه في مجموعات المِقرأة ومجالس السرد المنتظرة إن كان فيها (أخرجه منها بيدك إن شئت). تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».'
-        }
-        onGo={() => {
-          const name = s.name;
-          if (!S.archive(s.id)) return S.announce('تعذّر حفظ الأرشفة، وبقي ' + name + ' كما كان.');
-          App.go('u-list');
-          S.announce('أرشفتُ ' + name + '. تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».');
-        }}
-      />
-      <Danger
-        id="u-sdel"
-        label="احذف الطالب"
-        sure={
-          'سيُحذف ' +
-          s.name +
-          (L.length ? ' ومعه ' + M.nPlans(L.length) + ' مسندة إليه (ونسخه الخاصة). ولا تُحذف خطط المنهج.' : '.')
-        }
-        onGo={() => {
-          let gone: Asg[] = [];
-          S.change(d2 => {
-            gone = M.delStud(d2, s.id);
-          }, 'الطلاب');
-          for (const a of gone) if (a.own) S.P()?.asg.dropOwn(a.own);
-          forget(s.id);
-          Ext.sard?.S.unlink(s.id);
-          App.go('u-list');
-          S.announce('حُذف ' + s.name + '.');
-        }}
-      />
+        </section>
+        <Danger
+          id="u-sarch"
+          label="أرشف الطالب"
+          title={'أرشف ' + s.name + '؟'}
+          yes="أرشفه"
+          className="block alt"
+          calm
+          sure={
+            s.name +
+            ' يخرج من القوائم' +
+            (L.length ? '، وتخرج معه ' + M.nPlans(L.length) + ' مسندة إليه' : '') +
+            '. يبقى تاريخه في الحضور ومجالس السرد والمِقرأة، ويبقى اسمه في مجموعات المِقرأة ومجالس السرد المنتظرة إن كان فيها (أخرجه منها بيدك إن شئت). تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».'
+          }
+          onGo={() => {
+            const name = s.name;
+            if (!S.archive(s.id)) return S.announce('تعذّر حفظ الأرشفة، وبقي ' + name + ' كما كان.');
+            App.go('u-list');
+            S.announce('أرشفتُ ' + name + '. تجده في «المؤرشفون» في قائمة الطلاب، وتعيده بزر «أعده».');
+          }}
+        />
+        <Danger
+          id="u-sdel"
+          label="احذف الطالب"
+          sure={
+            'سيُحذف ' +
+            s.name +
+            (L.length ? ' ومعه ' + M.nPlans(L.length) + ' مسندة إليه (ونسخه الخاصة). ولا تُحذف خطط المنهج.' : '.')
+          }
+          onGo={() => {
+            let gone: Asg[] = [];
+            S.change(d2 => {
+              gone = M.delStud(d2, s.id);
+            }, 'الطلاب');
+            for (const a of gone) if (a.own) S.P()?.asg.dropOwn(a.own);
+            forget(s.id);
+            Ext.sard?.S.unlink(s.id);
+            App.go('u-list');
+            S.announce('حُذف ' + s.name + '.');
+          }}
+        />
+      </div>
     </>
   );
 }

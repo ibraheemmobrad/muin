@@ -212,9 +212,9 @@ function Board() {
           <h3 className="sec-title td-sec sard" id="td-sardH">
             مجالس السرد <span className="pill">{AR(A.length)}</span>
           </h3>
-          <ul className="list cards" id="td-sard" aria-labelledby="td-sardH">
+          <ul className="list cards td-tl" id="td-sard" aria-labelledby="td-sardH">
             {A.map(r => (
-              <li key={r.key}>
+              <li key={r.key} data-tone={r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon'}>
                 <Item
                   letter
                   tone={r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon'}
@@ -236,9 +236,9 @@ function Board() {
           <h3 className="sec-title td-sec plan" id="td-planH">
             خطط تحتاج إسنادًا <span className="pill">{AR(B.length)}</span>
           </h3>
-          <ul className="list cards" id="td-plan" aria-labelledby="td-planH">
+          <ul className="list cards td-tl" id="td-plan" aria-labelledby="td-planH">
             {B.slice(0, 3).map(r => (
-              <li key={r.key}>
+              <li key={r.key} data-tone="soon">
                 <Item letter title={r.who} small={<span className="td-chip soon">{r.line}</span>} onClick={r.go} />
               </li>
             ))}

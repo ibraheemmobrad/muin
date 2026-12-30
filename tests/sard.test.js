@@ -123,6 +123,7 @@ async function done(p, id, m, a) {
       );
       ok(!(await p.$('#r-students')), 'قائمة طلاب وهي فارغة');
       await p.click('.tabbar button[data-tab=studs]');
+      await p.click('#u-segT');
       await p.click('#u-list [data-go=r-list]');
       eq(await cur(p), 'r-list');
       noErr(p);

@@ -90,6 +90,7 @@ const archiveUi = async (p, sid) => {
   await p.evaluate(id => Studs.showStud(id), sid);
   await W(p);
   await hush(p);
+  await p.evaluate(() => document.getElementById('u-sttD')?.click());
   await p.click('#u-sarch');
   const t = await sure(p);
   return t;
@@ -242,6 +243,7 @@ const archiveUi = async (p, sid) => {
     await p.evaluate(id => Studs.showStud(id), S.ids['سالم']);
     await W(p);
     await hush(p);
+    await p.evaluate(() => document.getElementById('u-sttD')?.click());
     await p.click('#u-sdel');
     await sure(p);
     await said(p, /^حُذف سالم\./);
