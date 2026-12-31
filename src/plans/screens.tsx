@@ -1,9 +1,11 @@
 // شاشات الخطط في الواجهة الجديدة: «خطة جديدة» (المعالج) و«تعبئة الدروس» (تحرير خطة مفتوحة).
 import { Screens } from '../ui/screens';
 import { PlanFill } from './fill';
+import { PlanRows } from './rows';
 import { PlanWizard } from './wizard';
 
 export const registerPlanScreens = () => {
   Screens.set('plan-new', ({ p }) => <PlanWizard fid={p[0] || '-'} />);
+  Screens.set('plan-rows', ({ p }) => <PlanRows pid={p[0] || ''} />);
   Screens.set('plan-fill', ({ p }) => <PlanFill pid={p[0] || ''} />);
 };

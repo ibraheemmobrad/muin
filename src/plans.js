@@ -4223,6 +4223,89 @@
   $('gen').addEventListener('input', prevRe);
   /** يملأ الخطة المفتوحة من الإعدادات g: يصنع الصفوف ويحفظ. المنطق وحده، فلا تنقّل ولا إعلان.
       تستعمله الشاشة القديمة وشاشة «التعبئة» الجديدة معًا. يعيد {error, field} أو {ok, n, text, wide} */
+  /* ---------- واجهة الدروس للشاشة الجديدة: دالة لكل عملية، بالمنطق نفسه الذي في أزرار الصفحة القديمة ---------- */
+  function rowsInfo() {
+    if (!current()) return null;
+    const C = PlanDraw.cells(plan);
+    return {
+      items: plan.rows.map((r, i) => ({ text: rowText(i, C), kind: r.head ? 'head' : r.k || 'row' })),
+      say: plan.rows.length ? rowsSay(plan.rows) + kindsSay(plan.rows) : '',
+      undo: undo.length ? undo[undo.length - 1].label : ''
+    };
+  }
+  /** تعيّن الصف الذي يفتحه محرر الخانات القديم */
+  function rowSel(i) {
+    if (current() && i >= 0 && i < plan.rows.length) ri = i;
+  }
+  /** op: add | rev | test | head | up | down | dup | ins | del. تعيد الصف الجديد ونص الإعلان، وok بعد تأكد الحفظ */
+  function rowOp(op, i) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    const R2 = plan.rows,
+      n = R2.length;
+    let msg = '',
+      at = i,
+      edit = false;
+    if (op === 'add') {
+      snap('إضافة صف');
+      R2.push({ c: {} });
+      at = R2.length - 1;
+      edit = true;
+      msg = 'أُضيف الصف ' + A(at + 1) + '. اكتب خاناته.';
+    } else if (op === 'rev' || op === 'test') {
+      snap(op === 'rev' ? 'إضافة صف مراجعة' : 'إضافة صف اختبار');
+      R2.push(op === 'rev' ? { k: op, w: 'since', c: {} } : { k: op, u: (plan.gen && plan.gen.tu) || '', c: {} });
+      at = R2.length - 1;
+      edit = true;
+      msg =
+        'أُضيف ' +
+        (op === 'rev' ? 'صف مراجعة' : 'صف اختبار') +
+        ' في آخر الدروس. انقله إلى موضعه، أو غيّر نوعه من خاناته.';
+    } else if (op === 'head') {
+      snap('إضافة عنوان فاصل');
+      R2.push({ head: 'عنوان' });
+      at = R2.length - 1;
+      edit = true;
+      msg = 'أُضيف عنوان فاصل في آخر الدروس. اكتب نصه، مثل: الأسبوع الأول.';
+    } else {
+      if (!(i >= 0 && i < n)) return { ok: false, error: 'لا درس بهذا الرقم.' };
+      if (op === 'up' || op === 'down') {
+        const j = op === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= n) return { ok: false, error: 'لا يمكن نقله أكثر.' };
+        snap('نقل الصف');
+        [R2[j], R2[i]] = [R2[i], R2[j]];
+        at = j;
+        msg = 'نُقل الصف إلى المكان ' + A(j + 1) + '.';
+      } else if (op === 'dup') {
+        snap('تكرار الصف');
+        const cp = J(JSON.stringify(R2[i]));
+        if (cp.k) cp.rp = 1;
+        R2.splice(i + 1, 0, cp);
+        at = i + 1;
+        msg = 'كُرّر الصف، ونسخته في المكان ' + A(i + 2) + '.';
+      } else if (op === 'ins') {
+        snap('إدراج صف');
+        R2.splice(i + 1, 0, { c: {} });
+        at = i + 1;
+        edit = true;
+        msg = 'أُدرج درس فارغ برقم ' + A(i + 2) + '. اكتب خاناته.';
+      } else if (op === 'del') {
+        snap('حذف الصف');
+        R2.splice(i, 1);
+        at = Math.min(i, R2.length - 1);
+        msg = R2.length ? 'حُذف الصف. للتراجع اضغط «تراجع».' : 'حُذف الدرس، ولم تبق دروس. للتراجع اضغط «تراجع».';
+      } else return { ok: false, error: 'عملية غير معروفة.' };
+    }
+    ri = Math.max(0, at);
+    return { ok: save(), at, edit, msg };
+  }
+  /** تتراجع عن آخر تعديل في الخطة المفتوحة */
+  function rowUndo() {
+    const u = undo.pop();
+    if (!u) return { ok: false, error: 'لا شيء للتراجع عنه.' };
+    plan = norm(J(u.s));
+    ri = Math.min(ri, Math.max(0, plan.rows.length - 1));
+    return { ok: save(), label: u.label };
+  }
   async function fillApply(g, mode) {
     await PlanCore.init();
     if (!current()) return { error: 'لا خطة مفتوحة.' };
@@ -7956,6 +8039,10 @@
     parseQuick,
     growDefault: growDef,
     fill: fillApply,
+    rowsInfo,
+    rowSel,
+    rowOp,
+    rowUndo,
     generate: generatePreview,
     applyGen,
     plainText,

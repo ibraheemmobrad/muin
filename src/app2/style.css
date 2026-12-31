@@ -983,3 +983,12 @@ fieldset.card.field {
 .fill {
   padding-bottom: 110px;
 }
+
+/* دروس الخطة */
+.rows {
+  padding-bottom: 110px;
+}
+.rw-list .num {
+  min-width: 2ch;
+  font-weight: 700;
+}

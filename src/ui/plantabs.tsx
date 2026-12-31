@@ -5,7 +5,7 @@ import { swap } from './router';
 /** [المفتاح، الاسم، مسار الانتقال]. «التعبئة» شاشة جديدة وغيرها ما زال من الصفحات المستعارة */
 const TABS: Array<[string, string, (pid: string) => string[]]> = [
   ['over', 'نظرة عامة', () => ['lg', 'p-hub', '-']],
-  ['rows', 'الدروس', () => ['lg', 'p-rows', '-']],
+  ['rows', 'الدروس', pid => ['plan-rows', pid]],
   ['gen', 'التعبئة', pid => ['plan-fill', pid]],
   ['dates', 'التواريخ', () => ['lg', 'p-hub', 'p-sched']],
   ['look', 'الشكل', () => ['lg', 'p-look', '-']],

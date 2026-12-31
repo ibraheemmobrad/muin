@@ -184,6 +184,19 @@ interface PlansFacade {
     g: Record<string, unknown>,
     mode: 'replace' | 'append'
   ): Promise<{ error?: string; field?: string; ok?: boolean; n?: number; text?: string; wide?: boolean }>;
+  /** دروس الخطة المفتوحة نصوصًا وأنواعًا، وملخصها وآخر ما يمكن التراجع عنه */
+  rowsInfo(): {
+    items: Array<{ text: string; kind: 'row' | 'rev' | 'test' | 'head' }>;
+    say: string;
+    undo: string;
+  } | null;
+  /** يحدد الصف الذي يفتحه محرر الخانات */
+  rowSel(i: number): void;
+  rowOp(
+    op: 'add' | 'rev' | 'test' | 'head' | 'up' | 'down' | 'dup' | 'ins' | 'del',
+    i?: number
+  ): { ok: boolean; error?: string; at?: number; edit?: boolean; msg?: string };
+  rowUndo(): { ok: boolean; error?: string; label?: string };
   /** يولّد الدروس دون حفظ، لمعاينتها */
   generate(
     g: Record<string, unknown>,

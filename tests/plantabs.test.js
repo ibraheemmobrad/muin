@@ -44,8 +44,8 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
       ok(list.includes(s), 'ناقص في النظرة العامة: ' + s);
   });
 
-  await t('2.1 الدروس والتعبئة والشكل والمشاركة: كل تبويب يعرض وجهته ويحدَّد هو', async () => {
-    const want = { الدروس: '#p-rows', الشكل: '#p-look', المشاركة: '#p-export' };
+  await t('2.1 الشكل والمشاركة: كل تبويب يعرض وجهته ويحدَّد هو', async () => {
+    const want = { الشكل: '#p-look', المشاركة: '#p-export' };
     for (const [name, id] of Object.entries(want)) {
       await click(name);
       ok((await sel(p)) === name, name + ': ' + (await sel(p)));
