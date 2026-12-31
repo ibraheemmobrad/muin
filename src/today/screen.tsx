@@ -114,6 +114,14 @@ export function TodayScreen() {
                 sub="تتحرك مواعيد الخطط وحدها"
               />
             </li>
+            <li>
+              <Row
+                to={['lg', 'e-list', '-']}
+                lead={<Icon n="quiz" />}
+                title="الاختبارات"
+                sub="أسئلة من المصحف ونماذج وورقة وضع الممتحن"
+              />
+            </li>
           </ul>
         </section>
         {!n ? (

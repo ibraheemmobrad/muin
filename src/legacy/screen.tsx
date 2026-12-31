@@ -102,7 +102,10 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const title = node?.dataset.title || 'الخطة';
   return (
     <div className="screen">
-      <Hero title={title} back={['courses']} />
+      <Hero
+        title={title}
+        back={page.startsWith('e-') ? (page === 'e-list' ? ['today'] : ['lg', 'e-list', '-']) : ['courses']}
+      />
       <div className="page pull">
         {!node && <Empty icon="books" title="لم أجد هذه الشاشة" text="قد تكون غير متاحة في هذه النسخة." />}
         <div className="lg lg-host" ref={host} />
