@@ -428,9 +428,11 @@ button.chip[aria-checked='true'] {
   font-size: 0.9rem;
   margin: 0;
 }
+input:not([type]),
 input[type='text'],
 input[type='search'],
 input[type='date'],
+input[type='time'],
 input[type='number'],
 select,
 textarea {
@@ -461,6 +463,9 @@ textarea {
   background: transparent;
   color: var(--on-green);
   font-weight: 700;
+  padding-inline: 6px;
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 .seg button[aria-selected='true'] {
   background: #fff;
@@ -873,4 +878,14 @@ fieldset.card.field {
   min-width: 56px;
   min-height: 56px;
   font-size: 1.5rem;
+}
+
+.preview {
+  margin: 0;
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
 }

@@ -174,6 +174,68 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok((await title(p)).includes('طالب لمجلس سرد'), await title(p));
   });
 
+  await t('7.1 الإعدادات: أيام المجالس ومدة الاستعداد تُحفظ وتبقى بعد إعادة الفتح', async () => {
+    await hash(p, '#/sard-set');
+    ok((await title(p)).includes('إعدادات السرد'), await title(p));
+    await p.check('label.check:has-text("الأحد") input');
+    await p.fill('#prep', '9');
+    await p.click('#mt');
+    await p.waitForTimeout(300);
+    const d = await p.evaluate(() => [Sard.d.days.includes(0), Sard.d.prep]);
+    ok(d[0] === true && d[1] === (process.env.SABOTAGE ? 10 : 9), d);
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    ok((await p.evaluate(() => Sard.d.prep)) === 9, 'ضاعت المدة بعد إعادة الفتح');
+  });
+
+  await t('7.2 السلّم: إضافة صف وتعديل كلمته وحذفه بتأكيد، ويُنبَّه إن بقي صف بلا كلمة', async () => {
+    await hash(p, '#/sard-set');
+    await p.click('[role=tab]:has-text("السلّم")');
+    const n = await p.evaluate(() => Sard.S.scheme().rows.length);
+    await p.click('button:has-text("أضف صفًّا")');
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Sard.S.scheme().rows.length)) === n + 1, 'لم يُضَف');
+    ok((await p.textContent('main')).includes('بلا كلمة'), 'لا تنبيه لصف بلا كلمة');
+    await p.fill('fieldset:last-of-type input[id^=w]', 'ممتاز جدًا');
+    await p.click('#scn');
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Sard.S.scheme().rows.at(-1).word)) === 'ممتاز جدًا', 'الكلمة لم تُحفظ');
+    await p.click('fieldset:last-of-type button:has-text("احذف الصف")');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, false);
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Sard.S.scheme().rows.length)) === n + 1, 'حُذف رغم الإلغاء');
+    await p.click('fieldset:last-of-type button:has-text("احذف الصف")');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, true);
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Sard.S.scheme().rows.length)) === n, 'لم يُحذف');
+  });
+
+  await t('7.3 النصوص والخطوات: نص يُحفظ، وخطوة جديدة تظهر في صفحة الطالب', async () => {
+    await hash(p, '#/sard-set');
+    await p.click('[role=tab]:has-text("النصوص")');
+    await p.fill('#t-open', 'افتتاح تجربة');
+    await p.click('#t-close');
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Sard.d.texts.open)) === 'افتتاح تجربة', 'النص لم يُحفظ');
+    await p.click('[role=tab]:has-text("الخطوات")');
+    await p.fill('#ns', 'خطوة تجربة');
+    await p.click('button:has-text("أضف الخطوة")');
+    await p.waitForTimeout(300);
+    ok(await p.evaluate(() => Sard.d.steps.some(x => x.name === 'خطوة تجربة')), 'الخطوة لم تُحفظ');
+  });
+
+  await t('8.1 معاينة البطاقة: صورة لها وصف مكتوب لقارئ الشاشة', async () => {
+    const id = await p.evaluate(() => Sard.d.students.find(s => s.status === 'done')?.id || Sard.d.students[0].id);
+    await hash(p, '#/sard-s/' + id);
+    await p.waitForSelector('figure.preview img', { timeout: 15000 });
+    const alt = await p.getAttribute('figure.preview img', 'alt');
+    ok(alt && alt.length > 30, 'وصف المعاينة فارغ: ' + alt);
+    const w = await p.$eval('figure.preview img', i => i.naturalWidth);
+    ok(w > 200, 'الصورة لم تُرسم');
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

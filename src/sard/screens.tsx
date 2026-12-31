@@ -10,6 +10,8 @@ import { ask } from '../ui/ask';
 import { Avatar, Empty, Hero, Icon, Row, Sheet } from '../ui/kit';
 import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
+import { CardPreview } from './preview';
+import { registerSardSettings } from './settings';
 
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);
 const AR = M.AR;
@@ -37,6 +39,10 @@ export function SardScreen() {
         <button type="button" className="btn gold block" onClick={() => go('sard-add')}>
           <Icon n="user-plus" />
           أضف طالبًا لمجلس سرد
+        </button>
+        <button type="button" className="btn soft block" onClick={() => go('sard-set')}>
+          <Icon n="gear-six" />
+          إعدادات السرد
         </button>
         {hints.length > 0 && (
           <section className="card">
@@ -273,6 +279,10 @@ export function SardStudScreen({ id }: { id: string }) {
               </ul>
             </section>
             <section className="card">
+              <h2>معاينة بطاقة الموعد</h2>
+              <CardPreview s={s} kind="appt" />
+            </section>
+            <section className="card">
               <h2>الرسائل</h2>
               <p className="muted">كل زر ينسخ الرسالة، فتلصقها في محادثة ولي الأمر.</p>
               <button
@@ -369,6 +379,10 @@ export function SardStudScreen({ id }: { id: string }) {
               </>
             ) : (
               <>
+                <section className="card">
+                  <h2>معاينة بطاقة النتيجة</h2>
+                  <CardPreview s={s} kind="card" />
+                </section>
                 <button type="button" className="btn gold block" onClick={() => shareCard('card')}>
                   <Icon n="palette" />
                   شارك بطاقة النتيجة
@@ -464,5 +478,6 @@ export function SardStudScreen({ id }: { id: string }) {
 export function registerSardScreens() {
   Screens.set('sard', () => <SardScreen />);
   Screens.set('sard-add', () => <SardAddScreen />);
+  registerSardSettings();
   Screens.set('sard-s', ({ p }) => <SardStudScreen id={p[0] || ''} />);
 }
