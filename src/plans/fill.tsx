@@ -88,7 +88,7 @@ export function PlanFill({ pid }: { pid: string }) {
         if (!res.ok) return sayFail('تعذّر حفظ الخطة. لم يتغير شيء في دروسها المحفوظة.');
         say(res.text || 'صُنعت الدروس.');
         if (openAmounts && ok.g.type !== 'madd') go('lg', 'p-amts', '-');
-        else swap('lg', 'p-hub', '-');
+        else swap('plan-over', window.Plans?.plan?.id || '');
       } finally {
         setBusy(false);
       }
@@ -189,7 +189,11 @@ export function PlanFill({ pid }: { pid: string }) {
                     {bad}
                   </p>
                   {dates && (
-                    <button type="button" className="btn soft" onClick={() => swap('lg', 'p-hub', 'p-sched')}>
+                    <button
+                      type="button"
+                      className="btn soft"
+                      onClick={() => swap('plan-dates', window.Plans?.plan?.id || '')}
+                    >
                       حدّد التواريخ
                     </button>
                   )}

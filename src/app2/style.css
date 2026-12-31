@@ -1026,3 +1026,14 @@ fieldset.card.field {
   padding-top: 12px;
   margin-top: 12px;
 }
+
+/* النظرة العامة على الخطة */
+.over {
+  padding-bottom: 110px;
+}
+.over canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+}

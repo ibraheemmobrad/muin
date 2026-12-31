@@ -237,6 +237,37 @@ interface PlansFacade {
     arg?: unknown
   ): { ok: boolean; error?: string; msg?: string; at?: number };
   msSet(v: string): { ok: boolean; error?: string; msg?: string };
+  /** ما تقوله النظرة العامة عن الخطة المفتوحة (يلزم PlanCore جاهزًا)، أو null */
+  overInfo(): {
+    id: string;
+    name: string;
+    title: string;
+    info: string;
+    card: boolean;
+    asgNote: string;
+    studsOff: boolean;
+    studsSub: string;
+    rowsSub: string;
+    amtsSub: string;
+    headSub: string;
+    colsSub: string;
+    schedSub: string;
+    lookSub: string;
+    undo: string;
+  } | null;
+  /** وصف الخطة المفتوحة وفحصها */
+  describeText(): Promise<string>;
+  /** يرسم الصفحة الأولى مصغّرة في لوحة، ويعيد عدد الصفحات (٠ إن لم تُرسم) */
+  previewDraw(cv: HTMLCanvasElement): Promise<number>;
+  /** اسم الخطة (الفارغ اسم تلقائي): يعيد ما يظهر */
+  planName(v: string): string;
+  planDup(): { ok: boolean; id: string; msg: string };
+  planFile(): Promise<{ ok: boolean; msg: string }>;
+  planOpenText(text: string): { ok: boolean; id?: string; msg: string };
+  planTpl(name: string): { ok: boolean; msg: string };
+  planDelAsk(): { title: string; text?: string; yes: string };
+  planDel(): { ok: boolean; nav: boolean; msg: string };
+  cardOp(): { ok: boolean; msg: string };
   /** حال تواريخ الخطة المفتوحة (البداية والنهاية وأيام الدراسة والتقويمان والإجازات وملخصها)، أو null */
   datesInfo(): {
     id: string;

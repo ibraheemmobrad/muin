@@ -215,7 +215,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
   await t('8.1 وصف «الهوية والشكل» في النظرة العامة يفتح الجديدة، ورقم خاطئ يعطي رسالة', async () => {
     await hash(p, '#/lg/open/' + pid);
     await p.waitForSelector('[role=tablist][aria-label="أقسام الخطة"]');
-    await p.click('main #p-hub [data-go=p-look]');
+    await p.click('main .over section[aria-labelledby=ov-parts] button:has-text("الهوية والشكل")');
     await p.waitForTimeout(900);
     ok((await p.evaluate(() => location.hash)).startsWith('#/plan-look/'), await p.evaluate(() => location.hash));
     await hash(p, '#/plan-look/x-none');

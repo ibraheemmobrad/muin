@@ -1510,27 +1510,31 @@
       announce('بدأت خطة من القالب «' + t.name + '» بطريقة ' + GENN[p.gen.type] + '. اكتب المقرر، ثم اضغط «طبّق».');
     } else announce('بدأت خطة من القالب «' + t.name + '»، فيها ' + nRows(p.rows.length) + '.');
   }
-  $('tplSave').onclick = () => {
-    const n = $('tplName').value.trim();
-    if (!n) {
-      announce('اكتب اسمًا للقالب، مثل: تثبيت الصغار.');
-      $('tplName').focus();
-      return;
-    }
+  /** يحفظ الخطة المفتوحة قالبًا في «قوالبي» (يحدّث ما بالاسم نفسه): {ok, msg} */
+  function planTpl(name) {
+    const n = String(name || '').trim();
+    if (!n) return { ok: false, msg: 'اكتب اسمًا للقالب، مثل: تثبيت الصغار.' };
     flush();
     const L = tpls(),
       i = L.findIndex(x => x.name === n),
       t = { id: i >= 0 ? L[i].id : uid(), name: n, p: tplOf(plan), upd: Date.now() };
     if (i >= 0) L[i] = t;
     else L.push(t);
-    if (LS.set(TPK, JSON.stringify(L), 'قوالبي'))
-      announce(
+    if (!LS.set(TPK, JSON.stringify(L), 'قوالبي')) return { ok: false, msg: 'تعذّر حفظ القالب.' };
+    return {
+      ok: true,
+      msg:
         (i >= 0 ? 'حُدّث القالب «' : 'حُفظ القالب «') +
-          n +
-          '». تجده في «خطة جديدة» تحت «قوالبي»' +
-          (t.p.gen ? '، وتكتب فيه المقرر' : '') +
-          '.'
-      );
+        n +
+        '». تجده في «خطة جديدة» تحت «قوالبي»' +
+        (t.p.gen ? '، وتكتب فيه المقرر' : '') +
+        '.'
+    };
+  }
+  $('tplSave').onclick = () => {
+    const r = planTpl($('tplName').value);
+    if (!r.ok && !$('tplName').value.trim()) $('tplName').focus();
+    announce(r.msg);
   };
   App.on('p-new', () => {
     myTplUI();
@@ -1545,30 +1549,86 @@
     last = null;
     if (App.current() === 'p-hub') drawPreview();
   }
+  /** يرسم الصفحة الأولى من الخطة المفتوحة في لوحة cv مصغّرة، ويعيد عدد الصفحات (أو 0 إن لم تصلح) */
+  async function previewDraw(cv) {
+    if (!plan) return 0;
+    const my = ++pvN;
+    await PlanCore.init();
+    const r = await PlanDraw.render(plan);
+    if (my !== pvN) return 0;
+    last = r;
+    const pg = r.pages[0];
+    cv.width = Math.round(pg.width / 2);
+    cv.height = Math.round(pg.height / 2);
+    cv.getContext('2d').drawImage(pg, 0, 0, cv.width, cv.height);
+    cv.setAttribute(
+      'aria-label',
+      'معاينة الخطة: ' +
+        (r.pages.length > 1 ? nPages(r.pages.length) : 'صفحة واحدة') +
+        '، الهوية ' +
+        r.meta.look.n +
+        '. اضغط «صفها وافحصها» لتسمع وصفها.'
+    );
+    return r.pages.length;
+  }
   function drawPreview() {
     clearTimeout(pvT);
     pvT = setTimeout(async () => {
-      if (!plan) return;
-      const my = ++pvN;
-      await PlanCore.init();
-      const r = await PlanDraw.render(plan);
-      if (my !== pvN) return;
-      last = r;
-      const cv = $('cv'),
-        pg = r.pages[0];
-      cv.width = Math.round(pg.width / 2);
-      cv.height = Math.round(pg.height / 2);
-      cv.getContext('2d').drawImage(pg, 0, 0, cv.width, cv.height);
-      cv.setAttribute(
-        'aria-label',
-        'معاينة الخطة: ' +
-          (r.pages.length > 1 ? nPages(r.pages.length) : 'صفحة واحدة') +
-          '، الهوية ' +
-          r.meta.look.n +
-          '. اضغط «صفها وافحصها» لتسمع وصفها.'
-      );
-      document.body.dataset.planReady = '1';
+      if (await previewDraw($('cv'))) document.body.dataset.planReady = '1';
     }, 120);
+  }
+  /** ما تقوله النظرة العامة عن الخطة المفتوحة (يلزم أن يكون PlanCore جاهزًا)، أو null */
+  function overInfo() {
+    if (!current() || !PlanCore.ready()) return null;
+    const T = PlanDraw.look(plan),
+      n = plan.rows.filter(r => !r.head && !r.k).length,
+      vis = plan.cols.filter(c => !c.hide),
+      asg = asgNoteOf(),
+      pinN = plan.rows.filter(r => !r.head && r.pin).length;
+    return {
+      id: plan.id,
+      name: plan.name || '',
+      title: plan.name || autoName(plan),
+      info:
+        nLess(n) +
+        ' · الهوية: ' +
+        T.n +
+        (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '') +
+        (plan.gen ? ' · ' + GENN[plan.gen.type] : ''),
+      card: !!(plan.gen && plan.gen.type === 'sard'),
+      asgNote: asg.t,
+      studsOff: asg.off,
+      studsSub: asg.sub,
+      rowsSub: n
+        ? rowsSay(plan.rows) +
+          kindsSay(plan.rows) +
+          ': ' +
+          sumRows(plan.rows.filter(r => !r.head && !r.k && r.a != null && r.b != null))
+        : 'لا دروس بعد',
+      amtsSub:
+        plan.gen && plan.gen.type === 'madd'
+          ? 'لا يعمل في المد والجزر'
+          : plan.gen && ordOf(plan.gen) === 'surah'
+            ? 'لا يعمل في «من آخره سورةً سورة»'
+            : n
+              ? 'عدّاد لكل درس، واقتراحات أين تزيد وكم' + (pinN ? '، ضبطت بيدك ' + nLess(pinN) : '')
+              : 'لا دروس بعد',
+      headSub: ((plan.title || '').trim() || 'بلا عنوان') + (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : ''),
+      colsSub: vis.map(colName).join('، '),
+      schedSub:
+        plan.sched && plan.sched.start
+          ? 'من ' + PlanDraw.dateTxt(dOf(plan.sched.start), plan.sched) + lastSay()
+          : tplN(plan.id) && !(plan.__asg || plan.own)
+            ? /* خطة منهج مسندة: لا يُقال «بلا تواريخ» ولطلابها تواريخهم */
+              'لكل طالب تواريخه في خطته'
+            : 'بلا تواريخ',
+      lookSub:
+        T.n +
+        ((plan.look.id || 'auto') === 'auto' ? ' (تلقائي حسب ' + (plan.level ? 'المستوى' : 'المقرر') + ')' : '') +
+        ' · ' +
+        (plan.look.orient === 'landscape' ? 'بالعرض' : 'بالطول'),
+      undo: undo.length ? undo[undo.length - 1].label : ''
+    };
   }
   async function hubUI() {
     if (!current()) {
@@ -1576,58 +1636,25 @@
       return;
     }
     await PlanCore.init();
-    const T = PlanDraw.look(plan),
-      n = plan.rows.filter(r => !r.head && !r.k).length,
-      vis = plan.cols.filter(c => !c.hide);
-    App.retitle('p-hub', plan.name || autoName(plan));
-    $('info').textContent =
-      nLess(n) +
-      ' · الهوية: ' +
-      T.n +
-      (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '') +
-      (plan.gen ? ' · ' + GENN[plan.gen.type] : '');
-    $('hubCardLi').hidden = !(plan.gen && plan.gen.type === 'sard');
+    const o = overInfo();
+    App.retitle('p-hub', o.title);
+    $('info').textContent = o.info;
+    $('hubCardLi').hidden = !o.card;
     hubAsg();
-    $('rowsSub').textContent = n
-      ? rowsSay(plan.rows) +
-        kindsSay(plan.rows) +
-        ': ' +
-        sumRows(plan.rows.filter(r => !r.head && !r.k && r.a != null && r.b != null))
-      : 'لا دروس بعد';
-    const pinN = plan.rows.filter(r => !r.head && r.pin).length;
-    $('amtsSub').textContent =
-      plan.gen && plan.gen.type === 'madd'
-        ? 'لا يعمل في المد والجزر'
-        : plan.gen && ordOf(plan.gen) === 'surah'
-          ? 'لا يعمل في «من آخره سورةً سورة»'
-          : n
-            ? 'عدّاد لكل درس، واقتراحات أين تزيد وكم' + (pinN ? '، ضبطت بيدك ' + nLess(pinN) : '')
-            : 'لا دروس بعد';
-    $('headSub').textContent =
-      ((plan.title || '').trim() || 'بلا عنوان') + (plan.level ? ' · ' + PlanCore.levelTitle(plan.level) : '');
-    $('colsSub').textContent = vis.map(colName).join('، ');
-    $('schedSub').textContent =
-      plan.sched && plan.sched.start
-        ? 'من ' + PlanDraw.dateTxt(dOf(plan.sched.start), plan.sched) + lastSay()
-        : tplN(plan.id) && !(plan.__asg || plan.own)
-          ? /* خطة منهج مسندة: لا يُقال «بلا تواريخ» ولطلابها تواريخهم */
-            'لكل طالب تواريخه في خطته'
-          : 'بلا تواريخ';
-    $('lookSub').textContent =
-      T.n +
-      ((plan.look.id || 'auto') === 'auto' ? ' (تلقائي حسب ' + (plan.level ? 'المستوى' : 'المقرر') + ')' : '') +
-      ' · ' +
-      (plan.look.orient === 'landscape' ? 'بالعرض' : 'بالطول');
+    $('rowsSub').textContent = o.rowsSub;
+    $('amtsSub').textContent = o.amtsSub;
+    $('headSub').textContent = o.headSub;
+    $('colsSub').textContent = o.colsSub;
+    $('schedSub').textContent = o.schedSub;
+    $('lookSub').textContent = o.lookSub;
     $('descOut').hidden = true;
     drawPreview();
   }
   /* من خطة السرد إلى بطاقة موعد السرد: المستوى وموعد المجلس وأسماء الطلاب تنتقل كما هي */
-  $('hubCard').onclick = () => {
+  /** يبني بطاقة موعد السرد من خطة السرد المفتوحة: {ok, msg} */
+  function cardOp() {
     const D = window.Designs;
-    if (!D || !D.createSard) {
-      announce('تبويب التصميم لم يجهز بعد. أعد المحاولة بعد لحظة.');
-      return;
-    }
+    if (!D || !D.createSard) return { ok: false, msg: 'تبويب التصميم لم يجهز بعد. أعد المحاولة بعد لحظة.' };
     flush();
     const S = plan.sched || {},
       lvl = plan.level
@@ -1646,16 +1673,19 @@
     if (day) vals['اليوم'] = day;
     D.createSard('remind', { vals, rows: names.length ? names.join('\n') : 'اسم الطالب' });
     App.go('d-hub');
-    announce(
-      'بُنيت بطاقة موعد السرد من الخطة' +
+    return {
+      ok: true,
+      msg:
+        'بُنيت بطاقة موعد السرد من الخطة' +
         (lvl ? ': المستوى ' + lvl : '') +
         (day ? '، واليوم ' + day : '') +
         (names.length
           ? '، ولكل من ' + (names.length > 1 ? A(names.length) + ' طلاب' : 'الطالب «' + names[0] + '»') + ' بطاقته. '
           : '. ولم تُكتب أسماء طلاب في الخطة، فكتبت «اسم الطالب» مكانه، غيّره من «المحتوى». ') +
         'أكمل الوقت والمكان من «المحتوى».'
-    );
-  };
+    };
+  }
+  $('hubCard').onclick = () => announce(cardOp().msg);
 
   /* ---------- الخطة والطلاب: ما يُقال في رأس الخطة، و«طلاب هذه الخطة» ---------- */
   const studsSay = n => (n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : A(n) + (n <= 10 ? ' طلاب' : ' طالبًا'));
@@ -1669,7 +1699,8 @@
     const d = slipLast(plan);
     return d ? ' إلى ' + PlanDraw.dateTxt(dOf(d), plan.sched) : '';
   }
-  function hubAsg() {
+  /** ملاحظة الإسناد في رأس الخطة، وهل يُخفى «طلاب هذه الخطة»، وما يُقال تحته */
+  function asgNoteOf() {
     const aid = plan.__asg || plan.own || '',
       S = window.Studs,
       a = aid && S ? S.asg(aid) : null,
@@ -1686,15 +1717,25 @@
               studsSay(nA) +
               ': ما تعدّله فيها يصل إليهم، إلا من له نسخة خاصة. وتواريخ كل طالب في صفحة إسناده.'
             : '';
-    $('asgNote').hidden = !t;
-    $('asgNote').textContent = t;
-    App.head('u-plan', { off: !!aid || !!plan.old || !S });
-    $('studsSub').textContent = nA ? 'مسندة إلى ' + studsSay(nA) : 'لم تُسند إلى أحد بعد';
+    return {
+      t,
+      off: !!aid || !!plan.old || !S,
+      sub: nA ? 'مسندة إلى ' + studsSay(nA) : 'لم تُسند إلى أحد بعد'
+    };
   }
-  $('studsGo').onclick = () => {
+  function hubAsg() {
+    const o = asgNoteOf();
+    $('asgNote').hidden = !o.t;
+    $('asgNote').textContent = o.t;
+    App.head('u-plan', { off: o.off });
+    $('studsSub').textContent = o.sub;
+  }
+  /** «طلاب هذه الخطة»: شاشتهم في قسم الطلاب */
+  function studsGo() {
     flush();
     if (window.Studs) window.Studs.showPlan(plan.id);
-  };
+  }
+  $('studsGo').onclick = studsGo;
   R['p-hub'] = hubUI;
   App.on('p-hub', hubUI);
   function issues(meta) {
@@ -1705,14 +1746,19 @@
     if (g && ordOf(g) === 'surah') o.desc = true;
     return [...PlanCore.validate(plan.rows, o), ...PlanDraw.check(plan, meta)];
   }
-  $('descBtn').onclick = async () => {
+  /** وصف الخطة المفتوحة وفحصها: ما تقوله ورقتها وما فيها من تنبيهات */
+  async function describeText() {
     await PlanCore.init();
     const r = last || (await PlanDraw.render(plan));
     last = r;
     const d = PlanDraw.describe(plan, r.meta),
       w = [...new Set(issues(r.meta))];
-    const t =
-      d + ' ' + (w.length ? 'تنبيهات: ' + w.join(' ') : 'الفحص سليم: لا أخطاء في المواضع، وكل النصوص تتسع لخاناتها.');
+    return (
+      d + ' ' + (w.length ? 'تنبيهات: ' + w.join(' ') : 'الفحص سليم: لا أخطاء في المواضع، وكل النصوص تتسع لخاناتها.')
+    );
+  }
+  $('descBtn').onclick = async () => {
+    const t = await describeText();
     $('descOut').textContent = t;
     $('descOut').hidden = false;
     announce(t);
@@ -7063,13 +7109,19 @@
     $('fname').value = plan.name || '';
     $('tplName').value = '';
   });
-  $('fname').addEventListener('input', () => {
-    plan.name = $('fname').value;
-    plan.autoName = !$('fname').value.trim();
+  /** اسم الخطة في قائمتك: الفارغ يعني اسمًا تلقائيًا */
+  function planName(v) {
+    plan.name = String(v == null ? '' : v);
+    plan.autoName = !plan.name.trim();
     if (plan.autoName) plan.name = '';
     later();
+    return plan.name || autoName(plan);
+  }
+  $('fname').addEventListener('input', () => {
+    planName($('fname').value);
   });
-  $('fDup').onclick = () => {
+  /** نسخة مستقلة من الخطة المفتوحة، وتصير هي المفتوحة */
+  function planDup() {
     flush();
     const p = norm(J(JSON.stringify(plan)));
     p.id = uid();
@@ -7081,45 +7133,59 @@
     plan = p;
     undo = [];
     save();
+    return {
+      ok: true,
+      id: p.id,
+      msg: 'نُسخت الخطة، وأنت الآن في النسخة: ' + p.name + '. غيّر مقررها من «تعبئة الدروس».'
+    };
+  }
+  $('fDup').onclick = () => {
+    const r = planDup();
     App.go('p-hub', { replace: true });
-    announce('نُسخت الخطة، وأنت الآن في النسخة: ' + p.name + '. غيّر مقررها من «تعبئة الدروس».');
+    announce(r.msg);
   };
-  $('fSave').onclick = async () => {
+  /** يحفظ الخطة المفتوحة ملف json */
+  async function planFile() {
     flush();
     const blob = new Blob([JSON.stringify({ app: 'muin', kind: 'plan', v: 1, plan }, null, 1)], {
         type: 'application/json'
       }),
       name = fname(plan.name) + '.json';
-    announce(Files.say(await Files.save(name, blob), name));
-  };
+    return { ok: true, msg: Files.say(await Files.save(name, blob), name) };
+  }
+  $('fSave').onclick = async () => announce((await planFile()).msg);
   $('fOpen').onclick = () => $('fFile').click();
   $('openFile').onclick = () => $('fFile').click();
-  $('fFile').onchange = async () => {
-    const f = $('fFile').files[0];
-    $('fFile').value = '';
-    if (!f) return;
+  /** يفتح نص ملف خطة ويضيفها إلى خططك: {ok, msg}. الملف الخاطئ لا يغيّر شيئًا */
+  function planOpenText(text) {
     let o = null;
     try {
-      o = J(await f.text());
+      o = J(text);
     } catch (e) {}
-    if (!o || o.app !== 'muin' || o.kind !== 'plan' || !o.plan || !Array.isArray(o.plan.rows)) {
-      announce('هذا الملف ليس ملف خطة من مُعين المعلّم.');
-      return;
-    }
+    if (!o || o.app !== 'muin' || o.kind !== 'plan' || !o.plan || !Array.isArray(o.plan.rows))
+      return { ok: false, msg: 'هذا الملف ليس ملف خطة من مُعين المعلّم.' };
     flush();
     const p = norm(o.plan);
     p.id = uid();
     plan = p;
     undo = [];
     save();
-    App.go('p-hub', { replace: true });
-    announce('فُتحت الخطة «' + plan.name + '» وأُضيفت إلى خططك.');
+    return { ok: true, id: p.id, msg: 'فُتحت الخطة «' + plan.name + '» وأُضيفت إلى خططك.' };
+  }
+  $('fFile').onchange = async () => {
+    const f = $('fFile').files[0];
+    $('fFile').value = '';
+    if (!f) return;
+    const r = planOpenText(await f.text());
+    if (r.ok) App.go('p-hub', { replace: true });
+    announce(r.msg);
   };
-  $('fDel').onclick = async () => {
+  /** سؤال تأكيد حذف الخطة المفتوحة (أو إزالتها من طالب إن كانت خطته) */
+  function planDelAsk() {
     const aid = plan.__asg || plan.own || '',
       S = STU(),
       nA = !aid && S ? S.d.asg.filter(a => a.pid === plan.id).length : 0;
-    const sure = aid
+    return aid
       ? {
           title: 'أزل «' + plan.name + '» من خطط ' + (slipStud(plan) || 'الطالب') + '؟',
           text: 'لا تُحذف خطة المنهج.',
@@ -7136,7 +7202,11 @@
               : ''),
           yes: 'احذف الخطة'
         };
-    if (!(await window.ask(sure))) return;
+  }
+  /** يحذف الخطة المفتوحة (بعد تأكيد المعلّم): {ok, msg, nav} وnav أن التطبيق انتقل إلى شاشة أخرى */
+  function planDel() {
+    const aid = plan.__asg || plan.own || '',
+      S = STU();
     if (aid) {
       /* خطة طالب: يُزال الإسناد (ونسخته الخاصة إن كانت)، وتبقى خطة المنهج */
       const a = asgGet(aid),
@@ -7149,10 +7219,12 @@
       plan = null;
       undo = [];
       homeInfo();
-      if (S && a) S.showStud(a.sid);
-      else App.go('p-list');
-      announce('أُزيلت «' + nm + '» من خطط ' + who + '.');
-      return;
+      let nav = false;
+      if (S && a) {
+        S.showStud(a.sid);
+        nav = true;
+      } else App.go('p-list');
+      return { ok: true, nav, msg: 'أُزيلت «' + nm + '» من خطط ' + who + '.' };
     }
     const id = plan.id,
       nm = plan.name;
@@ -7166,13 +7238,20 @@
     plan = null;
     undo = [];
     homeInfo();
-    let fid = null;
+    let fid = null,
+      nav = false;
     try {
       fid = window.Curr ? window.Curr.dropPlan(id) : null;
     } catch (e) {}
-    if (fid && window.Curr) window.Curr.show(fid);
-    else App.go('p-list');
-    announce('حُذفت الخطة «' + nm + '».');
+    if (fid && window.Curr) {
+      window.Curr.show(fid);
+      nav = true;
+    } else App.go('p-list');
+    return { ok: true, nav, msg: 'حُذفت الخطة «' + nm + '».' };
+  }
+  $('fDel').onclick = async () => {
+    if (!(await window.ask(planDelAsk()))) return;
+    announce(planDel().msg);
   };
 
   /* ========== طريقة الحفظ: خطوات الحفظ لكل فئة عمرية ==========
@@ -8461,6 +8540,17 @@
     rowOp,
     rowUndo,
     exportPlan,
+    overInfo,
+    describeText,
+    previewDraw,
+    planName,
+    planDup,
+    planFile,
+    planOpenText,
+    planTpl,
+    planDelAsk,
+    planDel,
+    cardOp,
     datesInfo,
     datesSet,
     offOp,

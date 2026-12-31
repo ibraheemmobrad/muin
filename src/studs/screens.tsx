@@ -367,6 +367,7 @@ function EditSheet({ open, onClose, sid }: { open: boolean; onClose: () => void;
 }
 
 export function registerStudsScreens() {
+  Ext.nav = { stud: sid => go('stud', sid), plan: () => go('studs', 'list'), att: () => go('att') };
   Screens.set('studs', ({ p }) => <StudsScreen tab={p[0]} />);
   Screens.set('add', () => <AddScreen />);
   Screens.set('stud', ({ p }) => <StudScreen sid={p[0] || ''} />);

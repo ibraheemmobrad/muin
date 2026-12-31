@@ -102,7 +102,7 @@ const yes = p => p.click('.acts button:not(.soft)');
     await hash(p, '#/asg/' + A.id);
     await p.click('button:has-text("افتح خطته للتعديل")');
     await p.waitForTimeout(1500);
-    ok((await p.evaluate(() => location.hash)).includes('p-hub'), await p.evaluate(() => location.hash));
+    ok((await p.evaluate(() => location.hash)).includes('plan-over'), await p.evaluate(() => location.hash));
   });
 
   await t('6.1 إزالة الخطة من الطالب بتأكيد، وإلغاء التأكيد لا يزيل', async () => {

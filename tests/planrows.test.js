@@ -172,7 +172,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
       ok((await p.evaluate(() => location.hash)).includes('p-text'), await p.evaluate(() => location.hash));
       await hash(p, '#/lg/open/' + pid);
       await p.waitForSelector('[role=tablist][aria-label="أقسام الخطة"]');
-      await p.click('main #p-hub [data-go=p-rows]');
+      await p.click('main .over section[aria-labelledby=ov-parts] button:has-text("الدروس")');
       await p.waitForTimeout(900);
       ok((await p.evaluate(() => location.hash)).startsWith('#/plan-rows/'), await p.evaluate(() => location.hash));
     }

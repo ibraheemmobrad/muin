@@ -266,15 +266,17 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     ok((await saved()).rows === n0, 'تغيّرت الصفوف');
   });
 
-  await t('8.1 أقسام الصفحة القديمة (التواريخ، تعثّر الطالب) تفتح الشاشة الجديدة', async () => {
-    for (const id of ['p-sched-h', 'p-slip-h']) {
-      await hash(p, '#/lg/open/' + pid);
-      await p.waitForSelector('main #' + id, { state: 'attached', timeout: 30000 });
-      await p.evaluate(x => document.getElementById(x).click(), id);
-      await p.waitForTimeout(900);
+  await t('8.1 صف «التواريخ» في النظرة العامة ومسارا التواريخ والتعثّر القديمان يفتحون الشاشة الجديدة', async () => {
+    await hash(p, '#/lg/open/' + pid);
+    await p.waitForSelector('main .over section[aria-labelledby=ov-parts]', { timeout: 30000 });
+    await p.click('main .over section[aria-labelledby=ov-parts] button:has-text("التواريخ وأيام الدراسة")');
+    await p.waitForTimeout(900);
+    ok((await p.evaluate(() => location.hash)).startsWith('#/plan-dates/'), await p.evaluate(() => location.hash));
+    for (const part of ['p-sched', 'p-slip']) {
+      await hash(p, '#/lg/p-hub/' + part);
       ok(
         (await p.evaluate(() => location.hash)).startsWith('#/plan-dates/'),
-        id + ': ' + (await p.evaluate(() => location.hash))
+        part + ': ' + (await p.evaluate(() => location.hash))
       );
     }
   });

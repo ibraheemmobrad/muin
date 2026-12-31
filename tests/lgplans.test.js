@@ -32,8 +32,9 @@ const host = p => p.evaluate(() => document.querySelector('.lg-host')?.innerText
     await hash(p, '#/plan/' + pid);
     await p.click('main button:has-text("افتح الخطة للتعديل")');
     await p.waitForTimeout(2500);
-    ok((await p.evaluate(() => location.hash)).includes('p-hub'), await p.evaluate(() => location.hash));
-    ok((await host(p)).includes('الدروس'), (await host(p)).slice(0, 200));
+    ok((await p.evaluate(() => location.hash)).includes('plan-over'), await p.evaluate(() => location.hash));
+    const over = await p.evaluate(() => document.querySelector('main .over')?.innerText || '');
+    ok(over.includes('الدروس'), over.slice(0, 200));
     ok((await p.textContent('#screen-title')).trim().length > 3, 'لا عنوان');
   });
 

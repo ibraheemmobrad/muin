@@ -39,7 +39,7 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
     const names = (await tabs(p).allTextContents()).join('|');
     ok(names === 'نظرة عامة|الدروس|التعبئة|التواريخ|الشكل|المشاركة|الطلاب', names);
     ok((await sel(p)) === 'نظرة عامة', await sel(p));
-    const list = await p.textContent('main #p-hub');
+    const list = await p.textContent('main .over');
     for (const s of ['الدروس', 'تعبئة الدروس', 'الهوية والشكل', 'التنزيل والمشاركة', 'انسخ الخطة'])
       ok(list.includes(s), 'ناقص في النظرة العامة: ' + s);
   });
@@ -64,7 +64,7 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
 
   await t('3.2 العودة إلى «نظرة عامة» تعيد القائمة، والتبويب لا يُضيف خطوات رجوع', async () => {
     await click('نظرة عامة');
-    ok(await p.isVisible('main #p-hub > ul.list'), 'القائمة لم تعد');
+    ok(await p.isVisible('main .over section[aria-labelledby=ov-parts]'), 'القائمة لم تعد');
     await p.click('main .hero button[aria-label="رجوع"]');
     await p.waitForTimeout(700);
     ok((await p.evaluate(() => location.hash)).includes('courses'), await p.evaluate(() => location.hash));
@@ -73,7 +73,7 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
   await t('4.1 صفوف النظرة العامة تفتح صفحاتها وتحدد التبويب المناسب (التنزيل والمشاركة: المشاركة)', async () => {
     await hash(p, '#/lg/open/' + pid);
     await p.waitForSelector('[role=tablist][aria-label="أقسام الخطة"]');
-    await p.click('main #p-hub [data-go=p-export]');
+    await p.click('main .over section[aria-labelledby=ov-parts] button:has-text("التنزيل والمشاركة")');
     await p.waitForTimeout(700);
     ok((await sel(p)) === 'المشاركة', await sel(p));
     ok((await tabs(p).count()) === 7, 'شريط التبويبات غاب');

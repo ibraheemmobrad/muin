@@ -32,7 +32,7 @@ function OpenPlan({ pid }: { pid: string }) {
     (async () => {
       await window.PlanCore?.init?.();
       if (!live) return;
-      if (window.Plans?.open(pid)) swap('lg', 'p-hub', '-');
+      if (window.Plans?.open(pid)) swap('plan-over', pid);
       else {
         sayFail('تعذّر فتح الخطة.');
         setBad(true);
@@ -137,10 +137,22 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
   );
 }
 
+/** النظرة العامة القديمة للخطة صارت شاشة جديدة، والتواريخ كذلك: من يصلها بمسار قديم يُنقل إلى الجديدة */
+function ToNew({ to }: { to: 'plan-over' | 'plan-dates' }) {
+  useEffect(() => {
+    swap(to, window.Plans?.plan?.id || '');
+  }, [to]);
+  return null;
+}
+
 export const registerLegacyScreens = () =>
   Screens.set('lg', ({ p }) =>
     p[0] === 'open' ? (
       <OpenPlan pid={p[1] || ''} />
+    ) : p[0] === 'p-hub' && (!p[1] || p[1] === '-') ? (
+      <ToNew to="plan-over" />
+    ) : p[0] === 'p-hub' && (p[1] === 'p-sched' || p[1] === 'p-slip') ? (
+      <ToNew to="plan-dates" />
     ) : (
       <LegacyScreen page={p[0] || ''} part={p[1] && p[1] !== '-' ? p[1] : ''} />
     )

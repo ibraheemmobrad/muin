@@ -90,7 +90,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     await p.waitForTimeout(1500);
     ok((await rowsOf()) === 8, await rowsOf());
     ok((await genOf()).n === 8, await genOf());
-    ok((await p.evaluate(() => location.hash)).includes('p-hub'), await p.evaluate(() => location.hash));
+    ok((await p.evaluate(() => location.hash)).includes('plan-over'), await p.evaluate(() => location.hash));
   });
 
   await t('2.3 «أضفها بعدها»: تُضاف الدروس إلى ما قبلها بلا استبدال ولا سؤال', async () => {
@@ -172,7 +172,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     ok(await p.isVisible('main #p-gen'), 'الصفحة القديمة غير ظاهرة');
     await hash(p, '#/lg/open/' + pid);
     await p.waitForSelector('[role=tablist][aria-label="أقسام الخطة"]');
-    await p.click('main #p-hub [data-go=p-gen]');
+    await p.click('main .over section[aria-labelledby=ov-parts] button:has-text("تعبئة الدروس")');
     await p.waitForTimeout(900);
     ok((await p.evaluate(() => location.hash)).startsWith('#/plan-fill/'), await p.evaluate(() => location.hash));
   });

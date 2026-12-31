@@ -84,7 +84,7 @@ export function AsgScreen({ id }: { id: string }) {
   }
   function openEditor() {
     if (!P || !window.Plans?.asg.open(a!.id)) return sayFail('تعذّر فتح خطته للتعديل.');
-    go('lg', 'p-hub', '-');
+    go('plan-over', window.Plans?.plan?.id || '');
   }
   async function own() {
     if (!P) return;
