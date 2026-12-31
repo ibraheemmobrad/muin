@@ -1944,6 +1944,14 @@
     const ok = await copyText(t);
     announce(ok ? 'المشاركة غير متاحة هنا، فنسختُ النص لتلصقه حيث تشاء.' : 'تعذّرت المشاركة والنسخ.');
   };
+  /** تشغّل أزرار «هذه الخطة» نفسها للشاشة الجديدة: pdf | png | docx | copy | share. تعلن نتيجتها بنفسها */
+  async function exportPlan(kind) {
+    if (!current()) return false;
+    const on = { pdf: 'xPdf', png: 'xPng', docx: 'xDocx', copy: 'xCopy', share: 'xShare' }[kind];
+    if (!on) return false;
+    await $(on).onclick({ currentTarget: null });
+    return true;
+  }
   /* ---------- تصاميم من الخطة: تقويم الشهر، وخريطة الرحلة، وبطاقة الأسبوع ---------- */
   const VMK = 'muin-week-msg',
     VM0 = {
@@ -8244,6 +8252,7 @@
     rowSel,
     rowOp,
     rowUndo,
+    exportPlan,
     lookInfo,
     lookSet,
     lookLevel,

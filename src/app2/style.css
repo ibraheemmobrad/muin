@@ -1001,3 +1001,8 @@ fieldset.card.field {
   min-width: 2ch;
   font-weight: 700;
 }
+
+/* تنزيل الخطة ومشاركتها */
+.share {
+  padding-bottom: 110px;
+}

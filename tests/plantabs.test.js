@@ -44,14 +44,11 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
       ok(list.includes(s), 'ناقص في النظرة العامة: ' + s);
   });
 
-  await t('2.1 المشاركة: كل تبويب يعرض وجهته ويحدَّد هو', async () => {
-    const want = { المشاركة: '#p-export' };
-    for (const [name, id] of Object.entries(want)) {
-      await click(name);
-      ok((await sel(p)) === name, name + ': ' + (await sel(p)));
-      ok(await p.isVisible('main ' + id), name + ': الوجهة غير ظاهرة');
-      ok((await p.locator('main .lg-page:visible').count()) === 1, name + ': أكثر من وجهة ظاهرة');
-    }
+  await t('2.1 المشاركة: التبويب يفتح الشاشة الجديدة ويحدَّد هو (وتفاصيلها في planshare)', async () => {
+    await click('المشاركة');
+    ok((await sel(p)) === 'المشاركة', await sel(p));
+    ok((await p.evaluate(() => location.hash)).startsWith('#/plan-share/'), await p.evaluate(() => location.hash));
+    ok((await p.locator('main .lg-page:visible').count()) === 0, 'صفحة قديمة ظاهرة');
   });
 
   await t('3.1 التواريخ والطلاب: قسمهما وحده ظاهر دون قائمة النظرة العامة', async () => {

@@ -109,6 +109,7 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
       if (id === 'p-gen') return void go('plan-fill', window.Plans?.plan?.id || '');
       if (id === 'p-rows') return void go('plan-rows', window.Plans?.plan?.id || '');
       if (id === 'p-look') return void go('plan-look', window.Plans?.plan?.id || '');
+      if (id === 'p-export') return void go('plan-share', window.Plans?.plan?.id || '');
       const pg = q(id)?.dataset.partOf || id;
       (pg === page ? swap : go)('lg', pg, id === pg ? '-' : id);
     };

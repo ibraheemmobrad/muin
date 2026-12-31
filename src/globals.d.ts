@@ -237,6 +237,8 @@ interface PlansFacade {
     arg?: unknown
   ): { ok: boolean; error?: string; msg?: string; at?: number };
   msSet(v: string): { ok: boolean; error?: string; msg?: string };
+  /** يشغّل زر «هذه الخطة» نفسه: ملف PDF أو صورة أو Word أو نسخ النص أو مشاركته. يعلن نتيجته بنفسه */
+  exportPlan(kind: 'pdf' | 'png' | 'docx' | 'copy' | 'share'): Promise<boolean>;
   /** يولّد الدروس دون حفظ، لمعاينتها */
   generate(
     g: Record<string, unknown>,
