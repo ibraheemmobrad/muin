@@ -1,13 +1,17 @@
 // «اليوم»: ما أمامك الآن. يمتلئ مع كل مرحلة بما يعود من الميزات.
 import { useSyncExternalStore } from 'react';
-import * as S from '../studs/state';
-import * as M from '../studs/model';
-import { Empty, Hero, Icon, Row } from './ui';
-import { Adopt } from './settings';
-import { go } from './router';
+import { Adopt, Empty, Hero, Icon, Row } from '../ui/kit';
+import { go } from '../ui/router';
+import { Screens } from '../ui/screens';
 import { dayText, today as isoToday } from '../lib/date';
 
-const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
+/* بيانات الطلاب تُقرأ عبر واجهة «الطلاب» العامة، لا باستيراد ملفاتها */
+const none = () => () => {};
+const useStuds = () =>
+  useSyncExternalStore(
+    f => window.Studs?.subscribe(f) ?? none(),
+    () => window.Studs?.S.version() ?? 0
+  );
 
 function hijri() {
   try {
@@ -27,13 +31,28 @@ const hello = () => {
 
 export function TodayScreen() {
   useStuds();
-  const d = S.st.d;
-  const n = d.list.length;
+  const d = window.Studs?.d;
+  const M = window.Studs?.M;
+  const n = d?.list.length ?? 0;
   return (
     <div className="screen">
       <Hero title={hello()} sub={dayText(isoToday(), true) + ' · ' + hijri()} />
       <div className="page pull">
         <Adopt id="v-remind" />
+        {(window.Integrity?.problems() ?? 0) > 0 && (
+          <section className="card" role="alert">
+            <ul className="list">
+              <li>
+                <Row
+                  to={['integrity']}
+                  lead={<Icon n="warning" />}
+                  title={'مشاكل في ربط بياناتك: ' + M?.AR(window.Integrity?.problems() ?? 0)}
+                  sub="اقرأها ولا تغيّر شيئًا قبل أن تحفظ نسخة احتياطية"
+                />
+              </li>
+            </ul>
+          </section>
+        )}
         {!n ? (
           <div className="card">
             <Empty icon="users" title="ابدأ بإضافة طلابك" text="أضف أسماء طلاب حلقتك، وتنمو شاشتك مع كل ميزة تعود.">
@@ -47,11 +66,13 @@ export function TodayScreen() {
           <>
             <section className="card sum">
               <span className="body">
-                <p className="big">{M.nStud(n)}</p>
-                <p className="muted">{d.groups.length ? M.nGroups(d.groups.length) + ' في حلقتك' : 'في حلقتك'}</p>
+                <p className="big">{M?.nStud(n)}</p>
+                <p className="muted">
+                  {d && M && d.groups.length ? M.nGroups(d.groups.length) + ' في حلقتك' : 'في حلقتك'}
+                </p>
               </span>
               <span className="av" data-c="0" aria-hidden="true">
-                {M.AR(n)}
+                {M?.AR(n)}
               </span>
             </section>
             <ul className="list">
@@ -71,3 +92,5 @@ export function TodayScreen() {
     </div>
   );
 }
+
+export const registerTodayScreens = () => Screens.set('today', () => <TodayScreen />);

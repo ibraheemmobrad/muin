@@ -145,7 +145,8 @@ function cycles(adj) {
     const mts = fs.readFileSync(path.join(ROOT, 'tools/vite-muin.mts'), 'utf8'),
       legacy = [...mts.match(/LEGACY = \[([\s\S]*?)\]/)[1].matchAll(/'([a-z-]+)'/g)].map(m => m[1]),
       list = legacy.map(n => 'src/' + n + '.js').filter(f => fs.existsSync(path.join(ROOT, f)));
-    ok(list.length > 8, 'لم أقرأ قائمة السكربتات القديمة: ' + legacy);
+    /* القائمة قصرت عمدًا في إعادة بناء الواجهة (تعود ملفاتها تدريجيًا): يكفي أن تُقرأ */
+    ok(list.length > 2, 'لم أقرأ قائمة السكربتات القديمة: ' + legacy);
     const flags =
       '--ignoreConfig --noEmit --allowJs --checkJs --strict false --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --lib es2022,dom,dom.iterable --types --skipLibCheck --pretty false'.split(
         ' '
@@ -157,7 +158,7 @@ function cycles(adj) {
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }
     );
     /* الفحص غير الصارم يذكر مئات الملاحظات في الشيفرة القديمة: غيابها كلها يعني أنه لم يعمل */
-    ok(/src\/plans\.js\(\d+,\d+\): error TS/.test(r.stdout), 'لم يعمل المدقّق: ' + (r.stdout + r.stderr).slice(0, 300));
+    ok(/src\/[\w-]+\.js\(\d+,\d+\): error TS/.test(r.stdout), 'لم يعمل المدقّق: ' + (r.stdout + r.stderr).slice(0, 300));
     /* مكتبات التصدير تعرّف أسماءها، وStore يضعه boot.ts، وmodule للاختبارات في node */
     const KNOWN = new Set(['Store', 'Media', 'JSZip', 'jspdf', 'PptxGenJS', 'Mp4Muxer', 'WebMMuxer', 'module']),
       bad = new Set();

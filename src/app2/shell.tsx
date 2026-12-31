@@ -1,11 +1,9 @@
 // هيكل التطبيق: الشاشة الحالية، والشريط السفلي، وزر الإضافة السريعة، ونافذة التأكيد.
-import { useEffect, useState } from 'react';
-import { go, href, swap, useRoute } from './router';
-import { AskHost, Icon, Sheet } from './ui';
-import { TodayScreen } from './today';
-import { AddScreen, StudScreen, StudsScreen } from './studs';
+import { useEffect, useState, type ComponentType } from 'react';
+import { go, href, swap, useRoute } from '../ui/router';
+import { AskHost, Icon, Sheet } from '../ui/kit';
 import { AboutScreen, BackupScreen, SettingsScreen } from './settings';
-import { SnapsScreen } from './snaps';
+import { Screens, type ScreenProps } from '../ui/screens';
 
 const TABS = [
   { to: 'today', t: 'اليوم', i: 'house' },
@@ -33,32 +31,13 @@ export function Shell() {
     return () => cancelAnimationFrame(t);
   }, [key]);
   const tab = TAB_OF[r.name] ?? 'today';
-  let screen;
-  switch (r.name) {
-    case 'studs':
-      screen = <StudsScreen />;
-      break;
-    case 'stud':
-      screen = <StudScreen sid={r.params[0] || ''} />;
-      break;
-    case 'add':
-      screen = <AddScreen />;
-      break;
-    case 'settings':
-      screen = <SettingsScreen />;
-      break;
-    case 'backup':
-      screen = <BackupScreen />;
-      break;
-    case 'snaps':
-      screen = <SnapsScreen />;
-      break;
-    case 'about':
-      screen = <AboutScreen />;
-      break;
-    default:
-      screen = <TodayScreen />;
-  }
+  const Own: Record<string, ComponentType<ScreenProps>> = {
+    settings: () => <SettingsScreen />,
+    backup: () => <BackupScreen />,
+    about: () => <AboutScreen />
+  };
+  const Cur = Own[r.name] || Screens.get(r.name) || Screens.get('today');
+  const screen = Cur ? <Cur p={r.params} /> : null;
   return (
     <>
       <main id="main">{screen}</main>

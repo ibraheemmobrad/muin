@@ -17,8 +17,13 @@ import { startStuds } from '../studs/api';
 import { autoMove } from '../studs/mig';
 import { PlanCore } from '../plans/core/index';
 import { PlanLogic } from '../plans/logic/index';
-import { ask, askThen } from '../app2/ask';
+import { ask, askThen } from '../ui/ask';
 import { mountApp } from '../app2/mount';
+import { registerStudsScreens } from '../studs/screens';
+import { registerTodayScreens } from '../today/screen';
+import { registerSnapsScreens } from '../snaps/screen';
+import { registerIntegrityScreens } from '../integrity/screen';
+import { startIntegrity } from '../integrity/scan';
 import { installCompat } from '../app2/compat';
 
 declare global {
@@ -107,6 +112,11 @@ export async function boot() {
   window.askThen = askThen;
   const ready = (window.__ready = window.__ready || []);
   installCompat();
+  registerStudsScreens();
+  registerTodayScreens();
+  registerSnapsScreens();
+  registerIntegrityScreens();
+  startIntegrity();
   await runParts();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(part(startCurr));

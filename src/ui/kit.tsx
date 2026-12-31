@@ -229,3 +229,19 @@ export function AskHost() {
     </dialog>
   );
 }
+
+/** ينقل قسمًا من «المخزن» إلى الشاشة (بمستمعاته كما هو)، ويعيده حين تُغادَر الشاشة */
+export function Adopt({ id }: { id: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = ref.current,
+      node = document.getElementById(id);
+    if (!host || !node) return;
+    const home = node.parentElement;
+    host.append(node);
+    return () => {
+      home?.append(node);
+    };
+  }, [id]);
+  return <div ref={ref} className="adopt" />;
+}

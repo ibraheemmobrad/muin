@@ -1,27 +1,11 @@
 // الإعدادات: هويتي والمظهر، ثم النسخ الاحتياطي وعن التطبيق (بطاقاتهما تنتقل من «المخزن» في الصفحة).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Store } from '../data/store';
 import { say } from '../data/say';
-import { Hero, Icon, Row } from './ui';
+import { Adopt, Hero, Icon, Row } from '../ui/kit';
 
 declare const REL: { refresh(): void; persistUI(): Promise<void> | void; instUI(): void } | undefined;
 const rel = () => (typeof REL !== 'undefined' ? REL : undefined);
-
-/** ينقل قسمًا من «المخزن» إلى الشاشة (بمستمعاته كما هو)، ويعيده حين تُغادَر الشاشة */
-export function Adopt({ id }: { id: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const host = ref.current,
-      node = document.getElementById(id);
-    if (!host || !node) return;
-    const home = node.parentElement;
-    host.append(node);
-    return () => {
-      home?.append(node);
-    };
-  }, [id]);
-  return <div ref={ref} className="adopt" />;
-}
 
 const THEME = 'muin-apptheme';
 function applyTheme(v: string) {

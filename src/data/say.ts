@@ -1,7 +1,7 @@
 // الإعلان للمعلّم في منطقة الحالة (يقرؤها قارئ الشاشة)، بالطريقة نفسها التي تعلن بها أقسام التطبيق:
 // تُفرَّغ المنطقة ثم يُكتب الإعلان بعد لحظة، فيُقرأ ولو تكرر النص نفسه.
 // مؤقت واحد لكل الأقسام الحديثة: آخر إعلان هو ما يُقال، ولا يكتب إعلانٌ سابق فوقه.
-let sayT: ReturnType<typeof setTimeout> | undefined;
+let sayT: ReturnType<typeof setTimeout> | undefined, fadeT: ReturnType<typeof setTimeout> | undefined;
 /* إعلان الفشل يُحجز مدة: ما يُقال بعده يُلحق به ولا يمحوه، ثم يعود الإعلان كما كان */
 const HOLD = 8000;
 let held = '',
@@ -18,6 +18,10 @@ function write(m: string) {
   s.textContent = '';
   sayT = setTimeout(() => {
     s.textContent = m;
+    /* يظهر الإعلان للعين ثم يخفت بعد قليل (قارئ الشاشة قرأه حين كُتب) */
+    s.classList.remove('gone');
+    clearTimeout(fadeT);
+    if (m) fadeT = setTimeout(() => s.classList.add('gone'), Math.min(12000, 4000 + m.length * 60));
   }, 60);
 }
 export function say(m: string) {

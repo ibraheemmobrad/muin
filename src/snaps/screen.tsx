@@ -7,9 +7,10 @@ import { Store } from '../data/store';
 import { say, sayFail } from '../data/say';
 import { cnt } from '../lib/ar';
 import { timeText } from '../lib/date';
-import { noteRestore, rowText } from '../snaps/text';
-import { ask } from './ask';
-import { Hero, Icon } from './ui';
+import { noteRestore, rowText } from './text';
+import { ask } from '../ui/ask';
+import { Hero, Icon } from '../ui/kit';
+import { Screens } from '../ui/screens';
 
 export function SnapsScreen() {
   const [all, setAll] = useState<SnapInfo[] | null>(null);
@@ -142,3 +143,5 @@ export function SnapsScreen() {
     </div>
   );
 }
+
+export const registerSnapsScreens = () => Screens.set('snaps', () => <SnapsScreen />);

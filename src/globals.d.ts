@@ -201,3 +201,29 @@ interface Window {
   /** خطط التطبيق: تُعرَّف حين يُحمَّل plans.js، فهي غائبة قبله وفي اختبارات العقد */
   Plans?: PlansFacade;
 }
+
+/* ما تتيحه طبقة التوافق (src/app2/compat.ts) للسكربتات القديمة التي ما زالت تعمل */
+declare function AR(s: unknown): string;
+declare function cnt(n: number, one: string, two: string, few: string, many: string): string;
+declare function announce(m: string): void;
+declare function ago(t: number): string;
+declare function lkey(id: string): string;
+declare const IDX: string;
+declare const DB: {
+  open(): Promise<void>;
+  put(id: string, r: unknown): Promise<void>;
+  get(id: string): Promise<{ blob?: Blob; name?: string; type?: string } | null | undefined>;
+  del(id: string): Promise<void>;
+  clear(): Promise<void>;
+};
+
+/* ما يتيحه استوديو التجويد القديم لـ release.js حين يكون محمّلًا (الدرس النموذجي وحفظ الدرس المفتوح):
+   غائب الآن، وrelease.js يتحقق من وجوده قبل استعماله أو لا يصل إليه ما دام زره مخفيًا */
+declare const flushSave: (() => void) | undefined;
+declare const save: (() => void) | undefined;
+declare const lib: { list: Array<{ id: string; name?: string }> };
+declare function loadLesson(id: string): { id: string } | null;
+declare function switchTo(L: unknown): void;
+declare function newSlide(...a: unknown[]): unknown;
+declare function normalize(o: unknown): unknown;
+declare function uid(): string;

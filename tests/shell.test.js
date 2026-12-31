@@ -215,6 +215,31 @@ const eq3 = (a, n) => ok(a.length === n, a);
     ok(!(await p.isVisible('dialog.sheet')), 'أُغلقت');
   });
 
+  await T(
+    '3.2ب سلامة البيانات: بلا مشاكل لا تحذير في اليوم، وحين يشير الحضور إلى طالب غائب يظهر تحذير يفتح الشاشة',
+    async () => {
+      await hash(p, '#/today');
+      ok(!(await p.textContent('main')).includes('مشاكل في ربط بياناتك'), 'تحذير بلا داعٍ');
+      await p.evaluate(() => {
+        Store.set('muin-att', JSON.stringify({ days: { '2026-01-01': { zz_missing: 'p' } } }), 'x');
+      });
+      await reload(p);
+      await hash(p, '#/today');
+      await p.waitForTimeout(400);
+      ok(
+        (await p.textContent('main')).includes('مشاكل في ربط بياناتك'),
+        'لم يظهر التحذير: ' + (await p.textContent('main')).slice(0, 200)
+      );
+      await p.click('main a.row:has-text("مشاكل في ربط بياناتك")');
+      await p.waitForTimeout(300);
+      ok((await title(p)).includes('سلامة'), await title(p));
+      await p.click('#s-intGo');
+      await p.waitForSelector('#s-intOut');
+      ok((await p.textContent('#s-intOut')).includes('مشاكل ('), (await p.textContent('#s-intOut')).slice(0, 120));
+      await p.evaluate(() => Store.remove('muin-att'));
+    }
+  );
+
   await T('3.3 لا أخطاء في الصفحة طوال الجولة', async () => ok(!p.errs.length, p.errs));
 
   await browser.close();

@@ -1,11 +1,12 @@
 // شاشات الطلاب: القائمة، وإضافة طلاب، وملف الطالب.
 import { useState, useSyncExternalStore } from 'react';
-import * as S from '../studs/state';
-import * as M from '../studs/model';
+import * as S from './state';
+import * as M from './model';
 import { say, sayFail } from '../data/say';
-import { ask } from './ask';
-import { Avatar, Empty, Hero, Icon, Row, Sheet } from './ui';
-import { back, go, swap } from './router';
+import { ask } from '../ui/ask';
+import { Avatar, Empty, Hero, Icon, Row, Sheet } from '../ui/kit';
+import { back, go, swap } from '../ui/router';
+import { Screens } from '../ui/screens';
 import { dayText } from '../lib/date';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
@@ -295,4 +296,10 @@ function EditSheet({ open, onClose, sid }: { open: boolean; onClose: () => void;
       </form>
     </Sheet>
   );
+}
+
+export function registerStudsScreens() {
+  Screens.set('studs', () => <StudsScreen />);
+  Screens.set('add', () => <AddScreen />);
+  Screens.set('stud', ({ p }) => <StudScreen sid={p[0] || ''} />);
 }
