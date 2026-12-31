@@ -9,22 +9,17 @@ import { openData, message, type Opened } from '../data/open';
 import { Store, Media, st } from '../data/store';
 import { MIRROR } from '../data/kinds';
 import { say, sayFail, clearFail, sayWhenReady, withHeld } from '../data/say';
-import { mountDesign, designNote } from '../design/mount';
-import { mountBooks } from '../book/mount';
-import { mountSard } from '../sard/mount';
-import { mountFinder } from '../tajweed/mount';
-import { mountMaqraa } from '../maqraa/mount';
-import { mountCurr } from '../curr/mount';
+import { startSard } from '../sard/api';
+import { startMaqraa } from '../maqraa/api';
+import { startCurr } from '../curr/api';
 import '../studs/att-reg';
-import { mountStuds } from '../studs/mount';
-import { mountSnaps } from '../snaps/mount';
-import { mountToday } from '../today/mount';
-import { mountIntegrity } from '../integrity/mount';
+import { startStuds } from '../studs/api';
 import { autoMove } from '../studs/mig';
 import { PlanCore } from '../plans/core/index';
 import { PlanLogic } from '../plans/logic/index';
-import { ask, askThen, mountAsk } from '../ui/ask';
-import { mountSearch, startSearch } from '../ui/search';
+import { ask, askThen } from '../app2/ask';
+import { mountApp } from '../app2/mount';
+import { installCompat } from '../app2/compat';
 
 declare global {
   interface Window {
@@ -110,24 +105,17 @@ export async function boot() {
   globalThis.PlanLogic = PlanLogic;
   window.ask = ask;
   window.askThen = askThen;
-  mountAsk();
-  mountSearch();
   const ready = (window.__ready = window.__ready || []);
+  installCompat();
   await runParts();
-  startSearch();
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
-  ready.push(part(mountCurr));
-  ready.push(part(mountStuds));
-  ready.push(part(mountIntegrity));
-  ready.push(part(mountDesign));
-  ready.push(part(mountBooks));
-  ready.push(part(mountSard));
-  ready.push(part(mountFinder));
-  ready.push(part(mountMaqraa));
-  ready.push(part(mountToday));
-  ready.push(part(mountSnaps));
-  /* بدء التصميم يجري قبل أول انتظار فيه: يُعرف هنا إن نُقل تصميم الإصدار السابق */
-  const m = [message(o), designNote()].filter(Boolean).join(' ');
+  ready.push(part(startCurr));
+  ready.push(part(startStuds));
+  ready.push(part(startSard));
+  ready.push(part(startMaqraa));
+  /* الواجهة بعد المنطق: تجد كل ما تحتاجه جاهزًا (src/app2) */
+  ready.push(part(mountApp));
+  const m = message(o);
   if (m) {
     if (o.problem === 'blocked') say(m);
     else sayWhenReady(m);

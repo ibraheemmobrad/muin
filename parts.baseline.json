@@ -1,9 +1,6 @@
 [
  "global:src/book/engine.ts->PlanDraw",
  "global:src/book/model.ts->PlanDraw",
- "global:src/book/ui.tsx->PlanDraw",
- "global:src/curr/ui.tsx->PlanDraw",
- "global:src/curr/ui.tsx->Plans",
  "global:src/exam-core.js->PlanCore",
  "global:src/exam.js->PlanDraw",
  "global:src/exam.js->Plans",

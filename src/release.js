@@ -216,6 +216,7 @@ const REL = (() => {
         );
       } else announce(Files.say(r, name));
     } catch (e) {
+      console.error('backup failed', e);
       announce('تعذّر حفظ النسخة الاحتياطية. حاول مرة أخرى.');
     } finally {
       busy = false;

@@ -1,0 +1,42 @@
+/* شريط «وصل إصدار جديد»: فوق الشريط السفلي، بألوان الواجهة الجديدة */
+.pwa-upd {
+  position: fixed;
+  inset-inline: 12px;
+  inset-block-end: calc(var(--nav-h, 76px) + 28px + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 14px 18px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgb(23 38 31 / 22%);
+  border-inline-start: 5px solid var(--gold);
+}
+.pwa-upd p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.pwa-upd button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+}
+.pwa-upd .pwa-go {
+  background: var(--green);
+  color: var(--on-green);
+}
+@media (min-width: 900px) {
+  .pwa-upd {
+    inset-block-end: 24px;
+  }
+}
