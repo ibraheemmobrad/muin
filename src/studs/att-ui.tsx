@@ -7,11 +7,12 @@ import { AR } from '../lib/ar';
 import { dayText } from '../lib/date';
 import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
-import { Avatar, Empty, Hero, Icon, Row } from '../ui/kit';
+import { Avatar, Empty, Hero, Icon, Row, Frame } from '../ui/kit';
 import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { useCore } from '../ui/core';
 import { AllAbsent, AttSettings, ManyDays } from './att-more';
+import { Ext } from './ext';
 
 const useSub = () => useSyncExternalStore(S.subscribe, S.version);
 /** الحضور يحسب أيام الدروس من الخطط، فينتظر جهوزها ثم يُعاد الرسم */
@@ -137,7 +138,7 @@ const FATE: Record<Exclude<A.Fate, ''>, string> = {
   left: 'تُرك الدرس',
   with: 'جُمع مع التالي'
 };
-export function MissScreen() {
+export function MissScreen({ bare }: { bare?: boolean } = {}) {
   useAtt();
   const L = A.misses();
   const done = A.decided();
@@ -160,45 +161,47 @@ export function MissScreen() {
     else say('رجعتُ عن القرار. الدرس عاد إلى الفائتة.');
   }
   return (
-    <div className="screen">
-      <Hero title="الدروس الفائتة" sub={L.length ? AR(L.length) + ' تنتظر قرارك' : 'لا شيء ينتظرك'} back={['att']} />
-      <div className="page pull">
-        {!L.length && <Empty icon="check-circle" title="لا دروس فائتة" text="كل ما فات قُرّر فيه." />}
-        {L.map(m => (
-          <section key={A.missKey(m)} className="card" aria-label={S.nameOf(m.sid) + ' ' + dayText(m.d)}>
-            <h2>{S.nameOf(m.sid)}</h2>
-            <p className="muted">
-              {dayText(m.d)} · {m.text}
-            </p>
-            <button type="button" className="btn soft block" onClick={() => run(m, 'post')}>
-              أجّل الخطة يومًا
-            </button>
-            <button type="button" className="btn soft block" onClick={() => run(m, 'with')}>
-              اجمعه مع الدرس التالي
-            </button>
-            <button type="button" className="btn soft block" onClick={() => run(m, 'left')}>
-              اترك الدرس
-            </button>
-          </section>
-        ))}
-        {done.length > 0 && (
-          <section className="card">
-            <h2>ما قرّرتَه</h2>
-            <ul className="list">
-              {done.slice(0, 20).map(m => (
-                <li key={A.missKey(m)}>
-                  <Row
-                    onClick={() => undo(m)}
-                    title={S.nameOf(m.sid) + ' · ' + dayText(m.d)}
-                    sub={FATE[m.st as Exclude<A.Fate, ''>] + (m.to ? ' مع ' + m.to : '') + ' · اضغط للرجوع'}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </div>
+    <Frame
+      bare={bare}
+      hero={
+        <Hero title="الدروس الفائتة" sub={L.length ? AR(L.length) + ' تنتظر قرارك' : 'لا شيء ينتظرك'} back={['att']} />
+      }
+    >
+      {!L.length && <Empty icon="check-circle" title="لا دروس فائتة" text="كل ما فات قُرّر فيه." />}
+      {L.map(m => (
+        <section key={A.missKey(m)} className="card" aria-label={S.nameOf(m.sid) + ' ' + dayText(m.d)}>
+          <h2>{S.nameOf(m.sid)}</h2>
+          <p className="muted">
+            {dayText(m.d)} · {m.text}
+          </p>
+          <button type="button" className="btn soft block" onClick={() => run(m, 'post')}>
+            أجّل الخطة يومًا
+          </button>
+          <button type="button" className="btn soft block" onClick={() => run(m, 'with')}>
+            اجمعه مع الدرس التالي
+          </button>
+          <button type="button" className="btn soft block" onClick={() => run(m, 'left')}>
+            اترك الدرس
+          </button>
+        </section>
+      ))}
+      {done.length > 0 && (
+        <section className="card">
+          <h2>ما قرّرتَه</h2>
+          <ul className="list">
+            {done.slice(0, 20).map(m => (
+              <li key={A.missKey(m)}>
+                <Row
+                  onClick={() => undo(m)}
+                  title={S.nameOf(m.sid) + ' · ' + dayText(m.d)}
+                  sub={FATE[m.st as Exclude<A.Fate, ''>] + (m.to ? ' مع ' + m.to : '') + ' · اضغط للرجوع'}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Frame>
   );
 }
 
@@ -235,4 +238,5 @@ export function AttCard({ sid }: { sid: string }) {
 export function registerAttScreens() {
   Screens.set('att', ({ p }) => <AttScreen day={p[0] || ''} />);
   Screens.set('att-miss', () => <MissScreen />);
+  Ext.tabs.miss = () => <MissScreen bare />;
 }

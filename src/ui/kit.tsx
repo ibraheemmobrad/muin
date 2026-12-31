@@ -245,3 +245,23 @@ export function Adopt({ id }: { id: string }) {
   }, [id]);
   return <div ref={ref} className="adopt" />;
 }
+
+/** إطار الشاشة: كاملًا، أو بلا عنوان حين تُضمَّن في تبويب */
+export function Frame({
+  bare,
+  hero,
+  children
+}: {
+  bare?: boolean;
+  hero: import('react').ReactNode;
+  children: import('react').ReactNode;
+}) {
+  return bare ? (
+    <div className="tabbody">{children}</div>
+  ) : (
+    <div className="screen">
+      {hero}
+      <div className="page pull">{children}</div>
+    </div>
+  );
+}

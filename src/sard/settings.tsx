@@ -9,6 +9,7 @@ import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
 import { Hero, Icon } from '../ui/kit';
 import { Screens } from '../ui/screens';
+import { go, swap } from '../ui/router';
 import { CardPreview } from './preview';
 import { InsPreview } from './ins';
 
@@ -233,49 +234,63 @@ const sizeOpts = (
   </>
 );
 
-/** معاينة البطاقات الثلاث على طالب تختاره، لترى أثر ما غيّرتَه قبل أن ترسله */
-function Preview() {
+/** معاينة البطاقات في شاشة مستقلة، على طالب تختاره، لترى أثر ما غيّرتَه قبل أن ترسله */
+export function PreviewScreen({ id }: { id: string }) {
+  useSard();
   const list = S.st.d.students;
-  const [on, setOn] = useState(false);
-  const [id, setId] = useState('');
   const s = list.find(x => x.id === id) || list.find(x => x.status === 'done') || list[0] || null;
+  return (
+    <div className="screen">
+      <Hero title="معاينة البطاقات" sub={s ? s.name : undefined} back={['sard-set']} />
+      <div className="page pull">
+        {!s ? (
+          <section className="card">
+            <p className="hint">أضف طالبًا إلى مجالس السرد لتعاين بطاقاته هنا.</p>
+          </section>
+        ) : (
+          <>
+            <section className="card field">
+              <label htmlFor="pv-s">المعاينة على الطالب</label>
+              <select id="pv-s" value={s.id} onChange={e => swap('sard-prev', e.target.value)}>
+                {list.map(x => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </section>
+            <section className="card" aria-label="بطاقة النتيجة">
+              <h2>بطاقة النتيجة</h2>
+              <CardPreview s={s} kind="card" />
+            </section>
+            <section className="card" aria-label="بطاقة التأكيد">
+              <h2>بطاقة التأكيد</h2>
+              <CardPreview s={s} kind="appt" ak="appt" />
+            </section>
+            <section className="card" aria-label="بطاقة التذكير">
+              <h2>بطاقة التذكير</h2>
+              <CardPreview s={s} kind="appt" ak="remind" />
+            </section>
+            <section className="card" aria-label="بطاقة التعليمات">
+              <h2>بطاقة التعليمات</h2>
+              <InsPreview s={s} />
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PreviewLink() {
   return (
     <section className="card field" aria-label="معاينة البطاقات">
       <h2>معاينة البطاقات</h2>
-      {!list.length ? (
-        <p className="hint">أضف طالبًا إلى مجالس السرد لتعاين بطاقاته هنا.</p>
-      ) : !on ? (
-        <button type="button" className="btn soft block" onClick={() => setOn(true)}>
-          <Icon n="eye" />
-          اعرض معاينة البطاقات
-        </button>
-      ) : (
-        <>
-          <label htmlFor="pv-s">المعاينة على الطالب</label>
-          <select id="pv-s" value={s?.id || ''} onChange={e => setId(e.target.value)}>
-            {list.map(x => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-          {s && (
-            <>
-              <h3>بطاقة النتيجة</h3>
-              <CardPreview s={s} kind="card" />
-              <h3>بطاقة التأكيد</h3>
-              <CardPreview s={s} kind="appt" ak="appt" />
-              <h3>بطاقة التذكير</h3>
-              <CardPreview s={s} kind="appt" ak="remind" />
-              <h3>بطاقة التعليمات</h3>
-              <InsPreview s={s} />
-            </>
-          )}
-          <button type="button" className="btn soft block" onClick={() => setOn(false)}>
-            أخفِ المعاينة
-          </button>
-        </>
-      )}
+      <p className="hint">تفتح في شاشة مستقلة على طالب تختاره، فترى أثر الإعدادات قبل الإرسال.</p>
+      <button type="button" className="btn soft block" onClick={() => go('sard-prev', '-')}>
+        <Icon n="eye" />
+        افتح معاينة البطاقات
+      </button>
     </section>
   );
 }
@@ -369,7 +384,7 @@ function LookTab() {
           {sizeOpts}
         </select>
       </section>
-      <Preview />
+      <PreviewLink />
     </>
   );
 }
@@ -450,4 +465,7 @@ export function SardSettingsScreen() {
     </div>
   );
 }
-export const registerSardSettings = () => Screens.set('sard-set', () => <SardSettingsScreen />);
+export const registerSardSettings = () => {
+  Screens.set('sard-set', () => <SardSettingsScreen />);
+  Screens.set('sard-prev', ({ p }) => <PreviewScreen id={p[0] === '-' ? '' : p[0] || ''} />);
+};

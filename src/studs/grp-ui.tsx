@@ -4,12 +4,12 @@ import * as S from './state';
 import * as M from './model';
 import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
-import { Empty, Hero, Icon, Row } from '../ui/kit';
+import { Empty, Hero, Icon, Row, Frame } from '../ui/kit';
 import { Screens } from '../ui/screens';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 
-export function GroupsScreen() {
+export function GroupsScreen({ bare }: { bare?: boolean } = {}) {
   useStuds();
   const d = S.st.d;
   const [name, setName] = useState('');
@@ -34,54 +34,51 @@ export function GroupsScreen() {
     say('حذفتُ المجموعة، وبقي طلابها في القائمة.');
   }
   return (
-    <div className="screen">
-      <Hero title="المجموعات" sub={M.nGroups(d.groups.length)} back={['studs']} />
-      <div className="page pull">
-        <form
-          className="card field"
-          onSubmit={e => {
-            e.preventDefault();
-            add();
-          }}
-        >
-          <label htmlFor="g-n">مجموعة جديدة</label>
-          <input id="g-n" type="text" value={name} onChange={e => setName(e.target.value)} />
-          <button type="submit" className="btn gold block">
-            <Icon n="plus" />
-            أضف المجموعة
-          </button>
-        </form>
-        {!d.groups.length && (
-          <Empty icon="users" title="لا مجموعات" text="المجموعة تجمع طلابًا ليُسند لهم معًا ويُرسل لهم معًا." />
-        )}
-        <ul className="list">
-          {d.groups.map(g => {
-            const mem = d.list.filter(s => s.grp === g.id);
-            return (
-              <li key={g.id} className="card">
-                <h2>{g.name}</h2>
-                <p className="muted">{M.nStud(mem.length)}</p>
-                <Members g={g} />
-                <button type="button" className="btn soft block" onClick={() => del(g)}>
-                  <Icon n="trash" />
-                  احذف المجموعة
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <ul className="list">
-          <li>
-            <Row
-              to={['assign', '-', '-']}
-              lead={<Icon n="books" />}
-              title="أسند خطة لعدد من الطلاب"
-              sub="اختر الخطة والطلاب وتاريخ البداية"
-            />
-          </li>
-        </ul>
-      </div>
-    </div>
+    <Frame bare={bare} hero={<Hero title="المجموعات" sub={M.nGroups(d.groups.length)} back={['studs']} />}>
+      <form
+        className="card field"
+        onSubmit={e => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <label htmlFor="g-n">مجموعة جديدة</label>
+        <input id="g-n" type="text" value={name} onChange={e => setName(e.target.value)} />
+        <button type="submit" className="btn gold block">
+          <Icon n="plus" />
+          أضف المجموعة
+        </button>
+      </form>
+      {!d.groups.length && (
+        <Empty icon="users" title="لا مجموعات" text="المجموعة تجمع طلابًا ليُسند لهم معًا ويُرسل لهم معًا." />
+      )}
+      <ul className="list">
+        {d.groups.map(g => {
+          const mem = d.list.filter(s => s.grp === g.id);
+          return (
+            <li key={g.id} className="card">
+              <h2>{g.name}</h2>
+              <p className="muted">{M.nStud(mem.length)}</p>
+              <Members g={g} />
+              <button type="button" className="btn soft block" onClick={() => del(g)}>
+                <Icon n="trash" />
+                احذف المجموعة
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="list">
+        <li>
+          <Row
+            to={['assign', '-', '-']}
+            lead={<Icon n="books" />}
+            title="أسند خطة لعدد من الطلاب"
+            sub="اختر الخطة والطلاب وتاريخ البداية"
+          />
+        </li>
+      </ul>
+    </Frame>
   );
 }
 

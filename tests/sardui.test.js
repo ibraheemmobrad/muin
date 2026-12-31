@@ -33,20 +33,49 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
   });
   let sid = '';
 
-  await t('1.1 القائمة: كل طالب في السرد له صف', async () => {
+  /* الأقسام تبويبات: يمرّ على كل تبويب مجلس (دون «أتمّوا مستواهم») ويجمع صفوفه */
+  const tabRows = async () => {
+    const tabs = p.locator('main [role=tablist][aria-label="أقسام المجالس"] button[role=tab]');
+    const n = await tabs.count();
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const tb = tabs.nth(i);
+      const name = await tb.textContent();
+      await tb.click();
+      await p.waitForTimeout(200);
+      const hrefs = await p.$$eval('main [role=tabpanel] a.row[href*="sard-s"]', a =>
+        a.map(x => x.getAttribute('href'))
+      );
+      out.push({ name, hrefs, selected: await tb.getAttribute('aria-selected') });
+    }
+    return out;
+  };
+
+  await t('1.1 القائمة تبويبات: كل طالب في السرد له صف في تبويب، وعدد كل تبويب في اسمه', async () => {
     await hash(p, '#/sard');
     ok((await title(p)).includes('مجالس السرد'), await title(p));
+    ok(!(await p.locator('main section > h2').count()), 'بقيت عناوين أقسام بدل التبويبات');
     const n = await p.evaluate(() => Sard.d.students.length);
-    const rows = await p.$$eval('main a.row[href*="sard-s"]', a => a.length);
-    ok(rows === n, 'الصفوف ' + rows + ' مقابل ' + n);
+    const R = (await tabRows()).filter(x => !x.name.includes('أتمّوا'));
+    ok(R.length > 0, 'لا تبويبات');
+    ok(
+      R.every(x => x.selected === 'true'),
+      'التبويب المضغوط لا يُحدَّد'
+    );
+    const total = R.reduce((a, x) => a + x.hrefs.length, 0);
+    ok(total === n, 'الصفوف ' + total + ' مقابل ' + n);
+    const AR = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    ok(
+      R.every(x => +AR(x.name.match(/\(([٠-٩]+)\)/)[1]) === x.hrefs.length),
+      JSON.stringify(R.map(x => [x.name, x.hrefs.length]))
+    );
   });
 
-  await t('1.2 الأقسام مفصولة: كل طالب في قسم واحد فقط', async () => {
-    const sec = await p.$$eval('main section[aria-label]', a =>
-      a.map(x => [x.getAttribute('aria-label'), x.querySelectorAll('a.row').length])
-    );
-    const total = sec.reduce((a, x) => a + x[1], 0);
-    ok(total === (await p.evaluate(() => Sard.d.students.length)), JSON.stringify(sec));
+  await t('1.2 كل طالب في تبويب واحد فقط', async () => {
+    const R = (await tabRows()).filter(x => !x.name.includes('أتمّوا'));
+    const all = R.flatMap(x => x.hrefs);
+    ok(new Set(all).size === all.length, 'طالب في أكثر من تبويب');
+    ok(all.length === (await p.evaluate(() => Sard.d.students.length)), 'ناقص');
   });
 
   await t('2.1 إضافة طالب بنموذج: يُحفظ ويبقى بعد إعادة الفتح، وبلا اسم يُعلَن الفشل', async () => {
@@ -165,9 +194,14 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
 
   await t('6.1 الوصول: من قائمة الطلاب ومن زر الإضافة السريعة', async () => {
     await hash(p, '#/studs');
-    await p.click('main a.btn:has-text("مجالس السرد")');
-    await p.waitForTimeout(300);
-    ok((await title(p)).includes('مجالس السرد'), await title(p));
+    await p.click('button[role=tab]:text-is("مجالس السرد")');
+    await p.waitForTimeout(400);
+    ok((await p.evaluate(() => location.hash)).endsWith('/studs/sard'), await p.evaluate(() => location.hash));
+    ok(await p.locator('main button:has-text("أضف طالبًا لمجلس سرد")').count(), 'محتوى السرد ليس في التبويب');
+    ok(
+      (await p.getAttribute('button[role=tab]:text-is("مجالس السرد")', 'aria-selected')) === 'true',
+      'التبويب غير محدد'
+    );
     await p.click('nav .fab');
     await p.click('dialog[open] button.row:has-text("طالب لمجلس سرد")');
     await p.waitForTimeout(300);
@@ -314,25 +348,27 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok((await p.evaluate(() => Sard.d.alook.kind)) === dflt, 'تغيّر الإعداد الافتراضي');
   });
 
-  await t('19.1 معاينة البطاقات في الإعدادات: أربع صور بوصف، وتُخفى', async () => {
+  await t('19.1 معاينة البطاقات تفتح في شاشة مستقلة: أربع صور بوصف، والعودة للإعدادات', async () => {
     await hash(p, '#/sard-set');
     await p.click('button[role=tab]:text-is("البطاقات")');
-    await p.click('button:has-text("اعرض معاينة البطاقات")');
-    await p.waitForFunction(
-      () => document.querySelectorAll('main section[aria-label="معاينة البطاقات"] figure.preview img').length >= 4,
-      null,
-      { timeout: 30000 }
-    );
-    const alts = await p.$$eval('main section[aria-label="معاينة البطاقات"] figure.preview img', a =>
-      a.map(x => x.alt)
-    );
+    ok(!(await p.locator('main figure.preview').count()), 'صور المعاينة ظاهرة داخل الإعدادات');
+    await p.click('button:has-text("افتح معاينة البطاقات")');
+    await p.waitForTimeout(600);
+    ok((await p.evaluate(() => location.hash)).includes('/sard-prev/'), await p.evaluate(() => location.hash));
+    ok((await p.textContent('#screen-title')).includes('معاينة البطاقات'), 'العنوان');
+    await p.waitForFunction(() => document.querySelectorAll('main figure.preview img').length >= 4, null, {
+      timeout: 30000
+    });
+    const alts = await p.$$eval('main figure.preview img', a => a.map(x => x.alt));
     ok(
       alts.every(x => x && x.length > 10),
       JSON.stringify(alts)
     );
-    await p.click('button:has-text("أخفِ المعاينة")');
-    await p.waitForTimeout(300);
-    ok(!(await p.locator('main section[aria-label="معاينة البطاقات"] figure').count()), 'لم تُخفَ');
+    const other = await p.evaluate(() => Sard.d.students.map(s => s.id)[1] || Sard.d.students[0].id);
+    await p.selectOption('#pv-s', other);
+    await p.waitForTimeout(500);
+    ok((await p.evaluate(() => location.hash)).endsWith('/sard-prev/' + other), 'اختيار الطالب لا يغيّر المعاينة');
+    await p.goBack();
   });
 
   await t('20.1 النتيجة يدويًا: اختيار صف يثبّت النتيجة، وتغيير عدد يعيدها لحساب العددين', async () => {

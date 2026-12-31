@@ -7,10 +7,11 @@ import * as M from './model';
 import * as E from './engine';
 import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
-import { Avatar, Empty, Hero, Icon, Row, Sheet } from '../ui/kit';
+import { Avatar, Empty, Hero, Icon, Row, Sheet, Frame } from '../ui/kit';
 import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { CardPreview } from './preview';
+import { Ext } from '../studs/ext';
 import { registerSardSettings } from './settings';
 import { registerInsScreen } from './ins';
 
@@ -23,10 +24,17 @@ const tone = (s: M.Student) => {
 };
 
 /* ---------- القائمة ---------- */
-export function SardScreen() {
+export function SardScreen({ bare }: { bare?: boolean } = {}) {
   useSard();
   const G = S.groups();
   const hints = S.ready();
+  const [sel, setSel] = useState('');
+  /* ما كان عناوين صار تبويبات: أتمّوا مستواهم، ثم أقسام المجالس */
+  const tabs = [
+    ...(hints.length ? [{ id: 'ready', title: 'أتمّوا مستواهم', n: hints.length }] : []),
+    ...G.map(g => ({ id: g.id as string, title: g.title, n: g.list.length }))
+  ];
+  const cur = tabs.some(t => t.id === sel) ? sel : tabs[0]?.id || '';
   async function addFrom(sid: string, name: string) {
     const s = S.addFrom(sid);
     if (!s) return sayFail('تعذّرت إضافة ' + name + '. حاول مرة أخرى.');
@@ -34,71 +42,80 @@ export function SardScreen() {
     go('sard-s', s.id);
   }
   return (
-    <div className="screen">
-      <Hero title="مجالس السرد" sub={S.summary()} back={['studs']} />
-      <div className="page pull">
-        <button type="button" className="btn gold block" onClick={() => go('sard-add')}>
-          <Icon n="user-plus" />
-          أضف طالبًا لمجلس سرد
-        </button>
-        <button type="button" className="btn soft block" onClick={() => go('sard-set')}>
-          <Icon n="gear-six" />
-          إعدادات السرد
-        </button>
-        <button type="button" className="btn soft block" onClick={() => go('sard-ins', '-')}>
-          <Icon n="chat-circle-text" />
-          تعليمات عامة للمجموعة
-        </button>
-        {hints.length > 0 && (
-          <section className="card">
-            <h2>أتمّوا مستواهم أو يقاربون</h2>
-            <ul className="list">
-              {hints.slice(0, 6).map(h => (
-                <li key={h.sid}>
-                  <Row
-                    onClick={() => addFrom(h.sid, h.name)}
-                    lead={<Avatar name={h.name} />}
-                    title={h.name}
-                    sub={h.say + (h.level ? ' · مستواه ' + h.level : '')}
-                    tail={<span className="pill">أضفه</span>}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {!G.length && (
-          <Empty
-            icon="calendar-check"
-            title="لا مجالس بعد"
-            text="حين يُتمّ طالب مستوى، أضفه هنا باسمه ومستواه ومقرره، فيحسب التطبيق موعده التقديري."
-          />
-        )}
-        {G.map(g => (
-          <section key={g.id} className="card" aria-label={g.title}>
-            <h2>
-              {g.title} <span className="muted">({AR(g.list.length)})</span>
-            </h2>
-            <ul className="list">
-              {g.list.map(s => (
-                <li key={s.id}>
-                  <Row
-                    to={['sard-s', s.id]}
-                    lead={<Avatar name={s.name} />}
-                    title={s.name}
-                    sub={
-                      sub(s) +
-                      (S.stepsLeft(s) > 0 && s.status !== 'done' ? ' · باقي ' + AR(S.stepsLeft(s)) + ' من الخطوات' : '')
-                    }
-                    tail={tone(s) ? <span className={'pill ' + tone(s)}>{M.PHASE[M.phaseOf(s)]}</span> : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </div>
+    <Frame bare={bare} hero={<Hero title="مجالس السرد" sub={S.summary()} back={['studs']} />}>
+      <button type="button" className="btn gold block" onClick={() => go('sard-add')}>
+        <Icon n="user-plus" />
+        أضف طالبًا لمجلس سرد
+      </button>
+      <button type="button" className="btn soft block" onClick={() => go('sard-set')}>
+        <Icon n="gear-six" />
+        إعدادات السرد
+      </button>
+      <button type="button" className="btn soft block" onClick={() => go('sard-ins', '-')}>
+        <Icon n="chat-circle-text" />
+        تعليمات عامة للمجموعة
+      </button>
+      {!G.length && !hints.length && (
+        <Empty
+          icon="calendar-check"
+          title="لا مجالس بعد"
+          text="حين يُتمّ طالب مستوى، أضفه هنا باسمه ومستواه ومقرره، فيحسب التطبيق موعده وخطواته."
+        />
+      )}
+      {tabs.length > 0 && (
+        <div className="seg" role="tablist" aria-label="أقسام المجالس">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={'sd-tab-' + t.id}
+              aria-selected={cur === t.id}
+              onClick={() => setSel(t.id)}
+            >
+              {t.title + ' (' + AR(t.n) + ')'}
+            </button>
+          ))}
+        </div>
+      )}
+      {cur === 'ready' && (
+        <section className="card" role="tabpanel" aria-labelledby="sd-tab-ready">
+          <ul className="list">
+            {hints.map(h => (
+              <li key={h.sid}>
+                <Row
+                  onClick={() => addFrom(h.sid, h.name)}
+                  lead={<Avatar name={h.name} />}
+                  title={h.name}
+                  sub={h.say + (h.level ? ' · مستواه ' + h.level : '')}
+                  tail={<span className="pill">أضفه</span>}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {G.filter(g => g.id === cur).map(g => (
+        <section key={g.id} className="card" role="tabpanel" aria-labelledby={'sd-tab-' + g.id}>
+          <ul className="list">
+            {g.list.map(s => (
+              <li key={s.id}>
+                <Row
+                  to={['sard-s', s.id]}
+                  lead={<Avatar name={s.name} />}
+                  title={s.name}
+                  sub={
+                    sub(s) +
+                    (S.stepsLeft(s) > 0 && s.status !== 'done' ? ' · باقي ' + AR(S.stepsLeft(s)) + ' من الخطوات' : '')
+                  }
+                  tail={tone(s) ? <span className={'pill ' + tone(s)}>{M.PHASE[M.phaseOf(s)]}</span> : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Frame>
   );
 }
 
@@ -528,6 +545,7 @@ export function SardStudScreen({ id }: { id: string }) {
 
 export function registerSardScreens() {
   Screens.set('sard', () => <SardScreen />);
+  Ext.tabs.sard = () => <SardScreen bare />;
   Screens.set('sard-add', () => <SardAddScreen />);
   registerInsScreen();
   registerSardSettings();

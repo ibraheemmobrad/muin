@@ -316,6 +316,40 @@ const yes = p => p.click('.acts button:not(.soft)');
     ok(!(await p.evaluate(() => location.hash)).includes('/stud/sx16'), 'بقي في شاشة الطالب المحذوف');
   });
 
+  await t('17.1 صفحة الطلاب تبويبات: الطلاب والسرد والمجموعات والتعثر والغيابات، ويبقى كل مسار قديم', async () => {
+    await hash(p, '#/studs');
+    const names = await p.$$eval('[role=tablist][aria-label="أقسام الطلاب"] button[role=tab]', a =>
+      a.map(x => x.textContent)
+    );
+    ok(
+      JSON.stringify(names) === JSON.stringify(['الطلاب', 'مجالس السرد', 'المجموعات', 'التعثر والغيابات']),
+      JSON.stringify(names)
+    );
+    await p.click('button[role=tab]:text-is("المجموعات")');
+    await p.waitForTimeout(400);
+    ok(await p.locator('main #g-n').count(), 'نموذج المجموعات ليس في التبويب');
+    ok((await p.evaluate(() => location.hash)).endsWith('/studs/groups'), 'المسار لا يتبع التبويب');
+    await p.click('button[role=tab]:text-is("التعثر والغيابات")');
+    await p.waitForTimeout(400);
+    ok(await p.locator('main a.btn:has-text("سجّل الحضور والغياب")').count(), 'زر الحضور غائب');
+    await p.click('button[role=tab]:text-is("الطلاب")');
+    await p.waitForTimeout(300);
+    ok(await p.locator('main a.row[href*="stud/"]').count(), 'قائمة الطلاب غائبة');
+    /* فتح الرابط المباشر للتبويب وإعادة التحميل */
+    await hash(p, '#/studs/sard');
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    ok(
+      (await p.getAttribute('button[role=tab]:text-is("مجالس السرد")', 'aria-selected')) === 'true',
+      'التبويب لا يبقى بعد إعادة الفتح'
+    );
+    /* المسارات القديمة تعمل */
+    for (const h of ['#/sard', '#/groups', '#/att-miss']) {
+      await hash(p, h);
+      ok((await p.textContent('#screen-title')).length > 2, h);
+    }
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

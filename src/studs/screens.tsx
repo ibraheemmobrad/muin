@@ -10,15 +10,24 @@ import { Screens } from '../ui/screens';
 import { Ext } from './ext';
 import { dayText } from '../lib/date';
 import { registerAsgScreen } from './asg-ui';
-import { registerGroupsScreen } from './grp-ui';
+import { GroupsScreen, registerGroupsScreen } from './grp-ui';
 import { DeleteStud, Elsewhere, groupPlans, PlanGroup, summaryLine } from './stud-more';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 
 /* ---------- القائمة ---------- */
-export function StudsScreen() {
+const TABS = [
+  ['list', 'الطلاب'],
+  ['sard', 'مجالس السرد'],
+  ['groups', 'المجموعات'],
+  ['miss', 'التعثر والغيابات']
+] as const;
+type StabK = (typeof TABS)[number][0];
+
+export function StudsScreen({ tab: want }: { tab?: string }) {
   useStuds();
   const d = S.st.d;
+  const tab: StabK = TABS.some(t => t[0] === want) ? (want as StabK) : 'list';
   const [q, setQ] = useState('');
   const key = q.trim();
   const match = (n: string) => !key || n.includes(key);
@@ -26,83 +35,110 @@ export function StudsScreen() {
     .map(g => ({ ...g, list: g.list.filter(s => match(s.name)) }))
     .filter(g => g.list.length);
   const arch = S.archived();
+  const SardTab = Ext.tabs.sard;
+  const MissTab = Ext.tabs.miss;
+  const left = Ext.att ? Ext.att.left() : null;
+  const need = left ? left.today + left.late + left.miss : 0;
   return (
     <div className="screen">
-      <Hero title="الطلاب" sub={M.nStud(d.list.length)} />
-      <div className="page pull">
-        <a className="btn soft block" href={href('att')} onClick={e => (e.preventDefault(), go('att'))}>
-          <Icon n="check-circle" />
-          {'الحضور' +
-            (Ext.att && Ext.att.left().today + Ext.att.left().late + Ext.att.left().miss ? ' · يحتاج تسجيلًا' : '')}
-        </a>
-        <a className="btn soft block" href={href('sard')} onClick={e => (e.preventDefault(), go('sard'))}>
-          <Icon n="calendar-check" />
-          {'مجالس السرد' + (Ext.sard ? ' · ' + Ext.sard.S.summary() : '')}
-        </a>
-        <a className="btn soft block" href={href('groups')} onClick={e => (e.preventDefault(), go('groups'))}>
-          <Icon n="users" />
-          {'المجموعات' + (d.groups.length ? ' · ' + M.nGroups(d.groups.length) : '')}
-        </a>
-        {d.list.length > 5 && (
-          <div className="field">
-            <label htmlFor="q" className="sr">
-              ابحث عن طالب
-            </label>
-            <input id="q" type="search" placeholder="ابحث عن طالب" value={q} onChange={e => setQ(e.target.value)} />
-          </div>
-        )}
-        {!d.list.length && (
-          <Empty icon="users" title="لا طلاب بعد" text="أضف أسماء طلاب حلقتك لتبدأ المتابعة.">
-            <button type="button" className="btn gold" onClick={() => go('add')}>
-              <Icon n="user-plus" />
-              أضف طلابًا
+      <Hero title="الطلاب" sub={M.nStud(d.list.length)}>
+        <div className="seg" role="tablist" aria-label="أقسام الطلاب">
+          {TABS.map(([k, t]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              id={'st-tab-' + k}
+              aria-selected={tab === k}
+              onClick={() => swap('studs', k)}
+            >
+              {t}
             </button>
-          </Empty>
+          ))}
+        </div>
+      </Hero>
+      <div className="page pull" role="tabpanel" aria-labelledby={'st-tab-' + tab}>
+        {tab === 'sard' && SardTab && <SardTab />}
+        {tab === 'groups' && <GroupsScreen bare />}
+        {tab === 'miss' && (
+          <>
+            <a className="btn gold block" href={href('att')} onClick={e => (e.preventDefault(), go('att'))}>
+              <Icon n="check-circle" />
+              {'سجّل الحضور والغياب' + (need ? ' · يحتاج تسجيلًا' : '')}
+            </a>
+            {MissTab && <MissTab />}
+          </>
         )}
-        {key && d.list.length > 0 && !groups.length && <p className="muted">لا طالب بهذا الاسم.</p>}
-        {groups.map(g => (
-          <section key={g.g?.id || 'none'} className="sec">
-            {(d.groups.length > 0 || g.g) && <h2>{(g.g?.name || 'بلا مجموعة') + ' (' + M.AR(g.list.length) + ')'}</h2>}
-            <ul className="list">
-              {g.list.map(s => {
-                const n = M.asgOf(d, s.id).length;
-                return (
-                  <li key={s.id}>
-                    <Row
-                      to={['stud', s.id]}
-                      lead={<Avatar name={s.name} />}
-                      title={s.name}
-                      sub={n ? M.nPlans(n) : 'لا خطة مسندة'}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        {arch.length > 0 && !key && (
-          <section className="sec">
-            <h2>المؤرشفون ({M.AR(arch.length)})</h2>
-            <ul className="list">
-              {arch.map(a => (
-                <li key={a.id}>
-                  <div className="row">
-                    <Avatar name={a.name} />
-                    <span className="body">
-                      <span className="t">{a.name}</span>
-                      <span className="s">أُرشف في {dayText(a.at, true)}</span>
-                    </span>
-                    <button type="button" className="chip" onClick={() => restore(a.id, a.name)}>
-                      أعده
-                    </button>
-                    <button type="button" className="chip bad" onClick={() => dropArch(a.id, a.name)}>
-                      احذفه نهائيًا
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {tab === 'list' && (
+          <>
+            <a className="btn soft block" href={href('att')} onClick={e => (e.preventDefault(), go('att'))}>
+              <Icon n="check-circle" />
+              {'الحضور' + (need ? ' · يحتاج تسجيلًا' : '')}
+            </a>
+            {d.list.length > 5 && (
+              <div className="field">
+                <label htmlFor="q" className="sr">
+                  ابحث عن طالب
+                </label>
+                <input id="q" type="search" placeholder="ابحث عن طالب" value={q} onChange={e => setQ(e.target.value)} />
+              </div>
+            )}
+            {!d.list.length && (
+              <Empty icon="users" title="لا طلاب بعد" text="أضف أسماء طلاب حلقتك لتبدأ المتابعة.">
+                <button type="button" className="btn gold" onClick={() => go('add')}>
+                  <Icon n="user-plus" />
+                  أضف طلابًا
+                </button>
+              </Empty>
+            )}
+            {key && d.list.length > 0 && !groups.length && <p className="muted">لا طالب بهذا الاسم.</p>}
+            {groups.map(g => (
+              <section key={g.g?.id || 'none'} className="sec">
+                {(d.groups.length > 0 || g.g) && (
+                  <h2>{(g.g?.name || 'بلا مجموعة') + ' (' + M.AR(g.list.length) + ')'}</h2>
+                )}
+                <ul className="list">
+                  {g.list.map(s => {
+                    const n = M.asgOf(d, s.id).length;
+                    return (
+                      <li key={s.id}>
+                        <Row
+                          to={['stud', s.id]}
+                          lead={<Avatar name={s.name} />}
+                          title={s.name}
+                          sub={n ? M.nPlans(n) : 'لا خطة مسندة'}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+            {arch.length > 0 && !key && (
+              <section className="sec">
+                <h2>المؤرشفون ({M.AR(arch.length)})</h2>
+                <ul className="list">
+                  {arch.map(a => (
+                    <li key={a.id}>
+                      <div className="row">
+                        <Avatar name={a.name} />
+                        <span className="body">
+                          <span className="t">{a.name}</span>
+                          <span className="s">أُرشف في {dayText(a.at, true)}</span>
+                        </span>
+                        <button type="button" className="chip" onClick={() => restore(a.id, a.name)}>
+                          أعده
+                        </button>
+                        <button type="button" className="chip bad" onClick={() => dropArch(a.id, a.name)}>
+                          احذفه نهائيًا
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -331,7 +367,7 @@ function EditSheet({ open, onClose, sid }: { open: boolean; onClose: () => void;
 }
 
 export function registerStudsScreens() {
-  Screens.set('studs', () => <StudsScreen />);
+  Screens.set('studs', ({ p }) => <StudsScreen tab={p[0]} />);
   Screens.set('add', () => <AddScreen />);
   Screens.set('stud', ({ p }) => <StudScreen sid={p[0] || ''} />);
   registerAsgScreen();

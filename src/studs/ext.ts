@@ -34,7 +34,9 @@ export const Ext: {
   /** بطاقة الحضور في ملف الطالب: يسجّلها الحضور */
   attCard: import('react').ComponentType<{ sid: string }> | null;
   nav: Nav | null;
-} = { att: null, sard: null, attCard: null, nav: null };
+  /** محتوى تبويبات صفحة الطلاب التي تملكها أقسام أخرى: يسجّلها كل قسم */
+  tabs: { sard: import('react').ComponentType | null; miss: import('react').ComponentType | null };
+} = { att: null, sard: null, attCard: null, nav: null, tabs: { sard: null, miss: null } };
 
 export const forget = (sid: string) => Ext.att?.forget(sid);
 export const hols = (): Hol[] => Ext.att?.hols() ?? [];
