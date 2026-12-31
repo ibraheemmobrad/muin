@@ -175,6 +175,18 @@ interface PlansFacade {
   /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
   flush(): void;
   open(id: string): boolean;
+  /** جملة قصيرة تصنع الخطة: «تثبيت الحزب ٥٣»، وتعيد إعدادات التوليد أو خطأ */
+  parseQuick(t: string): { g?: Record<string, unknown>; error?: string };
+  /** يولّد الدروس دون حفظ، لمعاينتها */
+  generate(g: Record<string, unknown>): {
+    error?: string;
+    field?: string;
+    rows?: Array<{ head?: unknown }>;
+    por?: { label?: string };
+  };
+  /** يصنع الخطة ويحفظها ويضعها في المناهج. false إن تعذّر وأُعلن السبب */
+  create(g: Record<string, unknown>): Promise<boolean>;
+  readonly plan: { id: string; name: string } | null;
   metas(): Array<{
     id: string;
     name: string;

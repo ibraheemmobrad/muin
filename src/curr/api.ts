@@ -8,6 +8,10 @@ const api = {
   get d() {
     return S.st.d;
   },
+  /** الفرع الذي تُوضع فيه الخطة الجديدة التالية (null: الجذر) */
+  target(fid: string | null) {
+    S.st.pending = fid;
+  },
   placeNew: (pid: string) => S.placeNew(pid),
   placeNear: (pid: string, near: string) => S.placeNear(pid, near),
   /** تُرفع الخطة المحذوفة من الشجرة. يعيد الفرع الذي كانت فيه */

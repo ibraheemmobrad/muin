@@ -25,6 +25,7 @@ const TAB_OF: Record<string, string> = {
   'sard-s': 'studs',
   courses: 'courses',
   plan: 'courses',
+  'plan-new': 'courses',
   settings: 'settings',
   backup: 'settings',
   about: 'settings'

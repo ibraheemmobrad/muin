@@ -120,6 +120,10 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
             ))}
           </ul>
         )}
+        <button type="button" className="btn gold block" onClick={() => go('plan-new', fid || '-')}>
+          <Icon n="plus" />
+          خطة جديدة{f ? ' داخل «' + f.name + '»' : ''}
+        </button>
         <button type="button" className="btn soft block" onClick={() => (setNm(''), setAdding(true))}>
           <Icon n="plus" />
           فرع جديد{f ? ' داخل «' + f.name + '»' : ''}
