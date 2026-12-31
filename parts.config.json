@@ -64,7 +64,7 @@
     "name": "الحضور والإجازات",
     "owns": ["الحضور والغياب", "إجازات الحلقة"],
     "uses": ["students", "plans", "backup"],
-    "paths": ["src/studs/att.ts", "src/studs/hol.ts", "src/studs/att-reg.ts"],
+    "paths": ["src/studs/att.ts", "src/studs/hol.ts", "src/studs/att-reg.ts", "src/studs/att-ui.tsx"],
     "tables": ["muin-att", "muin-hol"],
     "check": "أسجّل طالبًا غائبًا في اليوم، وأحدّث الصفحة، فأجده غائبًا في قائمة الحضور وتتأخر خطته يومًا",
     "passes": false

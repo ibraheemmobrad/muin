@@ -2,6 +2,7 @@
 import * as A from './att';
 import { hols, setHols } from './hol';
 import { Ext } from './ext';
+import { AttCard, registerAttScreens } from './att-ui';
 import * as S from './state';
 
 Ext.att = {
@@ -15,3 +16,6 @@ Ext.att = {
   setHols,
   mod: A as unknown as Record<string, unknown>
 };
+
+Ext.attCard = AttCard;
+registerAttScreens();

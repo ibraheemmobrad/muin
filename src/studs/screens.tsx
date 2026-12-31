@@ -27,6 +27,11 @@ export function StudsScreen() {
     <div className="screen">
       <Hero title="الطلاب" sub={M.nStud(d.list.length)} />
       <div className="page pull">
+        <a className="btn soft block" href={href('att')} onClick={e => (e.preventDefault(), go('att'))}>
+          <Icon n="check-circle" />
+          {'الحضور' +
+            (Ext.att && Ext.att.left().today + Ext.att.left().late + Ext.att.left().miss ? ' · يحتاج تسجيلًا' : '')}
+        </a>
         <a className="btn soft block" href={href('sard')} onClick={e => (e.preventDefault(), go('sard'))}>
           <Icon n="calendar-check" />
           {'مجالس السرد' + (Ext.sard ? ' · ' + Ext.sard.S.summary() : '')}
@@ -216,6 +221,7 @@ export function StudScreen({ sid }: { sid: string }) {
         )}
         {tab === 'data' && (
           <>
+            {Ext.attCard && <Ext.attCard sid={sid} />}
             <button type="button" className="row" onClick={() => setEdit(true)}>
               <span className="body">
                 <span className="t">غيّر الاسم أو المجموعة</span>

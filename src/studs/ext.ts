@@ -31,8 +31,10 @@ export interface Nav {
 export const Ext: {
   att: AttSlot | null;
   sard: Window['Sard'] | null;
+  /** بطاقة الحضور في ملف الطالب: يسجّلها الحضور */
+  attCard: import('react').ComponentType<{ sid: string }> | null;
   nav: Nav | null;
-} = { att: null, sard: null, nav: null };
+} = { att: null, sard: null, attCard: null, nav: null };
 
 export const forget = (sid: string) => Ext.att?.forget(sid);
 export const hols = (): Hol[] => Ext.att?.hols() ?? [];

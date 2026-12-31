@@ -53,6 +53,24 @@ export function TodayScreen() {
             </ul>
           </section>
         )}
+        {(() => {
+          const L = window.Studs?.attLeft();
+          if (!L || !(L.today || L.late || L.miss)) return null;
+          const parts = [
+            L.today ? 'لم يُسجَّل حضور اليوم: ' + L.names : '',
+            L.late ? 'أيام ماضية بقي فيها من لم يُسجَّل: ' + M?.AR(L.late) : '',
+            L.miss ? 'دروس فائتة تنتظر قرارك: ' + M?.AR(L.miss) : ''
+          ].filter(Boolean);
+          return (
+            <section className="card" aria-label="الحضور">
+              <ul className="list">
+                <li>
+                  <Row to={['att']} lead={<Icon n="check-circle" />} title="سجّل الحضور" sub={parts.join(' · ')} />
+                </li>
+              </ul>
+            </section>
+          );
+        })()}
         {!n ? (
           <div className="card">
             <Empty icon="users" title="ابدأ بإضافة طلابك" text="أضف أسماء طلاب حلقتك، وتنمو شاشتك مع كل ميزة تعود.">

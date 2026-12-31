@@ -18,6 +18,8 @@ const TAB_OF: Record<string, string> = {
   add: 'studs',
   assign: 'studs',
   sard: 'studs',
+  att: 'studs',
+  'att-miss': 'studs',
   'sard-add': 'studs',
   'sard-set': 'studs',
   'sard-s': 'studs',
