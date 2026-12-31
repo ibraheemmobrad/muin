@@ -5,6 +5,7 @@ import { lgHooks, lgSetCurrent } from '../ui/lg';
 import { sayFail } from '../data/say';
 import { Empty, Hero } from '../ui/kit';
 import { go, href, swap } from '../ui/router';
+import { PlanTabs, planTabOf } from '../ui/plantabs';
 import { Screens } from '../ui/screens';
 
 const q = (id: string) => document.getElementById(id);
@@ -63,31 +64,6 @@ const backOf = (page: string): string[] =>
           ? ['lg', 'd-list', '-']
           : ['courses'];
 
-/** تبويبات تحرير الخطة: كل تبويب وجهة قديمة (وقسم منها أحيانًا) تُعرض تحت شريط واحد */
-const PLAN_TABS: Array<[string, string, string, string]> = [
-  ['over', 'نظرة عامة', 'p-hub', ''],
-  ['rows', 'الدروس', 'p-rows', ''],
-  ['gen', 'التعبئة', 'p-gen', ''],
-  ['dates', 'التواريخ', 'p-hub', 'p-sched'],
-  ['look', 'الشكل', 'p-look', ''],
-  ['share', 'المشاركة', 'p-export', ''],
-  ['studs', 'الطلاب', 'p-hub', 'u-plan']
-];
-/** أي تبويب تنتمي إليه الوجهة page وقسمها part، أو '' إن لم تكن من شاشات الخطة */
-export function planTabOf(page: string, part: string) {
-  if (page === 'p-hub') return part === 'p-sched' ? 'dates' : part === 'u-plan' ? 'studs' : 'over';
-  const m: Record<string, string> = {
-    'p-rows': 'rows',
-    'p-gen': 'gen',
-    'p-look': 'look',
-    'p-export': 'share',
-    'p-daily': 'share',
-    'p-ready': 'studs',
-    'p-slips': 'studs'
-  };
-  return m[page] || '';
-}
-
 export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [, bump] = useState(0);
@@ -130,6 +106,7 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
       if (!t || !h.contains(t)) return;
       const id = t.dataset.go || '';
       if (t.closest('.part-h') && t.getAttribute('aria-expanded') === 'true') return void swap('lg', page, '-');
+      if (id === 'p-gen') return void go('plan-fill', window.Plans?.plan?.id || '');
       const pg = q(id)?.dataset.partOf || id;
       (pg === page ? swap : go)('lg', pg, id === pg ? '-' : id);
     };
@@ -138,30 +115,11 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
   }, [page]);
   const title = node?.dataset.title || 'الخطة';
   const tab = planTabOf(page, part);
-  /* التبويب المحدد يظهر دائمًا في الشريط القابل للتمرير */
-  useEffect(() => {
-    if (tab) document.getElementById('pt-tab-' + tab)?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [tab]);
   const only = page === 'p-hub' && (part === 'p-sched' || part === 'u-plan');
   return (
     <div className="screen">
       <Hero title={title} back={backOf(page)}>
-        {tab && (
-          <div className="seg plan-tabs" role="tablist" aria-label="أقسام الخطة">
-            {PLAN_TABS.map(([k, t, pg, pt]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                id={'pt-tab-' + k}
-                aria-selected={tab === k}
-                onClick={() => tab !== k && swap('lg', pg, pt || '-')}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
+        {tab && <PlanTabs tab={tab} />}
       </Hero>
       <div
         className="page pull"

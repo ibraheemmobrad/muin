@@ -180,6 +180,10 @@ interface PlansFacade {
   /** جملة قصيرة تصنع الخطة: «تثبيت الحزب ٥٣»، وتعيد إعدادات التوليد أو خطأ */
   parseQuick(t: string): { g?: Record<string, unknown>; error?: string };
   growDefault(): { rules: unknown; cap: number; min: number };
+  fill(
+    g: Record<string, unknown>,
+    mode: 'replace' | 'append'
+  ): Promise<{ error?: string; field?: string; ok?: boolean; n?: number; text?: string; wide?: boolean }>;
   /** يولّد الدروس دون حفظ، لمعاينتها */
   generate(
     g: Record<string, unknown>,
@@ -192,7 +196,12 @@ interface PlansFacade {
   };
   /** يصنع الخطة ويحفظها ويضعها في المناهج. false إن تعذّر وأُعلن السبب */
   create(g: Record<string, unknown>, kind?: string, sched?: Record<string, unknown>): Promise<boolean>;
-  readonly plan: { id: string; name: string } | null;
+  readonly plan: {
+    id: string;
+    name: string;
+    gen?: Record<string, unknown>;
+    rows: Array<{ head?: unknown; k?: unknown }>;
+  } | null;
   metas(): Array<{
     id: string;
     name: string;

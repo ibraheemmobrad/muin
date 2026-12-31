@@ -4221,16 +4221,13 @@
   };
   $('gen').addEventListener('change', prevRe);
   $('gen').addEventListener('input', prevRe);
-  /** طبّق: تُصنع الصفوف وتعود إلى الخطة، أو تفتح «مقادير الدروس» بعدها (am) */
-  async function genApply(am) {
+  /** يملأ الخطة المفتوحة من الإعدادات g: يصنع الصفوف ويحفظ. المنطق وحده، فلا تنقّل ولا إعلان.
+      تستعمله الشاشة القديمة وشاشة «التعبئة» الجديدة معًا. يعيد {error, field} أو {ok, n, text, wide} */
+  async function fillApply(g, mode) {
     await PlanCore.init();
-    const g = genRead(),
-      r = generate(g);
-    if (r.error) {
-      announce(r.error);
-      if (r.field && $(r.field)) $(r.field).focus();
-      return;
-    }
+    if (!current()) return { error: 'لا خطة مفتوحة.' };
+    const r = generate(g);
+    if (r.error) return { error: r.error, field: r.field };
     snap('ملء الصفوف');
     if (g.type === 'madd') {
       LS.set(GK, JSON.stringify(growOf(g)), 'إعداد المد والجزر');
@@ -4249,17 +4246,16 @@
         JSON.stringify({ where: g.where, step: g.step, W: g.W, sur: g.sur, rub: g.rub, fall: g.fall }),
         'إعداد التقسيم'
       );
-    const mode = chk('pmode');
     applyGen(plan, g, r, mode);
-    /* عمودا المراجعة يحتاجان عرضًا: يبقى الاتجاه كما كان إن اختار المعلّم بالعرض، وإلا صار بالعرض ويُقال له */
+    /* عمودا المراجعة يحتاجان عرضًا: يبقى الاتجاه كما كان إن اختار المعلّم بالعرض، وإلا صار بالعرض */
     const wide = g.type === 'combo' && (g.near > 0 || g.farAmt > 0) && plan.look.orient !== 'landscape';
     if (wide) plan.look.orient = 'landscape';
     if (g.type === 'sard') sardInfo();
-    save();
-    App.back();
-    const t =
+    const ok = save();
+    const n = r.rows.filter(x => !x.head).length;
+    const text =
       'صُنعت ' +
-      nRows(r.rows.filter(x => !x.head).length) +
+      nRows(n) +
       (mode === 'append' ? ' وأُضيفت بعد الصفوف السابقة' : '') +
       kindsSay(r.rows) +
       ' بطريقة ' +
@@ -4269,6 +4265,19 @@
       (g.type === 'sard' ? sardSay(r) : '') +
       dueSay(r, g) +
       (wide ? ' وجُعلت الورقة بالعرض لتتسع الأعمدة.' : '');
+    return { ok, n, text, wide };
+  }
+  /** طبّق: تُصنع الصفوف وتعود إلى الخطة، أو تفتح «مقادير الدروس» بعدها (am) */
+  async function genApply(am) {
+    const g = genRead(),
+      res = await fillApply(g, chk('pmode'));
+    if (res.error) {
+      announce(res.error);
+      if (res.field && $(res.field)) $(res.field).focus();
+      return;
+    }
+    App.back();
+    const t = res.text;
     if (am && g.type !== 'madd') {
       App.go('p-amts');
       announce(t + ' وهذه مقادير الدروس: لكل درس عدّاد، وقبلها اقتراحات أين تزيد.');
@@ -7946,6 +7955,7 @@
     open: openPlan,
     parseQuick,
     growDefault: growDef,
+    fill: fillApply,
     generate: generatePreview,
     applyGen,
     plainText,

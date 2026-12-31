@@ -978,3 +978,8 @@ fieldset.card.field {
 .lg-only-part .part-h {
   display: none;
 }
+
+/* تعبئة الدروس لخطة مفتوحة */
+.fill {
+  padding-bottom: 110px;
+}
