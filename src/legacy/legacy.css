@@ -2077,3 +2077,276 @@
   width: 22px;
   height: 22px;
 }
+
+/* ===== مواءمة مع الواجهة الجديدة (خارج الطبقات، فتغلب القديم حيث يتصادم) =====
+   رموز القديمة تُربط برموز الجديدة، وما سمّته القديمة بأسماء الجديدة يرجع إلى قيمته الجديدة */
+.lg {
+  --bg: inherit;
+  --surface: inherit;
+  --line: inherit;
+  --gold: inherit;
+  --warn: inherit;
+  --surface2: var(--surface-2);
+  --ink: var(--text);
+  --mute: var(--text-2);
+  --main: var(--green-2);
+  --main2: var(--green-2);
+  --onmain: var(--on-green);
+  --danger: var(--bad);
+  --danger-tint: var(--bad-bg);
+  --warn-tint: var(--warn-bg);
+  --tint: var(--surface-2);
+  --tint2: var(--surface-2);
+  --field: var(--surface);
+  --line2: var(--line);
+  color: var(--text);
+  font-family: var(--font);
+}
+:root[data-theme='dark'] .lg {
+  --main: var(--ok);
+  --onmain: #0b1a14;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .lg {
+    --main: var(--ok);
+    --onmain: #0b1a14;
+  }
+}
+.lg-host {
+  display: grid;
+  gap: 12px;
+}
+.lg .lg-page,
+.lg .parts {
+  display: grid;
+  gap: 12px;
+}
+.lg .hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  padding-inline: 4px;
+}
+.lg .card .hint {
+  padding-inline: 0;
+}
+.lg .card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.lg .card h2,
+.lg .sec-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.lg .sec-title {
+  color: var(--text-2);
+  font-size: 1.02rem;
+  padding-inline: 4px;
+}
+.lg label {
+  font-weight: 700;
+}
+.lg .opt {
+  font-weight: 600;
+}
+/* الأزرار: الرئيسي أخضر، و«tonal» و«alt» ثانويان، و«danger» أحمر */
+.lg button:not(.item):not(.fab):not(.row):not(.icon-btn):not([role='tab']):not(.part-h button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--r-chip);
+  background: var(--green);
+  color: var(--on-green);
+  font: inherit;
+  font-weight: 700;
+  box-shadow: none;
+  text-align: center;
+}
+.lg button.tonal,
+.lg button.alt {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.lg button.danger {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.lg button.block {
+  width: 100%;
+}
+.lg button:disabled {
+  opacity: 0.5;
+}
+.lg .grid2,
+.lg .grid3 {
+  display: grid;
+  gap: 8px;
+}
+.lg .grid2 {
+  grid-template-columns: 1fr 1fr;
+}
+.lg .grid3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.lg .grid3 > button {
+  padding-inline: 8px;
+  font-size: 0.9rem;
+}
+/* الخيارات: بطاقات صغيرة بدل المربعات القديمة */
+.lg fieldset.opts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lg fieldset.opts legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.lg .opts.two {
+  grid-template-columns: 1fr 1fr;
+}
+.lg .opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-in);
+  background: var(--surface);
+}
+.lg .opt:has(input:checked) {
+  border-color: var(--main);
+  background: var(--surface-2);
+}
+.lg .opt input {
+  accent-color: var(--main);
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+/* صفوف القوائم (.item) كصفوف الواجهة الجديدة */
+.lg .list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg .item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+}
+.lg .item .ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--main);
+}
+.lg .item .tx {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.lg .item .tx b {
+  font-weight: 700;
+  line-height: 1.4;
+}
+.lg .item .tx small {
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.lg .item > svg:last-child {
+  color: var(--text-2);
+  flex: none;
+}
+/* أقسام الوجهة (التواريخ، طلاب الخطة، التعثّر...): بطاقات تُفتح وتُطوى */
+.lg .part {
+  display: grid;
+  gap: 10px;
+}
+.lg .part-h {
+  margin: 0;
+}
+.lg .part-h > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+}
+.lg .part-h > button small {
+  display: block;
+  color: var(--text-2);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.lg .part-h > button[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+.lg .part-b {
+  display: grid;
+  gap: 10px;
+}
+.lg details.fold {
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.lg details.fold > summary {
+  min-height: 56px;
+  padding: 12px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lg details.fold .fold-body {
+  padding: 4px 18px 16px;
+  display: grid;
+  gap: 10px;
+}
+.lg .preview {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.lg .list.amts {
+  gap: 8px;
+}
