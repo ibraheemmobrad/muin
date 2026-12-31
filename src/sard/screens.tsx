@@ -12,6 +12,7 @@ import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { CardPreview } from './preview';
 import { registerSardSettings } from './settings';
+import { registerInsScreen } from './ins';
 
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);
 const AR = M.AR;
@@ -43,6 +44,10 @@ export function SardScreen() {
         <button type="button" className="btn soft block" onClick={() => go('sard-set')}>
           <Icon n="gear-six" />
           إعدادات السرد
+        </button>
+        <button type="button" className="btn soft block" onClick={() => go('sard-ins', '-')}>
+          <Icon n="chat-circle-text" />
+          تعليمات عامة للمجموعة
         </button>
         {hints.length > 0 && (
           <section className="card">
@@ -293,6 +298,10 @@ export function SardStudScreen({ id }: { id: string }) {
                 <Icon n="chat-circle-text" />
                 انسخ رسالة التعليمات
               </button>
+              <button type="button" className="btn soft block" onClick={() => go('sard-ins', s.id)}>
+                <Icon n="image" />
+                تصميم التعليمات وصوره
+              </button>
               <button
                 type="button"
                 className="btn soft block"
@@ -478,6 +487,7 @@ export function SardStudScreen({ id }: { id: string }) {
 export function registerSardScreens() {
   Screens.set('sard', () => <SardScreen />);
   Screens.set('sard-add', () => <SardAddScreen />);
+  registerInsScreen();
   registerSardSettings();
   Screens.set('sard-s', ({ p }) => <SardStudScreen id={p[0] || ''} />);
 }

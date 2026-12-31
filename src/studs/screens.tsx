@@ -11,6 +11,7 @@ import { Ext } from './ext';
 import { dayText } from '../lib/date';
 import { registerAsgScreen } from './asg-ui';
 import { registerGroupsScreen } from './grp-ui';
+import { DeleteStud, Elsewhere, groupPlans, PlanGroup, summaryLine } from './stud-more';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 
@@ -202,11 +203,12 @@ export function StudScreen({ sid }: { sid: string }) {
       </div>
     );
   }
-  const L = M.asgOf(S.st.d, sid);
+  const G = groupPlans(sid);
+  const L = G.all;
   const grp = M.groupName(S.st.d, s.grp);
   return (
     <div className="screen">
-      <Hero title={s.name} sub={grp || undefined} back={['studs']}>
+      <Hero title={s.name} sub={[grp, summaryLine(G)].filter(Boolean).join(' · ')} back={['studs']}>
         <div className="seg" role="tablist" aria-label="أقسام ملف الطالب">
           {(
             [
@@ -228,27 +230,16 @@ export function StudScreen({ sid }: { sid: string }) {
               <Icon n="user-plus" />
               أسند خطة
             </button>
-            <ul className="list">
-              {L.map(a => (
-                <li key={a.id}>
-                  <Row
-                    to={['asg', a.id]}
-                    lead={<Icon n="books" />}
-                    title={S.planName(a)}
-                    sub={
-                      (a.sched?.start ? 'تبدأ ' + dayText(a.sched.start, true) : 'بلا تاريخ بدء') +
-                      (a.dead ? ' · آخر موعد ' + dayText(a.dead, true) : '') +
-                      (a.own ? ' · نسخة خاصة' : '')
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+            <PlanGroup title="الخطط الجارية" L={G.run} />
+            <PlanGroup title="القادمة" L={G.up} />
+            <PlanGroup title="المنتهية" L={G.done} />
+            <PlanGroup title="خطط لم أجدها" L={G.bad} />
           </>
         )}
         {tab === 'data' && (
           <>
             {Ext.attCard && <Ext.attCard sid={sid} />}
+            <Elsewhere sid={sid} name={s.name} />
             <button type="button" className="row" onClick={() => setEdit(true)}>
               <span className="body">
                 <span className="t">غيّر الاسم أو المجموعة</span>
@@ -260,6 +251,7 @@ export function StudScreen({ sid }: { sid: string }) {
               <Icon n="archive" />
               أرشف الطالب
             </button>
+            <DeleteStud s={s} />
             <p className="muted">الأرشفة تُخرجه من القوائم ويبقى تاريخه كله، ويمكنك إعادته متى شئت.</p>
           </>
         )}

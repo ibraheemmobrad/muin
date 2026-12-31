@@ -10,6 +10,7 @@ import { Empty, Hero, Icon, Row } from '../ui/kit';
 import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { dayText } from '../lib/date';
+import { Absences, StartFromLesson, StudyDays } from './asg-more';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 const AFTER: Array<[M.After, string]> = [
@@ -47,6 +48,7 @@ export function AsgScreen({ id }: { id: string }) {
   }
   const i = S.info(a.id);
   const who = S.nameOf(a.sid);
+  const view = P ? P.view(a.id) : null;
   const days = P ? P.days(a.id) : [];
   function saveStart() {
     if (!P) return sayFail('محرك الخطط لم يجهز بعد، حاول بعد لحظة.');
@@ -144,6 +146,20 @@ export function AsgScreen({ id }: { id: string }) {
             احفظ البداية
           </button>
         </section>
+        {P && i.ok && (
+          <>
+            <StartFromLesson P={P} id={a.id} who={who} bump={S.bump} />
+            <StudyDays P={P} id={a.id} days={view?.sched?.days || []} bump={S.bump} />
+            <Absences
+              P={P}
+              id={a.id}
+              who={who}
+              list={view?.sched?.offL || []}
+              cal={view?.sched?.inCal ? String(view.sched.inCal) : view?.sched?.cal === 'greg' ? 'greg' : 'hijri'}
+              bump={S.bump}
+            />
+          </>
+        )}
         <section className="card field">
           <label htmlFor="as-de">آخر موعد (اختياري)</label>
           <input id="as-de" type="date" value={dead} onChange={e => setDead(e.target.value)} />

@@ -19,6 +19,8 @@ async function t(name, fn) {
 }
 const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.waitForTimeout(900));
 const asg = (p, id) => p.evaluate(i => JSON.parse(JSON.stringify(Studs.d.asg.find(a => a.id === i) || null)), id);
+/* التواريخ كما تراها الشاشة: للنسخة الخاصة تُحفظ في الخطة نفسها لا في الإسناد */
+const vs = (p, id) => p.evaluate(i => JSON.parse(JSON.stringify(Plans.asg.view(i).sched || {})), id);
 const yes = p => p.click('.acts button:not(.soft)');
 (async () => {
   const browser = await chromium.launch();
@@ -184,6 +186,134 @@ const yes = p => p.click('.acts button:not(.soft)');
     const h = await p.evaluate(() => location.hash);
     ok(h.includes('/assign/') && h.endsWith('/' + need[0]), h + ' ' + need[0]);
     await p.evaluate(x => Studs.S.change(d => void (d.list = d.list.filter(s => s.id !== x)), 'الطلاب'), sid);
+  });
+
+  await t('11.1 أيام الدراسة تُحفظ، ولا يُسمح بإفراغها كلها', async () => {
+    await hash(p, '#/asg/' + A.id);
+    await p.waitForSelector('main legend:has-text("أيام الدراسة")', { timeout: 20000 });
+    const cb = p.locator('main fieldset:has(legend:text-is("أيام الدراسة")) input[type=checkbox]');
+    ok((await cb.count()) === 7, 'سبعة أيام');
+    const before = (await vs(p, A.id)).days || [0, 1, 2, 3, 4];
+    const off = before.includes(1) ? 1 : 2;
+    await cb.nth(off).click();
+    await p.waitForTimeout(600);
+    const after = (await vs(p, A.id)).days;
+    ok(Array.isArray(after) && after.includes(off) !== before.includes(off), JSON.stringify([before, after]));
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    await p.waitForSelector('main legend:has-text("أيام الدراسة")', { timeout: 20000 });
+    ok(JSON.stringify((await vs(p, A.id)).days) === JSON.stringify(after), 'لم تبق بعد إعادة الفتح');
+    /* إفراغ كل الأيام ممنوع */
+    await p.evaluate(id => Plans.asg.sched(id, s => void (s.days = [3])), A.id);
+    await hash(p, '#/studs');
+    await hash(p, '#/asg/' + A.id);
+    await p.waitForSelector('main legend:has-text("أيام الدراسة")', { timeout: 20000 });
+    const boxes = p.locator('main fieldset:has(legend:text-is("أيام الدراسة")) input[type=checkbox]');
+    await p.waitForFunction(
+      () => [...document.querySelectorAll('main fieldset input[type=checkbox]')].filter(x => x.checked).length === 1,
+      null,
+      { timeout: 10000 }
+    );
+    await boxes.nth(3).click();
+    await p.waitForTimeout(500);
+    ok(JSON.stringify((await vs(p, A.id)).days) === '[3]', 'أُفرغت الأيام');
+    await p.evaluate((id, d) => Plans.asg.sched(id, s => void (s.days = d)), A.id, before).catch(() => {});
+  });
+
+  await t('12.1 غياب الخطة يُضاف ويُحذف، وغياب بلا تاريخ يُرفض', async () => {
+    await hash(p, '#/asg/' + A.id);
+    const n0 = ((await vs(p, A.id)).offL || []).length;
+    await p.waitForSelector('#as-of', { timeout: 20000 });
+    await p.click('button:has-text("أضف الغياب أو الإجازة")');
+    await p.waitForTimeout(400);
+    ok(((await vs(p, A.id)).offL || []).length === n0, 'أُضيف غياب بلا تاريخ');
+    const d0 = (await vs(p, A.id)).start;
+    await p.fill('#as-of', d0);
+    await p.click('button:has-text("أضف الغياب أو الإجازة")');
+    await p.waitForTimeout(700);
+    const L = (await vs(p, A.id)).offL || [];
+    ok(L.length === n0 + 1 && L.at(-1).f === d0, JSON.stringify(L));
+    await p.locator('button[aria-label^="احذف:"]').last().click();
+    await p.waitForTimeout(700);
+    ok(((await vs(p, A.id)).offL || []).length === n0, 'لم يُحذف');
+  });
+
+  await t('13.1 البدء من درس بعد أول الخطة يُحفظ ويرجع لأول الخطة', async () => {
+    await hash(p, '#/asg/' + A.id);
+    await p.waitForSelector('#as-fr', { timeout: 20000 });
+    const opts = await p.locator('#as-fr option').count();
+    ok(opts > 2, 'خيارات البدء قليلة: ' + opts);
+    await p.selectOption('#as-fr', { index: 2 });
+    await p.waitForTimeout(700);
+    const s1 = await vs(p, A.id);
+    ok(s1.from > 0, JSON.stringify(s1));
+    await p.selectOption('#as-fr', { index: 0 });
+    await p.waitForTimeout(700);
+    ok(!((await vs(p, A.id)).from > 0), 'لم يرجع لأول الخطة');
+  });
+
+  await t('14.1 ملف الطالب: خططه مقسومة بحسب الحال، وفي العنوان عددها', async () => {
+    await hash(p, '#/stud/' + A.sid);
+    await p.waitForSelector(
+      'main section[aria-label="الخطط الجارية"], main section[aria-label="القادمة"], main section[aria-label="المنتهية"]',
+      { timeout: 20000 }
+    );
+    const secs = await p.$$eval('main section[aria-label]', a =>
+      a.map(x => [x.getAttribute('aria-label'), x.querySelectorAll('a.row').length])
+    );
+    const plans = secs.filter(x => ['الخطط الجارية', 'القادمة', 'المنتهية', 'خطط لم أجدها'].includes(x[0]));
+    const n = await p.evaluate(sid => Studs.d.asg.filter(a => a.sid === sid).length, A.sid);
+    ok(plans.reduce((t, x) => t + x[1], 0) === n, JSON.stringify([plans, n]));
+    ok(
+      plans.every(x => x[1] > 0),
+      'قسم فارغ ظاهر: ' + JSON.stringify(plans)
+    );
+    ok((await p.textContent('main')).includes('له '), 'لا سطر ملخص');
+  });
+
+  await t('15.1 «في الأقسام الأخرى»: يضيفه للسرد من ملفه ويفتح مجلسه ثم يُحذف', async () => {
+    const sid = await p.evaluate(() => {
+      Studs.S.change(d => {
+        d.list.push({ id: 'sx15', name: 'طالب اختبار الأقسام', grp: '' });
+      }, 'الطلاب');
+      return 'sx15';
+    });
+    await hash(p, '#/stud/' + sid);
+    await p.click('button[role=tab]:text-is("بياناته")');
+    const card = p.locator('main section[aria-label="في الأقسام الأخرى"]');
+    await card.waitFor({ timeout: 20000 });
+    ok((await card.textContent()).includes('ليس في مجالس السرد'), 'يظهر في السرد وهو ليس فيه');
+    await card.locator('button:has-text("أضفه إلى مجالس السرد")').click();
+    await p.waitForTimeout(900);
+    ok((await p.evaluate(() => location.hash)).includes('/sard-s/'), await p.evaluate(() => location.hash));
+    await hash(p, '#/stud/' + sid);
+    await p.click('button[role=tab]:text-is("بياناته")');
+    await card.waitFor({ timeout: 20000 });
+    ok(await card.locator('a.row').count(), 'لا صف لمجلسه');
+    await p.evaluate(x => Sard.S.remove(Sard.d.students.find(s => s.sid === x).id), sid);
+    await p.evaluate(x => Studs.S.change(d => void (d.list = d.list.filter(s => s.id !== x)), 'الطلاب'), sid);
+  });
+
+  await t('16.1 حذف الطالب نهائيًا: الإلغاء يُبقيه، والتأكيد يحذفه وإسناداته', async () => {
+    const sid = await p.evaluate(() => {
+      Studs.S.change(d => {
+        d.list.push({ id: 'sx16', name: 'طالب للحذف', grp: '' });
+      }, 'الطلاب');
+      return 'sx16';
+    });
+    await hash(p, '#/stud/' + sid);
+    await p.click('button[role=tab]:text-is("بياناته")');
+    await p.click('button:has-text("احذف الطالب نهائيًا")');
+    await p.waitForSelector('.acts');
+    await p.click('.acts button.soft');
+    await p.waitForTimeout(400);
+    ok(await p.evaluate(x => !!Studs.d.list.find(s => s.id === x), sid), 'حُذف عند الإلغاء');
+    await p.click('button:has-text("احذف الطالب نهائيًا")');
+    await p.waitForSelector('.acts');
+    await yes(p);
+    await p.waitForTimeout(900);
+    ok(await p.evaluate(x => !Studs.d.list.find(s => s.id === x), sid), 'لم يُحذف');
+    ok(!(await p.evaluate(() => location.hash)).includes('/stud/sx16'), 'بقي في شاشة الطالب المحذوف');
   });
 
   await t('9.1 لا أخطاء في الصفحة', async () => {

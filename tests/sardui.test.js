@@ -236,6 +236,34 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok(w > 200, 'الصورة لم تُرسم');
   });
 
+  await t('16.1 تعليمات المجلس: عامة وللطالب، رسالتها نصًّا وصورها، والنسخ يعمل', async () => {
+    await p.evaluate(() => {
+      window.__clip = [];
+      navigator.clipboard.writeText = async x => void window.__clip.push(x);
+    });
+    await hash(p, '#/sard');
+    await p.click('button:has-text("تعليمات عامة للمجموعة")');
+    await p.waitForTimeout(600);
+    ok((await p.evaluate(() => location.hash)).endsWith('/sard-ins/-'), await p.evaluate(() => location.hash));
+    const txt = await p.inputValue('#si-t');
+    ok(txt.length > 20, 'نص الرسالة قصير: ' + txt.length);
+    await p.waitForSelector('main figure.preview img', { timeout: 20000 });
+    const alt = await p.getAttribute('main figure.preview img', 'alt');
+    ok(alt && alt.length > 10, 'الصورة بلا وصف');
+    await p.evaluate(() => void (window.__clip = []));
+    await p.click('button:has-text("انسخ الرسالة")');
+    await p.waitForTimeout(500);
+    ok(await p.evaluate(() => window.__clip.length === 1), 'لم تُنسخ الرسالة');
+    /* لطالب بعينه: اسمه في النص، ويُفتح من صفحته */
+    const sid1 = await p.evaluate(() => Sard.d.students[0].id);
+    await hash(p, '#/sard-s/' + sid1);
+    await p.click('button:has-text("تصميم التعليمات وصوره")');
+    await p.waitForTimeout(600);
+    ok((await p.evaluate(() => location.hash)).endsWith('/sard-ins/' + sid1), 'لم تفتح شاشة الطالب');
+    const nm = await p.evaluate(i => Sard.d.students.find(x => x.id === i).name, sid1);
+    ok((await p.inputValue('#si-t')).includes(nm), 'اسم الطالب ليس في الرسالة');
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

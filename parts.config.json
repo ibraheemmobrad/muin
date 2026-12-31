@@ -55,7 +55,9 @@
       "src/studs/screens.tsx",
       "src/studs/assign.tsx",
       "src/studs/asg-ui.tsx",
-      "src/studs/grp-ui.tsx"
+      "src/studs/grp-ui.tsx",
+      "src/studs/stud-more.tsx",
+      "src/studs/asg-more.tsx"
     ],
     "tables": ["muin-studs"],
     "check": "أضيف طالبًا باسم ثم أسند له خطة من المناهج بتاريخ بداية، وأحدّث الصفحة، فأجده في قائمة الطلاب وخطته في صفحته بتاريخها",
