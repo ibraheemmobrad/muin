@@ -335,6 +335,32 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok(!(await p.locator('main section[aria-label="معاينة البطاقات"] figure').count()), 'لم تُخفَ');
   });
 
+  await t('20.1 النتيجة يدويًا: اختيار صف يثبّت النتيجة، وتغيير عدد يعيدها لحساب العددين', async () => {
+    const sid1 = await p.evaluate(() => Sard.d.students.find(x => x.status !== 'done').id);
+    await hash(p, '#/sard-s/' + sid1);
+    const tabs = p.locator('button[role=tab]');
+    await tabs
+      .filter({ hasText: /المجلس|الآن/ })
+      .first()
+      .click()
+      .catch(() => {});
+    await p.waitForSelector('#rs-row', { timeout: 15000 });
+    const rows = await p.evaluate(i => {
+      const s = Sard.d.students.find(x => x.id === i);
+      return Sard.M.schemeOf(Sard.d, s).rows.map(r => r.id);
+    }, sid1);
+    ok(rows.length > 1, 'السلّم قصير');
+    const pick = rows[rows.length - 1];
+    await p.selectOption('#rs-row', pick);
+    await p.waitForTimeout(500);
+    ok((await st(p, sid1)).row === pick, 'لم يُحفظ الصف المختار');
+    ok((await p.locator('#rs-row').inputValue()) === pick, 'الاختيار لم يبق في الشاشة');
+    await p.click('button[aria-label="زد الأخطاء"]');
+    await p.waitForTimeout(500);
+    ok((await st(p, sid1)).row === '', 'لم تعد النتيجة لحساب العددين');
+    await p.click('button[aria-label="أنقص الأخطاء"]');
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

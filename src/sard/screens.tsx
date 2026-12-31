@@ -382,6 +382,33 @@ export function SardStudScreen({ id }: { id: string }) {
               ))}
               <p role="status">{S.countLine(s)}</p>
               {r && <p className="muted">{r.pass ? 'يجتاز' : 'لا يجتاز'}</p>}
+              <div className="field">
+                <label htmlFor="rs-row">النتيجة</label>
+                <select
+                  id="rs-row"
+                  value={s.row}
+                  aria-describedby="rs-rowh"
+                  onChange={e => {
+                    upd({ row: e.target.value, sch: s.sch || d.scheme });
+                    const x = M.schemeOf(S.st.d, s).rows.find(y => y.id === e.target.value);
+                    say(x ? 'النتيجة التي اخترتَها: ' + (x.word.trim() || 'بلا كلمة') + '.' : 'النتيجة بحسب العددين.');
+                  }}
+                >
+                  <option value="">
+                    {'بحسب العددين: ' + (M.rowFor(M.schemeOf(d, s), s.m, s.a)?.word.trim() || 'لا صف لهما')}
+                  </option>
+                  {M.schemeOf(d, s).rows.map(x => (
+                    <option key={x.id} value={x.id}>
+                      {(x.word.trim() || 'بلا كلمة') + '، ' + E.colOf(x.color).l}
+                    </option>
+                  ))}
+                </select>
+                <p className="hint" id="rs-rowh">
+                  {'من سلّم «' +
+                    M.schemeOf(d, s).name +
+                    '». اختر صفًّا بنفسك إن أردت نتيجة غير التي يحسبها العددان؛ وتغيير أحد العددين يعيدها لحسابهما.'}
+                </p>
+              </div>
             </section>
             {s.status !== 'done' ? (
               <>
