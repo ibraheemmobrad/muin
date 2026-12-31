@@ -1944,6 +1944,214 @@
     const ok = await copyText(t);
     announce(ok ? 'المشاركة غير متاحة هنا، فنسختُ النص لتلصقه حيث تشاء.' : 'تعذّرت المشاركة والنسخ.');
   };
+  /* ---------- واجهة شاشة «التواريخ والإجازات» الجديدة: بمنطق الصفحة القديمة نفسه ---------- */
+  /** حال تواريخ الخطة المفتوحة: البداية والنهاية والأيام والتقويمان والإجازات وملخصها */
+  function datesInfo() {
+    if (!current()) return null;
+    const S = schedOf();
+    schedOut();
+    return {
+      id: plan.id,
+      name: plan.name || '',
+      inCal: calIn(),
+      cal: S.cal || 'hijri',
+      start: S.start || '',
+      end: S.end || '',
+      days: (S.days || [0, 1, 2, 3, 4]).slice(),
+      offs: S.offL.map(x => ({ f: x.f, t: x.t || '' })),
+      out: $('schedOut').textContent,
+      hasDate: plan.cols.some(c => c.t === 'date'),
+      hasDay: plan.cols.some(c => c.t === 'day'),
+      undo: undo.length ? undo[undo.length - 1].label : ''
+    };
+  }
+  /** k: start | end | days | cal | inCal. تعيد {ok, msg} وتحفظ بلقطة تراجع (إلا تقويم الخانات) */
+  function datesSet(k, v) {
+    if (!current()) return { ok: false, msg: 'لا خطة مفتوحة.' };
+    if (k === 'start' || k === 'end') {
+      if (v && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return { ok: false, msg: 'تاريخ غير صالح.' };
+      return { ok: true, msg: schedSet(S => (S[k] = v || ''), k === 'start' ? 'تاريخ أول درس' : 'آخر موعد') };
+    }
+    if (k === 'days') {
+      const D = (Array.isArray(v) ? v : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
+      const msg = schedSet(S => (S.days = D.length ? [...new Set(D)].sort() : [0, 1, 2, 3, 4]));
+      return { ok: true, msg: (D.length ? '' : 'لا يُترك الأسبوع بلا أيام دراسة: رجعت أيام الدراسة المعتادة. ') + msg };
+    }
+    if (k === 'cal') {
+      if (v !== 'hijri' && v !== 'greg') return { ok: false, msg: 'تقويم غير معروف.' };
+      return { ok: true, msg: schedSet(S => (S.cal = v)) };
+    }
+    if (k === 'inCal') {
+      if (v !== 'hijri' && v !== 'greg') return { ok: false, msg: 'تقويم غير معروف.' };
+      schedOf().inCal = v;
+      save();
+      return { ok: true, msg: 'صارت خانات التواريخ ' + (v === 'greg' ? 'بالميلادي.' : 'بالهجري.') };
+    }
+    return { ok: false, msg: 'خيار غير معروف.' };
+  }
+  /** الإجازات: op = add | del (i) | set (i، وk = f أو t، وv التاريخ). تعيد {ok, msg, at} */
+  function offOp(op, i, k, v) {
+    if (!current()) return { ok: false, msg: 'لا خطة مفتوحة.' };
+    const L = schedOf().offL;
+    if (op === 'add') {
+      const last = L[L.length - 1],
+        f = last ? addDays(last.t || last.f, 7) : schedOf().start || isoOf(new Date());
+      const t = schedSet(() => L.push({ f, t: '' }), 'إضافة إجازة');
+      const at = L.length - 1;
+      return {
+        ok: true,
+        at,
+        msg:
+          'أُضيفت الإجازة ' +
+          A(at + 1) +
+          ': ' +
+          dateSay(f, calIn()) +
+          '. غيّر أول يوم فيها، وحدّد آخر يوم إن كانت أكثر من يوم. ' +
+          t
+      };
+    }
+    const x = L[i];
+    if (!x) return { ok: false, msg: 'لا إجازة بهذا الرقم.' };
+    const q = 'الإجازة ' + A(i + 1);
+    if (op === 'del') return { ok: true, at: i, msg: 'حُذفت ' + q + '. ' + schedSet(() => L.splice(i, 1), 'حذف إجازة') };
+    if (op !== 'set' || (v && !/^\d{4}-\d{2}-\d{2}$/.test(String(v)))) return { ok: false, msg: 'طلب غير صالح.' };
+    if (k === 'f') {
+      if (!v) return { ok: false, msg: 'أول يوم في الإجازة مطلوب.' };
+      const had = x.t,
+        t = schedSet(() => {
+          x.f = v;
+          if (x.t && x.t <= v) x.t = '';
+        }, 'الإجازة');
+      return {
+        ok: true,
+        at: i,
+        msg: !had || x.t ? t : 'صارت الإجازة يومًا واحدًا، لأن آخرها كان قبل أولها. ' + t
+      };
+    }
+    if (k === 't')
+      return {
+        ok: true,
+        at: i,
+        msg:
+          schedSet(() => {
+            x.t = v && v > x.f ? v : '';
+          }, 'الإجازة') + (v && v < x.f ? ' آخر يوم قبل أوله، فصارت الإجازة يومًا واحدًا.' : '')
+      };
+    return { ok: false, msg: 'طلب غير صالح.' };
+  }
+  /** يضيف عمود «التاريخ» أو «اليوم» بعد رقم الدرس */
+  function dateCol(t) {
+    if (!current() || (t !== 'date' && t !== 'day')) return { ok: false, msg: 'طلب غير صالح.' };
+    if (plan.cols.some(c => c.t === t)) return { ok: false, msg: 'عمود «' + PlanDraw.COLN[t] + '» موجود.' };
+    snap('إضافة عمود');
+    const i = plan.cols.findIndex(c => c.t === 'num');
+    plan.cols.splice(i + 1, 0, { id: uid(), t });
+    save();
+    return {
+      ok: true,
+      msg:
+        'أُضيف عمود «' +
+        PlanDraw.COLN[t] +
+        '» بعد رقم الدرس.' +
+        (plan.sched && plan.sched.start ? '' : ' حدّد تاريخ أول درس لتظهر التواريخ.')
+    };
+  }
+  /** تعثّر الطالب في الخطة المفتوحة: عدد الصفوف، وصف الصف i، والصف الذي موعده اليوم، وكلمة الإعادة */
+  function slipInfo(i) {
+    if (!current() || !PlanCore.ready()) return null;
+    const n = plan.rows.length,
+      k = Math.min(Math.max(+i || 0, 0), Math.max(n - 1, 0)),
+      sh = !plan.__asg && !plan.own ? tplN(plan.id) : 0;
+    return {
+      n,
+      i: k,
+      say: slipRowSay(plan, k),
+      today: slipRowAt(plan, isoOf(new Date())),
+      hasStart: !!(plan.sched && plan.sched.start),
+      word: slipSet().word,
+      shared: sh ? studsSay(sh) : '',
+      undo: undo.length ? undo[undo.length - 1].label : ''
+    };
+  }
+  /** op = rep (أعد الصف i بعده) | post (أجّل منه n أيام دراسة) | split (قسّمه) | undo. تعيد {ok, msg} */
+  function slipRun(op, i, n) {
+    if (!current() || !PlanCore.ready()) return { ok: false, msg: 'لا خطة مفتوحة.' };
+    if (op === 'undo') {
+      if (!undo.length) return { ok: false, msg: 'لا شيء للتراجع عنه.' };
+      const lb = undo[undo.length - 1].label;
+      doUndo();
+      return { ok: true, msg: 'تراجعت عن ' + lb + '.' };
+    }
+    if (!(Number.isInteger(i) && i >= 0 && i < plan.rows.length))
+      return { ok: false, msg: 'رقم الصف غير صالح. اكتب رقمًا من ١ إلى ' + A(plan.rows.length) + '.' };
+    if (op === 'rep') {
+      const r = slipEdit(plan, 'إعادة درس', t => slipRepeat(t, i));
+      if (!r.ok) return { ok: false, msg: r.error };
+      const k = slipK(plan, i + 1),
+        D = slipDates(plan);
+      return {
+        ok: true,
+        msg:
+          'أُعيد الصف ' +
+          A(i + 1) +
+          ': نُسخ في الصف ' +
+          A(i + 2) +
+          (k >= 0 && D[k] ? '، وموعده ' + dateSay(D[k], calIn()) : '') +
+          '.' +
+          (r.noted ? ' وكُتبت «' + r.word + '» في ملاحظاته.' : '') +
+          ' ' +
+          slipFx(plan, r.was, r.now)
+      };
+    }
+    if (op === 'post') {
+      const k = slipK(plan, i),
+        was = slipDates(plan)[k],
+        r = slipEdit(plan, 'تأجيل', t => slipPostpone(t, i, n));
+      if (!r.ok) return { ok: false, msg: r.error };
+      const now = slipDates(plan)[k];
+      return {
+        ok: true,
+        msg:
+          'أُجِّل الصف ' +
+          A(i + 1) +
+          ' وما بعده بمقدار ' +
+          studyG(n) +
+          ': صار موعده ' +
+          dateSay(now, calIn()) +
+          '، وكان ' +
+          dateSay(was, calIn()) +
+          '. وأُضيفت إلى «التواريخ وأيام الدراسة» إجازة ' +
+          (r.from === r.to
+            ? 'يوم ' + slipDay(plan, r.from)
+            : 'من ' + slipDay(plan, r.from) + ' إلى ' + slipDay(plan, r.to)) +
+          '. ' +
+          slipFx(plan, r.was, r.now)
+      };
+    }
+    if (op === 'split') {
+      const r = slipEdit(plan, 'تقسيم درس', t => slipSplit(t, i));
+      if (!r.ok) return { ok: false, msg: r.error };
+      const C = PlanDraw.cells(plan);
+      return {
+        ok: true,
+        msg:
+          'قُسّم الصف ' +
+          A(i + 1) +
+          ' إلى صفين. الأول: ' +
+          rowTextOf(plan, i, C) +
+          '. والثاني: ' +
+          rowTextOf(plan, i + 1, C) +
+          '. ' +
+          slipFx(plan, r.was, r.now)
+      };
+    }
+    return { ok: false, msg: 'طلب غير صالح.' };
+  }
+  /** كلمة تُكتب في ملاحظات الدرس المُعاد */
+  function slipWordSet(w) {
+    LS.set(SLK, JSON.stringify({ word: String(w || '').trim() }), 'إعدادات تعثّر الطالب');
+    return { ok: true, msg: '' };
+  }
   /** تشغّل أزرار «هذه الخطة» نفسها للشاشة الجديدة: pdf | png | docx | copy | share. تعلن نتيجتها بنفسها */
   async function exportPlan(kind) {
     if (!current()) return false;
@@ -8253,6 +8461,13 @@
     rowOp,
     rowUndo,
     exportPlan,
+    datesInfo,
+    datesSet,
+    offOp,
+    dateCol,
+    slipInfo,
+    slipRun,
+    slipWordSet,
     lookInfo,
     lookSet,
     lookLevel,

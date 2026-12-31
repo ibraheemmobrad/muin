@@ -30,6 +30,7 @@ const TAB_OF: Record<string, string> = {
   'plan-rows': 'courses',
   'plan-look': 'courses',
   'plan-share': 'courses',
+  'plan-dates': 'courses',
   lg: 'courses',
   asg: 'studs',
   lvls: 'courses',

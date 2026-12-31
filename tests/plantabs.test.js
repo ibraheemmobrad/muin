@@ -51,16 +51,15 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
     ok((await p.locator('main .lg-page:visible').count()) === 0, 'صفحة قديمة ظاهرة');
   });
 
-  await t('3.1 التواريخ والطلاب: قسمهما وحده ظاهر دون قائمة النظرة العامة', async () => {
+  await t('3.1 التواريخ (شاشة جديدة) والطلاب (قسم قديم): كل منهما وحده دون قائمة النظرة العامة', async () => {
     await click('التواريخ');
     ok((await sel(p)) === 'التواريخ', await sel(p));
-    ok(await p.isVisible('main #p-schedB'), 'قسم التواريخ مطوي');
-    ok(await p.isHidden('main #p-hub > ul.list'), 'قائمة النظرة العامة ظاهرة');
-    ok(await p.isVisible('main #p-days'), 'أيام الدراسة غائبة');
+    ok((await p.evaluate(() => location.hash)).startsWith('#/plan-dates/'), await p.evaluate(() => location.hash));
+    ok(await p.isVisible('main #dt-days'), 'أيام الدراسة غائبة');
     await click('الطلاب');
     ok((await sel(p)) === 'الطلاب', await sel(p));
     ok(await p.isVisible('main #u-planB'), 'قسم الطلاب مطوي');
-    ok(await p.isHidden('main #p-schedB'), 'قسم التواريخ ما زال ظاهرًا');
+    ok((await p.locator('main #dt-days').count()) === 0, 'شاشة التواريخ ما زالت ظاهرة');
   });
 
   await t('3.2 العودة إلى «نظرة عامة» تعيد القائمة، والتبويب لا يُضيف خطوات رجوع', async () => {

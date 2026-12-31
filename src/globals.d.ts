@@ -237,6 +237,39 @@ interface PlansFacade {
     arg?: unknown
   ): { ok: boolean; error?: string; msg?: string; at?: number };
   msSet(v: string): { ok: boolean; error?: string; msg?: string };
+  /** حال تواريخ الخطة المفتوحة (البداية والنهاية وأيام الدراسة والتقويمان والإجازات وملخصها)، أو null */
+  datesInfo(): {
+    id: string;
+    name: string;
+    inCal: 'hijri' | 'greg';
+    cal: 'hijri' | 'greg';
+    start: string;
+    end: string;
+    days: number[];
+    offs: Array<{ f: string; t: string }>;
+    out: string;
+    hasDate: boolean;
+    hasDay: boolean;
+    undo: string;
+  } | null;
+  /** k: start | end | days | cal | inCal */
+  datesSet(k: 'start' | 'end' | 'days' | 'cal' | 'inCal', v: string | number[]): { ok: boolean; msg: string };
+  /** الإجازات: add | del | set (k: f | t) */
+  offOp(op: 'add' | 'del' | 'set', i?: number, k?: 'f' | 't', v?: string): { ok: boolean; msg: string; at?: number };
+  dateCol(t: 'date' | 'day'): { ok: boolean; msg: string };
+  slipInfo(i: number): {
+    n: number;
+    i: number;
+    say: string;
+    today: number;
+    hasStart: boolean;
+    word: string;
+    shared: string;
+    undo: string;
+  } | null;
+  /** تعثّر الطالب: rep | post | split | undo */
+  slipRun(op: 'rep' | 'post' | 'split' | 'undo', i?: number, n?: number): { ok: boolean; msg: string };
+  slipWordSet(w: string): { ok: boolean; msg: string };
   /** يشغّل زر «هذه الخطة» نفسه: ملف PDF أو صورة أو Word أو نسخ النص أو مشاركته. يعلن نتيجته بنفسه */
   exportPlan(kind: 'pdf' | 'png' | 'docx' | 'copy' | 'share'): Promise<boolean>;
   /** يولّد الدروس دون حفظ، لمعاينتها */

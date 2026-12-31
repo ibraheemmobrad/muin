@@ -1006,3 +1006,23 @@ fieldset.card.field {
 .share {
   padding-bottom: 110px;
 }
+
+/* التواريخ والإجازات */
+.dates {
+  padding-bottom: 110px;
+}
+.dates .datef {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.dates .grid3 {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.2fr;
+  gap: 10px;
+}
+.dates .unit {
+  border-top: 1px solid var(--line, #0001);
+  padding-top: 12px;
+  margin-top: 12px;
+}
