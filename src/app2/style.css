@@ -889,3 +889,78 @@ fieldset.card.field {
   height: auto;
   border-radius: 16px;
 }
+
+/* معالج بناء الخطة */
+.wiz-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+.wiz-steps li {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 0.8rem;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.wiz-steps li[aria-current='step'] {
+  opacity: 1;
+  background: var(--main, #2f7d5b);
+  color: var(--onmain, #fff);
+}
+.wiz-steps li[data-done] {
+  opacity: 0.9;
+}
+.wiz-h {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.wiz-h:focus {
+  outline: none;
+}
+.wiz-opt {
+  align-items: flex-start;
+  padding: 8px 0;
+}
+.wiz-opt small {
+  display: block;
+  opacity: 0.75;
+  font-weight: 400;
+}
+.wiz-eg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.wiz-rows {
+  margin: 8px 0;
+  padding-inline-start: 1.6em;
+  line-height: 1.9;
+}
+.wiz-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.wiz-nav .gold {
+  flex: 1;
+}
+.wiz {
+  padding-bottom: 110px;
+}
+.wiz-steps li:not([aria-current='step']) b {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

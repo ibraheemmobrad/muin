@@ -174,18 +174,23 @@ interface PlansFacade {
   asg: PlansAsg;
   /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
   flush(): void;
+  /** يحفظ الخطة المفتوحة بعد تعديلها، ويعيد false إن تعذّر وأُعلن السبب */
+  save(): boolean;
   open(id: string): boolean;
   /** جملة قصيرة تصنع الخطة: «تثبيت الحزب ٥٣»، وتعيد إعدادات التوليد أو خطأ */
   parseQuick(t: string): { g?: Record<string, unknown>; error?: string };
   /** يولّد الدروس دون حفظ، لمعاينتها */
-  generate(g: Record<string, unknown>): {
+  generate(
+    g: Record<string, unknown>,
+    sched?: Record<string, unknown>
+  ): {
     error?: string;
     field?: string;
     rows?: Array<{ head?: unknown }>;
     por?: { label?: string };
   };
   /** يصنع الخطة ويحفظها ويضعها في المناهج. false إن تعذّر وأُعلن السبب */
-  create(g: Record<string, unknown>): Promise<boolean>;
+  create(g: Record<string, unknown>, kind?: string, sched?: Record<string, unknown>): Promise<boolean>;
   readonly plan: { id: string; name: string } | null;
   metas(): Array<{
     id: string;

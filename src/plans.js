@@ -1324,12 +1324,27 @@
     return { g };
   }
 
-  async function createFrom(g, kind) {
+  /** يولّد دروس g وكأن الخطة المفتوحة هي p (لخطة الاستعداد للسرد، فمنها تُقرأ تواريخ أول درس والمجلس) */
+  function generateIn(g, p) {
+    const keep = plan;
+    plan = p;
+    try {
+      return generate(g);
+    } finally {
+      plan = keep;
+    }
+  }
+  /** معاينة الدروس دون حفظ، ومعها تواريخ الخطة إن لزمت: sched {start, end, days} */
+  function generatePreview(g, sched) {
+    return sched ? generateIn(g, Object.assign(fresh('std'), { sched: Object.assign({}, sched) })) : generate(g);
+  }
+  async function createFrom(g, kind, sched) {
     await PlanCore.init();
     flush();
     const p = fresh(kind || 'std');
+    if (sched) p.sched = Object.assign({}, sched);
     if (g) {
-      const r = generate(g);
+      const r = sched ? generateIn(g, p) : generate(g);
       if (r.error) {
         announce(r.error);
         return false;
@@ -7930,7 +7945,7 @@
     },
     open: openPlan,
     parseQuick,
-    generate,
+    generate: generatePreview,
     applyGen,
     plainText,
     docxOf,
