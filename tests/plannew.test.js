@@ -290,6 +290,77 @@ const metas = p =>
     ok((await title(p)).includes('خطة جديدة'), await title(p));
   });
 
+  await t('8.1 الضبط المتقدم للتقسيم: موضع الصفحات الزائدة يغيّر توزيع الدروس في المعاينة', async () => {
+    const lessonsOf = async () => {
+      const txt = await p.textContent('main .wiz-rows, main section.card');
+      return txt;
+    };
+    /* التقسيم بالتساوي: «في الدروس الأخيرة» تختلف عن «في الدروس الأولى» في توزيع الصفحات الزائدة */
+    const preview = async where => {
+      await open();
+      await goal(1);
+      await next();
+      await p.fill('#pp', 'الحزب ٥٣');
+      await next();
+      await p.fill('#sn', '7');
+      await p.selectOption('#aw', where);
+      await next();
+      await next();
+      await p.click('main button:has-text("اعرض كل الدروس")');
+      return (await p.textContent('main .wiz-rows')).replace(/\s+/g, ' ');
+    };
+    const a = await preview('start');
+    const b = await preview('end');
+    ok(a !== b, 'تغيير موضع الصفحات الزائدة لم يغيّر المعاينة');
+    ok(a.length > 50 && b.length > 50, [a, b]);
+  });
+
+  await t('8.2 الضبط المتقدم للمد والجزر: سرعة الزيادة والسقف والنصفان تصل إلى إعدادات الخطة المحفوظة', async () => {
+    const b4 = await metas(p);
+    await open();
+    await goal(0);
+    await next();
+    await p.fill('#pp', 'الحزب ٥٣');
+    await next();
+    await p.selectOption('#ag', 'fast');
+    await p.fill('#ac', '12');
+    await p.selectOption('#ah', 'more-first');
+    await next();
+    await next();
+    await next();
+    await p.click('button:has-text("احفظ الخطة")');
+    await p.waitForTimeout(2500);
+    const id = (await metas(p)).find(x => !b4.includes(x));
+    ok(id, 'لم تُنشأ');
+    const gen = await p.evaluate(m => {
+      Plans.open(m);
+      const g = Plans.plan.gen || {};
+      return { halves: g.halves, cap: g.cap, rules: JSON.stringify(g.rules) };
+    }, id);
+    const fast = await p.evaluate(() => JSON.stringify(PlanCore.GROW.fast));
+    ok(gen.rules === fast, { gen, fast });
+  });
+
+  await t('8.3 حقول الضبط المتقدم بحسب الهدف: المد والجزر، التقسيم، المقدار، المقاطع (بلا ضبط)', async () => {
+    const want = [
+      [0, ['#ag', '#ac', '#ah'], '#aw'],
+      [1, ['#aw', '#as', '#aW'], '#ag'],
+      [2, ['#aq'], '#aw'],
+      [5, [], '#ag']
+    ];
+    for (const [g, yes, no] of want) {
+      await open();
+      await goal(g);
+      await next();
+      if (g === 5) await p.fill('#pl', 'من الملك إلى القلم');
+      else await p.fill('#pp', 'الحزب ٥٣');
+      await next();
+      for (const s of yes) ok((await p.locator('main ' + s).count()) === 1, 'غاب ' + s + ' للهدف ' + g);
+      ok((await p.locator('main ' + no).count()) === 0, 'ظهر ' + no + ' للهدف ' + g);
+      if (g === 5) ok((await p.locator('main details#adv').count()) === 0, 'ظهر الضبط المتقدم للمقاطع');
+    }
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

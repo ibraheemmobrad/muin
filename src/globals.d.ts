@@ -179,6 +179,7 @@ interface PlansFacade {
   open(id: string): boolean;
   /** جملة قصيرة تصنع الخطة: «تثبيت الحزب ٥٣»، وتعيد إعدادات التوليد أو خطأ */
   parseQuick(t: string): { g?: Record<string, unknown>; error?: string };
+  growDefault(): { rules: unknown; cap: number; min: number };
   /** يولّد الدروس دون حفظ، لمعاينتها */
   generate(
     g: Record<string, unknown>,

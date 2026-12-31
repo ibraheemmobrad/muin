@@ -47,6 +47,54 @@ const num = (s: string) => {
   );
   return Number.isFinite(n) ? n : 0;
 };
+const GROWN: Array<[string, string]> = [
+  ['', 'كما في إعداداتي المحفوظة'],
+  ['off', 'بلا زيادة'],
+  ['gentle', 'هادئة'],
+  ['medium', 'متوسطة'],
+  ['fast', 'سريعة']
+];
+const WHERE: Array<[string, string]> = [
+  ['smart', 'يختار التطبيق مواضعها لتبدأ الدروس بأوائل السور'],
+  ['spread', 'موزعة على الخطة'],
+  ['start', 'في الدروس الأولى'],
+  ['end', 'في الدروس الأخيرة'],
+  ['all', 'على كل الدروس بالتساوي'],
+  ['chosen', 'في دروس أختارها']
+];
+/** الضبط المتقدم: الحقل الفارغ يبقى على إعداداتك المحفوظة، وما تكتبه يغلب */
+type Adv = {
+  grow: string;
+  cap: string;
+  min: string;
+  halves: string;
+  where: string;
+  chosen: string;
+  step: string;
+  W: string;
+  sur: boolean;
+  rub: boolean;
+  fall: string;
+  aW: string;
+  aSur: boolean;
+  aRub: boolean;
+};
+const ADV0: Adv = {
+  grow: '',
+  cap: '',
+  min: '',
+  halves: 'less',
+  where: 'smart',
+  chosen: '',
+  step: '',
+  W: '',
+  sur: true,
+  rub: true,
+  fall: 'page',
+  aW: '',
+  aSur: true,
+  aRub: true
+};
 type Built =
   | { error: string; field?: string }
   | { g: Record<string, unknown>; rows: Row[]; label: string; unit: string; k: number };
@@ -82,6 +130,9 @@ export function PlanWizard({ fid }: { fid: string }) {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [name, setName] = useState('');
+  const [adv, setAdv] = useState<Adv>(ADV0);
+  const [advOpen, setAdvOpen] = useState(false);
+  const setA = <K extends keyof Adv>(k: K, v: Adv[K]) => setAdv(a => ({ ...a, [k]: v }));
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const head = useRef<HTMLHeadingElement>(null);
@@ -110,11 +161,33 @@ export function PlanWizard({ fid }: { fid: string }) {
       const q = P.parseQuick('تثبيت الفاتحة');
       if (!q.g) return { error: q.error || 'تعذّر تجهيز الإعدادات.' };
       g = { ...q.g, type, portion: portion.trim(), ord, rev: ord === 'rev' };
-      if (type === 'madd') g.u = seg;
+      if (type === 'madd') {
+        g.u = seg;
+        g.halves = adv.halves;
+        if (adv.grow || adv.cap.trim() || adv.min.trim()) {
+          const gd = window.Plans!.growDefault();
+          g.rules = adv.grow ? PlanCore.GROW[adv.grow] : gd.rules;
+          g.cap = Math.max(1, Math.round(num(adv.cap)) || gd.cap);
+          g.min = Math.max(1, Math.round(num(adv.min)) || gd.min);
+        }
+      }
+      if (type === 'split' || type === 'sard') {
+        g.where = adv.where;
+        g.chosen = adv.where === 'chosen' ? adv.chosen : '';
+        if (adv.step.trim()) g.step = num(adv.step);
+        if (adv.W.trim()) g.W = num(adv.W);
+        g.sur = adv.sur;
+        g.rub = adv.rub;
+        g.fall = adv.fall;
+      }
       if (type === 'split') g.n = Math.max(1, Math.round(num(n)) || 10);
       if (type === 'amount' || type === 'combo') {
         g.amt = num(amt) || 1;
         g.unit = unit;
+        g.nat = adv.aSur || adv.aRub;
+        g.aSur = adv.aSur;
+        g.aRub = adv.aRub;
+        if (adv.aW.trim()) g.aW = num(adv.aW);
       }
       if (type === 'combo') {
         g.near = Math.max(0, Math.round(num(near)));
@@ -144,6 +217,7 @@ export function PlanWizard({ fid }: { fid: string }) {
     type,
     portion,
     ord,
+    adv,
     seg,
     n,
     amt,
@@ -385,11 +459,123 @@ export function PlanWizard({ fid }: { fid: string }) {
                 </select>
               </>
             )}
+            {type !== 'list' && (
+              <details className="fold" id="adv" open={advOpen} onToggle={e => setAdvOpen(e.currentTarget.open)}>
+                <summary>ضبط متقدم (اختياري)</summary>
+                <div className="fold-body field">
+                  <p className="hint">
+                    كل حقل تتركه فارغًا يبقى على إعداداتك المحفوظة. وقواعد الزيادة المخصصة قاعدةً قاعدة في «الضبط الكامل».
+                  </p>
+                  {type === 'madd' && (
+                    <>
+                      <label htmlFor="ag">سرعة زيادة مقدار المراجعة مع كثرة المرور</label>
+                      <select id="ag" value={adv.grow} onChange={e => setA('grow', e.target.value)}>
+                        {GROWN.map(o => (
+                          <option key={o[0]} value={o[0]}>
+                            {o[1]}
+                          </option>
+                        ))}
+                      </select>
+                      <label htmlFor="ac">أكثر صفحات درس المراجعة</label>
+                      <input
+                        id="ac"
+                        inputMode="numeric"
+                        placeholder="الافتراضي ٢٠"
+                        value={adv.cap}
+                        onChange={e => setA('cap', e.target.value)}
+                      />
+                      <label htmlFor="am2">تبدأ الزيادة من عدد المقاطع</label>
+                      <input
+                        id="am2"
+                        inputMode="numeric"
+                        placeholder="الافتراضي ٩"
+                        value={adv.min}
+                        onChange={e => setA('min', e.target.value)}
+                      />
+                      <label htmlFor="ah">النصفان قبل الختام، إذا كانت المقاطع خمسة فأكثر</label>
+                      <select id="ah" value={adv.halves} onChange={e => setA('halves', e.target.value)}>
+                        <option value="less">الأقل أولًا</option>
+                        <option value="more-first">الأكثر أولًا</option>
+                      </select>
+                    </>
+                  )}
+                  {(type === 'split' || type === 'sard') && (
+                    <>
+                      <label htmlFor="aw">أين تكون الصفحات الزائدة</label>
+                      <select id="aw" value={adv.where} onChange={e => setA('where', e.target.value)}>
+                        {WHERE.map(o => (
+                          <option key={o[0]} value={o[0]}>
+                            {o[1]}
+                          </option>
+                        ))}
+                      </select>
+                      {adv.where === 'chosen' && (
+                        <>
+                          <label htmlFor="ax">أرقام الدروس التي فيها الزيادة</label>
+                          <input
+                            id="ax"
+                            placeholder="مثل: ٥، ١٠، ١٥"
+                            value={adv.chosen}
+                            onChange={e => setA('chosen', e.target.value)}
+                          />
+                        </>
+                      )}
+                      <label htmlFor="as">يُزاد على الدرس الواحد (صفحات)</label>
+                      <input
+                        id="as"
+                        inputMode="decimal"
+                        placeholder="الافتراضي ١"
+                        value={adv.step}
+                        onChange={e => setA('step', e.target.value)}
+                      />
+                      <label htmlFor="aW">يزيد الدرس أو ينقص عن مقداره حتى (صفحات)</label>
+                      <input
+                        id="aW"
+                        inputMode="decimal"
+                        placeholder="الافتراضي ٠٫٧٥"
+                        value={adv.W}
+                        onChange={e => setA('W', e.target.value)}
+                      />
+                      <label className="check">
+                        <input type="checkbox" checked={adv.sur} onChange={e => setA('sur', e.target.checked)} />
+                        <span>أنهي الدرس عند أول السورة إن قربت</span>
+                      </label>
+                      <label className="check">
+                        <input type="checkbox" checked={adv.rub} onChange={e => setA('rub', e.target.checked)} />
+                        <span>أنهي الدرس عند أول الربع إن قرب</span>
+                      </label>
+                      <label htmlFor="af">وإلا يبدأ الدرس من</label>
+                      <select id="af" value={adv.fall} onChange={e => setA('fall', e.target.value)}>
+                        <option value="page">أول صفحة</option>
+                        <option value="ayah">أي آية</option>
+                      </select>
+                    </>
+                  )}
+                  {(type === 'amount' || type === 'combo') && (
+                    <>
+                      <label className="check">
+                        <input type="checkbox" checked={adv.aSur} onChange={e => setA('aSur', e.target.checked)} />
+                        <span>أنهي الدرس عند آخر السورة إن قربت</span>
+                      </label>
+                      <label className="check">
+                        <input type="checkbox" checked={adv.aRub} onChange={e => setA('aRub', e.target.checked)} />
+                        <span>أنهي الدرس عند آخر الربع إن قرب</span>
+                      </label>
+                      <label htmlFor="aq">يزيد الدرس أو ينقص عن مقداره حتى (صفحات)</label>
+                      <input
+                        id="aq"
+                        inputMode="decimal"
+                        placeholder="الافتراضي ٠٫٥"
+                        value={adv.aW}
+                        onChange={e => setA('aW', e.target.value)}
+                      />
+                    </>
+                  )}
+                </div>
+              </details>
+            )}
             <p className="hint" role="status">
               {bad ? bad : okBuilt ? AR(okBuilt.k) + ' درسًا.' : ''}
-            </p>
-            <p className="hint">
-              الإعدادات الدقيقة (زيادة المراجعة، الصفحات الزائدة، النصفان) في «الضبط الكامل» بعد الحفظ.
             </p>
           </section>
         )}

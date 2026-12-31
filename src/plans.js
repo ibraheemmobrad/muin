@@ -7945,6 +7945,7 @@
     },
     open: openPlan,
     parseQuick,
+    growDefault: growDef,
     generate: generatePreview,
     applyGen,
     plainText,
