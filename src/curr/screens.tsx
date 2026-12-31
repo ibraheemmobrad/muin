@@ -120,6 +120,34 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
             ))}
           </ul>
         )}
+        {!fid && (
+          <ul className="list card">
+            <li>
+              <Row
+                to={['lg', 'p-daily', '-']}
+                lead={<Icon n="chat-circle-text" />}
+                title="رسائل أولياء الأمور"
+                sub="درس كل طالب اليوم وخطوات حفظه"
+              />
+            </li>
+            <li>
+              <Row
+                to={['lg', 'p-ready', '-']}
+                lead={<Icon n="check-circle" />}
+                title="فحص الاستعداد"
+                sub="قبل التسميع، بلا درجات"
+              />
+            </li>
+            <li>
+              <Row
+                to={['lg', 'p-slips', '-']}
+                lead={<Icon n="calendar-check" />}
+                title="الغياب والإجازات والتعثّر"
+                sub="تتحرك مواعيد الخطط وحدها"
+              />
+            </li>
+          </ul>
+        )}
         <button type="button" className="btn gold block" onClick={() => go('plan-new', fid || '-')}>
           <Icon n="plus" />
           خطة جديدة{f ? ' داخل «' + f.name + '»' : ''}
@@ -206,6 +234,10 @@ export function PlanScreen({ pid }: { pid: string }) {
         back={par ? ['courses', par] : ['courses']}
       />
       <div className="page pull">
+        <button type="button" className="btn block" onClick={() => go('lg', 'open', pid)}>
+          <Icon n="gear-six" />
+          افتح الخطة للتعديل
+        </button>
         <button type="button" className="btn gold block" onClick={() => go('assign', pid, '-')}>
           <Icon n="user-plus" />
           أسند الخطة لطلاب

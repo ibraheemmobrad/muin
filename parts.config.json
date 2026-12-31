@@ -24,7 +24,7 @@
     "name": "الخطط",
     "owns": ["الخطط", "قوالب الخطط", "إعدادات توزيع الدروس"],
     "uses": ["curriculum", "identity"],
-    "paths": ["src/plans.js", "src/plans-draw.js", "src/plans"],
+    "paths": ["src/plans.js", "src/plans-draw.js", "src/plans", "src/legacy"],
     "tables": [
       "muin-plans",
       "muin-plan-<id>",

@@ -25,6 +25,7 @@ import { registerSnapsScreens } from '../snaps/screen';
 import { registerCurrScreens } from '../curr/screens';
 import { registerSardScreens } from '../sard/screens';
 import { registerPlanScreens } from '../plans/screens';
+import { registerLegacyScreens } from '../legacy/screen';
 import { registerAssignScreen } from '../studs/assign';
 import { registerIntegrityScreens } from '../integrity/screen';
 import { startIntegrity } from '../integrity/scan';
@@ -122,6 +123,7 @@ export async function boot() {
   registerCurrScreens();
   registerSardScreens();
   registerPlanScreens();
+  registerLegacyScreens();
   registerAssignScreen();
   registerIntegrityScreens();
   startIntegrity();

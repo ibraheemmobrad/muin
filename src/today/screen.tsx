@@ -71,6 +71,34 @@ export function TodayScreen() {
             </section>
           );
         })()}
+        <section className="card" aria-label="أدوات الخطط">
+          <ul className="list">
+            <li>
+              <Row
+                to={['lg', 'p-daily', '-']}
+                lead={<Icon n="chat-circle-text" />}
+                title="رسائل أولياء الأمور"
+                sub="درس كل طالب اليوم وخطوات حفظه"
+              />
+            </li>
+            <li>
+              <Row
+                to={['lg', 'p-ready', '-']}
+                lead={<Icon n="check-circle" />}
+                title="فحص الاستعداد"
+                sub="قبل التسميع، بلا درجات"
+              />
+            </li>
+            <li>
+              <Row
+                to={['lg', 'p-slips', '-']}
+                lead={<Icon n="calendar-check" />}
+                title="الغياب والإجازات والتعثّر"
+                sub="تتحرك مواعيد الخطط وحدها"
+              />
+            </li>
+          </ul>
+        </section>
         {!n ? (
           <div className="card">
             <Empty icon="users" title="ابدأ بإضافة طلابك" text="أضف أسماء طلاب حلقتك، وتنمو شاشتك مع كل ميزة تعود.">

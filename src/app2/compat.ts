@@ -1,6 +1,7 @@
 // ما تحتاجه ملفات المنطق القديمة من «App» لتبقى تعمل: تُترجَم أسماء الشاشات القديمة إلى الجديدة،
 // وما لا شاشة جديدة له بعد يُتجاهل. يُحذف هذا الملف حين تنتقل آخر شاشة قديمة.
 import { go, swap, back } from '../ui/router';
+import { lgCurrent, lgHooks } from '../ui/lg';
 import { say } from '../data/say';
 import { Media } from '../data/store';
 import { AR, cnt } from '../lib/ar';
@@ -13,11 +14,18 @@ const MAP: Record<string, string[]> = {
   's-snaps': ['snaps'],
   's-about': ['about']
 };
+/* الشاشات القديمة المستعادة (src/legacy): تُفتح بمسار lg/<الوجهة>/<القسم>. وخطّافاتها يملؤها منطقها القديم حين تظهر */
+const lgNode = (id: string) => document.getElementById(id);
+const lgIs = (id: string) => !!lgNode(id)?.closest('#lg-vault, .lg-host');
+const lgPage = (id: string) => lgNode(id)?.dataset.partOf || id;
 const App = {
   go(id: string, o?: { replace?: boolean }) {
     const t = MAP[id];
-    if (!t) return;
-    (o?.replace ? swap : go)(...t);
+    const f = o?.replace ? swap : go;
+    if (t) return void f(...t);
+    if (!lgIs(id)) return;
+    const pg = lgPage(id);
+    f('lg', pg, id === pg ? '-' : id);
   },
   back: () => (back(), true),
   up: () => (back(), true),
@@ -25,10 +33,16 @@ const App = {
   head: () => {},
   tab: () => {},
   reveal: () => {},
-  current: () => '',
-  on: () => {},
+  current: lgCurrent,
+  on(id: string, f: () => void) {
+    (lgHooks[id] ||= []).push(f);
+  },
   onBack: () => {},
-  retitle: () => {}
+  retitle(id: string, t: string) {
+    const n = lgNode(id);
+    if (n) n.dataset.title = t;
+    window.dispatchEvent(new Event('lg-title'));
+  }
 };
 /* دوال عامة كانت في ملفات التجويد القديمة وتستعملها release.js: تُعرَّف هنا إلى أن تُعاد كتابتها */
 const ago = (t: number) => {
