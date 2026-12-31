@@ -11,6 +11,7 @@ import { Ext } from './ext';
 import { dayText } from '../lib/date';
 import { registerAsgScreen } from './asg-ui';
 import { GroupsScreen, registerGroupsScreen } from './grp-ui';
+import { registerPlanStuds } from './planstuds';
 import { DeleteStud, Elsewhere, groupPlans, PlanGroup, summaryLine } from './stud-more';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
@@ -367,10 +368,11 @@ function EditSheet({ open, onClose, sid }: { open: boolean; onClose: () => void;
 }
 
 export function registerStudsScreens() {
-  Ext.nav = { stud: sid => go('stud', sid), plan: () => go('studs', 'list'), att: () => go('att') };
+  Ext.nav = { stud: sid => go('stud', sid), plan: pid => go('plan-studs', pid), att: () => go('att') };
   Screens.set('studs', ({ p }) => <StudsScreen tab={p[0]} />);
   Screens.set('add', () => <AddScreen />);
   Screens.set('stud', ({ p }) => <StudScreen sid={p[0] || ''} />);
   registerAsgScreen();
   registerGroupsScreen();
+  registerPlanStuds();
 }

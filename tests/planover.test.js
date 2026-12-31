@@ -230,11 +230,11 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     ok(has === 1, 'الصف غائب');
     await p.click('main section[aria-labelledby=ov-parts] button:has-text("طلاب هذه الخطة")');
     await p.waitForTimeout(900);
-    ok((await hashNow()).startsWith('#/lg/p-hub/u-plan'), await hashNow());
+    ok((await hashNow()).startsWith('#/plan-studs/'), await hashNow());
     await open();
     await p.click('main [role=tab]:text-is("الطلاب")');
     await p.waitForTimeout(900);
-    ok((await hashNow()).startsWith('#/lg/p-hub/u-plan'), await hashNow());
+    ok((await hashNow()).startsWith('#/plan-studs/'), await hashNow());
   });
 
   await t('7.1 المسارات القديمة للنظرة العامة والتواريخ تنقل إلى الجديدة', async () => {

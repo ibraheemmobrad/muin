@@ -58,7 +58,12 @@ const sel = p => p.locator('main [role=tab][aria-selected=true]').first().textCo
     ok(await p.isVisible('main #dt-days'), 'أيام الدراسة غائبة');
     await click('الطلاب');
     ok((await sel(p)) === 'الطلاب', await sel(p));
-    ok(await p.isVisible('main #u-planB'), 'قسم الطلاب مطوي');
+    ok((await p.evaluate(() => location.hash)).startsWith('#/plan-studs/'), await p.evaluate(() => location.hash));
+    ok(
+      (await p.isVisible('main h2:has-text("أسند")')) ||
+        (await p.locator('main button:has-text("أسند هذه الخطة")').count()) === 1,
+      'شاشة طلاب الخطة غائبة'
+    );
     ok((await p.locator('main #dt-days').count()) === 0, 'شاشة التواريخ ما زالت ظاهرة');
   });
 

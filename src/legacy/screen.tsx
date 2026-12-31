@@ -140,7 +140,7 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
 }
 
 /** النظرة العامة القديمة للخطة صارت شاشة جديدة، والتواريخ كذلك: من يصلها بمسار قديم يُنقل إلى الجديدة */
-function ToNew({ to }: { to: 'plan-over' | 'plan-dates' }) {
+function ToNew({ to }: { to: 'plan-over' | 'plan-dates' | 'plan-studs' }) {
   useEffect(() => {
     swap(to, window.Plans?.plan?.id || '');
   }, [to]);
@@ -155,6 +155,8 @@ export const registerLegacyScreens = () =>
       <ToNew to="plan-over" />
     ) : p[0] === 'p-hub' && (p[1] === 'p-sched' || p[1] === 'p-slip') ? (
       <ToNew to="plan-dates" />
+    ) : p[0] === 'p-hub' && p[1] === 'u-plan' ? (
+      <ToNew to="plan-studs" />
     ) : (
       <LegacyScreen page={p[0] || ''} part={p[1] && p[1] !== '-' ? p[1] : ''} />
     )

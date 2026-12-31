@@ -10,7 +10,7 @@ const TABS: Array<[string, string, (pid: string) => string[]]> = [
   ['dates', 'التواريخ', pid => ['plan-dates', pid]],
   ['look', 'الشكل', pid => ['plan-look', pid]],
   ['share', 'المشاركة', pid => ['plan-share', pid]],
-  ['studs', 'الطلاب', () => ['lg', 'p-hub', 'u-plan']]
+  ['studs', 'الطلاب', pid => ['plan-studs', pid]]
 ];
 
 /** أي تبويب تنتمي إليه الوجهة page وقسمها part، أو '' إن لم تكن من شاشات الخطة */

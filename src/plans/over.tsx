@@ -142,7 +142,7 @@ export function PlanOver({ pid }: { pid: string }) {
         </li>
         {!info.studsOff && (
           <li>
-            <Row onClick={() => go('lg', 'p-hub', 'u-plan')} title="طلاب هذه الخطة" sub={info.studsSub} />
+            <Row onClick={() => go('plan-studs', pid)} title="طلاب هذه الخطة" sub={info.studsSub} />
           </li>
         )}
       </ul>
