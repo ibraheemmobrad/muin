@@ -11,6 +11,7 @@ import { Avatar, Empty, Hero, Icon, Row } from '../ui/kit';
 import { go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { useCore } from '../ui/core';
+import { AllAbsent, AttSettings, ManyDays } from './att-more';
 
 const useSub = () => useSyncExternalStore(S.subscribe, S.version);
 /** الحضور يحسب أيام الدروس من الخطط، فينتظر جهوزها ثم يُعاد الرسم */
@@ -94,6 +95,7 @@ export function AttScreen({ day }: { day: string }) {
             {'سجّل الباقين حاضرين (' + AR(left.length) + ')'}
           </button>
         )}
+        <AllAbsent iso={iso} />
         {who.map(sid => {
           const k = A.stOf(iso, sid);
           return (
@@ -123,6 +125,8 @@ export function AttScreen({ day }: { day: string }) {
             </section>
           );
         })}
+        <ManyDays iso={iso} />
+        <AttSettings />
       </div>
     </div>
   );

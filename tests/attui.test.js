@@ -123,6 +123,72 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok((await title(p)).includes('الحضور'), await title(p));
   });
 
+  await t('6.1 «سجّل الباقين غائبين» بتأكيد، والإلغاء لا يسجّل', async () => {
+    await A(
+      p,
+      async (A, a) =>
+        A.mark(
+          A.whoOn(a[0]).map(s => [a[0], s]),
+          ''
+        ),
+      iso
+    );
+    await hash(p, '#/att/' + iso);
+    const n = await A(p, (A, a) => A.leftOn(a[0]).length, iso);
+    ok(n > 0, 'لا باقين');
+    await p.click('button:has-text("سجّل الباقين غائبين")');
+    await p.waitForTimeout(400);
+    await confirmAsk(p, false);
+    await p.waitForTimeout(500);
+    ok((await A(p, (A, a) => A.leftOn(a[0]).length, iso)) === n, 'الإلغاء سجّل');
+    await p.click('button:has-text("سجّل الباقين غائبين")');
+    await p.waitForTimeout(400);
+    await confirmAsk(p, true);
+    await p.waitForTimeout(1500);
+    ok((await A(p, (A, a) => A.leftOn(a[0]).length, iso)) === 0, 'لم يُسجَّل الباقون');
+    await A(
+      p,
+      async (A, a) =>
+        A.mark(
+          A.whoOn(a[0]).map(s => [a[0], s]),
+          ''
+        ),
+      iso
+    );
+  });
+
+  await t('7.1 وقت التذكير ومن أي يوم يُسأل يُحفظان ويبقيان بعد إعادة الفتح', async () => {
+    await hash(p, '#/att/' + iso);
+    await p.click('button:has-text("إعدادات الحضور")');
+    await p.selectOption('#at-h', '21');
+    await p.waitForTimeout(500);
+    await p.click('button:has-text("لا تسألني عن الأيام الماضية")');
+    await p.waitForTimeout(500);
+    await reopen();
+    const r = await A(p, A => ({ after: A.att().after, since: A.att().since }));
+    ok(r.after === 21 && /^\d{4}-\d\d-\d\d$/.test(r.since), JSON.stringify(r));
+    await A(p, A => A.save(a => ((a.after = 18), (a.since = ''))));
+  });
+
+  await t('8.1 عدة أيام دفعة واحدة تسجّل أيام دروس المختار فقط', async () => {
+    await hash(p, '#/att/' + iso);
+    await p.click('button:has-text("سجّل عدة أيام دفعة واحدة")');
+    await p.fill('#md-f', iso);
+    await p.fill('#md-t', iso);
+    await p.selectOption('#md-s', 'p');
+    await p.click(
+      'fieldset:has(legend:text-is("الطلاب")) label:has-text("' +
+        (await A(p, (A, a) => Studs.nameOf(a[0]), first)) +
+        '") input'
+    );
+    await p.click('main button.btn.gold:text-is("سجّل")');
+    await p.waitForTimeout(400);
+    await confirmAsk(p, true);
+    await p.waitForTimeout(1200);
+    ok((await A(p, (A, a) => A.stOf(a[0], a[1]), iso, first)) === 'p', 'لم يُسجَّل');
+    await A(p, async (A, a) => A.mark([[a[0], a[1]]], ''), iso, first);
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

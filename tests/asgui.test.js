@@ -166,6 +166,26 @@ const yes = p => p.click('.acts button:not(.soft)');
     ok(!(await has()), 'لم يُحذف');
   });
 
+  await t('10.1 شاشة اليوم تعرض من يحتاج خطة، وتفتح إسنادها له', async () => {
+    const sid = await p.evaluate(() => {
+      Studs.S.change(d => {
+        d.list.push({ id: 'snew1', name: 'طالب بلا خطة', grp: '' });
+      }, 'الطلاب');
+      return 'snew1';
+    });
+    const need = await p.evaluate(() => Studs.needs().map(n => n.sid));
+    ok(need.includes(sid), 'لم يُحسب ضمن من يحتاج خطة: ' + need.join());
+    await hash(p, '#/today');
+    const card = p.locator('section[aria-label="يحتاجون خطة"]');
+    await card.waitFor({ timeout: 15000 });
+    ok((await card.locator('a.row').count()) === Math.min(5, need.length), 'عدد الصفوف لا يوافق');
+    await card.locator('a.row').first().click();
+    await p.waitForTimeout(700);
+    const h = await p.evaluate(() => location.hash);
+    ok(h.includes('/assign/') && h.endsWith('/' + need[0]), h + ' ' + need[0]);
+    await p.evaluate(x => Studs.S.change(d => void (d.list = d.list.filter(s => s.id !== x)), 'الطلاب'), sid);
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });

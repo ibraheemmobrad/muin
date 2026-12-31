@@ -71,6 +71,23 @@ export function TodayScreen() {
             </section>
           );
         })()}
+        {(() => {
+          const N = window.Studs?.needs() ?? [];
+          if (!N.length) return null;
+          return (
+            <section className="card" aria-label="يحتاجون خطة">
+              <h2>{(M?.AR(N.length) ?? '') + (N.length === 1 ? ' طالب يحتاج خطة' : ' طلاب يحتاجون خطة')}</h2>
+              <ul className="list">
+                {N.slice(0, 5).map(x => (
+                  <li key={x.sid}>
+                    <Row to={['assign', '-', x.sid]} lead={<Icon n="user-plus" />} title={x.name} sub={x.why} />
+                  </li>
+                ))}
+              </ul>
+              {N.length > 5 && <p className="muted">{'وغيرهم ' + M?.AR(N.length - 5) + '. تجدهم في «الطلاب».'}</p>}
+            </section>
+          );
+        })()}
         <section className="card" aria-label="أدوات الخطط">
           <ul className="list">
             <li>
