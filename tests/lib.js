@@ -2,7 +2,7 @@
 // prefix: يضيف t- لمعرّفات قسم التجويد.
 const mapSel = (s, prefix) =>
   prefix && typeof s === 'string'
-    ? s.replace(/#(?!t-|status\b|scrTitle\b|backBtn\b|appTheme\b)([A-Za-z_][\w-]*)/g, '#t-$1')
+    ? s.replace(/#(?!t-|status\b|scrTitle\b|screen-title\b|backBtn\b|appTheme\b)([A-Za-z_][\w-]*)/g, '#t-$1')
     : s;
 function wrap(p, prefix) {
   for (const m of [

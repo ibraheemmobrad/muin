@@ -32,7 +32,17 @@ const App = {
   close: () => false,
   head: () => {},
   tab: () => {},
-  reveal: () => {},
+  /* يفتح الشاشة القديمة التي فيها العنصر، وكل «تفاصيل» مغلقة حوله */
+  reveal(el: Element) {
+    let d = el.parentElement?.closest('details');
+    while (d) {
+      d.open = true;
+      d = d.parentElement?.closest('details') ?? null;
+    }
+    /* العنصر داخل قسم قابل للفتح: تُفتح شاشة القسم نفسه، وإلا فشاشة صفحته */
+    const target = el.closest<HTMLElement>('.part[data-part-of]') || el.closest<HTMLElement>('.lg-page');
+    if (target && target.id && lgCurrent() !== target.id) App.go(target.id);
+  },
   current: lgCurrent,
   on(id: string, f: () => void) {
     (lgHooks[id] ||= []).push(f);

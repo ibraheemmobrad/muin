@@ -135,6 +135,309 @@
 </section>
 </div>
 </section>
+<section class="lg-page" id="t-lessons" data-title="دروس التجويد" hidden>
+<div class="parts">
+<section class="part" id="t-new" data-part-of="t-lessons" data-title="درس جديد">
+<h2 class="part-h"><button type="button" id="t-new-h" data-go="t-new" aria-expanded="false" aria-controls="t-newB"><span>درس جديد</span></button></h2>
+<div class="part-b" id="t-newB" hidden>
+ <div class="card"><label for="t-newName">اسم الدرس</label><input type="text" id="t-newName" autocomplete="off" placeholder="مثل: الإدغام بغنة"></div>
+ <div class="card"><fieldset class="opts" id="t-newWorld"><legend>الفئة العمرية</legend></fieldset></div>
+ <div class="card"><fieldset class="opts one" id="t-newStart"><legend>ابدأ الدرس بـ</legend>
+  <label class="opt"><input type="radio" name="nstart" value="skel" checked aria-describedby="t-skelHint"> هيكل درس كامل تملؤه</label>
+  <label class="opt"><input type="radio" name="nstart" value="cover"> شريحة غلاف فقط</label></fieldset>
+  <p class="hint" id="t-skelHint">الهيكل تسع شرائح: غلاف، أهداف، قاعدة، أمثلة، بطاقة تفكير، اختبار، ملخص، واجب، ختام.</p></div>
+ <button type="button" class="block" id="t-create">أنشئ الدرس</button>
+</div>
+</section>
+</div>
+ <p class="hint">عندك <span id="t-lessonCount"></span>. اختر درسًا لفتحه، أو أنشئ درسًا جديدًا.</p>
+ <ul class="list" aria-label="أدوات التجويد"><li><button type="button" class="item" data-go="t-find" id="t-findOpen"><span class="ic" aria-hidden="true">__I_search__</span><span class="tx"><b>مكتشف الأمثلة</b><small>أمثلة كل حكم من المصحف: اختر الحكم والسورة</small></span>__I_chev__</button></li></ul>
+ <ul class="list" aria-label="الدرس الحالي"><li><button type="button" class="item" data-go="t-hub"><span class="ic" aria-hidden="true">__I_video__</span><span class="tx"><b>آخر درس تجويد</b><small id="homeLesson"></small></span>__I_chev__</button></li></ul>
+ <ol class="list" id="t-lessonList" aria-label="دروسي"></ol>
+</section>
+
+<section class="lg-page" id="t-hub" data-title="درس التجويد" hidden>
+<div class="parts">
+<section class="part" id="t-add" data-part-of="t-hub" data-title="أضف شريحة">
+<h2 class="part-h"><button type="button" id="t-add-h" data-go="t-add" aria-expanded="false" aria-controls="t-addB"><span>أضف شريحة</span></button></h2>
+<div class="part-b" id="t-addB" hidden>
+ <p class="hint">تُضاف بعد الشريحة الحالية، ثم تنتقل إلى تحريرها.</p>
+ <div class="card"><label for="t-addQ">ابحث عن نمط</label><input type="search" id="t-addQ" autocomplete="off" aria-describedby="t-addQH"><p class="hint" id="t-addQH">باسم النمط أو حقل فيه، مثل: اختبار أو جدول. أو افتح مجموعة من الأنماط.</p></div>
+ <div id="t-addList"></div>
+</div>
+</section>
+</div>
+ <div class="card"><h2 id="t-lessonName"></h2><p id="t-lessonInfo"></p>
+  <div class="grid2"><button type="button" class="tonal" id="t-playAll">شغّل الدرس</button><button type="button" class="tonal" data-go="t-export">صدّر الدرس</button></div></div>
+ <h2 class="sec-title" id="t-hSlides">الشرائح</h2>
+ <p class="hint" id="t-slidesHint">اختر شريحة لتحريرها.</p>
+ <ol class="list" id="t-slides" aria-labelledby="t-hSlides" aria-describedby="t-slidesHint"></ol>
+<div class="parts">
+<section class="part" id="t-settings" data-part-of="t-hub" data-title="اسم الدرس وعالمه">
+<h2 class="part-h"><button type="button" id="t-settings-h" data-go="t-settings" aria-expanded="false" aria-controls="t-settingsB"><span>اسم الدرس وعالمه</span><small id="t-worldSub"></small></button></h2>
+<div class="part-b" id="t-settingsB" hidden>
+ <div class="card"><label for="t-lname">اسم الدرس</label><input type="text" id="t-lname" autocomplete="off"></div>
+ <div class="card"><fieldset class="opts" id="t-worlds"><legend>العالم (الفئة العمرية)</legend></fieldset>
+  <label for="t-palette">ألوان العالم</label><select id="t-palette"></select></div>
+ <div class="card"><label for="t-defdur">مدة الشريحة التي ليس لها تسجيل (بالثواني)</label><input type="number" id="t-defdur" min="2" max="120" step="1" value="6">
+  <label class="chk"><input type="checkbox" id="t-sfx" checked> مؤثرات صوتية في هذا الدرس مع المهلات</label></div>
+ <div class="card" id="t-fxCard"><h2>المؤثرات الصوتية (لكل الدروس)</h2>
+  <fieldset class="opts one" id="t-fxStyle"><legend>نوع المؤثرات</legend>
+   <label class="opt"><input type="radio" name="fxstyle" value="none"> بلا مؤثرات</label>
+   <label class="opt"><input type="radio" name="fxstyle" value="mine"> أصواتي: ملفات صوتية أختارها بنفسي</label></fieldset>
+  <div id="t-fxMineBox" hidden>
+   <p class="hint" id="t-fxMineSum" aria-live="polite"></p>
+   <button type="button" class="block" id="t-fxPickReveal">اختر صوت ظهور الإجابة</button>
+   <button type="button" class="block" id="t-fxPickRepeat">اختر صوت «ردّد»</button>
+   <button type="button" class="block" id="t-fxClearMine">احذف أصواتي</button>
+   <input type="file" id="t-fxFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="ملف صوت المؤثر"></div>
+
+  <label for="t-fxVol">مستوى صوت المؤثرات</label><select id="t-fxVol"><option value="low">منخفض</option><option value="mid">متوسط</option><option value="high">مرتفع</option></select>
+  <button type="button" class="block" id="t-fxTry">استمع إلى صوت ظهور الإجابة</button>
+  <button type="button" class="block" id="t-fxTryRep">استمع إلى صوت «ردّد»</button></div>
+ <button type="button" class="block" data-back>تم</button>
+</div>
+</section>
+<section class="part" id="t-bulk" data-part-of="t-hub" data-title="التسجيلات دفعة واحدة">
+<h2 class="part-h"><button type="button" id="t-bulk-h" data-go="t-bulk" aria-expanded="false" aria-controls="t-bulkB"><span>التسجيلات دفعة واحدة</span><small>ملف لكل شريحة، أو تسجيل طويل يُقسَّم</small></button></h2>
+<div class="part-b" id="t-bulkB" hidden>
+ <div class="card"><p>سجّلت الدرس كله قطعة واحدة؟ قسّمه على الشرائح وأنت تستمع إليه، وقصّ منه ما لا تريد.</p>
+  <button type="button" class="block" id="t-cutOpen" data-go="t-cut">قسّم تسجيلًا واحدًا على الشرائح</button></div>
+ <div class="card"><p>أو اختر عدة ملفات صوتية، فتُوزَّع على الشرائح بترتيب أسمائها (١، ٢، ٣…) ابتداءً من الشريحة التي تحددها.</p>
+  <label for="t-bulkFrom">ابدأ من الشريحة رقم</label><input type="number" id="t-bulkFrom" min="1" value="1">
+  <button type="button" class="block" id="t-bulkPick">اختر الملفات</button><input type="file" id="t-bulkFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" multiple hidden aria-label="ملفات التسجيلات"></div>
+</div>
+</section>
+<section class="part" id="t-cut" data-part-of="t-hub" data-title="قسّم تسجيلًا واحدًا على الشرائح" data-ctx>
+<h2 class="part-h" hidden><button type="button" id="t-cut-h" data-go="t-cut" aria-expanded="false" aria-controls="t-cutB"><span>قسّم تسجيلًا واحدًا على الشرائح</span></button></h2>
+<div class="part-b" id="t-cutB" hidden>
+ <div class="card"><p>سجّل الدرس كله قطعة واحدة، ثم استمع إليه هنا وضع علامة عند نهاية كل شريحة، وعلّم ما تريد حذفه. التسجيل الأصلي يبقى كما هو.</p>
+  <p id="t-cutInfo"></p>
+  <button type="button" class="block" id="t-cutPick">اختر التسجيل الطويل</button><input type="file" id="t-cutFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="التسجيل الطويل">
+  <progress id="t-cutProg" max="100" value="0" hidden aria-label="تقدم العمل"></progress></div>
+ <div class="cutbar" id="t-cutBar" role="group" aria-label="المشغّل" hidden>
+  <div class="cut-seek"><input type="range" id="t-cutSeek" dir="ltr" min="0" max="1" step="1" value="0" aria-label="الموضع"><span id="t-cutClock" aria-hidden="true"></span></div>
+  <div class="grid3"><button type="button" class="tonal" id="t-cutRew">رجّع</button><button type="button" id="t-cutPlay">شغّل</button><button type="button" class="tonal" id="t-cutFwd">قدّم</button></div>
+  <div class="grid3"><button type="button" id="t-cutSplit">نهاية الشريحة</button><button type="button" class="alt" id="t-cutDelA">ابدأ حذفًا</button><button type="button" class="alt" id="t-cutDelB">انتهى الحذف</button></div>
+ </div>
+ <div id="t-cutHas" hidden>
+  <div class="card"><h2>التنقل في التسجيل</h2>
+   <button type="button" class="block" id="t-cutAround">اسمع حول آخر علامة</button>
+   <button type="button" class="block tonal" id="t-cutUndoMark">تراجع عن آخر علامة</button>
+   <button type="button" class="block tonal" id="t-cutLastM">ارجع إلى آخر علامة وضعتها</button>
+   <div class="grid2"><button type="button" class="tonal" id="t-cutPrevM">العلامة السابقة</button><button type="button" class="tonal" id="t-cutNextM">العلامة التالية</button></div>
+   <label for="t-cutTo">اذهب إلى وقت، بالدقيقة والثانية مثل ٤:١٢</label><input type="text" id="t-cutTo" inputmode="text" autocomplete="off">
+   <button type="button" class="block" id="t-cutToBtn">اذهب</button>
+   <details class="fold" id="t-cutOpt"><summary><span>خيارات المشغّل</span><small>مقدار الترجيع والسرعة</small></summary><div class="fold-body">
+    <label for="t-cutStep">مقدار الترجيع والتقديم بالثواني</label><input type="text" id="t-cutStep" inputmode="decimal" autocomplete="off">
+    <div class="grid2"><button type="button" class="tonal" id="t-cutStep1">ثانية واحدة</button><button type="button" class="tonal" id="t-cutStep5">٥ ثوانٍ</button><button type="button" class="tonal" id="t-cutStep10">١٠ ثوانٍ</button><button type="button" class="tonal" id="t-cutStep30">٣٠ ثانية</button></div>
+    <label for="t-cutRate">سرعة التشغيل</label><select id="t-cutRate"><option value="0.75">٠٫٧٥</option><option value="1">١، العادية</option><option value="1.25">١٫٢٥</option><option value="1.5">١٫٥</option><option value="1.75">١٫٧٥</option><option value="2">٢</option></select>
+    <label class="chk"><input type="checkbox" id="t-cutSnap"> انقل العلامة إلى أقرب سكتة قبل ضغطتي، فلا تُقطع كلمة</label>
+    <label class="chk"><input type="checkbox" id="t-cutVib"> ذبذبة قصيرة عند وضع العلامة</label>
+    <label class="chk"><input type="checkbox" id="t-cutKeys"> اختصارات الحاسوب: المسافة للتشغيل، والسهم الأيسر يرجّع والأيمن يقدّم، وM لنهاية الشريحة</label>
+   </div></details></div>
+  <h2 class="sec-title" id="t-hCutList">العلامات</h2>
+  <p class="hint" id="t-cutNone">لا علامات بعد. شغّل التسجيل، واضغط «نهاية الشريحة» كلما انتهى كلام شريحة.</p>
+  <ul class="list" id="t-cutList" aria-labelledby="t-hCutList"></ul>
+  <div class="grid2" id="t-cutSugAct" hidden><button type="button" id="t-cutSugAll">اقبل كل الاقتراحات</button><button type="button" class="alt" id="t-cutSugNo">احذف الاقتراحات</button></div>
+  <details class="fold" id="t-cutAuto"><summary><span>اقترح علامات عند السكتات</span><small>اختياري، ولا يُستعمل منها إلا ما تقبله</small></summary><div class="fold-body">
+   <label for="t-cutWhat">الاقتراح عند كل سكتة</label><select id="t-cutWhat"><option value="s">نهاية شريحة</option><option value="x">حذف السكتة الطويلة</option></select>
+   <label for="t-cutSens">حساسية السكتة</label><select id="t-cutSens"><option value="low">منخفضة: الصمت التام</option><option value="mid" selected>متوسطة</option><option value="high">عالية: ولو كان خلفها صوت خفيف</option></select>
+   <label for="t-cutMin">أقصر سكتة بالثواني</label><input type="text" id="t-cutMin" inputmode="decimal" autocomplete="off" value="١٫٢">
+   <label for="t-cutPre">ما يبقى من السكتة قبل الحذف بالثواني</label><input type="text" id="t-cutPre" inputmode="decimal" autocomplete="off" value="٠٫٢">
+   <label for="t-cutPost">ما يبقى منها بعد الحذف بالثواني</label><input type="text" id="t-cutPost" inputmode="decimal" autocomplete="off" value="٠٫٢">
+   <button type="button" class="block" id="t-cutSug">اقترح</button></div></details>
+  <div class="card"><h2>التقسيم</h2>
+   <label for="t-cutFrom">ابدأ من الشريحة رقم</label><input type="number" id="t-cutFrom" min="1" value="1">
+   <p id="t-cutSum"></p>
+   <details class="fold" id="t-cutPv"><summary><span>اسمع الأجزاء قبل التقسيم</span></summary><div class="fold-body"><ul class="list" id="t-cutParts" aria-label="الأجزاء"></ul></div></details>
+   <button type="button" class="block" id="t-cutGo">قسّم التسجيل على الشرائح</button>
+   <button type="button" class="block alt" id="t-cutBack" hidden>أعد التسجيلات التي كانت قبل التقسيم</button>
+   <button type="button" class="block danger" id="t-cutRm">احذف التسجيل الطويل</button></div>
+ </div>
+</div>
+</section>
+<section class="part" id="t-series" data-part-of="t-hub" data-title="السلسلة والمقدمة والخاتمة">
+<h2 class="part-h"><button type="button" id="t-series-h" data-go="t-series" aria-expanded="false" aria-controls="t-seriesB"><span>السلسلة والمقدمة والخاتمة</span><small id="t-serSub"></small></button></h2>
+<div class="part-b" id="t-seriesB" hidden>
+ <div class="card"><h2>هذا الدرس</h2>
+  <label for="t-serSel">السلسلة</label><select id="t-serSel"></select>
+  <div id="t-serNW"><label for="t-serN">رقم الدرس في السلسلة</label><input type="text" id="t-serN" inputmode="numeric" autocomplete="off"></div>
+  <p class="hint" id="t-serInfo"></p></div>
+ <h2 class="sec-title" id="t-hSerList">سلاسلي</h2>
+ <ul class="list" id="t-serList" aria-labelledby="t-hSerList"></ul>
+ <div class="card" id="t-serForm"><h2 id="t-serFormT">سلسلة جديدة</h2>
+  <label for="t-serName">اسم السلسلة</label><input type="text" id="t-serName" autocomplete="off" placeholder="مثل: أحكام النون الساكنة والتنوين">
+  <label for="t-serTotal">عدد دروسها</label><input type="text" id="t-serTotal" inputmode="numeric" autocomplete="off">
+  <label for="t-serIntro">درس المقدمة (يُضاف قبل كل درس عند التصدير)</label><select id="t-serIntro"></select>
+  <label for="t-serOutro">درس الخاتمة (يُضاف بعد كل درس عند التصدير)</label><select id="t-serOutro"></select>
+  <label class="chk"><input type="checkbox" id="t-serTag" checked> اكتب «الدرس ٣ من ١٠» على أول شريحة في الدرس</label>
+  <div class="grid2"><button type="button" id="t-serSave">أنشئ السلسلة</button><button type="button" class="alt" id="t-serCancel" hidden>ألغِ التعديل</button></div>
+  <h3>مقدمة وخاتمة جاهزتان</h3>
+  <p class="hint">تُنشئ درسًا فيه عبارات مثل [اسم الدرس] و[رقم الدرس] و[اسم المعلم]، تُستبدل تلقائيًا في كل درس. تستطيع تعديله وتسجيل صوتك فيه كأي درس.</p>
+  <div class="grid2"><button type="button" class="tonal" id="t-serMkIntro">أنشئ درس مقدمة</button><button type="button" class="tonal" id="t-serMkOutro">أنشئ درس خاتمة</button></div></div>
+ <p class="hint">العبارات المتاحة في أي حقل: [اسم الدرس] [رقم الدرس] [عدد الدروس] [اسم السلسلة] [اسم المعلم] [اسم الحلقة].</p>
+</div>
+</section>
+<section class="part" id="t-file" data-part-of="t-hub" data-title="ملف الدرس ونصّه">
+<h2 class="part-h"><button type="button" id="t-file-h" data-go="t-file" aria-expanded="false" aria-controls="t-fileB"><span>ملف الدرس ونصّه</span></button></h2>
+<div class="part-b" id="t-fileB" hidden>
+ <div class="card"><p class="hint">يُحفظ عملك تلقائيًا في هذا المتصفح. احفظ ملف الدرس لتنقله إلى جهاز آخر أو تحتفظ بنسخة، وفيه التسجيلات والصور.</p>
+  <button type="button" class="block" id="t-saveProj">احفظ ملف الدرس</button><button type="button" class="alt block" id="t-openPick">افتح ملف درس</button><input type="file" id="t-openFile" accept=".zip,.tajweed" hidden aria-label="ملف الدرس">
+  <button type="button" class="alt block" id="t-dupLesson">انسخ هذا الدرس</button>
+  <button type="button" class="danger block" id="t-delLesson">احذف هذا الدرس</button></div>
+ <div class="card"><h2>كتابة الدرس كاملًا نصًا</h2>
+  <p class="hint" id="t-txtHint">ابدأ كل شريحة بسطر فيه علامة # ثم اسم النمط، وتحته الحقول بصيغة «الاسم: القيمة». السطور التي بعد الحقل تتبعه. استعمل «ملاحظات:» لملاحظات المتحدث.</p>
+  <label for="t-txt">نص الدرس</label><textarea id="t-txt" rows="12" aria-describedby="t-txtHint"></textarea>
+  <div class="grid2"><button type="button" class="alt" id="t-txtOut">انسخ الدرس الحالي إلى المربع</button><button type="button" id="t-txtIn">أنشئ الشرائح من النص</button></div></div>
+</div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="t-slide" data-title="الشريحة" hidden>
+ <div class="card" id="t-edit">
+  <label for="t-layout">نمط الشريحة</label><select id="t-layout"></select>
+  <div id="t-fields"></div>
+ </div>
+ <div class="card"><h2>التسجيل</h2>
+  <p id="t-audioInfo">لا يوجد تسجيل.</p>
+  <div class="grid2">
+   <button type="button" class="tonal" id="t-audioPick">أرفق ملف تسجيل</button><input type="file" id="t-audioFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.webm" hidden aria-label="ملف التسجيل">
+   <button type="button" class="alt" id="t-recBtn">ابدأ التسجيل</button>
+   <button type="button" class="tonal" id="t-playBtn" disabled>استمع</button>
+   <button type="button" class="danger" id="t-rmAudio" disabled>احذف التسجيل</button>
+  </div>
+ </div>
+ <div class="card preview">
+  <canvas id="t-cv" width="960" height="540" role="img" aria-label="معاينة الشريحة"></canvas>
+  <button type="button" class="block" id="t-stopPlay" hidden>أوقف التشغيل</button>
+  <p class="hint" id="t-stepInfo"></p>
+  <div class="grid3"><button type="button" class="tonal" id="t-stepPrev">الخطوة السابقة</button><button type="button" class="tonal" id="t-stepNext">الخطوة التالية</button><button type="button" class="tonal" id="t-descBtn">صفها وافحصها</button></div>
+ </div>
+ <div class="grid2"><button type="button" class="alt" id="t-prevSlide">الشريحة السابقة</button><button type="button" id="t-nextSlide">الشريحة التالية</button></div>
+ <details class="fold"><summary><span>ملاحظات المتحدث</span><small>لا تظهر في الشريحة</small></summary><div class="fold-body">
+  <label class="f" for="t-notes">الملاحظات</label><textarea id="t-notes"></textarea>
+ </div></details>
+ <details class="fold"><summary><h2 id="t-hArr">نقل الشريحة ونسخها وحذفها</h2></summary><div class="fold-body">
+  <div class="grid2" role="group" aria-labelledby="t-hArr"><button type="button" class="tonal" id="t-upBtn">انقلها للأمام</button><button type="button" class="tonal" id="t-downBtn">انقلها للخلف</button>
+   <button type="button" class="tonal" id="t-dupBtn">انسخها</button><button type="button" class="danger" id="t-delBtn">احذفها</button></div>
+  <button type="button" class="alt block" id="t-undoBtn" disabled>تراجع</button></div></details>
+<div class="parts">
+<section class="part" id="t-quran" data-part-of="t-slide" data-title="أدرج من المصحف" data-ctx>
+<h2 class="part-h" hidden><button type="button" id="t-quran-h" data-go="t-quran" aria-expanded="false" aria-controls="t-quranB"><span>أدرج من المصحف</span></button></h2>
+<div class="part-b" id="t-quranB" hidden>
+ <div class="card"><p id="t-qFor"></p>
+  <label for="t-qq">السورة والآية، أو كلمات من الآية</label><p class="hint" id="t-qqh">أمثلة: البقرة ٢٥٥، أو: الإخلاص ١ إلى ٤، أو: ٢:٢٥٥، أو كلمات تذكرها من الآية.</p>
+  <input type="text" id="t-qq" autocomplete="off" aria-describedby="t-qqh" enterkeyhint="search">
+  <button type="button" class="block" id="t-qGo">ابحث</button>
+  <label class="chk"><input type="checkbox" id="t-qNum" checked> ضع علامة رقم الآية بعد كل آية</label>
+  <label class="chk"><input type="checkbox" id="t-qAppend"> أضفها بعد النص الموجود بدل أن تستبدله</label>
+ </div>
+ <h2 class="sec-title" id="t-hQres">النتائج</h2>
+ <p id="t-qMsg" class="hint"></p>
+ <ul class="list" id="t-qRes" aria-labelledby="t-hQres"></ul>
+ <p class="hint">النص من مصحف مجمع الملك فهد لطباعة المصحف الشريف (الخط العثماني، رواية حفص، الإصدار ٣٫٠)، محفوظ داخل التطبيق ويعمل دون إنترنت.</p>
+</div>
+</section>
+<div id="t-hlRow">
+<section class="part" id="t-hl" data-part-of="t-slide" data-title="التظليل">
+<h2 class="part-h"><button type="button" id="t-hl-h" data-go="t-hl" aria-expanded="false" aria-controls="t-hlB"><span>التظليل</span><small id="t-hlSub"></small></button></h2>
+<div class="part-b" id="t-hlB" hidden>
+ <div class="card preview"><canvas id="t-hlcv" width="960" height="540" role="img" aria-label="معاينة التظليل"></canvas></div>
+ <h2 class="sec-title" id="t-hHlList">التظليلات في هذه الشريحة</h2>
+ <ul class="list" id="t-hlList" aria-labelledby="t-hHlList"></ul>
+ <div class="card" id="t-hlForm"><h2 id="t-hlFormT">تظليل جديد</h2>
+  <label for="t-hlPreset">ابدأ من قالب جاهز (اختياري)</label><select id="t-hlPreset"></select>
+  <div id="t-hlFieldW"><label for="t-hlField">في أي نص؟</label><select id="t-hlField"></select></div>
+  <label for="t-hlKind">ما الذي تظلّله؟</label><select id="t-hlKind"></select>
+  <div data-k="ayah"><label for="t-hlAyah">رقم الآية، أو أكثر من رقم (مثل: ١، ٣)</label><input type="text" id="t-hlAyah" inputmode="numeric" autocomplete="off"></div>
+  <div data-k="word"><label for="t-hlWord">الكلمة أو العبارة (يكفي دون تشكيل)</label><input type="text" id="t-hlWord" autocomplete="off"><label for="t-hlOcc">أي المواضع؟</label><select id="t-hlOcc"></select></div>
+  <div data-k="wordn"><label for="t-hlWordn">رقم الكلمة في النص، أو أكثر من رقم (مثل: ٢، ٥)</label><input type="text" id="t-hlWordn" inputmode="numeric" autocomplete="off"></div>
+  <div data-k="letter"><label for="t-hlLetters">الحرف أو الحروف (مثل: ن، أو: قطبجد)</label><input type="text" id="t-hlLetters" autocomplete="off"><label for="t-hlHar">حركته</label><select id="t-hlHar"></select>
+   <label class="chk"><input type="checkbox" id="t-hlTan"> واعتبر كل تنوين معه (التنوين نون ساكنة)</label></div>
+  <div data-k="mark"><label for="t-hlMark">الحركة أو العلامة</label><select id="t-hlMark"></select></div>
+  <details data-k="letter mark" id="t-hlMore"><summary>شروط إضافية: ما بعده وما قبله وموضعه</summary>
+   <label for="t-hlNext">الحرف الذي بعده (اتركه فارغًا لأي حرف)</label><input type="text" id="t-hlNext" autocomplete="off">
+   <label class="chk"><input type="checkbox" id="t-hlCross"> ابحث عن الحرف الذي بعده في الكلمة التالية أيضًا</label>
+   <label for="t-hlNextHar">حركة الحرف الذي بعده</label><select id="t-hlNextHar"></select>
+   <label for="t-hlPrev">الحرف الذي قبله (اختياري)</label><input type="text" id="t-hlPrev" autocomplete="off">
+   <label for="t-hlPos">موضعه في الكلمة</label><select id="t-hlPos"></select>
+   <label for="t-hlIn">في كلمة معيّنة فقط (اختياري)</label><input type="text" id="t-hlIn" autocomplete="off">
+   <label for="t-hlScope">ما الذي يُظلَّل عند التطابق؟</label><select id="t-hlScope"></select></details>
+  <label for="t-hlStyle">طريقة التظليل</label><select id="t-hlStyle"></select>
+  <label for="t-hlColor">اللون</label><select id="t-hlColor"></select>
+  <p id="t-hlRes"></p>
+  <div class="grid2"><button type="button" id="t-hlSave">أضف التظليل</button><button type="button" class="alt" id="t-hlCancel" hidden>ألغِ التعديل</button></div>
+ </div>
+ <p class="hint">إذا كان «إظهار المحتوى على خطوات» مفعّلًا يظهر كل تظليل في خطوة خاصة، وتغيّر توقيته من شاشة «الظهور والاختفاء».</p>
+ <button type="button" class="block" data-back>تم</button>
+</div>
+</section>
+</div>
+<section class="part" id="t-seq" data-part-of="t-slide" data-title="الظهور والاختفاء والمهلات">
+<h2 class="part-h"><button type="button" id="t-seq-h" data-go="t-seq" aria-expanded="false" aria-controls="t-seqB"><span>الظهور والاختفاء والمهلات</span><small id="t-seqSub"></small></button></h2>
+<div class="part-b" id="t-seqB" hidden>
+ <div class="card"><p id="t-seqSum"></p>
+  <label class="chk"><input type="checkbox" id="t-reveal"> إظهار المحتوى على خطوات</label>
+  <p class="hint" id="t-revealHint"></p></div>
+ <h2 class="sec-title" id="t-hUnits">العناصر</h2>
+ <p class="hint">لكل عنصر اختر متى يظهر ومتى يختفي. «خطوة جديدة بعد الأخيرة» تضيف خطوة.</p>
+ <div class="card" id="t-units" role="group" aria-labelledby="t-hUnits"></div>
+ <details class="fold" id="t-timeF"><summary><span id="t-hStepsT">الخطوات والمهلات والأوقات</span><small>المهلات والضبط بالاستماع</small></summary><div class="fold-body">
+ <p class="hint" id="t-tmHint">اترك الوقت فارغًا ليُحسب تلقائيًا. المهلة توقف الفيديو وتعرض عدًّا تنازليًا، ويتوقف معها صوتك ثم يكمل.</p>
+ <div class="card" id="t-stepsBox" role="group" aria-labelledby="t-hStepsT"></div>
+ <div class="card"><h2>ضبط الأوقات بالاستماع</h2><p class="hint" id="t-tapHint"></p>
+  <button type="button" class="block" id="t-tapTimes">ابدأ الاستماع والضبط</button>
+  <button type="button" class="block" id="t-tapNow" hidden>الخطوة الآن</button>
+  <button type="button" class="alt block" id="t-tapStop" hidden>أنهِ واحفظ ما ضبطته</button></div>
+ <div class="card"><label for="t-dur">مدة الشريحة إن لم يكن لها تسجيل (بالثواني، دون المهلات)</label><input type="number" id="t-dur" min="1" max="600" step="0.5">
+  <button type="button" class="alt block" id="t-resetSeq">أعد الترتيب والمهلات الافتراضية</button></div>
+ </div></details>
+ <button type="button" class="block" data-back>تم</button>
+</div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="t-export" data-title="تصدير الدرس" hidden>
+ <div class="card"><h2>فيديو</h2><p id="t-exportInfo" class="hint"></p>
+  <label for="t-vorient">الاتجاه</label><select id="t-vorient"><option value="h">أفقي ١٦:٩ (يوتيوب والعرض)</option><option value="v">عمودي ٩:١٦ (حالة واتساب والمقاطع القصيرة)</option></select>
+  <label class="chk" id="t-serIOW" hidden><input type="checkbox" id="t-serIO" checked> <span id="t-serIOL">أضف مقدمة السلسلة وخاتمتها</span></label>
+  <label for="t-vq">الجودة</label><select id="t-vq"><option value="1080">عالية ١٠٨٠</option><option value="720" selected>متوسطة ٧٢٠ (أسرع وأصغر)</option></select>
+  <button type="button" class="block" id="t-vidBtn">صدّر الفيديو</button><button type="button" class="alt block" id="t-vidCancel" hidden>أوقف التصدير</button>
+  <progress id="t-prog" max="100" value="0" hidden aria-label="تقدم التصدير"></progress></div>
+ <div class="card"><h2>PowerPoint</h2>
+  <label for="t-pmode">طريقة الإخراج</label><select id="t-pmode"><option value="img">صور مطابقة للتصميم (الأدق)</option><option value="edit">نصوص قابلة للتعديل فوق الخلفية</option></select>
+  <label class="chk"><input type="checkbox" id="t-psteps" checked> اجعل كل خطوة إظهار شريحة مستقلة</label>
+  <button type="button" class="block" id="t-pptBtn">صدّر PowerPoint</button></div>
+ <div class="card"><h2>صور</h2><div class="grid2"><button type="button" class="alt" id="t-pngBtn">صورة الشريحة الحالية</button><button type="button" class="alt" id="t-zipBtn">كل الشرائح صورًا</button></div></div>
+<div class="parts">
+<section class="part" id="t-outs" data-part-of="t-export" data-title="ورقة عمل ووصف يوتيوب ومقاطع">
+<h2 class="part-h"><button type="button" id="t-outs-h" data-go="t-outs" aria-expanded="false" aria-controls="t-outsB"><span>ورقة عمل ووصف يوتيوب ومقاطع</span></button></h2>
+<div class="part-b" id="t-outsB" hidden>
+ <div class="card"><h2>ورقة عمل للطباعة</h2><p class="hint" id="t-wsInfo"></p>
+  <label class="chk"><input type="checkbox" id="t-wsShuffle" checked> اخلط ترتيب عناصر التوصيل والترتيب</label>
+  <div class="grid2"><button type="button" id="t-wsPdf">ورقة العمل PDF</button><button type="button" class="alt" id="t-wsKey">ورقة الإجابات PDF</button></div>
+  <button type="button" class="tonal block" id="t-wsText">اعرض نص ورقة العمل والإجابات</button>
+  <label for="t-wsOut">نص ورقة العمل</label><textarea id="t-wsOut" readonly></textarea></div>
+ <div class="card"><h2>وصف يوتيوب بالفصول</h2><p class="hint">فصول بأوقاتها من عناوين الشرائح، تلصقها في وصف الفيديو على يوتيوب.</p>
+  <button type="button" class="block" id="t-ytBtn">اكتب الوصف</button>
+  <label for="t-ytOut">الوصف</label><textarea id="t-ytOut" readonly></textarea>
+  <div class="grid2"><button type="button" class="alt" id="t-ytCopy">انسخه</button><button type="button" class="alt" id="t-ytSave">نزّله ملفًا نصيًا</button></div></div>
+ <div class="card"><h2>مقطع لكل سؤال</h2><p class="hint" id="t-clipsInfo"></p>
+  <label for="t-clOrient">الاتجاه</label><select id="t-clOrient"><option value="v">عمودي ٩:١٦ (حالة واتساب)</option><option value="h">أفقي ١٦:٩</option></select>
+  <label class="chk"><input type="checkbox" id="t-clTitle" checked> ابدأ كل مقطع بشريحة عنوان الدرس</label>
+  <button type="button" class="block" id="t-clipsBtn">صدّر مقاطع الأسئلة في ملف مضغوط</button><progress id="t-clProg" max="100" value="0" hidden aria-label="تقدم تصدير المقاطع"></progress></div>
+</div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="t-find" data-title="مكتشف الأمثلة" hidden>
+<div class="host" id="t-findB"></div>
+</section>
+
 <section class="lg-page" id="e-list" data-title="الاختبارات" hidden>
 <div class="parts">
 <section class="part" id="e-new" data-part-of="e-list" data-title="اختبار جديد">

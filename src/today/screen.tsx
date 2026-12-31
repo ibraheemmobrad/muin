@@ -124,6 +124,14 @@ export function TodayScreen() {
             </li>
             <li>
               <Row
+                to={['lg', 't-lessons', '-']}
+                lead={<Icon n="chat-circle-text" />}
+                title="دروس التجويد"
+                sub="شرائح وتسجيل وأمثلة من المصحف، وتصدير الدرس"
+              />
+            </li>
+            <li>
+              <Row
                 to={['lg', 'd-list', '-']}
                 lead={<Icon n="palette" />}
                 title="التصاميم والكتب"

@@ -54,15 +54,17 @@ function OpenPlan({ pid }: { pid: string }) {
 
 /** الرجوع من شاشة قديمة: الاختبارات إلى قائمتها، والتصاميم والكتب إلى قائمتها، وبقيتها إلى المقررات */
 const backOf = (page: string): string[] =>
-  page === 'e-list' || page === 'd-list'
+  page === 'e-list' || page === 'd-list' || page === 't-lessons'
     ? ['today']
-    : page.startsWith('e-')
-      ? ['lg', 'e-list', '-']
-      : page.startsWith('b-')
-        ? ['lg', 'd-list', '-']
-        : page.startsWith('d-')
+    : page.startsWith('t-')
+      ? ['lg', 't-lessons', '-']
+      : page.startsWith('e-')
+        ? ['lg', 'e-list', '-']
+        : page.startsWith('b-')
           ? ['lg', 'd-list', '-']
-          : ['courses'];
+          : page.startsWith('d-')
+            ? ['lg', 'd-list', '-']
+            : ['courses'];
 
 export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const host = useRef<HTMLDivElement>(null);

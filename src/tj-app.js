@@ -966,11 +966,11 @@ function syncList() {
   $('nextSlide').disabled = cur >= lesson.slides.length - 1;
   const sc = document.getElementById('t-slide');
   sc.dataset.title = `الشريحة ${AR(cur + 1)} من ${AR(lesson.slides.length)}`;
-  if (App.current() === 't-slide') document.getElementById('scrTitle').textContent = sc.dataset.title;
+  if (App.current() === 't-slide') App.retitle('t-slide', sc.dataset.title);
   $('lessonName').textContent = lesson.name || 'درس بلا اسم';
   const hub = document.getElementById('t-hub');
   hub.dataset.title = lesson.name || 'درس بلا اسم';
-  if (App.current() === 't-hub') document.getElementById('scrTitle').textContent = hub.dataset.title;
+  if (App.current() === 't-hub') App.retitle('t-hub', hub.dataset.title);
   document.getElementById('homeLesson').textContent =
     (lesson.name || 'درس بلا اسم') + '، ' + cnt(lesson.slides.length, 'شريحة واحدة', 'شريحتان', 'شرائح', 'شريحة');
   $('worldSub').textContent = (lesson.name || 'بلا اسم') + '، ' + WORLDS[lesson.world].n;
@@ -1265,7 +1265,7 @@ function addSlide(k) {
   later();
   syncAll();
   App.go('t-slide', { focus: false });
-  document.getElementById('scrTitle').focus();
+  document.getElementById('screen-title')?.focus();
   announce(
     'أضيفت ' +
       slideName(cur) +

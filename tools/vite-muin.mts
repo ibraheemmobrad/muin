@@ -22,7 +22,21 @@ const text = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const sha = (b: string | Buffer, n = 8) => crypto.createHash('sha256').update(b).digest('hex').slice(0, n);
 
 /** أقسام التطبيق القديمة بترتيب تنفيذها: كل قسم يعتمد على ما قبله */
-export const LEGACY = ['libs', 'core', 'quran', 'exam-core', 'plans-draw', 'plans', 'exam', 'release'];
+export const LEGACY = [
+  'libs',
+  'core',
+  'quran',
+  'tj-render',
+  'tj-hl',
+  'tj-app',
+  'tj-more',
+  'tj-cut',
+  'exam-core',
+  'plans-draw',
+  'plans',
+  'exam',
+  'release'
+];
 
 /** مكتبات التصدير: كل منها يعرّف متغيرًا عامًا كما في نسخها الأصلية. min: تُصغَّر لأنها منشورة دون تصغير */
 export const LIBS: Record<string, { file: string; global: string; min?: boolean }> = {

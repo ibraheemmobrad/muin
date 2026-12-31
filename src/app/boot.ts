@@ -11,6 +11,7 @@ import { MIRROR } from '../data/kinds';
 import { say, sayFail, clearFail, sayWhenReady, withHeld } from '../data/say';
 import { mountDesign, designNote } from '../design/mount';
 import { mountBooks } from '../book/mount';
+import { mountFinder } from '../tajweed/mount';
 import { startSard } from '../sard/api';
 import { startMaqraa } from '../maqraa/api';
 import { startCurr } from '../curr/api';
@@ -116,7 +117,11 @@ export async function boot() {
   globalThis.PlanCore = PlanCore;
   globalThis.PlanLogic = PlanLogic;
   window.ask = ask;
-  window.askThen = askThen;
+  /* الأقسام القديمة (التجويد وقص الصوت) تناديها بثلاث معطيات: العنصر الذي يعود إليه التركيز ثم السؤال ثم الإجراء */
+  window.askThen = ((...a: unknown[]) =>
+    a.length > 2
+      ? askThen(a[1] as Parameters<typeof askThen>[0], a[2] as () => unknown)
+      : askThen(...(a as Parameters<typeof askThen>))) as typeof askThen;
   const ready = (window.__ready = window.__ready || []);
   installCompat();
   registerStudsScreens();
@@ -142,6 +147,7 @@ export async function boot() {
   ready.push(part(startStuds));
   ready.push(part(mountDesign));
   ready.push(part(mountBooks));
+  ready.push(part(mountFinder));
   ready.push(part(startSard));
   ready.push(part(startMaqraa));
   /* الواجهة بعد المنطق: تجد كل ما تحتاجه جاهزًا (src/app2) */

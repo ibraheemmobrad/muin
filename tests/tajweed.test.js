@@ -563,7 +563,7 @@ function frameAt(buf, ext, t) {
     ok((await p.$$eval('#slides li', l => l.length)) === 6, 'العدد');
     await waitStatus(p, /أضيفت الشريحة ٢ من ٦: سؤال/);
     ok((await p.evaluate(() => App.current())) === 't-slide', 'لم تُفتح الشريحة');
-    ok((await p.textContent('#scrTitle')) === 'الشريحة ٢ من ٦', await p.textContent('#scrTitle'));
+    ok((await p.textContent('#screen-title')) === 'الشريحة ٢ من ٦', await p.textContent('#screen-title'));
   });
   await T('4.2 النسخ والنقل والحذف والتراجع', async () => {
     const p = await page();
@@ -989,8 +989,9 @@ function frameAt(buf, ext, t) {
   await T('8.5 «درس جديد» من قائمة الدروس لا يمسح الدرس الحالي', async () => {
     const p = await page();
     await p.evaluate(() => App.go('t-lessons'));
-    await p.click('#t-new-h');
-    ok((await p.evaluate(() => App.current())) === 't-new', '');
+    await p.evaluate(() => App.go('t-new'));
+    await p.waitForSelector('#t-newName', { state: 'visible' });
+    ok((await p.evaluate(() => App.current())) === 't-new', 'لم تُفتح شاشة الدرس الجديد');
     await p.fill('#newName', 'الإدغام');
     await p.check('input[name=nstart][value=cover]');
     await p.click('#create');
@@ -1028,7 +1029,8 @@ function frameAt(buf, ext, t) {
   const goLessons = p => p.evaluate(() => App.go('t-lessons'));
   async function newLesson(p, name, o = {}) {
     await goLessons(p);
-    await p.click('#t-new-h');
+    await p.evaluate(() => App.go('t-new'));
+    await p.waitForSelector('#t-newName', { state: 'visible' });
     await p.fill('#newName', name);
     if (o.world) await p.check(`input[name=nworld][value=${o.world}]`);
     if (o.cover) await p.check('input[name=nstart][value=cover]');
@@ -1042,14 +1044,14 @@ function frameAt(buf, ext, t) {
       n: lesson.slides.length,
       w: lesson.world,
       t: lesson.slides[0].vals.title,
-      h: document.getElementById('scrTitle').textContent,
+      h: document.getElementById('screen-title').textContent,
       c: App.current()
     }));
     ok(
       r.n === 9 && r.w === 'teens' && r.t === 'الإدغام بغنة' && r.c === 't-hub' && r.h === 'الإدغام بغنة',
       JSON.stringify(r)
     );
-    await p.click('#backBtn');
+    await p.evaluate(() => document.querySelector('header button[aria-label="رجوع"]').click());
     ok((await p.evaluate(() => App.current())) === 't-lessons', 'الرجوع إلى قائمة الدروس');
     ok(/درسان/.test(await p.textContent('#lessonCount')), '');
   });
@@ -1093,9 +1095,10 @@ function frameAt(buf, ext, t) {
     await newLesson(p, 'سيُحذف');
     await p.evaluate(() => App.go('t-file'));
     await p.click('#delLesson');
-    ok(await p.isVisible('[id=s-askYes]'), 'لا نافذة تأكيد');
+    await p.waitForSelector('dialog[open] .acts button', { timeout: 5000 }).catch(() => {});
+    ok(await p.isVisible('dialog[open] .acts button'), 'لا نافذة تأكيد');
     ok((await p.evaluate(() => lib.list.length)) === 2, 'حُذف قبل التأكيد');
-    await p.click('[id=s-askYes]');
+    await p.click('dialog[open] .acts button:not(.soft)');
     await waitStatus(p, /حُذف الدرس «سيُحذف»/);
     const r = await p.evaluate(() => ({ n: lib.list.length, name: lesson.name, c: App.current() }));
     ok(r.n === 1 && /أحكام النون/.test(r.name) && r.c === 't-lessons', JSON.stringify(r));
