@@ -3,11 +3,10 @@
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { flushSync } from 'react-dom';
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { Store } from '../data/store';
 import { onDayChange } from '../data/dates';
 import { AR } from '../lib/ar';
-import { Item } from '../ui/item';
 import { problems } from '../integrity/mount';
 
 interface Row {
@@ -89,10 +88,33 @@ export function lastWork(): { what: string; name: string; go: string } | null {
   return best;
 }
 
+/** حدث في الخط الزمني: وسم زمن، وعنوان، وسطر، وزر رئيسي واحد */
+interface Ev {
+  key: string;
+  tone: 'late' | 'now' | 'soon';
+  tm: string;
+  title: string;
+  line: string;
+  verb: string;
+  go: () => void;
+}
+type Filter = 'all' | 'late' | 'now' | 'soon';
+const FILTERS: Array<[Filter, string]> = [
+  ['all', 'الكل'],
+  ['late', 'فات موعده'],
+  ['now', 'اليوم'],
+  ['soon', 'قادم']
+];
+
 function Board() {
   const [, tick] = useReducer((x: number) => x + 1, 0);
+  const [filter, setFilter] = useState<Filter>('all');
   useEffect(() => {
-    App.on('s-home', tick);
+    /* كل دخول إلى «اليوم» يبدأ من «الكل»: المرشّح لا يُخفي شيئًا عن معلّم عاد إلى الشاشة */
+    App.on('s-home', () => {
+      setFilter('all');
+      tick();
+    });
     /* التغيير داخل التطبيق يُعلَن من القسمين نفسيهما، لا من المخزن. ومرور منتصف الليل يغيّر «اليوم» */
     const offs = [
       Store.on(() => tick()),
@@ -116,165 +138,204 @@ function Board() {
     bad = problems();
   const total = window.Studs?.all().list.length || 0,
     ready = Math.max(0, total - B.length),
-    late = A.filter(r => r.warn).length,
     need = A.length + B.length,
-    sum =
+    late = A.filter(r => r.warn).length;
+  const evs: Ev[] = [
+    ...A.map<Ev>(r => ({
+      key: r.key,
+      tone: r.warn ? 'late' : r.line.startsWith('اليوم') ? 'now' : 'soon',
+      tm: r.warn ? 'فات موعده' : r.line.startsWith('اليوم') ? 'اليوم' : 'غدًا',
+      title: r.who,
+      line: r.line,
+      verb: r.warn ? 'حدّد موعدًا' : 'افتح المجلس',
+      go: r.go
+    })),
+    ...B.slice(0, 3).map<Ev>(r => ({
+      key: r.key,
+      tone: 'soon',
+      tm: 'يحتاج خطة',
+      title: r.who,
+      line: r.line,
+      verb: 'أسند خطة',
+      go: r.go
+    }))
+  ];
+  const shown = evs;
+  const hid = (e: Ev) => filter !== 'all' && e.tone !== filter;
+  const sum =
       need === 0
         ? 'لا شيء عاجل'
         : need === 1
-          ? 'عندك أمر واحد يحتاج انتباهك'
+          ? 'أمر واحد يحتاج انتباهك'
           : need === 2
-            ? 'عندك أمران يحتاجان انتباهك'
-            : 'عندك ' + AR(need) + ' أمور تحتاج انتباهك',
+            ? 'أمران يحتاجان انتباهك'
+            : AR(need) + ' أمور تحتاج انتباهك',
     sub = [
       late > 0 && AR(late) + ' فات موعده',
       A.length - late > 0 && AR(A.length - late) + ' مجلس اليوم أو غدًا',
-      B.length > 0 && AR(B.length) + ' بلا خطة جارية',
-      total > 0 && AR(ready) + ' من ' + AR(total) + ' خططهم جارية'
+      B.length > 0 && AR(B.length) + ' بلا خطة جارية'
     ]
       .filter(Boolean)
       .join('، ');
-  const R = 30,
-    C = 2 * Math.PI * R;
+  const pct = total ? Math.round((ready / total) * 100) : 0;
+  const rows = (list: Ev[]) =>
+    list.map(e => (
+      <li key={e.key} className={'v2-ev ' + e.tone} hidden={hid(e)}>
+        <span className="v2-tm">{e.tm}</span>
+        <button type="button" className="item v2-card v2-evb" onClick={e.go}>
+          <span className="v2-tx">
+            <b>{e.title}</b>
+            <small>{e.line}</small>
+          </span>
+          <span className="v2-go" aria-hidden="true">
+            {e.verb}
+          </span>
+        </button>
+      </li>
+    ));
+  const sardEv = shown.filter(e => e.tm !== 'يحتاج خطة'),
+    planEv = shown.filter(e => e.tm === 'يحتاج خطة');
   return (
-    <section className="td" id="td-card" aria-labelledby="td-h">
-      <div className="td-hero">
-        <div className="td-hero-t">
-          <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
-          <p className="td-sum">{sum}</p>
-          {sub && <p className="td-sub">{sub}</p>}
-        </div>
+    <section className="td v2-today" id="td-card" aria-labelledby="td-h">
+      <div className="v2-card v2-sum">
         {total > 0 && (
-          <svg className="td-ring" viewBox="0 0 72 72" aria-hidden="true">
-            <circle cx="36" cy="36" r={R} className="td-ring-bg" />
-            <circle
-              cx="36"
-              cy="36"
-              r={R}
-              className="td-ring-fg"
-              strokeDasharray={C}
-              strokeDashoffset={C * (1 - ready / total)}
-              transform="rotate(-90 36 36)"
-            />
-            <text x="36" y="42" textAnchor="middle" className="td-ring-t">
-              {AR(ready) + '/' + AR(total)}
-            </text>
-          </svg>
+          <div className="v2-ring" style={{ ['--p' as string]: pct }} aria-hidden="true">
+            <b>{AR(ready) + '/' + AR(total)}</b>
+          </div>
         )}
+        <div>
+          <h2 id="td-h">اليوم{day ? '، ' + day : ''}</h2>
+          <p className="v2-big">{sum}</p>
+          {(sub || total > 0) && (
+            <p className="v2-mute">
+              {[sub, total > 0 && AR(ready) + ' من ' + AR(total) + ' خططهم جارية'].filter(Boolean).join('. ')}
+            </p>
+          )}
+        </div>
       </div>
       {!A.length && !B.length && !att.today && !att.late && !att.miss && !bad && (
-        <p className="hint" id="td-empty">
+        <p className="v2-empty" id="td-empty">
           {noStuds
             ? 'لا شيء عاجل اليوم، ولا طلاب بعد. اكتب أسماء طلابك مرة واحدة، ثم أسند لكل طالب خطته.'
             : 'لا شيء عاجل اليوم: لا مجلس سرد قريب، ولا طالب يحتاج خطة.'}
         </p>
       )}
       {noStuds && (
-        <button type="button" className="block" id="td-addStuds" onClick={() => App.go('u-add')}>
+        <button type="button" className="v2-btn" id="td-addStuds" onClick={() => App.go('u-add')}>
           أضف طلابك
         </button>
       )}
       {(att.today > 0 || att.late > 0 || att.miss > 0 || bad > 0) && (
-        <ul className="list cards" id="td-att" aria-label="الحضور">
+        <ul className="v2-list" id="td-att" aria-label="الحضور">
           {att.today > 0 && (
             <li>
-              <Item id="td-attT" title="من لم تسجَّل حضوره؟" small={att.names} onClick={() => window.Studs?.openAtt()} />
+              <button type="button" className="v2-card v2-row" id="td-attT" onClick={() => window.Studs?.openAtt()}>
+                <span className="v2-tx">
+                  <b>من لم تسجَّل حضوره؟</b>
+                  <small>{att.names}</small>
+                </span>
+              </button>
             </li>
           )}
           {att.late > 0 && (
             <li>
-              <Item
-                id="td-attL"
-                title={'أيام مضت بلا تسجيل: ' + AR(att.late)}
-                onClick={() => window.Studs?.openAtt(true)}
-              />
+              <button type="button" className="v2-card v2-row" id="td-attL" onClick={() => window.Studs?.openAtt(true)}>
+                <span className="v2-tx">
+                  <b>{'أيام مضت بلا تسجيل: ' + AR(att.late)}</b>
+                </span>
+              </button>
             </li>
           )}
           {bad > 0 && (
             <li>
-              <Item
-                id="td-data"
-                title={'مشاكل في ربط بياناتك: ' + AR(bad)}
-                small="افتح «سلامة البيانات» لتراها"
-                go="s-backup"
-              />
+              <button type="button" className="v2-card v2-row" id="td-data" onClick={() => App.go('s-backup')}>
+                <span className="v2-tx">
+                  <b>{'مشاكل في ربط بياناتك: ' + AR(bad)}</b>
+                  <small>افتح «سلامة البيانات» لتراها</small>
+                </span>
+              </button>
             </li>
           )}
           {att.miss > 0 && (
             <li>
-              <Item id="td-miss" title={'دروس فائتة تنتظر قرارك: ' + AR(att.miss)} go="u-miss" />
+              <button type="button" className="v2-card v2-row" id="td-miss" onClick={() => App.go('u-miss')}>
+                <span className="v2-tx">
+                  <b>{'دروس فائتة تنتظر قرارك: ' + AR(att.miss)}</b>
+                </span>
+              </button>
             </li>
           )}
         </ul>
       )}
-      {A.length > 0 && (
-        <>
-          <h3 className="sec-title td-sec sard" id="td-sardH">
-            مجالس السرد <span className="pill">{AR(A.length)}</span>
-          </h3>
-          <ul className="list cards td-tl" id="td-sard" aria-labelledby="td-sardH">
-            {A.map(r => (
-              <li key={r.key} data-tone={r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon'}>
-                <Item
-                  letter
-                  tone={r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon'}
-                  title={r.who}
-                  small={
-                    <span className={'td-chip ' + (r.warn ? 'late' : r.line.startsWith('اليوم') ? 'today' : 'soon')}>
-                      {r.line}
-                    </span>
-                  }
-                  onClick={r.go}
-                />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {B.length > 0 && (
-        <>
-          <h3 className="sec-title td-sec plan" id="td-planH">
-            خطط تحتاج إسنادًا <span className="pill">{AR(B.length)}</span>
-          </h3>
-          <ul className="list cards td-tl" id="td-plan" aria-labelledby="td-planH">
-            {B.slice(0, 3).map(r => (
-              <li key={r.key} data-tone="soon">
-                <Item letter title={r.who} small={<span className="td-chip soon">{r.line}</span>} onClick={r.go} />
-              </li>
-            ))}
-          </ul>
-          {B.length > 3 && (
-            <button type="button" className="alt block" id="td-more" onClick={() => App.go('u-need')}>
-              {'وبقي ' + AR(B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+      {evs.length > 1 && (
+        <div className="v2-chips" role="group" aria-label="تصفية ما يحتاج انتباهك">
+          {FILTERS.map(([k, t]) => (
+            <button key={k} type="button" className="v2-chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+              {t}
             </button>
-          )}
+          ))}
+        </div>
+      )}
+      {sardEv.length > 0 && (
+        <>
+          <h3 className="v2-sec now" id="td-sardH" hidden={sardEv.every(hid)}>
+            مجالس السرد <em>{AR(sardEv.length)}</em>
+          </h3>
+          <ul className="v2-tl" id="td-sard" aria-labelledby="td-sardH">
+            {rows(sardEv)}
+          </ul>
         </>
       )}
-      <h3 className="sec-title td-sec tools" id="td-toolsH">
+      {planEv.length > 0 && (
+        <>
+          <h3 className="v2-sec soon" id="td-planH" hidden={planEv.every(hid)}>
+            خطط تحتاج إسنادًا <em>{AR(planEv.length)}</em>
+          </h3>
+          <ul className="v2-tl" id="td-plan" aria-labelledby="td-planH">
+            {rows(planEv)}
+          </ul>
+        </>
+      )}
+      {B.length > 3 && filter !== 'late' && (
+        <button type="button" className="v2-btn ghost" id="td-more" onClick={() => App.go('u-need')}>
+          {'وبقي ' + AR(B.length - 3) + ' غيرهم: افتح «من يحتاج خطة؟»'}
+        </button>
+      )}
+      <h3 className="v2-sec tools" id="td-toolsH">
         أدوات اليوم
       </h3>
-      <div className="grid2" aria-labelledby="td-toolsH" role="group">
-        <button type="button" className="tonal" id="td-daily" onClick={() => App.go('p-daily')}>
+      <div className="v2-tools" role="group" aria-labelledby="td-toolsH">
+        <button type="button" className="v2-card v2-tool" id="td-daily" onClick={() => App.go('p-daily')}>
           رسائل أولياء الأمور
         </button>
-        <button type="button" className="tonal" id="td-soon" onClick={() => App.go('r-soon')}>
+        <button type="button" className="v2-card v2-tool" id="td-soon" onClick={() => App.go('r-soon')}>
           مجالس الغد
         </button>
-        <button type="button" className="tonal" id="td-slips" onClick={() => App.go('p-slips')}>
+        <button type="button" className="v2-card v2-tool" id="td-slips" onClick={() => App.go('p-slips')}>
           الغياب والإجازات والتعثّر
         </button>
-        <button type="button" className="tonal" id="td-ready" onClick={() => App.go('p-ready')}>
+        <button type="button" className="v2-card v2-tool" id="td-ready" onClick={() => App.go('p-ready')}>
           فحص الاستعداد
         </button>
       </div>
-      <ul className="list cards" aria-label="متابعة ودليل">
+      <ul className="v2-list" aria-label="متابعة ودليل">
         {last && (
           <li>
-            <Item id="td-last" title={'أكمل ' + last.what} small={last.name} onClick={() => App.go(last.go)} />
+            <button type="button" className="v2-card v2-row" id="td-last" onClick={() => App.go(last.go)}>
+              <span className="v2-tx">
+                <b>{'أكمل ' + last.what}</b>
+                <small>{last.name}</small>
+              </span>
+            </button>
           </li>
         )}
         <li>
-          <Item id="td-guide" title="كيف أبدأ" small="دليل قصير ودرس نموذجي تجرّب عليه" go="s-guide" />
+          <button type="button" className="v2-card v2-row" id="td-guide" onClick={() => App.go('s-guide')}>
+            <span className="v2-tx">
+              <b>كيف أبدأ</b>
+              <small>دليل قصير ودرس نموذجي تجرّب عليه</small>
+            </span>
+          </button>
         </li>
       </ul>
     </section>

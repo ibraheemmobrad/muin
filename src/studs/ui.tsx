@@ -152,78 +152,94 @@ function Tools() {
 }
 function UList() {
   useStuds();
+  const [q, setQ] = useState('');
   const d = S.st.d,
-    G = M.grouped(d),
-    many = d.groups.length > 0,
     n = d.list.length,
-    need = d.list.filter(x => needsPlan(studSmall(x))).length;
+    need = d.list.filter(x => needsPlan(studSmall(x))).length,
+    many = d.groups.length > 0,
+    key = q.trim(),
+    G = M.grouped(d)
+      .map(({ g, list }) => ({ g, list: key ? list.filter(s => s.name.includes(key)) : list }))
+      .filter(x => x.list.length || (!key && x.g));
+  const pct = n ? Math.round(((n - need) / n) * 100) : 0;
   return (
     <>
       {n > 0 ? (
-        <div className="td-hero">
-          <div className="td-hero-t">
-            <p className="td-sum" id="u-hint">
+        <div className="v2-card v2-sum">
+          <div className="v2-ring" style={{ ['--p' as string]: pct }} aria-hidden="true">
+            <b>{M.AR(n - need) + '/' + M.AR(n)}</b>
+          </div>
+          <div>
+            <p className="v2-big" id="u-hint">
               {'عندك ' +
                 M.nStud(n) +
                 (many ? ' في ' + (d.groups.length === 2 ? 'مجموعتين' : M.nGroups(d.groups.length)) : '') +
                 '.'}
             </p>
-            <p className="td-sub">{need > 0 ? M.AR(need) + ' منهم بلا خطة جارية' : 'خطط كل طلابك جارية'}</p>
+            <p className="v2-mute">{need > 0 ? M.AR(need) + ' منهم بلا خطة جارية' : 'خطط كل طلابك جارية'}</p>
           </div>
-          <svg className="td-ring" viewBox="0 0 72 72" aria-hidden="true">
-            <circle cx="36" cy="36" r="30" className="td-ring-bg" />
-            <circle
-              cx="36"
-              cy="36"
-              r="30"
-              className="td-ring-fg"
-              strokeDasharray={2 * Math.PI * 30}
-              strokeDashoffset={2 * Math.PI * 30 * (need / n)}
-              transform="rotate(-90 36 36)"
-            />
-            <text x="36" y="42" textAnchor="middle" className="td-ring-t">
-              {M.AR(n - need) + '/' + M.AR(n)}
-            </text>
-          </svg>
         </div>
       ) : (
-        <p className="hint" id="u-hint">
-          لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خططه من «المناهج».
+        <p className="v2-empty" id="u-hint">
+          لا طلاب بعد. اضغط «أضف طلابًا» واكتب أسماءهم، كل اسم في سطر. وبعدها أسند إلى كل طالب خطته من المناهج.
         </p>
       )}
       <Mig />
+      {n > 5 && (
+        <div className="v2-search">
+          <label htmlFor="u-q" className="sr">
+            ابحث باسم الطالب
+          </label>
+          <input
+            id="u-q"
+            type="search"
+            placeholder="ابحث باسم الطالب"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+      )}
       {n > 0 &&
-        G.map(({ g, list }) =>
-          list.length || g ? (
-            <section key={g ? g.id : '-'} aria-labelledby={'u-gh-' + (g ? g.id : 'none')}>
-              <h2 className="sec-title td-sec" id={'u-gh-' + (g ? g.id : 'none')}>
-                {(g ? g.name.trim() || 'مجموعة بلا اسم' : many ? 'بلا مجموعة' : 'الطلاب') +
-                  ' (' +
-                  AR(list.length) +
-                  ')'}
-              </h2>
-              {list.length ? (
-                <ol className="list cards">
-                  {list.map(s => (
+        G.map(({ g, list }) => (
+          <section key={g ? g.id : '-'} aria-labelledby={'u-gh-' + (g ? g.id : 'none')}>
+            <h2 className="v2-sec sec-title" id={'u-gh-' + (g ? g.id : 'none')}>
+              {(g ? g.name.trim() || 'مجموعة بلا اسم' : many ? 'بلا مجموعة' : 'الطلاب') + ' (' + AR(list.length) + ')'}
+            </h2>
+            {list.length ? (
+              <ol className="v2-grid">
+                {list.map(s => {
+                  const t = studSmall(s),
+                    bad = needsPlan(t),
+                    cur = document.body.classList.contains('split') && S.st.sid === s.id;
+                  return (
                     <li key={s.id}>
-                      <Item
-                        letter
-                        tone={needsPlan(studSmall(s)) ? 'soon' : 'today'}
-                        icon="users"
-                        title={s.name}
-                        small={studPill(studSmall(s))}
-                        current={document.body.classList.contains('split') && S.st.sid === s.id}
+                      <button
+                        type="button"
+                        className="item v2-card v2-stu"
+                        aria-current={cur ? 'true' : undefined}
                         onClick={() => openStud(s.id, App.current() === 'u-stud')}
-                      />
+                      >
+                        <span
+                          className="v2-av"
+                          aria-hidden="true"
+                          data-c={[...s.name].reduce((h, c) => (h + c.charCodeAt(0)) % 5, 0)}
+                          data-l={[...s.name.trim()][0] || '؟'}
+                        />
+                        <span className="v2-tx">
+                          <b>{s.name}</b>
+                          <span className={'v2-badge ' + (bad ? 'y' : 'g')}>{t}</span>
+                        </span>
+                      </button>
                     </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="hint">لا طلاب في هذه المجموعة.</p>
-              )}
-            </section>
-          ) : null
-        )}
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="v2-mute">لا طلاب في هذه المجموعة.</p>
+            )}
+          </section>
+        ))}
       <Archived />
       <ToolsPortal />
     </>

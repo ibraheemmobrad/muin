@@ -329,3 +329,29 @@ body[data-screen='e-exam'] .status {
     text-align: center;
   }
 }
+
+/* رأس عالٍ في أقسام التبويبات على الجوال: عنوان كبير تحته بطاقة تتداخل معه (كما في تصميم التجربة) */
+@media (max-width: 899px) {
+  body:is([data-screen='s-home'], [data-screen='u-list'], [data-screen='p-list'], [data-screen='s-tools']) .appbar {
+    position: relative;
+    flex-wrap: wrap;
+    align-content: space-between;
+    min-height: 152px;
+    padding-bottom: var(--s6);
+    border-radius: 0 0 var(--r-xl) var(--r-xl);
+  }
+  body:is([data-screen='s-home'], [data-screen='u-list'], [data-screen='p-list'], [data-screen='s-tools']) .appbar h1 {
+    order: 3;
+    flex-basis: 100%;
+    font-size: var(--t-3xl);
+    font-weight: var(--w-b);
+    line-height: 1.25;
+  }
+  body:is([data-screen='s-home'], [data-screen='u-list'], [data-screen='p-list'], [data-screen='s-tools'])
+    .screen:not([hidden])
+    > :first-child {
+    position: relative;
+    z-index: 21;
+    margin-top: calc(-1 * var(--s5));
+  }
+}
