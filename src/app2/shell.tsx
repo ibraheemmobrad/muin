@@ -17,6 +17,9 @@ const TAB_OF: Record<string, string> = {
   stud: 'studs',
   add: 'studs',
   assign: 'studs',
+  sard: 'studs',
+  'sard-add': 'studs',
+  'sard-s': 'studs',
   courses: 'courses',
   plan: 'courses',
   settings: 'settings',
@@ -94,6 +97,22 @@ export function Shell() {
               <span className="body">
                 <span className="t">طلاب</span>
                 <span className="s">اكتب أسماءهم، اسم في كل سطر</span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className="row"
+              onClick={() => {
+                setQuick(false);
+                go('sard-add');
+              }}
+            >
+              <Icon n="calendar-check" />
+              <span className="body">
+                <span className="t">طالب لمجلس سرد</span>
+                <span className="s">موعده التقديري وتعليماته ونتيجته</span>
               </span>
             </button>
           </li>

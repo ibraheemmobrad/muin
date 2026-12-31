@@ -848,3 +848,29 @@ label.check:has(input:checked) {
 fieldset.card.field {
   padding: 16px;
 }
+
+/* مجالس السرد: العدّادان صفًّا واحدًا، والرقم في الوسط كبيرًا */
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 10px;
+}
+.counter .big {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.counter .big .muted {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.counter .btn {
+  min-width: 56px;
+  min-height: 56px;
+  font-size: 1.5rem;
+}

@@ -1,0 +1,186 @@
+// مجالس السرد في الواجهة الجديدة، على بيانات معلّم حقيقي مسجَّلة:
+// القائمة مفصولة وكل طالب فيها، وإضافة طالب، والموعد والخطوات والرسائل، والعدّادان والنتيجة والإلغاء والمحاولات.
+const { chromium } = require('playwright');
+const T = require('./fixtures/teacher');
+const results = [];
+const only = process.env.ONLY && process.env.ONLY.split(',');
+const ok = (c, m) => {
+  if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m));
+};
+async function t(name, fn) {
+  if (only && !only.some(x => name.startsWith(x))) return;
+  try {
+    await fn();
+    results.push(['✅', name]);
+  } catch (e) {
+    results.push(['❌', name, String((e && e.message) || e).slice(0, 1000)]);
+  }
+  console.log('- ' + results.at(-1).join(' '));
+}
+const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.waitForTimeout(400));
+const title = p => p.textContent('#screen-title');
+const st = (p, id) => p.evaluate(i => JSON.parse(JSON.stringify(Sard.d.students.find(s => s.id === i) || null)), id);
+const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts button.soft');
+(async () => {
+  const browser = await chromium.launch();
+  const { ctx, page: p } = await T.open(browser, 'd-2026-12-23');
+  const errs = [];
+  p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+  await p.waitForSelector('#screen-title');
+  await p.evaluate(() => {
+    window.__clip = [];
+    navigator.clipboard.writeText = async x => void window.__clip.push(x);
+  });
+  let sid = '';
+
+  await t('1.1 القائمة: كل طالب في السرد له صف', async () => {
+    await hash(p, '#/sard');
+    ok((await title(p)).includes('مجالس السرد'), await title(p));
+    const n = await p.evaluate(() => Sard.d.students.length);
+    const rows = await p.$$eval('main a.row[href*="sard-s"]', a => a.length);
+    ok(rows === n, 'الصفوف ' + rows + ' مقابل ' + n);
+  });
+
+  await t('1.2 الأقسام مفصولة: كل طالب في قسم واحد فقط', async () => {
+    const sec = await p.$$eval('main section[aria-label]', a =>
+      a.map(x => [x.getAttribute('aria-label'), x.querySelectorAll('a.row').length])
+    );
+    const total = sec.reduce((a, x) => a + x[1], 0);
+    ok(total === (await p.evaluate(() => Sard.d.students.length)), JSON.stringify(sec));
+  });
+
+  await t('2.1 إضافة طالب بنموذج: يُحفظ ويبقى بعد إعادة الفتح، وبلا اسم يُعلَن الفشل', async () => {
+    const before = await p.evaluate(() => Sard.d.students.length);
+    await hash(p, '#/sard-add');
+    await p.click('button[type=submit]');
+    await p.waitForTimeout(400);
+    ok((await p.textContent('#status')).includes('اكتب اسم'), await p.textContent('#status'));
+    ok((await p.evaluate(() => Sard.d.students.length)) === before, 'حُفظ بلا اسم');
+    await p.fill('#sn', 'طالب تجربة');
+    await p.fill('#sl', '٩');
+    await p.fill('#sc', 'من الملك إلى الناس');
+    await p.click('button[type=submit]');
+    await p.waitForTimeout(600);
+    ok((await title(p)).includes('طالب تجربة'), await title(p));
+    sid = await p.evaluate(() => Sard.d.students.find(s => s.name === 'طالب تجربة').id);
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    ok(!!(await st(p, sid)), 'ضاع بعد إعادة الفتح');
+    await p.evaluate(() => {
+      window.__clip = [];
+      navigator.clipboard.writeText = async x => void window.__clip.push(x);
+    });
+  });
+
+  await t('3.1 الموعد والساعة والخطوات تُحفظ، والحالة تصير مؤكدة', async () => {
+    await hash(p, '#/sard-s/' + sid);
+    await p.fill('#d-date', '2027-03-05');
+    await p.fill('#d-time', '16:30');
+    await p.waitForTimeout(300);
+    const s = await st(p, sid);
+    ok(s.date === '2027-03-05' && s.time === '16:30' && s.status === 'set', s);
+    const first = await p.$('main label.check input');
+    await first.check();
+    await p.waitForTimeout(300);
+    ok((await st(p, sid)).steps.length === 1, 'الخطوة لم تُحفظ');
+  });
+
+  await t('3.2 الرسائل الأربع تُنسخ بنصها', async () => {
+    await p.evaluate(() => (window.__clip.length = 0));
+    for (const label of ['رسالة التعليمات', 'رسالة الاتفاق على الموعد', 'رسالة تأكيد الموعد', 'رسالة التذكير']) {
+      await p.click('button:has-text("انسخ ' + label + '")');
+      await p.waitForTimeout(200);
+    }
+    const c = await p.evaluate(() => window.__clip);
+    ok(
+      c.length === 4 && c.every(x => x.length > 40),
+      c.map(x => x.slice(0, 40))
+    );
+    ok(c[2].includes('طالب تجربة'), c[2].slice(0, 200));
+  });
+
+  await t('4.1 العدّادان ثم إنهاء المجلس يحفظ نتيجة', async () => {
+    await p.click('[role=tab]:has-text("المجلس")');
+    await p.click('button[aria-label="زد الأخطاء"]');
+    await p.click('button[aria-label="زد الأخطاء"]');
+    await p.click('button[aria-label="زد التنبيهات"]');
+    await p.waitForTimeout(300);
+    let s = await st(p, sid);
+    ok(s.m === (process.env.SABOTAGE ? 3 : 2) && s.a === 1, s);
+    await p.click('button[aria-label="أنقص التنبيهات"]');
+    s = await st(p, sid);
+    ok(s.a === 0, s);
+    await p.click('button:has-text("أنهِ المجلس")');
+    await p.waitForTimeout(400);
+    s = await st(p, sid);
+    ok(s.status === 'done' && s.tries.some(x => x.res === 'done' && x.m === 2), s);
+    ok(await p.isVisible('button:has-text("شارك بطاقة النتيجة")'), 'لا زر البطاقة');
+    await p.evaluate(() => (window.__clip.length = 0));
+    await p.click('button:has-text("انسخ رسالة النتيجة")');
+    await p.waitForTimeout(200);
+    ok((await p.evaluate(() => window.__clip[0] || '')).length > 20, 'رسالة النتيجة فارغة');
+  });
+
+  await t('4.2 إعادة فتح المجلس ثم إلغاؤه بسبب: يُسجَّل في المحاولات', async () => {
+    await p.click('button:has-text("أعد فتح المجلس")');
+    await p.waitForTimeout(300);
+    ok((await st(p, sid)).status === 'set', 'لم يُعَد فتحه');
+    await p.click('button:has-text("ألغِ المجلس")');
+    await p.fill('#why', 'تأخر الاتصال');
+    await p.click('dialog[open] button[type=submit]');
+    await p.waitForTimeout(500);
+    const s = await st(p, sid);
+    ok(s.status === 'again' && s.tries.some(x => x.res === 'cancel' && x.why === 'تأخر الاتصال'), s);
+    await p.click('[role=tab]:has-text("المحاولات")');
+    ok((await p.textContent('main')).includes('تأخر الاتصال'), 'السبب غير ظاهر في المحاولات');
+  });
+
+  await t('4.3 حذف محاولة بتأكيد (الإلغاء لا يحذف)', async () => {
+    const n = (await st(p, sid)).tries.length;
+    await p.click('button[aria-label^="احذف المحاولة"] >> nth=0');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, false);
+    await p.waitForTimeout(300);
+    ok((await st(p, sid)).tries.length === n, 'حُذفت رغم الإلغاء');
+    await p.click('button[aria-label^="احذف المحاولة"] >> nth=0');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, true);
+    await p.waitForTimeout(400);
+    ok((await st(p, sid)).tries.length === n - 1, 'لم تُحذف');
+  });
+
+  await t('5.1 حذف الطالب من السرد بتأكيد', async () => {
+    await p.click('button:has-text("احذف الطالب من السرد")');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, false);
+    await p.waitForTimeout(300);
+    ok(!!(await st(p, sid)), 'حُذف رغم الإلغاء');
+    await p.click('button:has-text("احذف الطالب من السرد")');
+    await p.waitForTimeout(300);
+    await confirmAsk(p, true);
+    await p.waitForTimeout(500);
+    ok(!(await st(p, sid)), 'لم يُحذف');
+    ok((await title(p)).includes('مجالس السرد'), await title(p));
+  });
+
+  await t('6.1 الوصول: من قائمة الطلاب ومن زر الإضافة السريعة', async () => {
+    await hash(p, '#/studs');
+    await p.click('main a.btn:has-text("مجالس السرد")');
+    await p.waitForTimeout(300);
+    ok((await title(p)).includes('مجالس السرد'), await title(p));
+    await p.click('nav .fab');
+    await p.click('dialog[open] button.row:has-text("طالب لمجلس سرد")');
+    await p.waitForTimeout(300);
+    ok((await title(p)).includes('طالب لمجلس سرد'), await title(p));
+  });
+
+  await t('9.1 لا أخطاء في الصفحة', async () => {
+    ok(!errs.length, errs);
+  });
+
+  await ctx.close();
+  await browser.close();
+  const bad = results.filter(r => r[0] === '❌').length;
+  console.log(results.length + ' اختبارًا، فشل ' + bad);
+  process.exit(bad ? 1 : 0);
+})();

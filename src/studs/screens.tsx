@@ -5,8 +5,9 @@ import * as M from './model';
 import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
 import { Avatar, Empty, Hero, Icon, Row, Sheet } from '../ui/kit';
-import { back, go, swap } from '../ui/router';
+import { back, go, href, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
+import { Ext } from './ext';
 import { dayText } from '../lib/date';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
@@ -26,6 +27,10 @@ export function StudsScreen() {
     <div className="screen">
       <Hero title="الطلاب" sub={M.nStud(d.list.length)} />
       <div className="page pull">
+        <a className="btn soft block" href={href('sard')} onClick={e => (e.preventDefault(), go('sard'))}>
+          <Icon n="calendar-check" />
+          {'مجالس السرد' + (Ext.sard ? ' · ' + Ext.sard.S.summary() : '')}
+        </a>
         {d.list.length > 5 && (
           <div className="field">
             <label htmlFor="q" className="sr">
