@@ -964,3 +964,17 @@ fieldset.card.field {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* تبويبات تحرير الخطة: تُمرَّر أفقيًا، وتبويب التواريخ والطلاب يعرض قسمه وحده */
+.plan-tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.plan-tabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.lg-only-part .lg-page > :is(.card, .list, .hint),
+.lg-only-part .part-h {
+  display: none;
+}

@@ -63,6 +63,31 @@ const backOf = (page: string): string[] =>
           ? ['lg', 'd-list', '-']
           : ['courses'];
 
+/** تبويبات تحرير الخطة: كل تبويب وجهة قديمة (وقسم منها أحيانًا) تُعرض تحت شريط واحد */
+const PLAN_TABS: Array<[string, string, string, string]> = [
+  ['over', 'نظرة عامة', 'p-hub', ''],
+  ['rows', 'الدروس', 'p-rows', ''],
+  ['gen', 'التعبئة', 'p-gen', ''],
+  ['dates', 'التواريخ', 'p-hub', 'p-sched'],
+  ['look', 'الشكل', 'p-look', ''],
+  ['share', 'المشاركة', 'p-export', ''],
+  ['studs', 'الطلاب', 'p-hub', 'u-plan']
+];
+/** أي تبويب تنتمي إليه الوجهة page وقسمها part، أو '' إن لم تكن من شاشات الخطة */
+export function planTabOf(page: string, part: string) {
+  if (page === 'p-hub') return part === 'p-sched' ? 'dates' : part === 'u-plan' ? 'studs' : 'over';
+  const m: Record<string, string> = {
+    'p-rows': 'rows',
+    'p-gen': 'gen',
+    'p-look': 'look',
+    'p-export': 'share',
+    'p-daily': 'share',
+    'p-ready': 'studs',
+    'p-slips': 'studs'
+  };
+  return m[page] || '';
+}
+
 export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [, bump] = useState(0);
@@ -112,12 +137,39 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
     return () => h.removeEventListener('click', click);
   }, [page]);
   const title = node?.dataset.title || 'الخطة';
+  const tab = planTabOf(page, part);
+  /* التبويب المحدد يظهر دائمًا في الشريط القابل للتمرير */
+  useEffect(() => {
+    if (tab) document.getElementById('pt-tab-' + tab)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [tab]);
+  const only = page === 'p-hub' && (part === 'p-sched' || part === 'u-plan');
   return (
     <div className="screen">
-      <Hero title={title} back={backOf(page)} />
-      <div className="page pull">
+      <Hero title={title} back={backOf(page)}>
+        {tab && (
+          <div className="seg plan-tabs" role="tablist" aria-label="أقسام الخطة">
+            {PLAN_TABS.map(([k, t, pg, pt]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                id={'pt-tab-' + k}
+                aria-selected={tab === k}
+                onClick={() => tab !== k && swap('lg', pg, pt || '-')}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+      </Hero>
+      <div
+        className="page pull"
+        role={tab ? 'tabpanel' : undefined}
+        aria-labelledby={tab ? 'pt-tab-' + tab : undefined}
+      >
         {!node && <Empty icon="books" title="لم أجد هذه الشاشة" text="قد تكون غير متاحة في هذه النسخة." />}
-        <div className="lg lg-host" ref={host} />
+        <div className={'lg lg-host' + (only ? ' lg-only-part' : '')} ref={host} />
       </div>
     </div>
   );
