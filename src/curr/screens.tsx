@@ -10,6 +10,7 @@ import { back, go, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { Hooks } from './hooks';
 import { useCore } from '../ui/core';
+import { ArrangeHost, PhaseCard, registerLevelsScreen } from './lvl-ui';
 
 const useCurr = () => useSyncExternalStore(S.subscribe, S.version);
 const name = (id: string) => S.meta(id)?.name || 'خطة';
@@ -29,6 +30,8 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
   const [adding, setAdding] = useState(false);
   const [nm, setNm] = useState('');
   const [ren, setRen] = useState(false);
+  const [arr, setArr] = useState(false);
+  const [target, setTarget] = useState<{ id: string; kind: 'f' | 'p' } | null>(null);
   if (fid && !f)
     return (
       <div className="screen">
@@ -101,7 +104,14 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
           <ul className="list card">
             {L.map(r => (
               <li key={r.id}>
-                {r.t === 'f' ? (
+                {arr ? (
+                  <Row
+                    onClick={() => setTarget({ id: r.id, kind: r.t === 'f' ? 'f' : 'p' })}
+                    lead={<Icon n={r.t === 'f' ? 'tree' : 'books'} />}
+                    title={r.t === 'f' ? S.st.d.f[r.id]?.name || 'فرع' : name(r.id)}
+                    sub="اضغط لترتيبه أو نقله"
+                  />
+                ) : r.t === 'f' ? (
                   <Row
                     to={['courses', r.id]}
                     lead={<Icon n="tree" />}
@@ -122,6 +132,14 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
         )}
         {!fid && (
           <ul className="list card">
+            <li>
+              <Row
+                to={['lvls']}
+                lead={<Icon n="tree" />}
+                title="أنظمة المستويات"
+                sub={S.st.d.lad.length ? M.AR(S.st.d.lad.length) + ' أنظمة' : 'أضف نظامًا ومستوياته'}
+              />
+            </li>
             <li>
               <Row
                 to={['lg', 'p-daily', '-']}
@@ -156,6 +174,13 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
           <Icon n="plus" />
           فرع جديد{f ? ' داخل «' + f.name + '»' : ''}
         </button>
+        {L.length > 1 && (
+          <button type="button" className="btn soft block" aria-pressed={arr} onClick={() => setArr(!arr)}>
+            <Icon n="arrows-down-up" />
+            {arr ? 'انتهيتُ من الترتيب' : 'رتّب ما هنا أو انقله'}
+          </button>
+        )}
+        {!fid && <GroupLevels />}
         {f && (
           <>
             <button type="button" className="btn soft block" onClick={() => (setNm(f.name), setRen(true))}>
@@ -168,6 +193,7 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
           </>
         )}
       </div>
+      <ArrangeHost target={target} onClose={() => setTarget(null)} />
       <Sheet open={adding} onClose={() => setAdding(false)} title="فرع جديد">
         <form
           onSubmit={e => {
@@ -203,6 +229,41 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
         </form>
       </Sheet>
     </div>
+  );
+}
+
+/** خطط في أعلى المقررات حدّد المعلّم مستواها: تُجمع في فروع مستوياتها */
+function GroupLevels() {
+  const ms = S.metas();
+  const lv = new Map(ms.map(m => [m.id, m.lvl || null]));
+  const loose = S.st.d.root.filter(r => r.t === 'p' && lv.get(r.id)).length;
+  if (loose < 2) return null;
+  function run() {
+    let k = 0;
+    const ok = S.change(d => {
+      k = M.groupByLevel(d, pid => lv.get(pid) || null);
+    }, 'المناهج');
+    if (!ok) return sayFail('تعذّر الجمع، وبقيت الخطط في مكانها.');
+    say(
+      'وضعتُ ' +
+        M.AR(k) +
+        ' خطط في فروع المستويات: ' +
+        M.allFolders(S.st.d)
+          .filter(x => x.f.lv)
+          .map(x => x.f.name)
+          .join('، ') +
+        '.'
+    );
+  }
+  return (
+    <section className="card">
+      <p className="hint">
+        {M.AR(loose) + ' خطط في الأعلى حدّدتَ مستواها. أضعها في فروع المستويات، وكل فرع يأخذ اسم مستواه.'}
+      </p>
+      <button type="button" className="btn soft block" onClick={run}>
+        اجمع خطط المستويات في فروعها
+      </button>
+    </section>
   );
 }
 
@@ -242,6 +303,7 @@ export function PlanScreen({ pid }: { pid: string }) {
           <Icon n="user-plus" />
           أسند الخطة لطلاب
         </button>
+        <PhaseCard pid={pid} />
         <section className="card">
           <h2>مسندة إلى</h2>
           {who.length ? (
@@ -285,5 +347,6 @@ export function PlanScreen({ pid }: { pid: string }) {
 export function registerCurrScreens() {
   Screens.set('courses', ({ p }) => <CoursesScreen fid={p[0] || null} />);
   Screens.set('plan', ({ p }) => <PlanScreen pid={p[0] || ''} />);
+  registerLevelsScreen();
 }
 export { back };

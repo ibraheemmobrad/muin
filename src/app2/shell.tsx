@@ -28,6 +28,7 @@ const TAB_OF: Record<string, string> = {
   'plan-new': 'courses',
   lg: 'courses',
   asg: 'studs',
+  lvls: 'courses',
   groups: 'studs',
   settings: 'settings',
   backup: 'settings',
