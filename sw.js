@@ -3,9 +3,9 @@
    الملفات التي في أسمائها بصمة محتواها (assets/…) لا يتغير محتواها أبدًا، فتؤخذ من المخزن السابق إن وُجدت فيه،
    ولا يُنزَّل في التحديث إلا ما تغيّر.
    ويبقى مخزن الإصدار السابق حتى يصل الذي بعده: صفحة ما زالت مفتوحة منه تجد فيه ما تحمّله عند الحاجة (مكتبة أو خط). */
-const V = '2026.12.31-07d7a8c535',
+const V = '2026.12.31-01c6303084',
   C = 'muin-' + V,
-  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/core-583fd824.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/index-B-VElZA3.css","./assets/index-_dAGUqcd.js","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/libs-b90f2959.js","./assets/mp4-b78778e4.js","./assets/noto-sans-arabic-BaBYvnU2.woff2","./assets/plans-cc2865f4.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/release-506c49bf.js","./assets/webm-77874859.js"],
+  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/core-583fd824.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/index-BsMtXB1M.js","./assets/index-CrYVA2yk.css","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/libs-b90f2959.js","./assets/mp4-b78778e4.js","./assets/noto-sans-arabic-BaBYvnU2.woff2","./assets/plans-da5a2380.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/release-b0995be1.js","./assets/webm-77874859.js"],
   /* مخزن نسخة الملف الواحد التي أُلغيت: يُحذف من الأجهزة التي نزّلتها قديمًا */
   GONE = 'muin-portable',
   MARK = './__installed__';
