@@ -4306,6 +4306,207 @@
     ri = Math.min(ri, Math.max(0, plan.rows.length - 1));
     return { ok: save(), label: u.label };
   }
+  /* ---------- واجهة الشكل للشاشة الجديدة: كل تعديل دالة واحدة بمنطق الصفحة القديمة ---------- */
+  function lookInfo() {
+    if (!current()) return null;
+    const auto = PlanDraw.look(Object.assign({}, plan, { look: Object.assign({}, plan.look, { id: 'auto' }) })),
+      L = plan.look;
+    return {
+      id: L.id || 'auto',
+      autoName: auto.n,
+      byLevel: !!plan.level,
+      looks: PlanDraw.KEYS.map(k => {
+        const x = PlanDraw.LOOKS[k];
+        return {
+          k,
+          n: x.n,
+          d:
+            PlanDraw.FRAMES[x.frame] +
+            '، وخلفية ' +
+            PlanDraw.BGS[x.bg] +
+            '، وشارة ' +
+            PlanDraw.BADGES[x.badge] +
+            '، والعنوان بخط ' +
+            (PlanDraw.FONTN[x.tf] || x.tf) +
+            '.'
+        };
+      }),
+      orient: L.orient || 'portrait',
+      digits: L.digits || 'ar',
+      pos: L.pos || 'space',
+      head: L.head || 'auto',
+      lines: L.lines !== false,
+      pct: L.pct || 'dec2',
+      badge: L.badge !== false,
+      ident: L.ident !== false,
+      bism: plan.bism !== false,
+      title: plan.title || '',
+      sub: plan.sub || '',
+      subAuto: plan.label || '',
+      level: plan.level ? { n: plan.level.n, sfx: plan.level.sfx || '' } : { n: 0, sfx: '' },
+      info: (plan.info || []).map(x => ({ k: x.k || '', v: x.v || '' })),
+      foot: plan.foot || '',
+      cols: plan.cols.map(c => ({
+        name: colName(c) + (c.hide ? ' (مخفي)' : ''),
+        desc: COLD[c.t],
+        hide: !!c.hide,
+        own: c.name || '',
+        ph: PlanDraw.COLN[c.t]
+      })),
+      ms: plan.ms && plan.ms.every != null ? String(plan.ms.every) : '0',
+      msOpts: MSO,
+      undo: undo.length ? undo[undo.length - 1].label : ''
+    };
+  }
+  const LK = { orient: 'اتجاه الصفحة', digits: 'الأرقام', pos: 'كتابة الموضع', head: 'مكان الشارة' };
+  /** k: id | orient | digits | pos | head | lines | badge | ident | bism | pct | title | sub | foot. say: نص الخيار لإعلانه */
+  function lookSet(k, v, say) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    let msg = '';
+    if (k === 'id') {
+      snap('تغيير الهوية');
+      plan.look.id = v;
+      const T = PlanDraw.look(plan);
+      msg = 'الهوية: ' + T.n + '. ' + PlanDraw.FRAMES[T.frame] + '.';
+    } else if (LK[k]) {
+      snap(LK[k]);
+      plan.look[k] = v;
+      msg = LK[k] + ': ' + (say || v) + '.';
+    } else if (k === 'lines') {
+      snap('الخطوط المنقّطة');
+      plan.look.lines = !!v;
+      msg = v ? 'تظهر خطوط منقّطة للكتابة.' : 'بلا خطوط منقّطة.';
+    } else if (k === 'badge') {
+      snap('الشارة');
+      plan.look.badge = !!v;
+      msg = v ? 'الشارة ظاهرة.' : 'الشارة مخفية.';
+    } else if (k === 'ident') {
+      snap('الهوية في أسفل الصفحة');
+      plan.look.ident = !!v;
+      msg = v ? 'يظهر اسمك واسم الحلقة والشعار.' : 'لا يظهر اسمك ولا اسم الحلقة ولا الشعار.';
+    } else if (k === 'bism') {
+      snap('البسملة');
+      plan.bism = !!v;
+      msg = v ? 'البسملة ظاهرة.' : 'البسملة مخفية.';
+    } else if (k === 'pct') {
+      snap('شكل النسبة');
+      plan.look.pct = v;
+      msg = v === 'int' ? 'النسبة بعدد صحيح، مثل ٢٩٪.' : 'النسبة برقمين بعد الفاصلة، مثل ٢٨٫٥٧٪.';
+    } else if (k === 'title' || k === 'sub' || k === 'foot') {
+      snap(k === 'title' ? 'تعديل العنوان' : k === 'sub' ? 'تعديل السطر تحت العنوان' : 'تعديل سطر الأسفل');
+      if (k === 'sub') plan.sub = String(v).trim() ? v : null;
+      else plan[k] = v;
+      msg = 'حُفظ.';
+    } else return { ok: false, error: 'إعداد غير معروف.' };
+    return { ok: save(), msg };
+  }
+  function lookLevel(n0, sfx0) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    const n = Math.round(+QNAT(String(n0)) || 0),
+      sfx = String(sfx0 || '').trim();
+    snap('تغيير المستوى');
+    plan.level = n > 0 && n <= 60 ? { n, sfx } : null;
+    const T = PlanDraw.look(plan);
+    const msg = plan.level
+      ? PlanCore.levelTitle(plan.level) +
+        '. الهوية ' +
+        (plan.look.id === 'auto' ? 'التلقائية' : 'المختارة') +
+        ': ' +
+        T.n +
+        '.'
+      : 'بلا مستوى. الهوية: ' + T.n + '.';
+    return { ok: save(), msg };
+  }
+  /** سطور الرأس. op: add | del | set (k: 'k' أو 'v') */
+  function lookInfoOp(op, i, k, v) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    const L = plan.info || (plan.info = []);
+    let msg = 'حُفظ.';
+    if (op === 'add') {
+      snap('إضافة سطر إلى الرأس');
+      L.push({ k: '', v: '' });
+      msg = 'أُضيف سطر الرأس ' + A(L.length) + '. اكتب اسمه، مثل: الحلقة، ثم قيمته.';
+    } else if (op === 'del') {
+      if (!L[i]) return { ok: false, error: 'لا سطر بهذا الرقم.' };
+      snap('حذف سطر من الرأس');
+      const x = L.splice(i, 1)[0];
+      msg =
+        'حُذف سطر الرأس ' +
+        A(i + 1) +
+        ((x.k || '').trim() ? '، «' + x.k.trim() + '»' : '') +
+        '. ' +
+        (L.length ? '' : 'لا سطور في الرأس.');
+    } else if (op === 'set') {
+      if (!L[i] || (k !== 'k' && k !== 'v')) return { ok: false, error: 'لا سطر بهذا الرقم.' };
+      snap('تعديل سطور الرأس');
+      L[i][k] = v;
+    } else return { ok: false, error: 'عملية غير معروفة.' };
+    return { ok: save(), msg, at: i };
+  }
+  /** الأعمدة. op: add (arg {t, name}) | name (arg نص) | hide (arg منطقي) | right | left | del */
+  function colOp(op, i, arg) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    const C = plan.cols;
+    let msg = '',
+      at = i;
+    if (op === 'add') {
+      snap('إضافة عمود');
+      const nm = String((arg && arg.name) || '').trim();
+      C.push({ id: uid(), t: arg.t, name: nm || undefined });
+      at = C.length - 1;
+      msg = 'أُضيف العمود «' + colName(C[at]) + '» في آخر الجدول من اليسار. اختره من القائمة لتغيير اسمه أو نقله.';
+    } else {
+      const c = C[i];
+      if (!c) return { ok: false, error: 'لا عمود بهذا الرقم.' };
+      if (op === 'name') {
+        snap('تسمية العمود');
+        c.name = String(arg || '').trim() || undefined;
+        msg = 'حُفظ اسم العمود.';
+      } else if (op === 'hide') {
+        snap('إخفاء العمود');
+        c.hide = arg || undefined;
+        msg = arg ? 'أُخفي العمود من الصفحة، وتبقى خاناته محفوظة.' : 'العمود ظاهر في الصفحة.';
+      } else if (op === 'right' || op === 'left') {
+        const j = op === 'right' ? i - 1 : i + 1;
+        if (j < 0 || j >= C.length) return { ok: false, error: 'لا يمكن نقله أكثر.' };
+        snap('نقل العمود');
+        [C[j], C[i]] = [C[i], C[j]];
+        at = j;
+        msg = 'نُقل العمود ' + (op === 'right' ? 'يمينًا' : 'يسارًا') + '، فصار رقم ' + A(j + 1) + '.';
+      } else if (op === 'del') {
+        if (C.length < 2) return { ok: false, error: 'لا بد من عمود واحد على الأقل.' };
+        snap('حذف العمود');
+        C.splice(i, 1);
+        plan.rows.forEach(r => {
+          if (r.c) delete r.c[c.id];
+        });
+        at = Math.min(i, C.length - 1);
+        msg = 'حُذف العمود «' + colName(c) + '». للتراجع اضغط «تراجع».';
+      } else return { ok: false, error: 'عملية غير معروفة.' };
+    }
+    return { ok: save(), msg, at };
+  }
+  function msSet(v) {
+    if (!current()) return { ok: false, error: 'لا خطة مفتوحة.' };
+    snap('مواضع الإنجاز');
+    plan.ms = plan.ms || {};
+    plan.ms.every = v === 'auto' ? msAuto((plan.gen || {}).type, plan.rows.filter(r => !r.head && !r.k).length) : +v;
+    const C = PlanDraw.cells(plan),
+      pc = plan.cols.find(c => c.t === 'pct'),
+      at = [];
+    let k = 0;
+    C.forEach(r => {
+      if (r.head) return;
+      k++;
+      if (pc && r[pc.id]) at.push(A(k));
+    });
+    const msg = pc
+      ? at.length
+        ? 'الإنجاز يُكتب في الصفوف: ' + at.join('، ') + '.'
+        : 'لا يُكتب الإنجاز في أي صف.'
+      : 'لا يوجد عمود للإنجاز. أضفه من «أضف عمودًا».';
+    return { ok: save(), msg };
+  }
   async function fillApply(g, mode) {
     await PlanCore.init();
     if (!current()) return { error: 'لا خطة مفتوحة.' };
@@ -8043,6 +8244,12 @@
     rowSel,
     rowOp,
     rowUndo,
+    lookInfo,
+    lookSet,
+    lookLevel,
+    lookInfoOp,
+    colOp,
+    msSet,
     generate: generatePreview,
     applyGen,
     plainText,

@@ -8,7 +8,7 @@ const TABS: Array<[string, string, (pid: string) => string[]]> = [
   ['rows', 'الدروس', pid => ['plan-rows', pid]],
   ['gen', 'التعبئة', pid => ['plan-fill', pid]],
   ['dates', 'التواريخ', () => ['lg', 'p-hub', 'p-sched']],
-  ['look', 'الشكل', () => ['lg', 'p-look', '-']],
+  ['look', 'الشكل', pid => ['plan-look', pid]],
   ['share', 'المشاركة', () => ['lg', 'p-export', '-']],
   ['studs', 'الطلاب', () => ['lg', 'p-hub', 'u-plan']]
 ];

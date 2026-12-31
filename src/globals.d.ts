@@ -197,6 +197,46 @@ interface PlansFacade {
     i?: number
   ): { ok: boolean; error?: string; at?: number; edit?: boolean; msg?: string };
   rowUndo(): { ok: boolean; error?: string; label?: string };
+  /** كل ما تعرضه شاشة الشكل من الخطة المفتوحة */
+  lookInfo(): {
+    id: string;
+    autoName: string;
+    byLevel: boolean;
+    looks: Array<{ k: string; n: string; d: string }>;
+    orient: string;
+    digits: string;
+    pos: string;
+    head: string;
+    lines: boolean;
+    pct: string;
+    badge: boolean;
+    ident: boolean;
+    bism: boolean;
+    title: string;
+    sub: string;
+    subAuto: string;
+    level: { n: number; sfx: string };
+    info: Array<{ k: string; v: string }>;
+    foot: string;
+    cols: Array<{ name: string; desc: string; hide: boolean; own: string; ph: string }>;
+    ms: string;
+    msOpts: Array<[string, string]>;
+    undo: string;
+  } | null;
+  lookSet(k: string, v: string | boolean, say?: string): { ok: boolean; error?: string; msg?: string };
+  lookLevel(n: string | number, sfx: string): { ok: boolean; error?: string; msg?: string };
+  lookInfoOp(
+    op: 'add' | 'del' | 'set',
+    i?: number,
+    k?: 'k' | 'v',
+    v?: string
+  ): { ok: boolean; error?: string; msg?: string; at?: number };
+  colOp(
+    op: 'add' | 'name' | 'hide' | 'right' | 'left' | 'del',
+    i: number,
+    arg?: unknown
+  ): { ok: boolean; error?: string; msg?: string; at?: number };
+  msSet(v: string): { ok: boolean; error?: string; msg?: string };
   /** يولّد الدروس دون حفظ، لمعاينتها */
   generate(
     g: Record<string, unknown>,

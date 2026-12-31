@@ -992,3 +992,12 @@ fieldset.card.field {
   min-width: 2ch;
   font-weight: 700;
 }
+
+/* شكل ورقة الخطة */
+.look {
+  padding-bottom: 110px;
+}
+.lk-cols .num {
+  min-width: 2ch;
+  font-weight: 700;
+}
