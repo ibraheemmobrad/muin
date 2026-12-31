@@ -6,7 +6,7 @@
 cd "$(dirname "$0")/.." || exit 1
 [ -n "$SKIP_BUILD" ] || npm run build --silent || exit 1
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
-SUITES="keys parts-check integrity arch plans-core plans-logic quran shell courses keep sardui attui plannew lgplans"
+SUITES="keys parts-check integrity arch plans-core plans-logic quran shell courses keep sardui attui plannew lgplans asgui"
 FAIL=0
 # مجموعات تنتظر عودة ميزاتها (tests/pending-ui.txt): تُعلَن ولا تُشغَّل
 echo "⏸ تنتظر الواجهة الجديدة: $(grep -v '^#' tests/pending-ui.txt | cut -d'|' -f1 | tr -d ' ' | tr '\n' ' ')"

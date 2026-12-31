@@ -9,6 +9,8 @@ import { back, go, href, swap } from '../ui/router';
 import { Screens } from '../ui/screens';
 import { Ext } from './ext';
 import { dayText } from '../lib/date';
+import { registerAsgScreen } from './asg-ui';
+import { registerGroupsScreen } from './grp-ui';
 
 const useStuds = () => useSyncExternalStore(S.subscribe, S.version);
 
@@ -35,6 +37,10 @@ export function StudsScreen() {
         <a className="btn soft block" href={href('sard')} onClick={e => (e.preventDefault(), go('sard'))}>
           <Icon n="calendar-check" />
           {'مجالس السرد' + (Ext.sard ? ' · ' + Ext.sard.S.summary() : '')}
+        </a>
+        <a className="btn soft block" href={href('groups')} onClick={e => (e.preventDefault(), go('groups'))}>
+          <Icon n="users" />
+          {'المجموعات' + (d.groups.length ? ' · ' + M.nGroups(d.groups.length) : '')}
         </a>
         {d.list.length > 5 && (
           <div className="field">
@@ -88,6 +94,9 @@ export function StudsScreen() {
                     <button type="button" className="chip" onClick={() => restore(a.id, a.name)}>
                       أعده
                     </button>
+                    <button type="button" className="chip bad" onClick={() => dropArch(a.id, a.name)}>
+                      احذفه نهائيًا
+                    </button>
                   </div>
                 </li>
               ))}
@@ -102,6 +111,19 @@ function restore(sid: string, name: string) {
   const e = S.restore(sid);
   if (e) sayFail(e);
   else say('أعدت ' + name + ' إلى قائمة الطلاب.');
+}
+
+async function dropArch(sid: string, name: string) {
+  const yes = await ask({
+    title: 'تحذف ' + name + ' نهائيًا؟',
+    text: 'يُحذف هو وخططه المسندة من التطبيق ولا يمكن إعادته. سجلّه القديم في الحضور ومجالس السرد يبقى كما هو. إن لم تكن متأكدًا فأبقه مؤرشفًا.',
+    yes: 'احذفه نهائيًا'
+  });
+  if (!yes) return;
+  const gone = S.dropArchived(sid);
+  if (!gone) return sayFail('تعذّر الحذف، وبقي في المؤرشفين.');
+  for (const a of gone) if (a.own) window.Plans?.asg.dropOwn(a.own);
+  say('حذفتُ ' + name + ' نهائيًا.');
 }
 
 /* ---------- إضافة طلاب ---------- */
@@ -208,12 +230,17 @@ export function StudScreen({ sid }: { sid: string }) {
             </button>
             <ul className="list">
               {L.map(a => (
-                <li key={a.id} className="card">
-                  <h2>{S.planName(a)}</h2>
-                  <p className="muted">
-                    {a.sched?.start ? 'تبدأ ' + dayText(a.sched.start, true) : 'بلا تاريخ بدء'}
-                    {a.dead ? ' · آخر موعد ' + dayText(a.dead, true) : ''}
-                  </p>
+                <li key={a.id}>
+                  <Row
+                    to={['asg', a.id]}
+                    lead={<Icon n="books" />}
+                    title={S.planName(a)}
+                    sub={
+                      (a.sched?.start ? 'تبدأ ' + dayText(a.sched.start, true) : 'بلا تاريخ بدء') +
+                      (a.dead ? ' · آخر موعد ' + dayText(a.dead, true) : '') +
+                      (a.own ? ' · نسخة خاصة' : '')
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -315,4 +342,6 @@ export function registerStudsScreens() {
   Screens.set('studs', () => <StudsScreen />);
   Screens.set('add', () => <AddScreen />);
   Screens.set('stud', ({ p }) => <StudScreen sid={p[0] || ''} />);
+  registerAsgScreen();
+  registerGroupsScreen();
 }
