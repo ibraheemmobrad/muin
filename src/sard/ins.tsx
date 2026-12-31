@@ -10,7 +10,7 @@ import { Screens } from '../ui/screens';
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);
 
 /** صور التعليمات كما تُرسل، وكل صورة بوصفها مكتوبًا */
-function InsPreview({ s }: { s: M.Student | null }) {
+export function InsPreview({ s }: { s: M.Student | null }) {
   const v = useSard();
   const [imgs, setImgs] = useState<{ src: string; alt: string }[]>([]);
   const [fail, setFail] = useState(false);

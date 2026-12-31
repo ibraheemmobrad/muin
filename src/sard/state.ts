@@ -652,10 +652,12 @@ export async function cardFile(s: Student) {
     rep = E.drawCard(cv, D);
   return { file: new File([await E.toBlob(cv)], E.cardName(s), { type: 'image/png' }), rep, D };
 }
-export async function apptFile(s: Student) {
+/** بيانات النسخة بنوع بطاقة الموعد المطلوب (تأكيد أو تذكير) بدل النوع الافتراضي في الإعدادات */
+export const withKind = (kind: M.Kind): M.Sard => ({ ...st.d, alook: { ...st.d.alook, kind } });
+export async function apptFile(s: Student, kind?: M.Kind) {
   await E.fonts();
   const cv = document.createElement('canvas'),
-    D = E.apptData(st.d, s),
+    D = E.apptData(kind ? withKind(kind) : st.d, s),
     rep = E.drawAppt(cv, D);
   return { file: new File([await E.toBlob(cv)], E.apptName(s, D.kind), { type: 'image/png' }), rep, D };
 }

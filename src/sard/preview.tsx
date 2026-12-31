@@ -2,18 +2,18 @@
 import { useEffect, useState } from 'react';
 import * as S from './state';
 import * as E from './engine';
-import type { Student } from './model';
+import type { Kind, Student } from './model';
 
-export function CardPreview({ s, kind }: { s: Student; kind: 'card' | 'appt' }) {
+export function CardPreview({ s, kind, ak }: { s: Student; kind: 'card' | 'appt'; ak?: Kind }) {
   const [src, setSrc] = useState('');
   const [alt, setAlt] = useState('');
   const [fail, setFail] = useState(false);
-  const key = S.version() + '|' + s.id + '|' + kind;
+  const key = S.version() + '|' + s.id + '|' + kind + '|' + (ak || '');
   useEffect(() => {
     let url = '';
     let dead = false;
     setFail(false);
-    (kind === 'card' ? S.cardFile(s) : S.apptFile(s))
+    (kind === 'card' ? S.cardFile(s) : S.apptFile(s, ak))
       .then(r => {
         if (dead) return;
         url = URL.createObjectURL(r.file);

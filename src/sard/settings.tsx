@@ -9,6 +9,8 @@ import { say, sayFail } from '../data/say';
 import { ask } from '../ui/ask';
 import { Hero, Icon } from '../ui/kit';
 import { Screens } from '../ui/screens';
+import { CardPreview } from './preview';
+import { InsPreview } from './ins';
 
 const useSard = () => useSyncExternalStore(S.subscribe, S.version);
 const num = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.round(Number(v)) || 0));
@@ -224,6 +226,60 @@ function TextsTab() {
   );
 }
 
+const sizeOpts = (
+  <>
+    <option value="chat">للمحادثة</option>
+    <option value="status">للحالة</option>
+  </>
+);
+
+/** معاينة البطاقات الثلاث على طالب تختاره، لترى أثر ما غيّرتَه قبل أن ترسله */
+function Preview() {
+  const list = S.st.d.students;
+  const [on, setOn] = useState(false);
+  const [id, setId] = useState('');
+  const s = list.find(x => x.id === id) || list.find(x => x.status === 'done') || list[0] || null;
+  return (
+    <section className="card field" aria-label="معاينة البطاقات">
+      <h2>معاينة البطاقات</h2>
+      {!list.length ? (
+        <p className="hint">أضف طالبًا إلى مجالس السرد لتعاين بطاقاته هنا.</p>
+      ) : !on ? (
+        <button type="button" className="btn soft block" onClick={() => setOn(true)}>
+          <Icon n="eye" />
+          اعرض معاينة البطاقات
+        </button>
+      ) : (
+        <>
+          <label htmlFor="pv-s">المعاينة على الطالب</label>
+          <select id="pv-s" value={s?.id || ''} onChange={e => setId(e.target.value)}>
+            {list.map(x => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          {s && (
+            <>
+              <h3>بطاقة النتيجة</h3>
+              <CardPreview s={s} kind="card" />
+              <h3>بطاقة التأكيد</h3>
+              <CardPreview s={s} kind="appt" ak="appt" />
+              <h3>بطاقة التذكير</h3>
+              <CardPreview s={s} kind="appt" ak="remind" />
+              <h3>بطاقة التعليمات</h3>
+              <InsPreview s={s} />
+            </>
+          )}
+          <button type="button" className="btn soft block" onClick={() => setOn(false)}>
+            أخفِ المعاينة
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 function LookTab() {
   const d = S.st.d;
   const L = d.look;
@@ -233,6 +289,22 @@ function LookTab() {
         <h2>بطاقة النتيجة</h2>
         <label htmlFor="lt">العنوان</label>
         <input id="lt" defaultValue={L.title} onBlur={e => S.setLook({ title: e.target.value })} />
+        {(
+          [
+            ['showM', 'أُظهر عدد الأخطاء'],
+            ['showA', 'أُظهر عدد التنبيهات']
+          ] as const
+        ).map(([k, t]) => (
+          <label key={k} className="check">
+            <input type="checkbox" checked={L[k]} onChange={e => S.setLook({ [k]: e.target.checked })} />
+            <span>{t}</span>
+          </label>
+        ))}
+        <p className="hint">لون هذه البطاقة يأتي من نتيجة الطالب في «السلّم».</p>
+      </section>
+      <section className="card field" aria-label="الشكل المشترك لبطاقتي النتيجة والموعد">
+        <h2>الشكل المشترك لبطاقتي النتيجة والموعد</h2>
+        <p className="hint">ما هنا يؤثر على بطاقة النتيجة وبطاقتي التأكيد والتذكير معًا.</p>
         <label htmlFor="ld">الشكل</label>
         <select id="ld" value={L.dir} onChange={e => S.setLook({ dir: e.target.value as M.Dir })}>
           <option value="trip">رحلة السرد</option>
@@ -240,19 +312,16 @@ function LookTab() {
         </select>
         <label htmlFor="lb">الخلفية</label>
         <select id="lb" value={L.bg} onChange={e => S.setLook({ bg: e.target.value as M.Bg })}>
-          <option value="color">بلون النتيجة</option>
+          <option value="color">بلون البطاقة</option>
           <option value="dark">داكنة</option>
           <option value="light">فاتحة</option>
         </select>
         <label htmlFor="ls">المقاس</label>
         <select id="ls" value={L.size} onChange={e => S.setLook({ size: e.target.value as M.Size })}>
-          <option value="chat">للمحادثة</option>
-          <option value="status">للحالة</option>
+          {sizeOpts}
         </select>
         {(
           [
-            ['showM', 'أُظهر عدد الأخطاء'],
-            ['showA', 'أُظهر عدد التنبيهات'],
             ['showHijri', 'أُظهر التاريخ الهجري'],
             ['showTeacher', 'أُظهر اسم المعلّم'],
             ['showOrg', 'أُظهر اسم الحلقة']
@@ -268,11 +337,12 @@ function LookTab() {
         <h2>بطاقة الموعد والتذكير</h2>
         <label htmlFor="at">العنوان</label>
         <input id="at" defaultValue={d.alook.title} onBlur={e => S.setALook({ title: e.target.value })} />
-        <label htmlFor="ak">النوع</label>
+        <label htmlFor="ak">النوع الذي يظهر أولًا في صفحة الطالب</label>
         <select id="ak" value={d.alook.kind} onChange={e => S.setALook({ kind: e.target.value as M.Kind })}>
           <option value="appt">تأكيد موعد</option>
           <option value="remind">تذكير</option>
         </select>
+        <p className="hint">في صفحة الطالب تختار بين التأكيد والتذكير عند الإرسال.</p>
         <label htmlFor="ac">اللون</label>
         <select id="ac" value={d.alook.color} onChange={e => S.setALook({ color: e.target.value })}>
           {Object.entries(COLORS).map(([k, c]) => (
@@ -294,7 +364,12 @@ function LookTab() {
             </option>
           ))}
         </select>
+        <label htmlFor="is">المقاس</label>
+        <select id="is" value={d.ilook.size} onChange={e => S.setILook({ size: e.target.value as M.Size })}>
+          {sizeOpts}
+        </select>
       </section>
+      <Preview />
     </>
   );
 }

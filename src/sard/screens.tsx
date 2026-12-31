@@ -185,6 +185,9 @@ export function SardStudScreen({ id }: { id: string }) {
   const s = S.st.d.students.find(x => x.id === id) || null;
   const [tab, setTab] = useState<Tab>('prep');
   const [why, setWhy] = useState<string | null>(null);
+  /* نوع بطاقة الموعد يُختار هنا عند الاستعمال؛ والإعدادات تحدد ما يظهر أولًا فقط */
+  const [akSet, setAk] = useState<M.Kind | ''>('');
+  const ak: M.Kind = akSet || S.st.d.alook.kind;
   useEffect(() => {
     S.st.sel = id;
   }, [id]);
@@ -206,8 +209,8 @@ export function SardStudScreen({ id }: { id: string }) {
   };
   async function shareCard(kind: 'card' | 'appt') {
     try {
-      const r = kind === 'card' ? await S.cardFile(s!) : await S.apptFile(s!);
-      await S.share([r.file], kind === 'card' ? E.resultText(d, s!) : E.apptText(d, s!), 'البطاقة');
+      const r = kind === 'card' ? await S.cardFile(s!) : await S.apptFile(s!, ak);
+      await S.share([r.file], kind === 'card' ? E.resultText(d, s!) : E.apptText(S.withKind(ak), s!), 'البطاقة');
     } catch {
       sayFail('تعذّر تجهيز البطاقة. حاول مرة أخرى.');
     }
@@ -283,9 +286,21 @@ export function SardStudScreen({ id }: { id: string }) {
                 ))}
               </ul>
             </section>
-            <section className="card">
-              <h2>معاينة بطاقة الموعد</h2>
-              <CardPreview s={s} kind="appt" />
+            <section className="card" aria-label="بطاقة الموعد">
+              <h2>بطاقة الموعد</h2>
+              <div className="seg" role="radiogroup" aria-label="نوع البطاقة">
+                {(
+                  [
+                    ['appt', 'تأكيد الموعد'],
+                    ['remind', 'تذكير بالموعد']
+                  ] as const
+                ).map(([k, t]) => (
+                  <button key={k} type="button" role="radio" aria-checked={ak === k} onClick={() => setAk(k)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <CardPreview s={s} kind="appt" ak={ak} />
             </section>
             <section className="card">
               <h2>الرسائل</h2>
@@ -328,7 +343,7 @@ export function SardStudScreen({ id }: { id: string }) {
               </button>
               <button type="button" className="btn soft block" onClick={() => shareCard('appt')}>
                 <Icon n="calendar-check" />
-                شارك بطاقة الموعد
+                {ak === 'remind' ? 'شارك بطاقة التذكير' : 'شارك بطاقة التأكيد'}
               </button>
             </section>
           </>

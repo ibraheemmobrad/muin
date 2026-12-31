@@ -264,6 +264,77 @@ const confirmAsk = (p, yes) => p.click(yes ? '.acts button:not(.soft)' : '.acts 
     ok((await p.inputValue('#si-t')).includes(nm), 'اسم الطالب ليس في الرسالة');
   });
 
+  await t('17.1 إعدادات البطاقات: المشترك منفصل عن الخاص، ومقاس التعليمات يُحفظ', async () => {
+    await hash(p, '#/sard-set');
+    await p.click('button[role=tab]:text-is("البطاقات")');
+    await p.waitForSelector('main section[aria-label="الشكل المشترك لبطاقتي النتيجة والموعد"]', { timeout: 15000 });
+    ok(
+      await p.locator('main section[aria-label="الشكل المشترك لبطاقتي النتيجة والموعد"] #lb').count(),
+      'الخلفية ليست في المشترك'
+    );
+    ok(
+      !(await p.locator('main #lt').evaluate(e => e.closest('section').querySelector('#lb'))),
+      'الخلفية داخل بطاقة النتيجة وحدها'
+    );
+    const was = await p.evaluate(() => Sard.d.ilook.size);
+    const to = was === 'status' ? 'chat' : 'status';
+    await p.selectOption('#is', to);
+    await p.waitForTimeout(500);
+    ok((await p.evaluate(() => Sard.d.ilook.size)) === to, 'مقاس التعليمات لم يُحفظ');
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    ok((await p.evaluate(() => Sard.d.ilook.size)) === to, 'لم يبق بعد إعادة الفتح');
+    await p.evaluate(w => Sard.S.setILook({ size: w }), was);
+  });
+
+  await t('18.1 نوع بطاقة الموعد يُختار عند الاستعمال، دون تغيير الإعداد', async () => {
+    const sid1 = await p.evaluate(() => Sard.d.students.find(x => x.status !== 'done').id);
+    const dflt = await p.evaluate(() => Sard.d.alook.kind);
+    await hash(p, '#/sard-s/' + sid1);
+    const tabs = p.locator('button[role=tab]');
+    if (await tabs.filter({ hasText: 'التجهيز' }).count()) await tabs.filter({ hasText: 'التجهيز' }).first().click();
+    const sec = p.locator('main section[aria-label="بطاقة الموعد"]');
+    await sec.waitFor({ timeout: 15000 });
+    const alt = async () => {
+      await sec.locator('figure.preview img').waitFor({ timeout: 20000 });
+      return sec.locator('figure.preview img').getAttribute('alt');
+    };
+    await sec.locator('button[role=radio]:text-is("تأكيد الموعد")').click();
+    const a1 = await alt();
+    await p.waitForTimeout(600);
+    await sec.locator('button[role=radio]:text-is("تذكير بالموعد")').click();
+    await p.waitForFunction(
+      x => document.querySelector('main section[aria-label="بطاقة الموعد"] figure.preview img')?.alt !== x,
+      a1,
+      { timeout: 20000 }
+    );
+    const a2 = await alt();
+    ok(a1 && a2 && a1 !== a2, 'وصف البطاقتين واحد: ' + a1);
+    ok((await p.locator('main button:has-text("شارك بطاقة التذكير")').count()) === 1, 'زر المشاركة لا يتبع النوع');
+    ok((await p.evaluate(() => Sard.d.alook.kind)) === dflt, 'تغيّر الإعداد الافتراضي');
+  });
+
+  await t('19.1 معاينة البطاقات في الإعدادات: أربع صور بوصف، وتُخفى', async () => {
+    await hash(p, '#/sard-set');
+    await p.click('button[role=tab]:text-is("البطاقات")');
+    await p.click('button:has-text("اعرض معاينة البطاقات")');
+    await p.waitForFunction(
+      () => document.querySelectorAll('main section[aria-label="معاينة البطاقات"] figure.preview img').length >= 4,
+      null,
+      { timeout: 30000 }
+    );
+    const alts = await p.$$eval('main section[aria-label="معاينة البطاقات"] figure.preview img', a =>
+      a.map(x => x.alt)
+    );
+    ok(
+      alts.every(x => x && x.length > 10),
+      JSON.stringify(alts)
+    );
+    await p.click('button:has-text("أخفِ المعاينة")');
+    await p.waitForTimeout(300);
+    ok(!(await p.locator('main section[aria-label="معاينة البطاقات"] figure').count()), 'لم تُخفَ');
+  });
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });
