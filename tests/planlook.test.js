@@ -33,11 +33,18 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
       Plans.open(m);
       return Plans.lookInfo();
     }, pid);
+  /** يفتح قسمًا من قائمة «ما تعدّله» في نافذته */
+  const sec = async name => {
+    await p.evaluate(() => document.querySelector('dialog[open]')?.close());
+    await p.click('main .look ul.plain button:has-text("' + name + '")');
+    await p.waitForSelector('dialog[open]');
+    await p.waitForTimeout(200);
+  };
   const open = async () => {
     await hash(p, '#/lg/open/' + pid);
     await p.waitForSelector('[role=tablist][aria-label="أقسام الخطة"]', { timeout: 30000 });
     await p.click('main [role=tab]:text-is("الشكل")');
-    await p.waitForSelector('main .look #lk-title', { timeout: 30000 });
+    await p.waitForSelector('main .look #lk-cv', { timeout: 30000 });
     await p.waitForTimeout(400);
   };
 
@@ -46,35 +53,42 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     ok((await p.evaluate(() => location.hash)).startsWith('#/plan-look/' + pid), await p.evaluate(() => location.hash));
     ok((await p.locator('main [role=tab][aria-selected=true]').textContent()) === 'الشكل', 'التبويب');
     const I = await saved();
+    ok((await p.locator('main .look ul.plain li').count()) === 6, 'ستة أقسام');
+    ok((await p.locator('main #lk-cv').count()) === 1, 'المعاينة');
+    await sec('العنوان والرأس');
     ok((await p.inputValue('#lk-title')) === I.title, [await p.inputValue('#lk-title'), I.title]);
-    ok((await p.locator('main input[name=lk-id]').count()) === I.looks.length + 1, 'عدد الهويات');
-    ok((await p.locator('main ol[aria-label="الأعمدة"] li').count()) === I.cols.length, 'عدد الأعمدة');
+    await sec('الهوية');
+    ok((await p.locator('dialog[open] input[name=lk-id]').count()) === I.looks.length + 1, 'عدد الهويات');
+    await sec('الأعمدة');
+    ok((await p.locator('dialog[open] ol[aria-label="الأعمدة"] li').count()) === I.cols.length, 'عدد الأعمدة');
   });
 
   await t('2.1 تغيير الهوية: يُحفظ، ويُعاد «تلقائي»', async () => {
     await open();
     const I0 = await saved();
+    await sec('الهوية');
     const k = I0.looks.find(x => x.k !== I0.id).k;
-    await p.check('main input[name=lk-id] >> nth=' + (I0.looks.findIndex(x => x.k === k) + 1));
+    await p.check('dialog[open] input[name=lk-id] >> nth=' + (I0.looks.findIndex(x => x.k === k) + 1));
     await p.waitForTimeout(500);
     ok((await saved()).id === k, [(await saved()).id, k]);
-    ok(
-      (await p.textContent('#lk-id summary')).includes(I0.looks.find(x => x.k === k).n),
-      await p.textContent('#lk-id summary')
-    );
-    await p.check('main input[name=lk-id] >> nth=0');
+    await p.evaluate(() => document.querySelector('dialog[open]')?.close());
+    const row = await p.textContent('main .look ul.plain li:first-child');
+    ok(row.includes(I0.looks.find(x => x.k === k).n), row);
+    await sec('الهوية');
+    await p.check('dialog[open] input[name=lk-id] >> nth=0');
     await p.waitForTimeout(500);
     ok((await saved()).id === 'auto', 'تلقائي');
   });
 
   await t('3.1 الصفحة والأرقام: اتجاه وأرقام وموضع وشارة وخطوط منقّطة تُحفظ', async () => {
     await open();
-    await p.check('main input[name=lk-orient] >> nth=1');
-    await p.check('main input[name=lk-digits] >> nth=1');
-    await p.check('main input[name=lk-pos] >> nth=2');
-    await p.check('main input[name=lk-head] >> nth=1');
+    await sec('الصفحة والأرقام');
+    await p.check('dialog[open] input[name=lk-orient] >> nth=1');
+    await p.check('dialog[open] input[name=lk-digits] >> nth=1');
+    await p.check('dialog[open] input[name=lk-pos] >> nth=2');
+    await p.check('dialog[open] input[name=lk-head] >> nth=1');
     const L0 = (await saved()).lines;
-    await p.click('main label:has-text("خطوط منقّطة") input');
+    await p.click('dialog[open] label:has-text("خطوط منقّطة") input');
     await p.waitForTimeout(600);
     const I = await saved();
     ok(I.orient === 'landscape' && I.digits === 'en' && I.pos === 'paren' && I.head === 'tall' && I.lines === !L0, I);
@@ -82,6 +96,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('4.1 العنوان والسطر والتذييل: تُحفظ عند مغادرة الخانة، بلقطة تراجع واحدة لكل كتابة', async () => {
     await open();
+    await sec('العنوان والرأس');
     await p.fill('#lk-title', 'خطة الاختبار الجديدة');
     await p.fill('#lk-sub', 'سطر فرعي');
     await p.fill('#lk-foot', 'بالتوفيق');
@@ -97,6 +112,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('4.2 المستوى وحرفه: رقم وحرف يُحفظان، وصفر يزيل المستوى', async () => {
     await open();
+    await sec('العنوان والرأس');
     await p.fill('#lk-lvl', '3');
     await p.fill('#lk-sfx', 'ب');
     await p.press('#lk-sfx', 'Tab');
@@ -112,9 +128,10 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('4.3 البسملة والشارة والهوية: مفاتيح تُحفظ', async () => {
     await open();
+    await sec('العنوان والرأس');
     const I0 = await saved();
     for (const x of ['البسملة في أعلى الصفحة', 'الشارة: المستوى', 'اسمك واسم الحلقة'])
-      await p.click('main label:has-text("' + x + '") input');
+      await p.click('dialog[open] label:has-text("' + x + '") input');
     await p.waitForTimeout(600);
     const I = await saved();
     ok(I.bism === !I0.bism && I.badge === !I0.badge && I.ident === !I0.ident, [I0, I]);
@@ -122,8 +139,9 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('5.1 سطور الرأس: إضافة وكتابة اسم وقيمة وحذف، والتركيز على الخانة الجديدة', async () => {
     await open();
+    await sec('سطور الرأس');
     const n0 = (await saved()).info.length;
-    await p.click('main button:text-is("أضف سطرًا إلى الرأس")');
+    await p.click('dialog[open] button:text-is("أضف سطرًا إلى الرأس")');
     await p.waitForTimeout(500);
     ok(
       (await p.evaluate(() => document.activeElement?.id)) === 'lk-ik' + n0,
@@ -135,7 +153,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     await p.waitForTimeout(600);
     let I = await saved();
     ok(I.info.length === n0 + 1 && I.info[n0].k === 'الحلقة' && I.info[n0].v === 'حلقة الفاروق', I.info);
-    await p.click('main button:has-text("احذف سطر الرأس ")  >> nth=' + n0);
+    await p.click('dialog[open] button:has-text("احذف سطر الرأس ")  >> nth=' + n0);
     await p.waitForTimeout(500);
     I = await saved();
     ok(I.info.length === n0, I.info);
@@ -143,20 +161,22 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('6.1 عمود جديد: يُضاف في آخر القائمة باسمه ونوعه ويُحفظ', async () => {
     await open();
+    await sec('الأعمدة');
     const n0 = (await saved()).cols.length;
     await p.selectOption('#lk-ct', 'check');
     await p.fill('#lk-cn', 'التسميع');
-    await p.click('main button:text-is("أضف العمود")');
+    await p.click('dialog[open] button:text-is("أضف العمود")');
     await p.waitForTimeout(600);
     const I = await saved();
     ok(I.cols.length === n0 + 1 && I.cols.at(-1).name === 'التسميع', I.cols.at(-1));
-    ok((await p.locator('main ol[aria-label="الأعمدة"] li').count()) === n0 + 1, 'القائمة');
+    ok((await p.locator('dialog[open] ol[aria-label="الأعمدة"] li').count()) === n0 + 1, 'القائمة');
   });
 
   await t('6.2 تعديل عمود: إعادة تسميته وإخفاؤه ونقله يمينًا ويسارًا', async () => {
     await open();
+    await sec('الأعمدة');
     const n = (await saved()).cols.length;
-    await p.click('main ol[aria-label="الأعمدة"] li >> nth=' + (n - 1) + ' >> button');
+    await p.click('dialog[open] ol[aria-label="الأعمدة"] li >> nth=' + (n - 1) + ' >> button');
     await p.waitForSelector('dialog[open]');
     await p.fill('#lk-cname', 'التقييم');
     await p.press('#lk-cname', 'Tab');
@@ -183,6 +203,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('6.3 حذف عمود: يُحذف وتُحذف خاناته من الصفوف، والتراجع يعيده', async () => {
     await open();
+    await sec('الأعمدة');
     const n = (await saved()).cols.length;
     await p.evaluate(() => {
       const c = Plans.plan.cols.at(-1);
@@ -190,7 +211,7 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
       Plans.save();
     });
     const cid = await p.evaluate(() => Plans.plan.cols.at(-1).id);
-    await p.click('main ol[aria-label="الأعمدة"] li >> nth=' + (n - 1) + ' >> button');
+    await p.click('dialog[open] ol[aria-label="الأعمدة"] li >> nth=' + (n - 1) + ' >> button');
     await p.waitForSelector('dialog[open]');
     await p.click('dialog[open] button:text-is("احذف العمود")');
     await p.waitForTimeout(700);
@@ -205,8 +226,9 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
 
   await t('7.1 الإنجاز يُكتب وشكل النسبة يُحفظان', async () => {
     await open();
+    await sec('كتابة الإنجاز');
     await p.selectOption('#lk-ms', '3');
-    await p.check('main input[name=lk-pct] >> nth=1');
+    await p.check('dialog[open] input[name=lk-pct] >> nth=1');
     await p.waitForTimeout(600);
     const I = await saved();
     ok(I.ms === '3' && I.pct === 'int', [I.ms, I.pct]);
