@@ -356,3 +356,52 @@
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
 }
+
+/* ملف الطالب: رأس أخضر بأفاتار كبير، وتبويبات حبوب تتداخل معه */
+.v2-phead {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  margin: calc(-1 * var(--s3)) calc(-1 * var(--s3)) 0;
+  padding: var(--s4) var(--s4) calc(var(--s6) + var(--s3));
+  background: var(--pattern), var(--bar);
+  color: var(--onbar);
+  text-align: center;
+}
+.v2-av-lg {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--r-md);
+  font-size: var(--t-3xl);
+  border: 3px solid rgb(255 255 255 / 0.5);
+}
+.v2-phint {
+  margin: 0;
+  font-size: var(--t-base);
+  opacity: 0.95;
+}
+.v2-seg {
+  display: flex;
+  gap: var(--s1);
+  margin: calc(-1 * var(--s5)) var(--s1) var(--s3);
+  padding: var(--s1);
+  position: relative;
+  z-index: 2;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+.v2-seg > button {
+  flex: 1;
+  min-height: 46px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: none;
+  color: var(--mute);
+  font-weight: var(--w-b);
+}
+.v2-seg > button[aria-selected='true'] {
+  background: var(--main);
+  color: var(--onmain);
+}

@@ -533,11 +533,14 @@ function StudView({ sid }: { sid: string }) {
   const initial = [...s.name.trim()][0] || '؟';
   return (
     <>
-      <div className="st-head">
-        <span className="st-av" aria-hidden="true" data-c={[...s.name].reduce((h, c) => (h + c.charCodeAt(0)) % 5, 0)}>
-          {initial}
-        </span>
-        <p className="hint" id="u-studH">
+      <div className="v2-phead">
+        <span
+          className="v2-av v2-av-lg"
+          aria-hidden="true"
+          data-c={[...s.name].reduce((h, c) => (h + c.charCodeAt(0)) % 5, 0)}
+          data-l={initial}
+        />
+        <p className="v2-phint" id="u-studH">
           {L.length
             ? 'له ' +
               M.nPlans(L.length) +
@@ -553,7 +556,7 @@ function StudView({ sid }: { sid: string }) {
             : 'لا خطط مسندة إليه بعد.'}
         </p>
       </div>
-      <div className="seg" role="tablist" aria-label="ملف الطالب" onKeyDown={keys}>
+      <div className="v2-seg" role="tablist" aria-label="ملف الطالب" onKeyDown={keys}>
         {STAB.map(([k, t]) => (
           <button
             key={k}
