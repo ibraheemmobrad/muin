@@ -174,8 +174,8 @@ button {
   position: absolute;
   inset: 0;
   opacity: 0.07;
-  background:
-    repeating-conic-gradient(from 22.5deg at 50% 50%, #fff 0 11.25deg, transparent 11.25deg 45deg) 0 0 / 88px 88px;
+  background: repeating-conic-gradient(from 22.5deg at 50% 50%, #fff 0 11.25deg, transparent 11.25deg 45deg) 0 0 / 88px
+    88px;
   pointer-events: none;
 }
 .hero::after {
@@ -798,4 +798,53 @@ dialog.ask .acts {
 }
 .skip:focus {
   top: 8px;
+}
+
+/* اختيارات متعددة: صف كبير يُضغط كله، ومجموعة بلا إطار افتراضي */
+fieldset.field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset.card {
+  border: 0;
+  min-width: 0;
+}
+fieldset.field > legend,
+fieldset.card > legend {
+  float: inline-start;
+  width: 100%;
+  padding: 0;
+  margin-block-end: 6px;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+fieldset > legend + * {
+  clear: both;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 12%, transparent);
+  cursor: pointer;
+}
+label.check:last-of-type {
+  border-block-end: 0;
+}
+label.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--gold, #b8893a);
+}
+label.check:has(input:checked) {
+  font-weight: 800;
+}
+fieldset.card.field {
+  padding: 16px;
 }

@@ -22,6 +22,8 @@ import { mountApp } from '../app2/mount';
 import { registerStudsScreens } from '../studs/screens';
 import { registerTodayScreens } from '../today/screen';
 import { registerSnapsScreens } from '../snaps/screen';
+import { registerCurrScreens } from '../curr/screens';
+import { registerAssignScreen } from '../studs/assign';
 import { registerIntegrityScreens } from '../integrity/screen';
 import { startIntegrity } from '../integrity/scan';
 import { installCompat } from '../app2/compat';
@@ -115,9 +117,18 @@ export async function boot() {
   registerStudsScreens();
   registerTodayScreens();
   registerSnapsScreens();
+  registerCurrScreens();
+  registerAssignScreen();
   registerIntegrityScreens();
   startIntegrity();
-  await runParts();
+  /* plans.js يربط أزرار شاشاته القديمة عند تحميله: تُعطى عناصر وهمية معزولة بدل الغائبة، فيعمل المحرك بلا شاشاته */
+  const gid = document.getElementById.bind(document);
+  document.getElementById = (id: string) => gid(id) || document.createElement('div');
+  try {
+    await runParts();
+  } finally {
+    document.getElementById = gid;
+  }
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(part(startCurr));
   ready.push(part(startStuds));

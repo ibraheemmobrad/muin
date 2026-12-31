@@ -49,6 +49,30 @@ const kept = (a, b, at, lost) => {
         kept(a, b, k, lost);
         if (lost.length) changed.push(...lost.slice(0, 5));
       }
+      /* النقل التلقائي الموثَّق (خطط عليها اسم طالب ← إسنادات، والتراجع عنه محفوظ في muin-mig-undo):
+         يُسمح به بشرط إثبات أنه لم يضع شيئًا: اسم الطالب صار طالبًا في القائمة، وكل خطة ما زالت في شجرة المناهج */
+      if ('muin-mig-undo' in after) {
+        const studs = JSON.parse(after['muin-studs'] || '{}');
+        const names = new Set((studs.list || []).map(x => x.name));
+        const plansIn = o => {
+          const out = new Set(),
+            walk = L => (L || []).forEach(r => (r.t === 'p' ? out.add(r.id) : walk(((o.f || {})[r.id] || {}).items)));
+          walk(o.root);
+          return out;
+        };
+        const pb = plansIn(JSON.parse(before['muin-curr'] || '{}')),
+          pa = plansIn(JSON.parse(after['muin-curr'] || '{}'));
+        const gonePlans = [...pb].filter(x => !pa.has(x));
+        const okMove = c => {
+          if (/^muin-curr\./.test(c)) return !gonePlans.length;
+          const m = /^(muin-plan-[^.]+)\.info\.(\d+)\.v$/.exec(c);
+          if (!m) return false;
+          const old = JSON.parse(before[m[1]]).info[+m[2]].v;
+          return names.has(old) && JSON.parse(after[m[1]]).info[+m[2]].v === '';
+        };
+        for (let i = changed.length - 1; i >= 0; i--) if (okMove(changed[i])) changed.splice(i, 1);
+        if (gonePlans.length) changed.push('خطط خرجت من المناهج: ' + gonePlans.length);
+      }
       const errs = page.errors.filter(e => !/preload/.test(e));
       line = [
         gone.length || changed.length || errs.length ? '❌' : '✅',

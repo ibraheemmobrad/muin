@@ -7,7 +7,8 @@ import { Screens, type ScreenProps } from '../ui/screens';
 
 const TABS = [
   { to: 'today', t: 'اليوم', i: 'house' },
-  { to: 'studs', t: 'الطلاب', i: 'users' }
+  { to: 'studs', t: 'الطلاب', i: 'users' },
+  { to: 'courses', t: 'المقررات', i: 'tree' }
 ];
 /** التبويب الذي تنتمي إليه الشاشة */
 const TAB_OF: Record<string, string> = {
@@ -15,6 +16,9 @@ const TAB_OF: Record<string, string> = {
   studs: 'studs',
   stud: 'studs',
   add: 'studs',
+  assign: 'studs',
+  courses: 'courses',
+  plan: 'courses',
   settings: 'settings',
   backup: 'settings',
   about: 'settings'
@@ -42,7 +46,7 @@ export function Shell() {
     <>
       <main id="main">{screen}</main>
       <nav className="nav" aria-label="أقسام التطبيق">
-        {TABS.slice(0, 1).map(t => (
+        {TABS.slice(0, 2).map(t => (
           <a
             key={t.to}
             href={href(t.to)}
@@ -54,7 +58,7 @@ export function Shell() {
           </a>
         ))}
         <span className="spacer" aria-hidden="true" />
-        {TABS.slice(1).map(t => (
+        {TABS.slice(2).map(t => (
           <a
             key={t.to}
             href={href(t.to)}

@@ -119,5 +119,14 @@ declare global {
 export function startStuds() {
   S.init();
   Hooks.planSay = pid => api.planSay(pid);
+  Hooks.lessons = pid => {
+    try {
+      return (window.Plans?.asg.lessons(pid) || []).map(l => ({ n: l.n, text: l.text }));
+    } catch {
+      return [];
+    }
+  };
+  Hooks.holders = pid =>
+    S.st.d.asg.filter(a => a.pid === pid && !a.rolled).map(a => ({ sid: a.sid, name: S.nameOf(a.sid) }));
   window.Studs = api;
 }

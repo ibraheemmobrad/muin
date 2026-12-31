@@ -227,3 +227,6 @@ declare function switchTo(L: unknown): void;
 declare function newSlide(...a: unknown[]): unknown;
 declare function normalize(o: unknown): unknown;
 declare function uid(): string;
+
+/* محرك الأسئلة (exam-core.js): يحمّله قسم الاختبارات حين تعود شاشاته. plans.js يتحقق من وجوده قبل استعماله */
+declare const ExamCore: any;

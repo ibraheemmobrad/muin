@@ -52,7 +52,7 @@ const eq3 = (a, n) => ok(a.length === n, a);
   await T('1.1 الإقلاع: شاشة اليوم بعنوان مقروء وعليه التركيز، وشريط سفلي بزر إضافة، وترس الإعدادات', async () => {
     ok(/يا أستاذ/.test(await title(p)), await title(p));
     ok(await p.evaluate(() => document.activeElement?.id === 'screen-title'), 'التركيز على العنوان');
-    ok((await p.$$('nav.nav a')).length === 2 && (await p.isVisible('nav.nav .fab')), 'الشريط');
+    ok((await p.$$('nav.nav a')).length === 3 && (await p.isVisible('nav.nav .fab')), 'الشريط');
     ok(await p.isVisible('a[aria-label="الإعدادات"]'), 'الترس');
     ok((await p.textContent('main')).includes('ابدأ بإضافة طلابك'), 'حال فارغة صادقة');
     ok(!p.errs.length, p.errs);

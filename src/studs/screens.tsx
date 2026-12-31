@@ -191,9 +191,11 @@ export function StudScreen({ sid }: { sid: string }) {
       <div className="page pull" role="tabpanel">
         {tab === 'plans' && (
           <>
-            {!L.length && (
-              <Empty icon="books" title="لا خطة مسندة" text="تُسند الخطط من «المقررات» حين تعود في التحديث القادم." />
-            )}
+            {!L.length && <Empty icon="books" title="لا خطة مسندة" text="اختر خطة من مقرراتك وأسندها له." />}
+            <button type="button" className="btn gold block" onClick={() => go('assign', '-', sid)}>
+              <Icon n="user-plus" />
+              أسند خطة
+            </button>
             <ul className="list">
               {L.map(a => (
                 <li key={a.id} className="card">
