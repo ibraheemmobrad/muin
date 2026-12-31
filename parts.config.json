@@ -201,7 +201,7 @@
     "slug": "books",
     "name": "مصمم الكتب",
     "owns": ["الكتب", "قوالب أقسام الكتب"],
-    "uses": ["identity", "design"],
+    "uses": ["identity", "design", "plans"],
     "paths": ["src/book"],
     "tables": ["muin-books", "muin-book-<id>", "muin-booktpls"],
     "check": "أنشئ كتابًا بدرس وقسم آيات وأحدّث الصفحة، فأجده في قائمة الكتب بدرسه وأصدّره Word",

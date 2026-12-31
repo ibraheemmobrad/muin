@@ -9,6 +9,8 @@ import { openData, message, type Opened } from '../data/open';
 import { Store, Media, st } from '../data/store';
 import { MIRROR } from '../data/kinds';
 import { say, sayFail, clearFail, sayWhenReady, withHeld } from '../data/say';
+import { mountDesign, designNote } from '../design/mount';
+import { mountBooks } from '../book/mount';
 import { startSard } from '../sard/api';
 import { startMaqraa } from '../maqraa/api';
 import { startCurr } from '../curr/api';
@@ -138,11 +140,13 @@ export async function boot() {
   /* الأقسام الحديثة بعد القديمة: تجد App وFiles وIdent جاهزة */
   ready.push(part(startCurr));
   ready.push(part(startStuds));
+  ready.push(part(mountDesign));
+  ready.push(part(mountBooks));
   ready.push(part(startSard));
   ready.push(part(startMaqraa));
   /* الواجهة بعد المنطق: تجد كل ما تحتاجه جاهزًا (src/app2) */
   ready.push(part(mountApp));
-  const m = message(o);
+  const m = [message(o), designNote()].filter(Boolean).join(' ');
   if (m) {
     if (o.problem === 'blocked') say(m);
     else sayWhenReady(m);

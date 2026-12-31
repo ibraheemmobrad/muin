@@ -172,6 +172,14 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
                 sub="أسئلة من المصحف ونماذج وورقة وضع الممتحن"
               />
             </li>
+            <li>
+              <Row
+                to={['lg', 'd-list', '-']}
+                lead={<Icon n="palette" />}
+                title="التصاميم والكتب"
+                sub="شهادات وبطاقات وكتب الحلقة، وتصاميم من خططك"
+              />
+            </li>
           </ul>
         )}
         <button type="button" className="btn gold block" onClick={() => go('plan-new', fid || '-')}>

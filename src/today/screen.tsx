@@ -122,6 +122,14 @@ export function TodayScreen() {
                 sub="أسئلة من المصحف ونماذج وورقة وضع الممتحن"
               />
             </li>
+            <li>
+              <Row
+                to={['lg', 'd-list', '-']}
+                lead={<Icon n="palette" />}
+                title="التصاميم والكتب"
+                sub="شهادات وبطاقات وكتب الحلقة، وتصاميم من خططك"
+              />
+            </li>
           </ul>
         </section>
         {!n ? (

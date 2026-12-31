@@ -50,6 +50,91 @@
   <div class="card" id="bkRemind" hidden><h2>تذكير بالنسخة الاحتياطية</h2><p id="bkRemindTxt"></p><button type="button" class="btn gold block" id="bkRemindBtn">احفظ نسخة الآن</button></div>
  </section>
  <div id="lg-vault">
+<section class="lg-page" id="d-list" data-title="التصاميم والكتب" hidden>
+<div class="host" id="d-listB"></div>
+<div class="parts">
+<section class="part" id="b-list" data-part-of="d-list" data-title="كتبي">
+<h2 class="part-h"><button type="button" id="d-books" data-go="b-list" aria-expanded="false" aria-controls="b-listB"><span>كتبي</span><small id="b-list-say"></small></button></h2>
+<div class="part-b" id="b-listB" hidden></div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="d-hub" data-title="التصميم" hidden>
+<div class="parts">
+<section class="part" id="d-content" data-part-of="d-hub" data-title="المحتوى" data-open>
+<h2 class="part-h"><button type="button" id="d-goContent" data-go="d-content" aria-expanded="false" aria-controls="d-contentB"><span>المحتوى</span><small id="d-content-say"></small></button></h2>
+<div class="part-b" id="d-contentB" hidden></div>
+</section>
+</div>
+<div class="host" id="d-hubB"></div>
+<div class="parts">
+<section class="part" id="d-ai" data-part-of="d-hub" data-title="صِف ما تريد">
+<h2 class="part-h"><button type="button" id="d-ai-h" data-go="d-ai" aria-expanded="false" aria-controls="d-aiB"><span>صِف ما تريد</span><small id="d-ai-say"></small></button></h2>
+<div class="part-b" id="d-aiB" hidden></div>
+</section>
+<section class="part" id="d-file" data-part-of="d-hub" data-title="الاسم والنسخ والحذف">
+<h2 class="part-h"><button type="button" id="d-file-h" data-go="d-file" aria-expanded="false" aria-controls="d-fileB"><span>الاسم والنسخ والحذف</span><small id="d-file-say"></small></button></h2>
+<div class="part-b" id="d-fileB" hidden></div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="d-look" data-title="شكل التصميم" hidden>
+<div class="host" id="d-lookB"></div>
+<div class="parts">
+<section class="part" id="d-edit" data-part-of="d-look" data-title="تعديل العناصر">
+<h2 class="part-h"><button type="button" id="d-edit-h" data-go="d-edit" aria-expanded="false" aria-controls="d-editB"><span>تعديل العناصر</span><small id="d-edit-say"></small></button></h2>
+<div class="part-b" id="d-editB" hidden></div>
+</section>
+<section class="part" id="d-eye" data-part-of="d-look" data-title="افحص التصميم واسمع وصفه">
+<h2 class="part-h"><button type="button" id="d-eye-h" data-go="d-eye" aria-expanded="false" aria-controls="d-eyeB"><span>افحص التصميم واسمع وصفه</span><small id="d-eye-say"></small></button></h2>
+<div class="part-b" id="d-eyeB" hidden></div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="b-hub" data-title="الكتاب" hidden>
+<div class="parts">
+<section class="part" id="b-lessons" data-part-of="b-hub" data-title="الدروس" data-open>
+<h2 class="part-h"><button type="button" id="b-lessons-h" data-go="b-lessons" aria-expanded="false" aria-controls="b-lessonsB"><span>الدروس</span><small id="b-lessons-say"></small></button></h2>
+<div class="part-b" id="b-lessonsB" hidden></div>
+</section>
+</div>
+<div class="host" id="b-hubB"></div>
+<div class="parts">
+<section class="part" id="b-info" data-part-of="b-hub" data-title="بيانات الكتاب">
+<h2 class="part-h"><button type="button" id="b-info-h" data-go="b-info" aria-expanded="false" aria-controls="b-infoB"><span>بيانات الكتاب</span><small id="b-info-say"></small></button></h2>
+<div class="part-b" id="b-infoB" hidden></div>
+</section>
+<section class="part" id="b-front" data-part-of="b-hub" data-title="أول الكتاب">
+<h2 class="part-h"><button type="button" id="b-front-h" data-go="b-front" aria-expanded="false" aria-controls="b-frontB"><span>أول الكتاب</span><small id="b-front-say"></small></button></h2>
+<div class="part-b" id="b-frontB" hidden></div>
+</section>
+<section class="part" id="b-file" data-part-of="b-hub" data-title="الاسم والنسخ والحذف">
+<h2 class="part-h"><button type="button" id="b-file-h" data-go="b-file" aria-expanded="false" aria-controls="b-fileB"><span>الاسم والنسخ والحذف</span><small id="b-file-say"></small></button></h2>
+<div class="part-b" id="b-fileB" hidden></div>
+</section>
+</div>
+</section>
+
+<section class="lg-page" id="b-lesson" data-title="درس الكتاب" hidden>
+<div class="host" id="b-lessonB"></div>
+</section>
+
+<section class="lg-page" id="b-look" data-title="شكل الكتاب وصفحاته" hidden>
+<div class="host" id="b-lookB"></div>
+<div class="parts">
+<section class="part" id="b-tpl" data-part-of="b-look" data-title="نموذج الدرس">
+<h2 class="part-h"><button type="button" id="b-tpl-h" data-go="b-tpl" aria-expanded="false" aria-controls="b-tplB"><span>نموذج الدرس</span><small id="b-tpl-say"></small></button></h2>
+<div class="part-b" id="b-tplB" hidden></div>
+</section>
+<section class="part" id="b-pages" data-part-of="b-look" data-title="الصفحات والفحص">
+<h2 class="part-h"><button type="button" id="b-pages-h" data-go="b-pages" aria-expanded="false" aria-controls="b-pagesB"><span>الصفحات والفحص</span><small id="b-pages-say"></small></button></h2>
+<div class="part-b" id="b-pagesB" hidden></div>
+</section>
+</div>
+</section>
 <section class="lg-page" id="e-list" data-title="الاختبارات" hidden>
 <div class="parts">
 <section class="part" id="e-new" data-part-of="e-list" data-title="اختبار جديد">

@@ -51,6 +51,18 @@ function OpenPlan({ pid }: { pid: string }) {
   );
 }
 
+/** الرجوع من شاشة قديمة: الاختبارات إلى قائمتها، والتصاميم والكتب إلى قائمتها، وبقيتها إلى المقررات */
+const backOf = (page: string): string[] =>
+  page === 'e-list' || page === 'd-list'
+    ? ['today']
+    : page.startsWith('e-')
+      ? ['lg', 'e-list', '-']
+      : page.startsWith('b-')
+        ? ['lg', 'd-list', '-']
+        : page.startsWith('d-')
+          ? ['lg', 'd-list', '-']
+          : ['courses'];
+
 export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [, bump] = useState(0);
@@ -102,10 +114,7 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const title = node?.dataset.title || 'الخطة';
   return (
     <div className="screen">
-      <Hero
-        title={title}
-        back={page.startsWith('e-') ? (page === 'e-list' ? ['today'] : ['lg', 'e-list', '-']) : ['courses']}
-      />
+      <Hero title={title} back={backOf(page)} />
       <div className="page pull">
         {!node && <Empty icon="books" title="لم أجد هذه الشاشة" text="قد تكون غير متاحة في هذه النسخة." />}
         <div className="lg lg-host" ref={host} />
