@@ -978,6 +978,12 @@ fieldset.card.field {
 .lg-only-part .part-h {
   display: none;
 }
+/* صفحة التنزيل القديمة: من «المشاركة» تُعرض التصاميم وحدها، أو «خطط كثيرة» وحدها */
+.lg-sole-views .lg-page > :is(.card, .hint, details.fold),
+.lg-sole-views .part-h,
+.lg-sole-many .lg-page > :is(.card, .hint, .parts) {
+  display: none;
+}
 
 /* تعبئة الدروس لخطة مفتوحة */
 .fill {

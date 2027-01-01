@@ -94,7 +94,7 @@ export function PlanShare({ pid }: { pid: string }) {
                 </li>
                 <li>
                   <Row
-                    onClick={lg('-')}
+                    onClick={lg('many')}
                     title="خطط كثيرة، وخطة لكل طالب"
                     sub="لكل مقرر أو طالب صفحة بإعدادات هذه الخطة، في PDF أو صور"
                   />

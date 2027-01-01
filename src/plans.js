@@ -8286,7 +8286,10 @@
       m = vkMsgGet(),
       cells = dlCells();
     dlE.forEach((e, k) => {
-      $('dlMsg-' + k).value = dlText(e, dlDate, o, m, cells);
+      const ta = $('dlMsg-' + k);
+      ta.value = dlText(e, dlDate, o, m, cells);
+      const pv = ta.closest('details') && ta.closest('details').querySelector('small');
+      if (pv) pv.textContent = ta.value.replace(/\s+/g, ' ').trim().slice(0, 48) + (ta.value.length > 48 ? '…' : '');
     });
     $('dlGroup').value = dlE.length ? dlGroupText(dlE, dlDate, o, m, cells) : '';
   }
@@ -8358,7 +8361,14 @@
       }
       const l2 = document.createElement('label'),
         ta = document.createElement('textarea'),
-        row = document.createElement('div');
+        row = document.createElement('div'),
+        fold = document.createElement('details'),
+        sum = document.createElement('summary'),
+        body = document.createElement('div');
+      fold.className = 'fold';
+      fold.id = 'p-dlF-' + k;
+      sum.innerHTML = '<span>نص الرسالة</span><small></small>';
+      body.className = 'fold-body';
       ta.id = 'p-dlMsg-' + k;
       ta.rows = 9;
       l2.htmlFor = ta.id;
@@ -8376,7 +8386,9 @@
         b.onclick = () => dlSend(kind, ta.value, 'رسالة اليوم — ' + nm, nm);
         row.append(b);
       });
-      card.append(l2, ta, row);
+      body.append(l2, ta);
+      fold.append(sum, body);
+      card.append(row, fold);
       box.append(card);
     });
     $('dlGroupBox').hidden = !dlE.length;

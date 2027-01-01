@@ -92,8 +92,10 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
   useEffect(() => {
     const n = q(page);
     if (!n) return;
-    const first = part || n.querySelector<HTMLElement>('.part[data-open]')?.id || '';
+    const first = part === 'many' ? '' : part || n.querySelector<HTMLElement>('.part[data-open]')?.id || '';
     parts(n, first);
+    /* «خطط كثيرة»: القسمان مفتوحان، فلا يبحث المعلّم عنهما */
+    if (part === 'many') n.querySelectorAll<HTMLDetailsElement>(':scope > details.fold').forEach(d => (d.open = true));
     lgSetCurrent(part || page);
     const run = [page, first, part].filter((x, i, a) => x && a.indexOf(x) === i);
     for (const x of run) (lgHooks[x] || []).forEach(f => f());
@@ -119,9 +121,19 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
     h.addEventListener('click', click);
     return () => h.removeEventListener('click', click);
   }, [page]);
-  const title = node?.dataset.title || 'الخطة';
+  const title =
+    (page === 'p-export' && part === 'many'
+      ? 'خطط كثيرة، وخطة لكل طالب'
+      : part && q(part)?.classList.contains('part')
+        ? q(part)?.dataset.title
+        : '') ||
+    node?.dataset.title ||
+    'الخطة';
   const tab = planTabOf(page, part);
   const only = page === 'p-hub' && (part === 'p-sched' || part === 'u-plan');
+  /* من شاشة «المشاركة»: صفحة التصاميم وحدها، أو «خطط كثيرة» وحدها، بلا بقية صفحة التنزيل */
+  const sole =
+    page === 'p-export' ? (part === 'p-views' ? ' lg-sole-views' : part === 'many' ? ' lg-sole-many' : '') : '';
   return (
     <div className="screen">
       <Hero title={title} back={backOf(page)}>
@@ -133,7 +145,7 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
         aria-labelledby={tab ? 'pt-tab-' + tab : undefined}
       >
         {!node && <Empty icon="books" title="لم أجد هذه الشاشة" text="قد تكون غير متاحة في هذه النسخة." />}
-        <div className={'lg lg-host' + (only ? ' lg-only-part' : '')} ref={host} />
+        <div className={'lg lg-host' + (only ? ' lg-only-part' : '') + sole} ref={host} />
       </div>
     </div>
   );
