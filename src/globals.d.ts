@@ -170,8 +170,30 @@ interface PlansScan {
   names: string[];
   undo: boolean;
 }
+/** شاشة «تعثّر الطلاب»: الحالة مشتركة مع الصفحة القديمة */
+interface PlansSlips {
+  init(): Promise<void>;
+  snap(): {
+    date: string;
+    cal: string;
+    sum: string;
+    say: string;
+    rows: Array<{ id: string; who: string; at: number; text: string; done: string; sel: boolean }>;
+    picked: number;
+    none: number;
+    lines: string[];
+    undo: number;
+  };
+  setDate(v: string): void;
+  toggle(id: string, on: boolean): void;
+  all(): void;
+  none(): void;
+  run(kind: 'rep' | 'post', days?: number): string | void;
+  undo(): void;
+}
 interface PlansFacade {
   asg: PlansAsg;
+  slips: PlansSlips;
   /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
   flush(): void;
   /** يحفظ الخطة المفتوحة بعد تعديلها، ويعيد false إن تعذّر وأُعلن السبب */

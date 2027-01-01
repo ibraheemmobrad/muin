@@ -67,6 +67,14 @@ export function StudsScreen({ tab: want }: { tab?: string }) {
               <Icon n="check-circle" />
               {'سجّل الحضور والغياب' + (need ? ' · يحتاج تسجيلًا' : '')}
             </a>
+            <a
+              className="btn soft block"
+              href={href('plan-slips')}
+              onClick={e => (e.preventDefault(), go('plan-slips'))}
+            >
+              <Icon n="calendar-check" />
+              تعثّر في يوم: أعد درسًا أو أجّل لعدة خطط
+            </a>
             {MissTab && <MissTab />}
           </>
         )}

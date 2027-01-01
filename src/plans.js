@@ -6651,12 +6651,8 @@
     [...slipSel].forEach(id => !ids.includes(id) && slipSel.delete(id));
     $('slipsPicked').textContent = slipSel.size ? 'المحدّد: ' + nPlans(slipSel.size) + '.' : 'لم تحدّد خطة بعد.';
   }
-  function slipsUI() {
-    flush();
-    if (!PlanCore.ready()) {
-      PlanCore.init().then(slipsUI);
-      return;
-    }
+  /** يبدأ يوم جديد: اليوم، بلا تحديد ولا علامات */
+  function slipsStamp() {
     const t0 = slipToday();
     if (slipStamp !== t0) {
       slipStamp = t0;
@@ -6664,6 +6660,14 @@
       slipSel.clear();
       slipDone = {};
     }
+  }
+  function slipsUI() {
+    flush();
+    if (!PlanCore.ready()) {
+      PlanCore.init().then(slipsUI);
+      return;
+    }
+    slipsStamp();
     $('slipsHint').textContent =
       'اختر يوم الحلقة، ثم حدّد الخطط التي تعثّر طلابها أو غابوا فيه، واضغط ما حدث. تتحرك مواعيد كل خطة محدّدة وحدها، ويُقال لك ما تغيّر، ويمكنك التراجع.';
     const box = $('slipsDate');
@@ -6705,21 +6709,21 @@
     });
   }
   /** يطبّق ما حدث على الخطط المحدّدة في يوم الحلقة، ويقول ما تغيّر في كل خطة */
-  function slipsRun(kind) {
+  function slipsRun(kind, days) {
     const P = slipDated().filter(p => slipSel.has(p.id));
     if (!P.length) {
       announce('لم تحدّد خطة. حدّد الخطط التي تعثّر طلابها أولًا.');
       const f = $('slipsPick').querySelector('input:not(:disabled)');
       if (f) f.focus();
-      return;
+      return 'none';
     }
     let n = 1;
     if (kind === 'post') {
-      n = slipInt($('slipsDays'));
+      n = days == null ? slipInt($('slipsDays')) : days;
       if (!(n >= 1 && n <= 60)) {
         announce('اكتب عدد أيام الدراسة التي تُؤجَّل رقمًا صحيحًا من ١ إلى ٦٠.');
-        $('slipsDays').focus();
-        return;
+        if (days == null) $('slipsDays').focus();
+        return 'days';
       }
     }
     const label = kind === 'rep' ? 'إعادة درس' : 'تأجيل',
@@ -6808,6 +6812,59 @@
         (kept.length ? ' لم أتراجع في ' + kept.join('، ') + ' لأنها تغيّرت بعد ذلك.' : '')
     );
   }
+  /** واجهة شاشة «تعثّر الطلاب» الجديدة: الحالة نفسها، بلا DOM */
+  const slipsApi = {
+    async init() {
+      await PlanCore.init();
+      flush();
+      slipsStamp();
+    },
+    snap() {
+      const P = slipDated(),
+        all = slipPlans(),
+        none = all.length - P.length;
+      return {
+        date: slipDate,
+        cal: calIn(),
+        sum: slipsSum(),
+        say: dateSay(slipDate, calIn()),
+        rows: P.map(p => {
+          const i = slipRowAt(p, slipDate);
+          return {
+            id: p.id,
+            who: slipWho(p),
+            at: i,
+            text: i < 0 ? '' : rowTextOf(p, i, PlanDraw.cells(p)),
+            done: slipDone[slipKey(p)] || '',
+            sel: i >= 0 && slipSel.has(p.id)
+          };
+        }),
+        picked: [...slipSel].filter(id => all.some(p => p.id === id)).length,
+        none,
+        lines: slipsLines.slice(),
+        undo: slipLogs.length
+      };
+    },
+    setDate(v) {
+      slipDate = v || slipToday();
+      slipSel.clear();
+      slipDone = {};
+    },
+    toggle(id, on) {
+      if (on) slipSel.add(id);
+      else slipSel.delete(id);
+    },
+    all() {
+      slipDated().forEach(p => slipRowAt(p, slipDate) >= 0 && slipSel.add(p.id));
+      announce('حُدّدت ' + nPlans(slipSel.size) + '.');
+    },
+    none() {
+      slipSel.clear();
+      announce('أُلغي التحديد.');
+    },
+    run: (kind, days) => slipsRun(kind, days),
+    undo: () => slipsUndo()
+  };
   $('slipsRep').onclick = () => slipsRun('rep');
   $('slipsPost').onclick = () => slipsRun('post');
   $('slipsUndo').onclick = slipsUndo;
@@ -8582,6 +8639,7 @@
     docxOf,
     bunits,
     rowText: i => rowText(i, PlanDraw.cells(plan)),
+    slips: slipsApi,
     slip: {
       repeat: slipRepeat,
       postpone: slipPostpone,

@@ -6,6 +6,7 @@ import { PlanLook } from './look';
 import { PlanOver } from './over';
 import { PlanRows } from './rows';
 import { PlanShare } from './share';
+import { PlanSlips } from './slips';
 import { PlanWizard } from './wizard';
 
 export const registerPlanScreens = () => {
@@ -15,5 +16,6 @@ export const registerPlanScreens = () => {
   Screens.set('plan-over', ({ p }) => <PlanOver pid={p[0] || ''} />);
   Screens.set('plan-dates', ({ p }) => <PlanDates pid={p[0] || ''} />);
   Screens.set('plan-share', ({ p }) => <PlanShare pid={p[0] || ''} />);
+  Screens.set('plan-slips', () => <PlanSlips />);
   Screens.set('plan-fill', ({ p }) => <PlanFill pid={p[0] || ''} />);
 };
