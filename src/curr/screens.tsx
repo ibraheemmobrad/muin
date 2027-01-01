@@ -158,7 +158,7 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
             </li>
             <li>
               <Row
-                to={['lg', 'p-slips', '-']}
+                to={['plan-slips']}
                 lead={<Icon n="calendar-check" />}
                 title="الغياب والإجازات والتعثّر"
                 sub="تتحرك مواعيد الخطط وحدها"
