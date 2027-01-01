@@ -54,8 +54,8 @@ function OpenPlan({ pid }: { pid: string }) {
 
 /** الرجوع من شاشة قديمة: الاختبارات إلى قائمتها، والتصاميم والكتب إلى قائمتها، وبقيتها إلى المقررات */
 const backOf = (page: string): string[] =>
-  page === 'e-list' || page === 'd-list' || page === 't-lessons'
-    ? ['today']
+  page === 'e-list' || page === 'd-list' || page === 't-lessons' || page === 't-find'
+    ? ['studio']
     : page.startsWith('t-')
       ? ['lg', 't-lessons', '-']
       : page.startsWith('e-')

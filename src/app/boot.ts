@@ -24,6 +24,7 @@ import { ask, askThen } from '../ui/ask';
 import { mountApp } from '../app2/mount';
 import { registerStudsScreens } from '../studs/screens';
 import { registerTodayScreens } from '../today/screen';
+import { registerStudioScreen } from '../app2/studio';
 import { registerSnapsScreens } from '../snaps/screen';
 import { registerCurrScreens } from '../curr/screens';
 import { registerSardScreens } from '../sard/screens';
@@ -126,6 +127,7 @@ export async function boot() {
   installCompat();
   registerStudsScreens();
   registerTodayScreens();
+  registerStudioScreen();
   registerSnapsScreens();
   registerCurrScreens();
   registerSardScreens();

@@ -52,7 +52,7 @@ const eq3 = (a, n) => ok(a.length === n, a);
   await T('1.1 الإقلاع: شاشة اليوم بعنوان مقروء وعليه التركيز، وشريط سفلي بزر إضافة، وترس الإعدادات', async () => {
     ok(/يا أستاذ/.test(await title(p)), await title(p));
     ok(await p.evaluate(() => document.activeElement?.id === 'screen-title'), 'التركيز على العنوان');
-    ok((await p.$$('nav.nav a')).length === 3 && (await p.isVisible('nav.nav .fab')), 'الشريط');
+    ok((await p.$$('nav.nav a')).length === 4 && (await p.isVisible('nav.nav .fab')), 'الشريط');
     ok(await p.isVisible('a[aria-label="الإعدادات"]'), 'الترس');
     ok((await p.textContent('main')).includes('ابدأ بإضافة طلابك'), 'حال فارغة صادقة');
     ok(!p.errs.length, p.errs);
@@ -209,7 +209,10 @@ const eq3 = (a, n) => ok(a.length === n, a);
   await T('3.2 الإضافة السريعة: زر «+» يفتح نافذة بما يعمل فقط، ويُغلق بالهروب', async () => {
     await p.click('nav.nav .fab');
     await p.waitForSelector('dialog.sheet[open]');
-    ok((await p.$$('dialog.sheet button.row')).length >= 1, 'فيها إجراء');
+    ok((await p.$$('dialog.sheet button.row')).length >= 7, 'الإجراءات');
+    const names = await p.$$eval('dialog.sheet button.row .t', e => e.map(x => x.textContent.trim()));
+    for (const n of ['طلاب', 'خطة جديدة', 'تسجيل الحضور', 'اختبار جديد', 'درس تجويد', 'تصميم أو كتاب'])
+      ok(names.includes(n), [n, names]);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(300);
     ok(!(await p.isVisible('dialog.sheet')), 'أُغلقت');

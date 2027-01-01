@@ -8,7 +8,8 @@ import { Screens, type ScreenProps } from '../ui/screens';
 const TABS = [
   { to: 'today', t: 'اليوم', i: 'house' },
   { to: 'studs', t: 'الطلاب', i: 'users' },
-  { to: 'courses', t: 'المقررات', i: 'tree' }
+  { to: 'courses', t: 'المقررات', i: 'tree' },
+  { to: 'studio', t: 'الاستوديو', i: 'palette' }
 ];
 /** التبويب الذي تنتمي إليه الشاشة */
 const TAB_OF: Record<string, string> = {
@@ -23,6 +24,7 @@ const TAB_OF: Record<string, string> = {
   'sard-add': 'studs',
   'sard-set': 'studs',
   'sard-s': 'studs',
+  studio: 'studio',
   courses: 'courses',
   plan: 'courses',
   'plan-new': 'courses',
@@ -52,7 +54,8 @@ export function Shell() {
     const t = requestAnimationFrame(() => document.getElementById('screen-title')?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(t);
   }, [key]);
-  const tab = TAB_OF[r.name] ?? 'today';
+  /* صفحات الاختبارات والتجويد والتصاميم والكتب من الاستوديو، وصفحات الخطط من المقررات */
+  const tab = r.name === 'lg' && /^[edbt]-/.test(r.params[0] || '') ? 'studio' : (TAB_OF[r.name] ?? 'today');
   const Own: Record<string, ComponentType<ScreenProps>> = {
     settings: () => <SettingsScreen />,
     backup: () => <BackupScreen />,
@@ -131,6 +134,32 @@ export function Shell() {
               </span>
             </button>
           </li>
+          {(
+            [
+              ['plan-new', [], 'books', 'خطة جديدة', 'من مقرر إلى مقرر، ثم تُسندها لطلابك'],
+              ['att', [], 'check-circle', 'تسجيل الحضور', 'من حضر ومن غاب اليوم'],
+              ['lg', ['e-list', '-'], 'quiz', 'اختبار جديد', 'اختر نموذجًا وابدأ'],
+              ['lg', ['t-lessons', '-'], 'chat-circle-text', 'درس تجويد', 'شرائح وأمثلة من المصحف'],
+              ['lg', ['d-list', '-'], 'palette', 'تصميم أو كتاب', 'شهادة أو بطاقة أو كتاب حلقة']
+            ] as Array<[string, string[], string, string, string]>
+          ).map(([to, rest, ic, t, s]) => (
+            <li key={t}>
+              <button
+                type="button"
+                className="row"
+                onClick={() => {
+                  setQuick(false);
+                  go(to, ...rest);
+                }}
+              >
+                <Icon n={ic} />
+                <span className="body">
+                  <span className="t">{t}</span>
+                  <span className="s">{s}</span>
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
       </Sheet>
       <AskHost />
