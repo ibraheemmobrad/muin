@@ -21,6 +21,7 @@ const TABS = [
   ['list', 'الطلاب'],
   ['sard', 'مجالس السرد'],
   ['groups', 'المجموعات'],
+  ['maqraa', 'المقرأة'],
   ['miss', 'التعثر والغيابات']
 ] as const;
 type StabK = (typeof TABS)[number][0];
@@ -38,6 +39,7 @@ export function StudsScreen({ tab: want }: { tab?: string }) {
   const arch = S.archived();
   const SardTab = Ext.tabs.sard;
   const MissTab = Ext.tabs.miss;
+  const MaqraaTab = Ext.tabs.maqraa;
   const left = Ext.att ? Ext.att.left() : null;
   const need = left ? left.today + left.late + left.miss : 0;
   return (
@@ -61,6 +63,7 @@ export function StudsScreen({ tab: want }: { tab?: string }) {
       <div className="page pull" role="tabpanel" aria-labelledby={'st-tab-' + tab}>
         {tab === 'sard' && SardTab && <SardTab />}
         {tab === 'groups' && <GroupsScreen bare />}
+        {tab === 'maqraa' && MaqraaTab && <MaqraaTab />}
         {tab === 'miss' && (
           <>
             <a className="btn gold block" href={href('att')} onClick={e => (e.preventDefault(), go('att'))}>

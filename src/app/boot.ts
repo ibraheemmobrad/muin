@@ -28,6 +28,7 @@ import { registerStudioScreen } from '../app2/studio';
 import { registerSnapsScreens } from '../snaps/screen';
 import { registerCurrScreens } from '../curr/screens';
 import { registerSardScreens } from '../sard/screens';
+import { registerMaqraaScreens } from '../maqraa/screens';
 import { registerPlanScreens } from '../plans/screens';
 import { registerLegacyScreens } from '../legacy/screen';
 import { registerAssignScreen } from '../studs/assign';
@@ -131,6 +132,7 @@ export async function boot() {
   registerSnapsScreens();
   registerCurrScreens();
   registerSardScreens();
+  registerMaqraaScreens();
   registerPlanScreens();
   registerLegacyScreens();
   registerAssignScreen();

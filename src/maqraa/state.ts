@@ -52,10 +52,7 @@ export function init() {
     if (c.keys.some(k => k !== KEY)) refresh();
     if (!c.keys.includes(KEY)) return bump();
     st.d = read();
-    if (st.g && !grp() && /^q-(group|pairs)$/.test(App.current())) {
-      st.g = '';
-      App.go('q-hub');
-    }
+    if (st.g && !grp()) st.g = '';
     bump();
   });
 }

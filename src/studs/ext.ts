@@ -35,8 +35,12 @@ export const Ext: {
   attCard: import('react').ComponentType<{ sid: string }> | null;
   nav: Nav | null;
   /** محتوى تبويبات صفحة الطلاب التي تملكها أقسام أخرى: يسجّلها كل قسم */
-  tabs: { sard: import('react').ComponentType | null; miss: import('react').ComponentType | null };
-} = { att: null, sard: null, attCard: null, nav: null, tabs: { sard: null, miss: null } };
+  tabs: {
+    sard: import('react').ComponentType | null;
+    miss: import('react').ComponentType | null;
+    maqraa: import('react').ComponentType | null;
+  };
+} = { att: null, sard: null, attCard: null, nav: null, tabs: { sard: null, miss: null, maqraa: null } };
 
 export const forget = (sid: string) => Ext.att?.forget(sid);
 export const hols = (): Hol[] => Ext.att?.hols() ?? [];
