@@ -59,6 +59,15 @@ export function GroupScreen({ gid, tab: want }: { gid: string; tab?: string }) {
 
 /* ---------- أزواج الأسبوع ---------- */
 function Pairs({ g }: { g: M.Group }) {
+  const [focus, setFocus] = useState('');
+  /* تُعاد بناء بطاقة الزوج حين يتغير الشريك، فيُعاد التركيز إلى القائمة نفسها */
+  useEffect(() => {
+    if (!focus) return;
+    const el = document.getElementById(focus);
+    el?.closest('details')?.setAttribute('open', '');
+    el?.focus();
+    setFocus('');
+  }, [focus]);
   const U = S.units(g),
     wk = g.wk[S.st.w],
     absent = new Set(wk?.absent || []);
@@ -130,12 +139,13 @@ function Pairs({ g }: { g: M.Group }) {
                   const cur = u.find(x => x !== id) || '';
                   return (
                     <div key={id}>
-                      <label htmlFor={'mp-s-' + i + id}>{'شريك ' + nm(id)}</label>
+                      <label htmlFor={'mp-s-' + id}>{'شريك ' + nm(id)}</label>
                       <select
-                        id={'mp-s-' + i + id}
+                        id={'mp-s-' + id}
                         value={cur}
                         onChange={e => {
                           S.setPartner(id, e.target.value);
+                          setFocus('mp-s-' + id);
                           say(
                             'اخترتُ شريك ' + nm(id) + (e.target.value ? ': ' + nm(e.target.value) : ' حسب الدوري') + '.'
                           );

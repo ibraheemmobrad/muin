@@ -212,6 +212,209 @@ async function t(name, fn) {
     ok((await p.textContent('main')).includes('لم تُفتح مجموعة'), await p.textContent('main'));
   });
 
+  await t('2.4 تغيير الشريك لهذا الأسبوع وحده، والتركيز يبقى على قائمته، وتنقّل الأسابيع', async () => {
+    await go('#/maqraa-g/' + gid);
+    const U = () =>
+      p.evaluate(() => {
+        const g = Maqraa.d.groups.find(x => x.name === 'مقرأة العصر');
+        return Maqraa.S.units(g).map(u => u.map(x => g.members.find(m => m.id === x).name));
+      });
+    const u0 = await U();
+    ok(u0.length >= 2, u0);
+    const a = u0[0][0],
+      c = u0[1][0];
+    const idOf = n =>
+      p.evaluate(x => Maqraa.d.groups.find(g => g.name === 'مقرأة العصر').members.find(m => m.name === x).id, n);
+    await p.selectOption('#mp-s-' + (await idOf(a)), await idOf(c));
+    await waitSay(/اخترتُ شريك/);
+    await p.waitForTimeout(500);
+    const u1 = await U();
+    ok(
+      u1.some(u => u.includes(a) && u.includes(c)),
+      u1
+    );
+    ok(JSON.stringify(u1.flat().sort()) === JSON.stringify(u0.flat().sort()), 'ضاع طالب');
+    ok(
+      (await p.evaluate(() => document.activeElement && document.activeElement.id)) === 'mp-s-' + (await idOf(a)),
+      'ضاع التركيز'
+    );
+    const w0 = await p.evaluate(() => Maqraa.S.st.w);
+    await p.click('main button[aria-label="الأسبوع التالي"]');
+    await p.waitForTimeout(400);
+    const w1 = await p.evaluate(() => Maqraa.S.st.w);
+    ok(w1 > w0, [w0, w1]);
+    ok(JSON.stringify(await U()) !== JSON.stringify(u1), 'الأزواج لم تتغير في الأسبوع التالي');
+    await p.click('main button:text-is("هذا الأسبوع")');
+    await p.waitForTimeout(400);
+    ok((await p.evaluate(() => Maqraa.S.st.w)) === w0, 'لم يرجع');
+    ok(JSON.stringify(await U()) === JSON.stringify(u1), 'التعديل خرج من أسبوعه');
+    await p.click('main button:text-is("أرجع أزواج هذا الأسبوع كما يضعها الدوري")');
+    await yes();
+  });
+
+  await t('3.3 إضافة طلاب من قائمة الطلاب: المحدَّدون، ثم الكل', async () => {
+    await go('#/maqraa-g/' + (await G('الكبار')).id + '/members');
+    const pool = await p.evaluate(() =>
+      Maqraa.S.planStudents().filter(
+        n => !Maqraa.d.groups.find(g => g.name === 'الكبار').members.some(m => m.name === n)
+      )
+    );
+    ok(pool.length >= 2, pool);
+    const n0 = (await G('الكبار')).members.length;
+    await p.click('main fieldset label:has(span:text-is("' + pool[0] + '")) input');
+    await p.click('main button:text-is("أضف المحدَّدين")');
+    await waitSay(/أضفتُ/);
+    ok((await G('الكبار')).members.length === n0 + 1, 'المحدَّد');
+    await p.click('main button:text-is("أضف كل الطلاب")');
+    await p.waitForTimeout(500);
+    const all = await p.evaluate(() => Maqraa.S.planStudents().length);
+    ok((await G('الكبار')).members.length >= all, 'الكل');
+  });
+
+  await t('4.3 سطر مقرأة البيت في «رسالة اليوم»: مطفأ حتى يُفعَّل من النصوص', async () => {
+    await go('#/maqraa-t');
+    const was = await p.evaluate(() => Maqraa.d.texts.homeLine);
+    await p.click('main label:has(span:text-is("أضف سطر مقرأة البيت إلى «رسالة اليوم»")) input');
+    await p.waitForTimeout(400);
+    ok((await p.evaluate(() => Maqraa.d.texts.homeLine)) === !was, 'لم يتغير');
+    await p.click('main label:has(span:text-is("أضف سطر مقرأة البيت إلى «رسالة اليوم»")) input');
+    await p.waitForTimeout(300);
+    ok((await p.evaluate(() => Maqraa.d.texts.homeLine)) === was, 'لم يرجع');
+  });
+
+  await t('6.3 مشاركة البطاقة مع رسالتها وتنزيلها باسمها', async () => {
+    await go('#/maqraa-c/pair/' + gid + '/0');
+    await p.waitForSelector('main canvas');
+    await p.waitForTimeout(900);
+    await p.evaluate(() => {
+      window.__shared = [];
+      navigator.canShare = () => true;
+      navigator.share = async d =>
+        void window.__shared.push({ n: (d.files || []).map(f => f.name + ':' + f.type), t: d.text || '' });
+    });
+    const names = await p.evaluate(() => {
+      const g = Maqraa.d.groups.find(x => x.name === 'مقرأة العصر');
+      return Maqraa.S.units(g)[0].map(x => g.members.find(m => m.id === x).name);
+    });
+    await p.click('main button:text-is("شارك الصورة والرسالة")');
+    await waitSay(/شاركت/);
+    const sh = await p.evaluate(() => window.__shared[0]);
+    ok(JSON.stringify(sh.n) === JSON.stringify(['بطاقة المقرأة - ' + names.join(' و') + '.png:image/png']), sh.n);
+    ok(sh.t.length > 30, 'رسالة البطاقة');
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('main button:text-is("نزّل الصورة")')]);
+    ok(dl.suggestedFilename() === 'بطاقة المقرأة - ' + names.join(' و') + '.png', dl.suggestedFilename());
+  });
+
+  await t('7.2 ما يُحفظ يبقى بعد إعادة التحميل', async () => {
+    await p.evaluate(() => Maqraa.S.setTexts({ ask: 'ردّوا بـ «تمّ»' }));
+    await p.evaluate(() => Store.flush());
+    await p.reload();
+    await p.waitForSelector('body[data-ready]');
+    await p.waitForTimeout(600);
+    const r = await p.evaluate(() => ({
+      g: Maqraa.d.groups.map(g => g.name),
+      f: Maqraa.d.fams.map(f => f.name),
+      a: Maqraa.d.texts.ask
+    }));
+    ok(
+      r.g.includes('مقرأة العصر') && r.g.includes('الكبار') && r.f.includes('أحمد الفهد') && r.a === 'ردّوا بـ «تمّ»',
+      r
+    );
+    await p.evaluate(() => Maqraa.S.setTexts({ ask: Maqraa.M.T0.ask }));
+  });
+
+  await t('8.1 النسخة الاحتياطية تحمل المقرأة، والاستعادة في جهاز آخر تعيدها كما هي', async () => {
+    const buf = await T.backup('d-2026-12-23');
+    const { ctx: c2, page: p2 } = await T.open(browser, 'a-2026-12-11');
+    await p2.evaluate(x => (location.hash = x), '#/backup');
+    await p2.waitForTimeout(700);
+    await p2.setInputFiles('#bkFile', { name: 'نسخة.zip', mimeType: 'application/zip', buffer: buf });
+    await p2.waitForSelector('#bkInfo:not([hidden])', { timeout: 15000 });
+    await p2.click('#bkReplace');
+    await p2.waitForSelector('dialog[open]');
+    await p2.click('dialog[open] .acts button:not(.soft)');
+    await p2.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 15000 });
+    await p2.waitForLoadState('load', { timeout: 30000 }).catch(() => {});
+    await p2.waitForSelector('body[data-ready]', { timeout: 60000 });
+    await p2.waitForTimeout(1500);
+    const r = await p2.evaluate(() => ({
+      g: Maqraa.d.groups.map(g => [g.name, g.members.length]),
+      f: Maqraa.d.fams.map(f => f.name)
+    }));
+    const want = {
+      g: [
+        ['مقرأة العصر', 5],
+        ['الكبار', 2]
+      ],
+      f: ['أحمد الفهد', 'عبد الرحمن السالم']
+    };
+    ok(JSON.stringify(r) === JSON.stringify(want), [r, want]);
+    await c2.close();
+  });
+
+  await t(
+    '9.0 قارئ الشاشة والشاشات الصغيرة: axe بلا مخالفة جسيمة، بلا تمرير أفقي، والأزرار ٤٤ نقطة فأكثر',
+    async () => {
+      const routes = () => [
+        '#/maqraa',
+        '#/maqraa-g/' + gid,
+        '#/maqraa-g/' + gid + '/members',
+        '#/maqraa-g/' + gid + '/setup',
+        '#/maqraa-h/' + fid,
+        '#/maqraa-t',
+        '#/maqraa-c/pair/' + gid + '/0',
+        '#/maqraa-c/home/' + fid
+      ];
+      const bad = [];
+      for (const dark of [false, true]) {
+        const { ctx: c, page: q } = await T.open(browser, 'd-2026-12-23', {
+          ctx: { colorScheme: dark ? 'dark' : 'light' }
+        });
+        await q.waitForSelector('#screen-title');
+        await q.addScriptTag({ path: require('path').resolve(__dirname, '../node_modules/axe-core/axe.min.js') });
+        for (const h of routes()) {
+          await q.evaluate(x => (location.hash = x), h);
+          await q.waitForTimeout(500);
+          await q.evaluate(() => document.querySelectorAll('main details').forEach(d => (d.open = true)));
+          const r = await q.evaluate(async () =>
+            (await axe.run('main')).violations
+              .filter(v => ['serious', 'critical'].includes(v.impact))
+              .map(v => v.id + ':' + v.nodes[0].target)
+          );
+          if (r.length) bad.push((dark ? 'داكن ' : '') + h + ' ' + r.join(','));
+        }
+        await c.close();
+      }
+      for (const w of [320, 360, 390]) {
+        const { ctx: c, page: q } = await T.open(browser, 'd-2026-12-23', {
+          ctx: { viewport: { width: w, height: 740 } }
+        });
+        await q.waitForSelector('#screen-title');
+        for (const h of routes()) {
+          await q.evaluate(x => (location.hash = x), h);
+          await q.waitForTimeout(400);
+          await q.evaluate(() => document.querySelectorAll('main details').forEach(d => (d.open = true)));
+          const o = await q.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          if (o > 1) bad.push(w + ' ' + h + ' تمرير أفقي ' + o);
+          if (w === 390) {
+            const small = await q.evaluate(() =>
+              [
+                ...document.querySelectorAll(
+                  'main button, main select, main input:not([type=radio]):not([type=checkbox])'
+                )
+              ]
+                .filter(b => b.offsetParent && b.getBoundingClientRect().height < 44)
+                .map(b => b.id || b.getAttribute('aria-label') || b.textContent.trim().slice(0, 20))
+            );
+            if (small.length) bad.push(h + ' أزرار صغيرة: ' + small.join('،'));
+          }
+        }
+        await c.close();
+      }
+      ok(!bad.length, bad.join(' | '));
+    }
+  );
+
   await t('9.1 لا أخطاء في الصفحة', async () => {
     ok(!errs.length, errs);
   });
