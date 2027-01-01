@@ -133,7 +133,7 @@
     "name": "الاختبارات",
     "owns": ["الاختبارات", "مقياس الاختبار"],
     "uses": ["students", "identity"],
-    "paths": ["src/exam.js", "src/exam-core.js"],
+    "paths": ["src/exam.js", "src/exam-core.js", "src/exams"],
     "tables": ["muin-exams", "muin-exam-<id>", "muin-xscale"],
     "check": "أصنع اختبارًا من سورة إلى سورة بعشرة أسئلة وأحدّث الصفحة، فأجده في الاختبارات بأسئلته وأنزّل ورقته",
     "passes": false

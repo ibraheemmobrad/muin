@@ -64,7 +64,7 @@ async function t(name, fn) {
     for (const [name, h] of [
       ['خطة جديدة', '#/plan-new'],
       ['تسجيل الحضور', '#/att'],
-      ['اختبار جديد', '#/lg/e-list'],
+      ['اختبار جديد', '#/exams'],
       ['درس تجويد', '#/lg/t-lessons'],
       ['تصميم أو كتاب', '#/lg/d-list'],
       ['طلاب', '#/add']

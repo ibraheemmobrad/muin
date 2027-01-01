@@ -37,22 +37,22 @@ const exams = p =>
     await p.click('main a.row:has-text("الاختبارات")');
     await p.waitForTimeout(700);
     ok((await title(p)) === 'الاختبارات', await title(p));
-    ok((await p.evaluate(() => location.hash)).includes('/lg/e-list'), 'المسار');
+    ok((await p.evaluate(() => location.hash)) === '#/exams', 'المسار');
     await p.click('button[aria-label*="رجوع"], .hero button.back, header button:has-text("رجوع")').catch(() => {});
     await hash(p, '#/courses');
     ok(await p.locator('main a.row:has-text("الاختبارات")').count(), 'لا صف للاختبارات في المقررات');
   });
 
   await t('2.1 سطر واحد يصنع الاختبار: يفتح المحور بخمسة أسئلة، ويبقى في القائمة', async () => {
-    await hash(p, '#/lg/e-list/-');
+    await hash(p, '#/exams');
     const before = (await exams(p)).map(x => x.id);
-    await p.click('#e-new-h').catch(() => {});
-    await p.waitForSelector('#e-quick', { state: 'visible' });
-    await p.fill('#e-quick', 'اختبار الحزب ٥٣، ٥ أسئلة');
-    await p.click('#e-quickGo');
-    await p.waitForTimeout(1200);
-    ok((await p.evaluate(() => location.hash)).includes('/lg/e-hub'), await p.evaluate(() => location.hash));
-    const info = await p.textContent('#e-info');
+    await p.waitForSelector('#ex-quick');
+    await p.fill('#ex-quick', 'اختبار الحزب ٥٣، ٥ أسئلة');
+    await p.click('main button:text-is("اصنع الاختبار")');
+    await p.waitForSelector('#xh-go', { timeout: 20000 });
+    await p.waitForTimeout(600);
+    ok((await p.evaluate(() => location.hash)) === '#/exam', await p.evaluate(() => location.hash));
+    const info = await p.textContent('.hero');
     ok(info.includes('٥') || info.includes('خمسة'), info);
     const ex = (await exams(p)).filter(x => !before.includes(x.id));
     ok(ex.length === 1 && (await exams(p)).length === before.length + 1, JSON.stringify(ex));
@@ -74,8 +74,8 @@ const exams = p =>
   });
 
   await t('4.1 وضع الممتحن: السؤال الأول، ثم التالي والسابق بالأزرار', async () => {
-    await hash(p, '#/lg/e-hub/-');
-    await p.click('#e-start');
+    await hash(p, '#/exam');
+    await p.click('main button:text-is("ابدأ الاختبار: وضع الممتحن")');
     await p.waitForTimeout(900);
     ok((await title(p)) === 'وضع الممتحن', await title(p));
     const a = await p.textContent('#e-xNum');
@@ -106,21 +106,23 @@ const exams = p =>
   });
 
   await t('6.1 الاسم والحذف: يُغيَّر الاسم، والحذف يطلب تأكيدًا ويقبل الإلغاء', async () => {
-    await hash(p, '#/lg/e-hub/e-file');
+    await hash(p, '#/exam');
+    await p.waitForSelector('#xh-name');
     const n0 = (await exams(p)).length;
-    await p.fill('#e-fname', 'اختبار الحزب ثلاثة وخمسين');
-    await p.locator('#e-fname').blur();
-    await p.waitForTimeout(500);
+    await p.fill('#xh-name', 'اختبار الحزب ثلاثة وخمسين');
+    await p.locator('#xh-name').blur();
+    await p.waitForTimeout(700);
     ok((await exams(p)).find(x => x.id === NEW).n.includes('ثلاثة وخمسين'), JSON.stringify(await exams(p)));
-    await p.click('#e-fDel');
+    await p.click('main button:text-is("احذف الاختبار")');
     await p.waitForSelector('dialog[open]');
     await p.click('dialog[open] .acts button.soft');
     await p.waitForTimeout(400);
     ok((await exams(p)).length === n0, 'الإلغاء حذف الاختبار');
-    await p.click('#e-fDel');
+    await p.click('main button:text-is("احذف الاختبار")');
     await p.waitForSelector('dialog[open]');
     await p.click('dialog[open] .acts button:not(.soft)');
     await p.waitForTimeout(900);
+    ok((await p.evaluate(() => location.hash)) === '#/exams', 'لم يعد إلى القائمة');
     const now = await exams(p);
     ok(now.length === n0 - 1 && !now.some(x => x.id === NEW), 'التأكيد لم يحذف');
   });

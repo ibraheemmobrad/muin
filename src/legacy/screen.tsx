@@ -56,12 +56,12 @@ function OpenPlan({ pid }: { pid: string }) {
 const backOf = (page: string): string[] =>
   page === 'p-daily'
     ? ['daily']
-    : page === 'e-list' || page === 'd-list' || page === 't-lessons' || page === 't-find'
+    : page === 'd-list' || page === 't-lessons' || page === 't-find'
       ? ['studio']
       : page.startsWith('t-')
         ? ['lg', 't-lessons', '-']
         : page.startsWith('e-')
-          ? ['lg', 'e-list', '-']
+          ? ['exam']
           : page.startsWith('b-')
             ? ['lg', 'd-list', '-']
             : page.startsWith('d-')

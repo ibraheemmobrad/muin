@@ -23,6 +23,8 @@ const TAB_OF: Record<string, string> = {
   'att-miss': 'studs',
   'plan-slips': 'studs',
   'plan-ready': 'today',
+  exams: 'studio',
+  exam: 'studio',
   daily: 'studs',
   'sard-add': 'studs',
   'sard-set': 'studs',
@@ -146,7 +148,7 @@ export function Shell() {
             [
               ['plan-new', [], 'books', 'خطة جديدة', 'من مقرر إلى مقرر، ثم تُسندها لطلابك'],
               ['att', [], 'check-circle', 'تسجيل الحضور', 'من حضر ومن غاب اليوم'],
-              ['lg', ['e-list', '-'], 'quiz', 'اختبار جديد', 'اختر نموذجًا وابدأ'],
+              ['exams', [], 'quiz', 'اختبار جديد', 'اختر نموذجًا وابدأ'],
               ['lg', ['t-lessons', '-'], 'chat-circle-text', 'درس تجويد', 'شرائح وأمثلة من المصحف'],
               ['lg', ['d-list', '-'], 'palette', 'تصميم أو كتاب', 'شهادة أو بطاقة أو كتاب حلقة']
             ] as Array<[string, string[], string, string, string]>

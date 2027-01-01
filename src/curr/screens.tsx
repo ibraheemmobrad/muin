@@ -166,7 +166,7 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
             </li>
             <li>
               <Row
-                to={['lg', 'e-list', '-']}
+                to={['exams']}
                 lead={<Icon n="quiz" />}
                 title="الاختبارات"
                 sub="أسئلة من المصحف ونماذج وورقة وضع الممتحن"

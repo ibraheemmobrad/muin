@@ -64,7 +64,11 @@ interface Window {
   /** وعود الأقسام التي يُنتظر اكتمالها قبل أن يُعلَن أن التطبيق جاهز (data-ready) */
   __ready?: Array<Promise<unknown>>;
   /** الاختبارات (src/exam.js): ما يقرؤه البحث منها */
-  Exams?: { load(): { list: Array<{ id: string; name: string; upd: number }> }; open(id: string): boolean };
+  Exams?: {
+    load(): { list: Array<{ id: string; name: string; upd: number }> };
+    open(id: string): boolean;
+    ui: ExamsUi;
+  };
   /** إعلان بعد اكتمال الفتح، يُجمع مع إعلانات البدء الأخرى في إعلان واحد (src/data/say.ts) */
   sayWhenReady?: (m: string) => void;
   /** إعلان فشل عملية: يبقى مقروءًا نحو ثماني ثوانٍ فلا يمحوه إعلان يليه (src/data/say.ts) */
@@ -189,6 +193,38 @@ interface PlansSlips {
   all(): void;
   none(): void;
   run(kind: 'rep' | 'post', days?: number): string | void;
+  undo(): void;
+}
+/** شاشتا «الاختبارات» و«الاختبار»: الحالة مشتركة مع الصفحات القديمة */
+interface ExamsUi {
+  init(): Promise<void>;
+  list(): Array<{ id: string; name: string; sub: string }>;
+  open(id: string): boolean;
+  has(): boolean;
+  quick(line: string): Promise<{ error?: string; ok?: boolean }>;
+  template(k: string): Promise<'gen' | 'text'>;
+  openFile(f: File): Promise<'ok' | 'plan' | 'bad'>;
+  hub(): {
+    id: string;
+    name: string;
+    own: string;
+    info: string;
+    n: number;
+    qsSub: string;
+    modelsSub: string;
+    headSub: string;
+    colsSub: string;
+    lookSub: string;
+    undo: number;
+  } | null;
+  preview(cv: HTMLCanvasElement): Promise<string>;
+  describe(): Promise<string>;
+  start(): boolean;
+  pdf(): Promise<void>;
+  rename(v: string): void;
+  dup(): void;
+  saveFile(): Promise<void>;
+  del(): string;
   undo(): void;
 }
 /** شاشة «فحص الاستعداد»: الحالة والحساب مشتركان مع الصفحة القديمة */

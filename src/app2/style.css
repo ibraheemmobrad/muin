@@ -883,6 +883,7 @@ fieldset.card.field {
 .preview {
   margin: 0;
 }
+.preview canvas,
 .preview img {
   display: block;
   width: 100%;

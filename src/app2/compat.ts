@@ -12,7 +12,9 @@ const MAP: Record<string, string[]> = {
   's-more': ['settings'],
   's-backup': ['backup'],
   's-snaps': ['snaps'],
-  's-about': ['about']
+  's-about': ['about'],
+  'e-list': ['exams'],
+  'e-hub': ['exam']
 };
 /* الشاشات القديمة المستعادة (src/legacy): تُفتح بمسار lg/<الوجهة>/<القسم>. وخطّافاتها يملؤها منطقها القديم حين تظهر */
 const lgNode = (id: string) => document.getElementById(id);

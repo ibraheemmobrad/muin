@@ -10,7 +10,7 @@ export function StudioScreen() {
         <ul className="list">
           <li>
             <Row
-              to={['lg', 'e-list', '-']}
+              to={['exams']}
               lead={<Icon n="quiz" />}
               title="الاختبارات"
               sub="أسئلة من المصحف ونماذج وورقة وضع الممتحن"

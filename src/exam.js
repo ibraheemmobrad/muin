@@ -564,16 +564,13 @@
     save();
     return { r };
   }
-  $('quickGo').onclick = async () => {
-    const v = $('quick').value;
+  /** يصنع اختبارًا من سطر ويعلن نتيجته. يعيد {error} أو {ok} */
+  async function quickRun(v) {
     const res = await createFrom(v);
     if (res.error) {
       announce(res.error);
-      $('quick').focus();
-      return;
+      return { error: res.error };
     }
-    $('quick').value = '';
-    App.go('e-hub', { replace: true });
     const r = res.r,
       notes = r.res.notes;
     announce(
@@ -586,6 +583,16 @@
         (notes.length ? ' تنبيه: ' + notes.join(' ') : '') +
         ' اضغط «ابدأ الاختبار» لوضع الممتحن، أو افتح «الأسئلة» لتسمعها وتعدّلها.'
     );
+    return { ok: true };
+  }
+  $('quickGo').onclick = async () => {
+    const res = await quickRun($('quick').value);
+    if (res.error) {
+      $('quick').focus();
+      return;
+    }
+    $('quick').value = '';
+    App.go('e-hub', { replace: true });
   };
   $('quick').addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -608,28 +615,32 @@
     },
     surahs: { title: 'أسئلة السور', types: ['first', 'last', 'order', 'surah'], amt: { u: 'ayah', n: 3 } }
   };
+  /** اختبار جديد من قالب (أو فارغ إن لم يُعرف) ويصير الحالي. يعيد القالب أو undefined */
+  async function tplMake(k) {
+    await E.init();
+    flush();
+    const t = TPL[k];
+    const x = fresh((t && t.kind) || 'exam');
+    if (t) {
+      x.title = t.title;
+      x.gen = Object.assign(
+        G0(),
+        { types: t.types },
+        t.amt ? { amt: t.amt } : {},
+        t.amt2 ? { amt2: t.amt2 } : {},
+        t.diff ? { diff: t.diff } : {}
+      );
+    } else x.title = 'اختبار';
+    ex = x;
+    undo = [];
+    qi = 0;
+    save();
+    return t;
+  }
   document.querySelectorAll('[data-etpl]').forEach(
     b =>
       (b.onclick = async () => {
-        const k = b.dataset.etpl;
-        await E.init();
-        flush();
-        const t = TPL[k];
-        const x = fresh((t && t.kind) || 'exam');
-        if (t) {
-          x.title = t.title;
-          x.gen = Object.assign(
-            G0(),
-            { types: t.types },
-            t.amt ? { amt: t.amt } : {},
-            t.amt2 ? { amt2: t.amt2 } : {},
-            t.diff ? { diff: t.diff } : {}
-          );
-        } else x.title = 'اختبار';
-        ex = x;
-        undo = [];
-        qi = 0;
-        save();
+        const t = await tplMake(b.dataset.etpl);
         App.go('e-hub', { replace: true });
         if (t) {
           App.go('e-gen', { focus: false });
@@ -2775,7 +2786,8 @@
     if (ex.autoName) ex.name = '';
     later();
   });
-  $('fDup').onclick = () => {
+  /** ينسخ الاختبار الحالي نسخة مستقلة تصير الحالية */
+  function dupEx() {
     flush();
     const x = norm(J(JSON.stringify(ex)));
     x.id = uid();
@@ -2784,34 +2796,36 @@
     ex = x;
     undo = [];
     save();
-    App.go('e-hub', { replace: true });
     announce('نُسخ الاختبار، وأنت الآن في النسخة: ' + x.name + '. غيّر مقرره من «اصنع الأسئلة تلقائيًا».');
+  }
+  $('fDup').onclick = () => {
+    dupEx();
+    App.go('e-hub', { replace: true });
   };
-  $('fSave').onclick = async () => {
+  /** يحفظ الاختبار الحالي ملفًا */
+  async function saveEx() {
     flush();
     const blob = new Blob([JSON.stringify({ app: 'muin', kind: 'exam', v: 1, exam: ex }, null, 1)], {
         type: 'application/json'
       }),
       name = fname(ex.name) + '.json';
     announce(Files.say(await Files.save(name, blob), name));
-  };
+  }
+  $('fSave').onclick = saveEx;
   $('fOpen').onclick = () => $('fFile').click();
   $('openFile').onclick = () => $('fFile').click();
-  $('fFile').onchange = async () => {
-    const f = $('fFile').files[0];
-    $('fFile').value = '';
-    if (!f) return;
+  /** يفتح ملف اختبار ويضيفه لاختباراتك. يعيد 'ok' أو 'plan' (ملف خطة) أو 'bad' */
+  async function openFileEx(f) {
     let o = null;
     try {
       o = J(await f.text());
     } catch (e) {}
     if (!o || o.app !== 'muin' || o.kind !== 'exam' || !o.exam || !Array.isArray(o.exam.models)) {
+      const plan = o && o.app === 'muin' && o.kind === 'plan';
       announce(
-        o && o.app === 'muin' && o.kind === 'plan'
-          ? 'هذا ملف خطة، وليس اختبارًا. افتحه من «مناهج الحلقة».'
-          : 'هذا الملف ليس ملف اختبار من مُعين المعلّم.'
+        plan ? 'هذا ملف خطة، وليس اختبارًا. افتحه من «مناهج الحلقة».' : 'هذا الملف ليس ملف اختبار من مُعين المعلّم.'
       );
-      return;
+      return plan ? 'plan' : 'bad';
     }
     flush();
     const x = norm(o.exam);
@@ -2819,7 +2833,6 @@
     ex = x;
     undo = [];
     save();
-    App.go('e-hub', { replace: true });
     announce(
       'فُتح الاختبار «' +
         ex.name +
@@ -2828,16 +2841,16 @@
         (ex.models.length > 1 ? ' في كل نموذج من ' + nM(ex.models.length) : '') +
         '.'
     );
+    return 'ok';
+  }
+  $('fFile').onchange = async () => {
+    const f = $('fFile').files[0];
+    $('fFile').value = '';
+    if (!f) return;
+    if ((await openFileEx(f)) === 'ok') App.go('e-hub', { replace: true });
   };
-  $('fDel').onclick = async () => {
-    if (
-      !(await window.ask({
-        title: 'احذف الاختبار «' + ex.name + '»؟',
-        text: 'لا يمكن التراجع عن حذفه.',
-        yes: 'احذف الاختبار'
-      }))
-    )
-      return;
+  /** يحذف الاختبار الحالي (التأكيد على الشاشة). يعيد اسمه */
+  function delEx() {
     const id = ex.id,
       nm = ex.name;
     clearTimeout(saveT);
@@ -2849,11 +2862,147 @@
     ex = null;
     undo = [];
     homeInfo();
-    App.go('e-list');
     announce('حُذف الاختبار «' + nm + '».');
+    return nm;
+  }
+  $('fDel').onclick = async () => {
+    if (
+      !(await window.ask({
+        title: 'احذف الاختبار «' + ex.name + '»؟',
+        text: 'لا يمكن التراجع عن حذفه.',
+        yes: 'احذف الاختبار'
+      }))
+    )
+      return;
+    delEx();
+    App.go('e-list');
   };
 
   /* للاختبارات والنسخ الاحتياطي */
+
+  /** واجهة شاشتي «الاختبارات» و«الاختبار» الجديدتين: الحالة نفسها، بلا DOM */
+  const examUi = {
+    async init() {
+      await E.init();
+      loadIdx();
+    },
+    list() {
+      loadIdx();
+      idx.list.sort((a, b) => (b.upd || 0) - (a.upd || 0));
+      return idx.list.map(m => ({
+        id: m.id,
+        name: m.name || 'اختبار',
+        sub: nQ(m.n || 0) + (m.models > 1 ? ' · ' + nM(m.models) : '') + ' · عُدّل ' + ago(m.upd || 0)
+      }));
+    },
+    open(id) {
+      if (openEx(id)) return true;
+      announce('تعذّر فتح الاختبار.');
+      return false;
+    },
+    has: () => current(),
+    quick: v => quickRun(v),
+    /** اختبار من قالب؛ يعيد 'gen' إن كان له مولّد و'text' إن كان فارغًا */
+    async template(k) {
+      const t = await tplMake(k);
+      return t ? 'gen' : 'text';
+    },
+    openFile: f => openFileEx(f),
+    hub() {
+      if (!current()) return null;
+      const T = PlanDraw.look(toPlan(ex, ex.mi)),
+        n = nOf(qsOf());
+      return {
+        id: ex.id,
+        name: ex.name || autoName(ex),
+        own: ex.name || '',
+        info:
+          nQ(n) +
+          (ex.models.length > 1 ? ' في ' + modelName(M(), ex.mi) + ' من ' + nM(ex.models.length) : '') +
+          ' · الهوية: ' +
+          T.n +
+          (ex.level ? ' · ' + P.levelTitle(ex.level) : ''),
+        n,
+        qsSub: n
+          ? nQ(n) +
+            '، ' +
+            E.brief(
+              qsOf().find(q => !q.head),
+              ex.look
+            )
+          : 'لا أسئلة بعد',
+        modelsSub:
+          ex.models.length > 1
+            ? nM(ex.models.length) +
+              ': ' +
+              ex.models.slice(0, 3).map(modelName).join('، ') +
+              (ex.models.length > 3 ? '، …' : '')
+            : 'نموذج واحد. الصق أسماء الطلاب ليكون لكل طالب نموذج',
+        headSub: ((ex.title || '').trim() || 'بلا عنوان') + (ex.level ? ' · ' + P.levelTitle(ex.level) : ''),
+        colsSub: ex.cols
+          .filter(c => c.vis !== 'hide')
+          .map(colName)
+          .join('، '),
+        lookSub:
+          T.n +
+          ((ex.look.id || 'auto') === 'auto' ? ' (تلقائي)' : '') +
+          ' · ' +
+          (ex.look.orient === 'landscape' ? 'بالعرض' : 'بالطول'),
+        undo: undo.length
+      };
+    },
+    /** يرسم الصفحة الأولى مصغّرة على cv، ويعيد وصفها */
+    async preview(cv) {
+      if (!ex) return '';
+      const r = await PDRAW(ex, ex.mi);
+      last = r;
+      const pg = r.pages[0];
+      cv.width = Math.round(pg.width / 2);
+      cv.height = Math.round(pg.height / 2);
+      cv.getContext('2d').drawImage(pg, 0, 0, cv.width, cv.height);
+      return (
+        'معاينة ورقة الممتحن: ' +
+        (r.pages.length > 1 ? nPages(r.pages.length) : 'صفحة واحدة') +
+        '، الهوية ' +
+        r.meta.look.n +
+        '. اضغط «صفها وافحصها» لتسمع وصفها.'
+      );
+    },
+    async describe() {
+      const r = last || (await PDRAW(ex, ex.mi));
+      last = r;
+      const d = PlanDraw.describe(toPlan(ex, ex.mi), r.meta),
+        w = [...new Set(issues(r.meta))];
+      const t =
+        d +
+        ' ' +
+        (w.length
+          ? 'تنبيهات: ' + w.join(' ')
+          : 'الفحص سليم: كل بداية لا تحتمل إلا موضعًا واحدًا، وكل النصوص تتسع في خاناتها.');
+      announce(t);
+      return t;
+    },
+    /** يبدأ وضع الممتحن من أول سؤال؛ يعيد false إن لم تكن أسئلة */
+    start() {
+      if (!nOf(qsOf())) {
+        announce('لا أسئلة في هذا الاختبار بعد.');
+        return false;
+      }
+      xi = 0;
+      return true;
+    },
+    pdf: () => exportPdf(null, [ex.mi]),
+    rename(v) {
+      ex.name = v;
+      ex.autoName = !String(v).trim();
+      if (ex.autoName) ex.name = '';
+      later();
+    },
+    dup: dupEx,
+    saveFile: saveEx,
+    del: delEx,
+    undo: doUndo
+  };
   window.Exams = {
     get exam() {
       return ex;
@@ -2869,7 +3018,8 @@
       return idx;
     },
     usedOther,
-    render: (mi, o) => PDRAW(ex, mi == null ? ex.mi : mi, o)
+    render: (mi, o) => PDRAW(ex, mi == null ? ex.mi : mi, o),
+    ui: examUi
   };
   App.on('s-home', homeInfo);
   homeInfo();
