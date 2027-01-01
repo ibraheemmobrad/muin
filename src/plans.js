@@ -8499,6 +8499,83 @@
     dlUI();
     announce('يوم الدرس: ' + dateSay(dlDate, calIn()) + '. ' + $('dlSum').textContent);
   };
+  /** واجهة شاشة «رسائل أولياء الأمور» الجديدة: الحالة والنصوص نفسها، بلا عناصر الصفحة */
+  const dailyApi = {
+    async init() {
+      await PlanCore.init();
+      flush();
+      const t0 = isoOf(new Date());
+      if (dlStamp !== t0) {
+        dlStamp = t0;
+        dlDate = t0;
+      }
+    },
+    snap() {
+      dlE = dlEntries(dlDate);
+      const o = dlSet(),
+        m = vkMsgGet(),
+        cells = dlCells(),
+        t1 = new Date();
+      t1.setDate(t1.getDate() + 1);
+      return {
+        date: dlDate,
+        cal: calIn(),
+        say: dateSay(dlDate, calIn()),
+        today: dlDate === isoOf(new Date()),
+        tomorrow: dlDate === isoOf(t1),
+        sum: dlSum(),
+        open: m.open,
+        close: m.close,
+        ask: o.ask,
+        steps: o.steps,
+        groups: mthGet().groups.map(g => ({ id: g.id, name: g.name, steps: mthUse(g).length })),
+        entries: dlE.map((e, k) => ({
+          k,
+          name: dlName(e),
+          who: e.who,
+          plans: e.items.length,
+          group: dlGroup(e).id,
+          text: dlText(e, dlDate, o, m, cells),
+          lessons: e.items.map(({ p, i }) => ({ label: dlLabel(e, p), text: rowTextOf(p, i, cells(p)) }))
+        })),
+        group: dlE.length ? dlGroupText(dlE, dlDate, o, m, cells) : ''
+      };
+    },
+    setDate(v) {
+      dlDate = v || dlStamp;
+    },
+    day(n) {
+      const t = new Date();
+      t.setDate(t.getDate() + n);
+      dlDate = isoOf(t);
+    },
+    /** فئة خطوات الحفظ لطالب: لكل خططه */
+    setGroup(k, gid) {
+      const e = dlE[k];
+      if (e) e.items.forEach(({ p }) => mthPlanSet(p.id, { g: gid }));
+    },
+    /** بداية الرسالة ونهايتها (مشتركتان مع بطاقة الأسبوع)، وطلبك من الولي، وخطوات الحفظ */
+    setText(patch) {
+      if ('open' in patch || 'close' in patch) {
+        const m = vkMsgGet();
+        LS.set(
+          VMK,
+          JSON.stringify({
+            open: ('open' in patch ? patch.open : m.open).trim(),
+            close: ('close' in patch ? patch.close : m.close).trim()
+          }),
+          'رسالة ولي الأمر'
+        );
+      }
+      if ('ask' in patch || 'steps' in patch) {
+        const o = dlSet();
+        if ('ask' in patch) o.ask = patch.ask.trim();
+        if ('steps' in patch) o.steps = !!patch.steps;
+        dlSave(o);
+      }
+    },
+    send: dlSend
+  };
   $('dlToday').onclick = () => dlDay(0);
   $('dlTomorrow').onclick = () => dlDay(1);
   $('dlOpen').oninput = $('dlClose').oninput = () => {
@@ -8640,6 +8717,7 @@
     bunits,
     rowText: i => rowText(i, PlanDraw.cells(plan)),
     slips: slipsApi,
+    daily: dailyApi,
     slip: {
       repeat: slipRepeat,
       postpone: slipPostpone,

@@ -984,6 +984,11 @@ fieldset.card.field {
 .lg-sole-many .lg-page > :is(.card, .hint, .parts) {
   display: none;
 }
+/* رسالة خطوات الحفظ: جزؤها وحده من صفحة رسائل الأولياء القديمة */
+.lg-sole-parent .lg-page > :not(.parts),
+.lg-sole-parent .part-h {
+  display: none;
+}
 
 /* تعبئة الدروس لخطة مفتوحة */
 .fill {

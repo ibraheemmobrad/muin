@@ -197,7 +197,7 @@ export function AsgScreen({ id }: { id: string }) {
           )}
           <li>
             <Row
-              to={['lg', 'p-daily', '-']}
+              to={['daily']}
               lead={<Icon n="chat-circle-text" />}
               title="رسالة اليوم لولي الأمر"
               sub="درسه وخطوات حفظه"

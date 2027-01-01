@@ -54,17 +54,19 @@ function OpenPlan({ pid }: { pid: string }) {
 
 /** الرجوع من شاشة قديمة: الاختبارات إلى قائمتها، والتصاميم والكتب إلى قائمتها، وبقيتها إلى المقررات */
 const backOf = (page: string): string[] =>
-  page === 'e-list' || page === 'd-list' || page === 't-lessons' || page === 't-find'
-    ? ['studio']
-    : page.startsWith('t-')
-      ? ['lg', 't-lessons', '-']
-      : page.startsWith('e-')
-        ? ['lg', 'e-list', '-']
-        : page.startsWith('b-')
-          ? ['lg', 'd-list', '-']
-          : page.startsWith('d-')
+  page === 'p-daily'
+    ? ['daily']
+    : page === 'e-list' || page === 'd-list' || page === 't-lessons' || page === 't-find'
+      ? ['studio']
+      : page.startsWith('t-')
+        ? ['lg', 't-lessons', '-']
+        : page.startsWith('e-')
+          ? ['lg', 'e-list', '-']
+          : page.startsWith('b-')
             ? ['lg', 'd-list', '-']
-            : ['courses'];
+            : page.startsWith('d-')
+              ? ['lg', 'd-list', '-']
+              : ['courses'];
 
 export function LegacyScreen({ page, part }: { page: string; part: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -129,11 +131,19 @@ export function LegacyScreen({ page, part }: { page: string; part: string }) {
         : '') ||
     node?.dataset.title ||
     'الخطة';
-  const tab = planTabOf(page, part);
+  const tab = page === 'p-daily' ? null : planTabOf(page, part);
   const only = page === 'p-hub' && (part === 'p-sched' || part === 'u-plan');
   /* من شاشة «المشاركة»: صفحة التصاميم وحدها، أو «خطط كثيرة» وحدها، بلا بقية صفحة التنزيل */
   const sole =
-    page === 'p-export' ? (part === 'p-views' ? ' lg-sole-views' : part === 'many' ? ' lg-sole-many' : '') : '';
+    page === 'p-export'
+      ? part === 'p-views'
+        ? ' lg-sole-views'
+        : part === 'many'
+          ? ' lg-sole-many'
+          : ''
+      : page === 'p-daily' && part === 'p-parent'
+        ? ' lg-sole-parent'
+        : '';
   return (
     <div className="screen">
       <Hero title={title} back={backOf(page)}>

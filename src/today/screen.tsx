@@ -92,7 +92,7 @@ export function TodayScreen() {
           <ul className="list">
             <li>
               <Row
-                to={['lg', 'p-daily', '-']}
+                to={['daily']}
                 lead={<Icon n="chat-circle-text" />}
                 title="رسائل أولياء الأمور"
                 sub="درس كل طالب اليوم وخطوات حفظه"

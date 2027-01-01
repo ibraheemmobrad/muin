@@ -191,9 +191,42 @@ interface PlansSlips {
   run(kind: 'rep' | 'post', days?: number): string | void;
   undo(): void;
 }
+/** شاشة «رسائل أولياء الأمور»: الحالة والنصوص مشتركة مع الصفحة القديمة */
+interface PlansDaily {
+  init(): Promise<void>;
+  snap(): {
+    date: string;
+    cal: string;
+    say: string;
+    today: boolean;
+    tomorrow: boolean;
+    sum: string;
+    open: string;
+    close: string;
+    ask: string;
+    steps: boolean;
+    groups: Array<{ id: string; name: string; steps: number }>;
+    entries: Array<{
+      k: number;
+      name: string;
+      who: string;
+      plans: number;
+      group: string;
+      text: string;
+      lessons: Array<{ label: string; text: string }>;
+    }>;
+    group: string;
+  };
+  setDate(v: string): void;
+  day(n: number): void;
+  setGroup(k: number, gid: string): void;
+  setText(p: { open?: string; close?: string; ask?: string; steps?: boolean }): void;
+  send(kind: 'copy' | 'share', text: string, title: string, what: string): Promise<void>;
+}
 interface PlansFacade {
   asg: PlansAsg;
   slips: PlansSlips;
+  daily: PlansDaily;
   /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
   flush(): void;
   /** يحفظ الخطة المفتوحة بعد تعديلها، ويعيد false إن تعذّر وأُعلن السبب */

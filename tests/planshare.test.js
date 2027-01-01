@@ -122,15 +122,15 @@ const hash = (p, h) => p.evaluate(x => (location.hash = x), h).then(() => p.wait
     await p.evaluate(() => (Plans.exportPlan = window.__orig));
   });
 
-  await t('5.1 «تقويم وبطاقات من الخطة» و«رسائل أولياء الأمور» و«خطط كثيرة» تفتح أقسامها القديمة', async () => {
+  await t('5.1 «تقويم وبطاقات من الخطة» و«رسائل أولياء الأمور» و«خطط كثيرة» تفتح أقسامها', async () => {
     await open();
     await p.click('main button:has-text("تقويم وبطاقات من الخطة")');
     await p.waitForTimeout(800);
     ok((await p.evaluate(() => location.hash)).includes('p-views'), await p.evaluate(() => location.hash));
     await open();
-    await p.click('main button:has-text("رسائل أولياء الأمور")');
+    await p.click('main :is(a, button):has-text("رسائل أولياء الأمور")');
     await p.waitForTimeout(800);
-    ok((await p.evaluate(() => location.hash)).includes('p-daily'), await p.evaluate(() => location.hash));
+    ok((await p.evaluate(() => location.hash)) === '#/daily', await p.evaluate(() => location.hash));
     await open();
     await p.click('main button:has-text("خطط كثيرة، وخطة لكل طالب")');
     await p.waitForTimeout(800);

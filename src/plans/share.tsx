@@ -86,11 +86,7 @@ export function PlanShare({ pid }: { pid: string }) {
                   />
                 </li>
                 <li>
-                  <Row
-                    onClick={lg('-', 'p-daily')}
-                    title="رسائل أولياء الأمور"
-                    sub="رسالة لكل طالب في يوم تختاره، ورسالة للمجموعة"
-                  />
+                  <Row to={['daily']} title="رسائل أولياء الأمور" sub="رسالة لكل طالب في يوم تختاره، ورسالة للمجموعة" />
                 </li>
                 <li>
                   <Row
