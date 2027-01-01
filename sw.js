@@ -3,9 +3,9 @@
    الملفات التي في أسمائها بصمة محتواها (assets/…) لا يتغير محتواها أبدًا، فتؤخذ من المخزن السابق إن وُجدت فيه،
    ولا يُنزَّل في التحديث إلا ما تغيّر.
    ويبقى مخزن الإصدار السابق حتى يصل الذي بعده: صفحة ما زالت مفتوحة منه تجد فيه ما تحمّله عند الحاجة (مكتبة أو خط). */
-const V = '2027.01.01-cc9f822c70',
+const V = '2027.01.01-41d83b170f',
   C = 'muin-' + V,
-  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/core-583fd824.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/index-DpLrYXMA.js","./assets/index-UU-OnS9y.css","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/libs-b90f2959.js","./assets/mp4-b78778e4.js","./assets/noto-sans-arabic-BaBYvnU2.woff2","./assets/plans-c659390a.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/release-67d21dcd.js","./assets/tj-app-599a4f81.js","./assets/tj-cut-20b0815a.js","./assets/tj-hl-72a1a645.js","./assets/tj-more-61060ad7.js","./assets/tj-render-e15a49fa.js","./assets/webm-77874859.js"],
+  FILES = ["./index.html","./manifest.webmanifest","./icons/favicon-32.png","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./assets/core-583fd824.js","./assets/exam-core-961c07d5.js","./assets/exam-f5dfefff.js","./assets/hafs-4e1b7836.bin","./assets/index-Bwj6x6Ra.js","./assets/index-C8tgsVmG.css","./assets/jspdf-98ccf17a.js","./assets/jszip-acc7e414.js","./assets/libs-b90f2959.js","./assets/mp4-b78778e4.js","./assets/noto-sans-arabic-BaBYvnU2.woff2","./assets/plans-c659390a.js","./assets/plans-draw-3bf1cc64.js","./assets/pptx-cd078ca9.js","./assets/quran-d8587e33.js","./assets/release-fe663078.js","./assets/tj-app-599a4f81.js","./assets/tj-cut-20b0815a.js","./assets/tj-hl-72a1a645.js","./assets/tj-more-61060ad7.js","./assets/tj-render-e15a49fa.js","./assets/webm-77874859.js"],
   /* مخزن نسخة الملف الواحد التي أُلغيت: يُحذف من الأجهزة التي نزّلتها قديمًا */
   GONE = 'muin-portable',
   MARK = './__installed__';
