@@ -6812,6 +6812,106 @@
         (kept.length ? ' لم أتراجع في ' + kept.join('، ') + ' لأنها تغيّرت بعد ذلك.' : '')
     );
   }
+
+  /** واجهة شاشة «فحص الاستعداد» الجديدة: الحالة والحساب نفسهما، بلا DOM */
+  let rdyRes = null;
+  const readyApi = {
+    async init() {
+      flush();
+      await PlanCore.init();
+      const E = rdyEng();
+      if (E && !E.ready()) await E.init();
+      const t0 = isoOf(new Date());
+      if (rdyStamp !== t0) {
+        rdyStamp = t0;
+        rdyDate = t0;
+        rdyId = '';
+        rdyRes = null;
+      }
+    },
+    snap() {
+      const E = rdyEng(),
+        all = slipPlans(),
+        P = slipDated(),
+        none = all.length - P.length;
+      return {
+        engine: !!E && E.ready(),
+        date: rdyDate,
+        cal: calIn(),
+        say: dateSay(rdyDate, calIn()),
+        sum: rdySum(),
+        sets: rdySet(),
+        id: rdyId,
+        rows: P.map(p => {
+          const i = slipRowAt(p, rdyDate),
+            ok = rdyRow(p, rdyDate) >= 0;
+          return {
+            id: p.id,
+            who: slipWho(p),
+            ok,
+            text: i < 0 ? 'لا درس في هذا اليوم' : ok ? rowTextOf(p, i, PlanDraw.cells(p)) : 'هذا الصف لا يحدد آيات'
+          };
+        }),
+        none: !P.length
+          ? 'لا خطط فيها تاريخ أول درس، فلا أعرف درس اليوم. حدّد التاريخ من «التواريخ وأيام الدراسة» في خطة الطالب.'
+          : none
+            ? nPlans(none) + ' بلا تاريخ لأول درس، فلا تظهر هنا.'
+            : '',
+        out: rdyRes
+      };
+    },
+    setDate(v) {
+      rdyDate = v || rdyStamp;
+      rdyId = '';
+      rdyRes = null;
+    },
+    pick(id) {
+      const p = slipDated().find(x => x.id === id);
+      if (!p) return;
+      rdyId = id;
+      rdyRes = null;
+      announce('اخترت ' + slipShort(p) + '. اضغط «اقترح بدايات من الدرس».');
+    },
+    /** o: {n، diff، amt، unit}. يعيد 'ok' أو سبب عدم التنفيذ: 'plan' | 'row' | 'n' | 'amt' */
+    run(o) {
+      const p = slipDated().find(x => x.id === rdyId);
+      if (!p) {
+        announce('اختر الطالب أولًا من القائمة.');
+        return 'plan';
+      }
+      const i = rdyRow(p, rdyDate);
+      if (i < 0) {
+        announce('لا درس بآيات لهذه الخطة في هذا اليوم.');
+        return 'row';
+      }
+      if (!(Number.isInteger(o.n) && o.n >= 1 && o.n <= 5)) {
+        announce('اكتب عدد البدايات رقمًا صحيحًا من ١ إلى ٥.');
+        return 'n';
+      }
+      if (!(Number.isInteger(o.amt) && o.amt >= 1 && o.amt <= 30)) {
+        announce('اكتب مقدار القراءة بعد البداية رقمًا صحيحًا من ١ إلى ٣٠.');
+        return 'amt';
+      }
+      const set = { n: o.n, diff: o.diff, amt: o.amt, unit: o.unit };
+      LS.set(RDK, JSON.stringify(set), 'إعدادات فحص الاستعداد');
+      const res = rdyRun(p, i, set),
+        who = slipShort(p);
+      rdyRes = {
+        who,
+        items: res.items.map(it => ({ say: it.say, head: it.list.head, list: it.list.items.slice() }))
+      };
+      announce(rdyMsg(res, who, set));
+      return 'ok';
+    },
+    /** يهيّئ «تعثّر الطلاب» على يوم الفحص وخطة الطالب المختارة، ليفتحها المعلّم مباشرة */
+    toSlips() {
+      slipStamp = slipToday();
+      slipDate = rdyDate;
+      slipSel.clear();
+      slipDone = {};
+      if (rdyId) slipSel.add(rdyId);
+    }
+  };
   /** واجهة شاشة «تعثّر الطلاب» الجديدة: الحالة نفسها، بلا DOM */
   const slipsApi = {
     async init() {
@@ -8161,6 +8261,29 @@
     }
     return { n, diff: $('rdyDiff').value, amt: m, unit: $('rdyUnit').value };
   }
+  /** بدايات الفحص لصف الخطة p رقم i، مع تجنّب ما اقتُرح قبل قليل */
+  function rdyRun(p, i, o) {
+    const key = p.id + ':' + i,
+      used = rdyUsed[key] || (rdyUsed[key] = new Set()),
+      row = p.rows[i],
+      seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    let res = rdyBuild(row.a, row.b, o, seed, used);
+    /* استُنفدت كل البدايات الصالحة: نبدأ من جديد بدل أن نكرر */
+    if (!res.items.length && used.size) {
+      used.clear();
+      res = rdyBuild(row.a, row.b, o, seed, used);
+    }
+    return res;
+  }
+  const rdyMsg = (res, who, o) =>
+    res.items.length
+      ? 'اقترحت ' +
+        (res.items.length === 2 ? 'بدايتين' : nStarts(res.items.length)) +
+        ' من درس ' +
+        who +
+        (res.items.length < o.n ? '، ولم أجد غيرها تميّز موضعها في هذا الدرس' : '') +
+        '. اقرأ كل بداية على الطالب، ثم تابع قراءته بالآيات التي تحتها.'
+      : 'لا أجد في هذا الدرس بداية تميّز موضعها، فآياته متشابهة أو متكررة. افحص الطالب بنفسك.';
   $('rdyGo').onclick = () => {
     const p = slipDated().find(x => x.id === rdyId);
     if (!p) {
@@ -8174,16 +8297,7 @@
     const o = rdyRead();
     if (!o) return;
     LS.set(RDK, JSON.stringify(o), 'إعدادات فحص الاستعداد');
-    const key = p.id + ':' + i,
-      used = rdyUsed[key] || (rdyUsed[key] = new Set()),
-      row = p.rows[i],
-      seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    let res = rdyBuild(row.a, row.b, o, seed, used);
-    /* استُنفدت كل البدايات الصالحة: نبدأ من جديد بدل أن نكرر */
-    if (!res.items.length && used.size) {
-      used.clear();
-      res = rdyBuild(row.a, row.b, o, seed, used);
-    }
+    const res = rdyRun(p, i, o);
     const out = $('rdyOut'),
       who = slipShort(p);
     out.textContent = '';
@@ -8212,16 +8326,7 @@
     $('rdyOutH').hidden = false;
     $('rdySlip').hidden = !res.items.length;
     $('rdyOutH').focus();
-    announce(
-      res.items.length
-        ? 'اقترحت ' +
-            (res.items.length === 2 ? 'بدايتين' : nStarts(res.items.length)) +
-            ' من درس ' +
-            who +
-            (res.items.length < o.n ? '، ولم أجد غيرها تميّز موضعها في هذا الدرس' : '') +
-            '. اقرأ كل بداية على الطالب، ثم تابع قراءته بالآيات التي تحتها.'
-        : 'لا أجد في هذا الدرس بداية تميّز موضعها، فآياته متشابهة أو متكررة. افحص الطالب بنفسك.'
-    );
+    announce(rdyMsg(res, who, o));
   };
   $('rdySlip').onclick = () => {
     if (openPlan(rdyId)) App.go('p-slip');
@@ -8717,6 +8822,7 @@
     bunits,
     rowText: i => rowText(i, PlanDraw.cells(plan)),
     slips: slipsApi,
+    readyCheck: readyApi,
     daily: dailyApi,
     slip: {
       repeat: slipRepeat,

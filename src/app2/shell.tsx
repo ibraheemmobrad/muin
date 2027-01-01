@@ -22,6 +22,7 @@ const TAB_OF: Record<string, string> = {
   att: 'studs',
   'att-miss': 'studs',
   'plan-slips': 'studs',
+  'plan-ready': 'today',
   daily: 'studs',
   'sard-add': 'studs',
   'sard-set': 'studs',

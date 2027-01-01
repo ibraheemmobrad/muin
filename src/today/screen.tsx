@@ -100,7 +100,7 @@ export function TodayScreen() {
             </li>
             <li>
               <Row
-                to={['lg', 'p-ready', '-']}
+                to={['plan-ready']}
                 lead={<Icon n="check-circle" />}
                 title="فحص الاستعداد"
                 sub="قبل التسميع، بلا درجات"

@@ -150,7 +150,7 @@ export function CoursesScreen({ fid }: { fid: string | null }) {
             </li>
             <li>
               <Row
-                to={['lg', 'p-ready', '-']}
+                to={['plan-ready']}
                 lead={<Icon n="check-circle" />}
                 title="فحص الاستعداد"
                 sub="قبل التسميع، بلا درجات"

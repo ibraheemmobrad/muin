@@ -5,6 +5,7 @@ import { DailyScreen } from './daily';
 import { PlanFill } from './fill';
 import { PlanLook } from './look';
 import { PlanOver } from './over';
+import { PlanReady } from './ready';
 import { PlanRows } from './rows';
 import { PlanShare } from './share';
 import { PlanSlips } from './slips';
@@ -19,5 +20,6 @@ export const registerPlanScreens = () => {
   Screens.set('plan-share', ({ p }) => <PlanShare pid={p[0] || ''} />);
   Screens.set('daily', () => <DailyScreen />);
   Screens.set('plan-slips', () => <PlanSlips />);
+  Screens.set('plan-ready', () => <PlanReady />);
   Screens.set('plan-fill', ({ p }) => <PlanFill pid={p[0] || ''} />);
 };

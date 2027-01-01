@@ -191,6 +191,26 @@ interface PlansSlips {
   run(kind: 'rep' | 'post', days?: number): string | void;
   undo(): void;
 }
+/** شاشة «فحص الاستعداد»: الحالة والحساب مشتركان مع الصفحة القديمة */
+interface PlansReady {
+  init(): Promise<void>;
+  snap(): {
+    engine: boolean;
+    date: string;
+    cal: string;
+    say: string;
+    sum: string;
+    sets: { n: number; diff: 'easy' | 'medium' | 'hard'; amt: number; unit: 'line' | 'ayah' };
+    id: string;
+    rows: Array<{ id: string; who: string; ok: boolean; text: string }>;
+    none: string;
+    out: { who: string; items: Array<{ say: string; head: string; list: string[] }> } | null;
+  };
+  setDate(v: string): void;
+  pick(id: string): void;
+  run(o: { n: number; diff: string; amt: number; unit: string }): 'ok' | 'plan' | 'row' | 'n' | 'amt';
+  toSlips(): void;
+}
 /** شاشة «رسائل أولياء الأمور»: الحالة والنصوص مشتركة مع الصفحة القديمة */
 interface PlansDaily {
   init(): Promise<void>;
@@ -226,6 +246,7 @@ interface PlansDaily {
 interface PlansFacade {
   asg: PlansAsg;
   slips: PlansSlips;
+  readyCheck: PlansReady;
   daily: PlansDaily;
   /** يكتب الحفظ المؤجَّل للخطة المفتوحة */
   flush(): void;
